@@ -62,13 +62,6 @@ internal class BestFrameDetector(
     }
 
     /**
-     * Returns the best frame's bitmap, or null if no frames were captured.
-     */
-    fun getBestFrameBitmap(): Bitmap? {
-        return bestBitmap
-    }
-
-    /**
      * Resets the detector state.
      */
     fun reset() {

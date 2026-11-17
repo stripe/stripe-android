@@ -76,8 +76,10 @@ import com.stripe.android.mlcore.base.InterpreterInitializer
 import com.stripe.android.testing.ViewModelStoreTestRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -296,6 +298,42 @@ internal class IdentityViewModelTest {
     @Test
     fun `uploadScanResult front success uploads both files and notifies _documentUploadedState`() {
         testUploadDocumentScanSuccessResult(isFront = true)
+    }
+
+    @Test
+    fun `scanned document reports its exposure duration in milliseconds`() = runTest(UnconfinedTestDispatcher()) {
+        // Given a front document frame exposed for 33 ms, uploaded successfully
+        whenever(mockIdentityRepository.uploadImage(any(), any(), any(), any(), any()))
+            .thenReturn(StripeFile(id = "file_front"))
+        viewModel._verificationPage.postValue(Resource.success(SUCCESS_VERIFICATION_PAGE_REQUIRE_LIVE_CAPTURE))
+        whenever(mockIdentityRepository.postVerificationPageData(any(), any(), any(), any()))
+            .thenThrow(RuntimeException())
+        viewModel.uploadScanResult(
+            FINAL_ID_DETECTOR_RESULT_FRONT.copy(
+                frame = AnalyzerInput(
+                    CameraPreviewImage(INPUT_BITMAP, mock(), exposureDurationNs = 33_000_000L),
+                    mock()
+                ),
+                result = (FINAL_ID_DETECTOR_RESULT_FRONT.result as IDDetectorOutput).copy(
+                    allScores = listOf(0f, 1f, 0f, 0f)
+                )
+            ),
+            mockVerificationPage
+        )
+
+        // When the document scan screen collects the uploaded front
+        backgroundScope.launch {
+            viewModel.collectDataForDocumentScanScreen(mockController, isFront = true, onMissingBack = {})
+        }
+        advanceUntilIdle()
+
+        // Then the posted data carries the duration in milliseconds, as iOS sends it
+        verify(mockIdentityRepository).postVerificationPageData(
+            any(),
+            any(),
+            argWhere<CollectedDataParam> { it.idDocumentFront?.exposureDuration == 33L },
+            any()
+        )
     }
 
     @Test
@@ -1404,7 +1442,8 @@ internal class IdentityViewModelTest {
         val result = IdentityAggregator.FinalResult(
             frame = best.first,
             result = best.second,
-            identityState = IdentityScanState.Finished(IdentityScanState.ScanType.SELFIE, transitioner)
+            identityState = IdentityScanState.Finished(IdentityScanState.ScanType.SELFIE, transitioner),
+            isTimeoutFallback = false
         )
         val verificationPage = SUCCESS_VERIFICATION_PAGE_REQUIRE_SELFIE_LIVE_CAPTURE.copy(
             livemode = true,
@@ -1696,7 +1735,8 @@ internal class IdentityViewModelTest {
                 blurScore = 1.0f,
                 croppedImage = INPUT_BITMAP
             ),
-            identityState = mock<IdentityScanState.Finished>()
+            identityState = mock<IdentityScanState.Finished>(),
+            isTimeoutFallback = false
         )
         val FINAL_ID_DETECTOR_RESULT_BACK = IdentityAggregator.FinalResult(
             frame = AnalyzerInput(
@@ -1714,7 +1754,8 @@ internal class IdentityViewModelTest {
                 blurScore = 1.0f,
                 croppedImage = INPUT_BITMAP
             ),
-            identityState = mock<IdentityScanState.Finished>()
+            identityState = mock<IdentityScanState.Finished>(),
+            isTimeoutFallback = false
         )
 
         val FILTERED_FRAMES = listOf(
@@ -1804,7 +1845,8 @@ internal class IdentityViewModelTest {
                         on { frameForSelfie(selfie) }.thenReturn(frame)
                     }
                 }
-            )
+            ),
+            isTimeoutFallback = false
         )
 
         val ID_DETECTOR_FILE = mock<File>()
