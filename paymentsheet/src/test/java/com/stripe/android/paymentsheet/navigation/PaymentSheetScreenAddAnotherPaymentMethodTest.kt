@@ -8,6 +8,7 @@ import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.ui.FakeAddPaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.FakeAddPaymentMethodInteractor.Companion.createState
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.testing.CoroutineTestRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -48,7 +49,9 @@ internal class PaymentSheetScreenAddAnotherPaymentMethodTest {
         val interactor = FakeAddPaymentMethodInteractor(state)
         PaymentSheetScreen.AddAnotherPaymentMethod(interactor)
             .title(isCompleteFlow = false, isWalletEnabled = false).test {
-                assertThat(awaitItem()).isEqualTo(PaymentsCoreR.string.stripe_title_add_a_card.resolvableString)
+                assertThat(awaitItem()).isEqualTo(
+                    SheetTitle.Text(PaymentsCoreR.string.stripe_title_add_a_card.resolvableString)
+                )
             }
     }
 
@@ -65,7 +68,9 @@ internal class PaymentSheetScreenAddAnotherPaymentMethodTest {
         val interactor = FakeAddPaymentMethodInteractor(state)
         PaymentSheetScreen.AddAnotherPaymentMethod(interactor)
             .title(isCompleteFlow = false, isWalletEnabled = false).test {
-                assertThat(awaitItem()).isEqualTo(R.string.stripe_paymentsheet_choose_payment_method.resolvableString)
+                assertThat(awaitItem()).isEqualTo(
+                    SheetTitle.Text(R.string.stripe_paymentsheet_choose_payment_method.resolvableString)
+                )
             }
     }
 
@@ -74,7 +79,9 @@ internal class PaymentSheetScreenAddAnotherPaymentMethodTest {
         val interactor = FakeAddPaymentMethodInteractor(createState())
         PaymentSheetScreen.AddAnotherPaymentMethod(interactor)
             .title(isCompleteFlow = false, isWalletEnabled = false).test {
-                assertThat(awaitItem()).isEqualTo(R.string.stripe_paymentsheet_choose_payment_method.resolvableString)
+                assertThat(awaitItem()).isEqualTo(
+                    SheetTitle.Text(R.string.stripe_paymentsheet_choose_payment_method.resolvableString)
+                )
             }
     }
 }

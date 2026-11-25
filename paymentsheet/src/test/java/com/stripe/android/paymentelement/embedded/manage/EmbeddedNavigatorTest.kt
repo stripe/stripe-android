@@ -35,6 +35,7 @@ import com.stripe.android.paymentsheet.ui.FakeUpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
 import com.stripe.android.paymentsheet.ui.PrimaryButtonProcessingState
 import com.stripe.android.paymentsheet.ui.SelectSavedPaymentMethodsInteractor
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.verticalmode.FakeManageScreenInteractor
 import com.stripe.android.paymentsheet.verticalmode.FakePaymentMethodVerticalLayoutInteractor
@@ -52,11 +53,13 @@ import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import org.mockito.kotlin.mock
 import kotlin.test.Test
 import com.stripe.android.R as PaymentsCoreR
 import com.stripe.android.paymentsheet.R as PaymentSheetR
@@ -339,7 +342,7 @@ internal class EmbeddedNavigatorTest {
         val screen = EmbeddedNavigator.Screen.ManageAll(interactor)
 
         val title = screen.title().value
-        assertThat(title).isEqualTo(interactor.state.value.title)
+        assertThat(title).isEqualTo(SheetTitle.Text(interactor.state.value.title))
     }
 
     @Test
@@ -468,7 +471,7 @@ internal class EmbeddedNavigatorTest {
         val screen = createHorizontalSavedPaymentOptionsScreen()
 
         assertThat(screen.title().value).isEqualTo(
-            PaymentSheetR.string.stripe_paymentsheet_select_your_payment_method.resolvableString
+            SheetTitle.Text(PaymentSheetR.string.stripe_paymentsheet_select_your_payment_method.resolvableString)
         )
     }
 
@@ -516,7 +519,7 @@ internal class EmbeddedNavigatorTest {
         )
 
         assertThat(screen.title().value)
-            .isEqualTo(PaymentsCoreR.string.stripe_title_add_a_card.resolvableString)
+            .isEqualTo(SheetTitle.Text(PaymentsCoreR.string.stripe_title_add_a_card.resolvableString))
     }
 
     @Test
@@ -533,7 +536,9 @@ internal class EmbeddedNavigatorTest {
         )
 
         assertThat(screen.title().value)
-            .isEqualTo(PaymentSheetR.string.stripe_paymentsheet_choose_payment_method.resolvableString)
+            .isEqualTo(
+                SheetTitle.Text(PaymentSheetR.string.stripe_paymentsheet_choose_payment_method.resolvableString)
+            )
     }
 
     @Test
@@ -627,7 +632,7 @@ internal class EmbeddedNavigatorTest {
         val screen = EmbeddedNavigator.Screen.ManageUpdate(interactor)
 
         val title = screen.title().value
-        assertThat(title).isEqualTo(interactor.screenTitle)
+        assertThat(title).isEqualTo(interactor.screenTitle?.let(SheetTitle::Text))
     }
 
     @Test
@@ -701,7 +706,9 @@ internal class EmbeddedNavigatorTest {
     fun `SavedPaymentMethodConfirm title returns added card`() {
         val (screen, interactor) = createSavedPaymentMethodConfirmScreen()
 
-        assertThat(screen.title().value).isEqualTo(PaymentSheetR.string.stripe_paymentsheet_added_card.resolvableString)
+        assertThat(screen.title().value).isEqualTo(
+            SheetTitle.Text(PaymentSheetR.string.stripe_paymentsheet_added_card.resolvableString)
+        )
         interactor.validate()
     }
 
@@ -735,11 +742,34 @@ internal class EmbeddedNavigatorTest {
     }
 
     @Test
-    fun `Form title returns null`() {
-        val (formScreen, formInteractor) = createFormScreen()
+    fun `Form navigation header follows interactor state`() = runTest {
+        val metadata = PaymentMethodMetadataFactory.create()
+        val initialHeader = requireNotNull(
+            metadata.formHeaderInformationForCode("card", customerHasSavedPaymentMethods = false)
+        )
+        val state = MutableStateFlow(
+            VerticalModeFormInteractor.State(
+                selectedPaymentMethodCode = "card",
+                isProcessing = false,
+                isValidating = false,
+                usBankAccountFormArguments = mock(),
+                formArguments = mock(),
+                formElements = emptyList(),
+                headerInformation = initialHeader,
+            )
+        )
+        val interactor = TestFormInteractor(state)
+        val (screen, _) = createFormScreen(interactor)
 
-        assertThat(formScreen.title().value).isNull()
-        formInteractor.validate()
+        screen.title().test {
+            assertThat(awaitItem()).isEqualTo(SheetTitle.PaymentMethod(initialHeader))
+            val updatedHeader = initialHeader.copy(promoBadge = "$5")
+            state.value = state.value.copy(headerInformation = updatedHeader)
+            assertThat(awaitItem()).isEqualTo(SheetTitle.PaymentMethod(updatedHeader))
+            state.value = state.value.copy(headerInformation = null)
+            assertThat(awaitItem()).isNull()
+        }
+        interactor.validate()
     }
 
     @Test
@@ -919,8 +949,9 @@ internal class EmbeddedNavigatorTest {
         )
     }
 
-    private fun createFormScreen(): Pair<EmbeddedNavigator.Screen.Form, TestFormInteractor> {
-        val formInteractor = TestFormInteractor()
+    private fun createFormScreen(
+        formInteractor: TestFormInteractor = TestFormInteractor(),
+    ): Pair<EmbeddedNavigator.Screen.Form, TestFormInteractor> {
         val screen = EmbeddedNavigator.Screen.Form(
             formInteractor = formInteractor,
             sheetActivityStateHolder = FakeSheetActivityStateHolder(),
@@ -960,9 +991,11 @@ internal class EmbeddedNavigatorTest {
         return screen to interactor
     }
 
-    private class TestFormInteractor : VerticalModeFormInteractor {
+    private class TestFormInteractor(
+        private val initialState: StateFlow<VerticalModeFormInteractor.State>? = null,
+    ) : VerticalModeFormInteractor {
         override val state: StateFlow<VerticalModeFormInteractor.State>
-            get() = throw AssertionError("Not expected")
+            get() = requireNotNull(initialState)
 
         val handleViewActionCalls = Turbine<VerticalModeFormInteractor.ViewAction>()
         val closeCalls = Turbine<Unit>()

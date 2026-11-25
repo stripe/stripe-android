@@ -136,7 +136,7 @@ internal fun PaymentSheetScreen(
 
             PaymentSheetTopBar(
                 state = topBarState,
-                title = headerText?.resolve(),
+                title = headerText,
                 canNavigateBack = viewModel.navigationHandler.canGoBack,
                 isEnabled = !processing,
                 onNavigationIconPressed = viewModel::handleBackPressed,

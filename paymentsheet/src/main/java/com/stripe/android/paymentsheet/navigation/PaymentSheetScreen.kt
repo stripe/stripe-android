@@ -23,6 +23,7 @@ import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
 import com.stripe.android.paymentsheet.ui.SavedPaymentMethodTabLayoutUI
 import com.stripe.android.paymentsheet.ui.SavedPaymentMethodsTopContentPadding
 import com.stripe.android.paymentsheet.ui.SelectSavedPaymentMethodsInteractor
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodUI
 import com.stripe.android.paymentsheet.utils.addPaymentMethodTitle
@@ -87,7 +88,7 @@ internal sealed interface PaymentSheetScreen {
 
     fun topBarState(): StateFlow<PaymentSheetTopBarState?>
 
-    fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?>
+    fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?>
 
     fun showsWalletsHeader(isCompleteFlow: Boolean): StateFlow<Boolean>
 
@@ -109,7 +110,7 @@ internal sealed interface PaymentSheetScreen {
             return stateFlowOf(null)
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
             return stateFlowOf(null)
         }
 
@@ -157,12 +158,12 @@ internal sealed interface PaymentSheetScreen {
             }
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
             return stateFlowOf(
                 if (isCompleteFlow && isWalletEnabled) {
                     null
                 } else {
-                    R.string.stripe_paymentsheet_select_your_payment_method.resolvableString
+                    SheetTitle.Text(R.string.stripe_paymentsheet_select_your_payment_method.resolvableString)
                 }
             )
         }
@@ -207,12 +208,12 @@ internal sealed interface PaymentSheetScreen {
             )
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
             return interactor.state.mapAsStateFlow { state ->
                 if (isWalletEnabled || isCompleteFlow) {
                     null
                 } else {
-                    state.supportedPaymentMethods.addPaymentMethodTitle()
+                    SheetTitle.Text(state.supportedPaymentMethods.addPaymentMethodTitle())
                 }
             }
         }
@@ -252,14 +253,14 @@ internal sealed interface PaymentSheetScreen {
             )
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
             return interactor.state.mapAsStateFlow { state ->
                 if (isWalletEnabled || state.supportedPaymentMethods.isOnlyOneNonCardPaymentMethod()) {
                     null
                 } else if (isCompleteFlow) {
-                    R.string.stripe_paymentsheet_add_payment_method_title.resolvableString
+                    SheetTitle.Text(R.string.stripe_paymentsheet_add_payment_method_title.resolvableString)
                 } else {
-                    state.supportedPaymentMethods.addPaymentMethodTitle()
+                    SheetTitle.Text(state.supportedPaymentMethods.addPaymentMethodTitle())
                 }
             }
         }
@@ -297,14 +298,14 @@ internal sealed interface PaymentSheetScreen {
             )
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
             return stateFlowOf(
                 if (isWalletEnabled) {
                     null
                 } else if (isCompleteFlow) {
-                    R.string.stripe_paymentsheet_select_payment_method.resolvableString
+                    SheetTitle.Text(R.string.stripe_paymentsheet_select_payment_method.resolvableString)
                 } else {
-                    R.string.stripe_paymentsheet_choose_payment_method.resolvableString
+                    SheetTitle.Text(R.string.stripe_paymentsheet_choose_payment_method.resolvableString)
                 }
             )
         }
@@ -348,8 +349,10 @@ internal sealed interface PaymentSheetScreen {
             )
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
-            return stateFlowOf(null)
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
+            return interactor.state.mapAsStateFlow { state ->
+                state.headerInformation?.takeIf { !isWalletEnabled }?.let(SheetTitle::PaymentMethod)
+            }
         }
 
         override fun showsWalletsHeader(isCompleteFlow: Boolean): StateFlow<Boolean> {
@@ -382,9 +385,9 @@ internal sealed interface PaymentSheetScreen {
             }
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
             return interactor.state.mapAsStateFlow { state ->
-                state.title
+                SheetTitle.Text(state.title)
             }
         }
 
@@ -429,8 +432,8 @@ internal sealed interface PaymentSheetScreen {
             }
         }
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
-            return stateFlowOf(R.string.stripe_paymentsheet_confirm_your_cvc.resolvableString)
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
+            return stateFlowOf(SheetTitle.Text(R.string.stripe_paymentsheet_confirm_your_cvc.resolvableString))
         }
 
         override fun showsWalletsHeader(isCompleteFlow: Boolean) = stateFlowOf(false)
@@ -455,8 +458,8 @@ internal sealed interface PaymentSheetScreen {
 
         override fun topBarState(): StateFlow<PaymentSheetTopBarState?> = stateFlowOf(interactor.topBarState)
 
-        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<ResolvableString?> {
-            return stateFlowOf(interactor.screenTitle)
+        override fun title(isCompleteFlow: Boolean, isWalletEnabled: Boolean): StateFlow<SheetTitle?> {
+            return stateFlowOf(interactor.screenTitle?.let(SheetTitle::Text))
         }
 
         override fun showsWalletsHeader(isCompleteFlow: Boolean): StateFlow<Boolean> = stateFlowOf(false)
@@ -494,8 +497,8 @@ internal sealed interface PaymentSheetScreen {
         override fun title(
             isCompleteFlow: Boolean,
             isWalletEnabled: Boolean
-        ): StateFlow<ResolvableString?> {
-            return stateFlowOf(R.string.stripe_paymentsheet_added_card.resolvableString)
+        ): StateFlow<SheetTitle?> {
+            return stateFlowOf(SheetTitle.Text(R.string.stripe_paymentsheet_added_card.resolvableString))
         }
 
         override fun showsWalletsHeader(isCompleteFlow: Boolean): StateFlow<Boolean> {

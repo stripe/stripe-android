@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.stripe.android.lpmfoundations.FormHeaderInformation
@@ -49,7 +51,8 @@ internal fun VerticalModeFormUI(
     Column(modifier) {
         val headerInformation = state.headerInformation
         val enabled = !state.isProcessing
-        if (headerInformation != null && shouldShowHeader(state.selectedPaymentMethodCode, showsWalletHeader)) {
+        val showsInlineHeader = showsWalletHeader && state.selectedPaymentMethodCode != PaymentMethod.Type.Card.code
+        if (headerInformation != null && showsInlineHeader) {
             VerticalModeFormHeaderUI(isEnabled = enabled, formHeaderInformation = headerInformation)
         }
 
@@ -75,14 +78,13 @@ internal fun VerticalModeFormUI(
     }
 }
 
-private fun shouldShowHeader(selectedCode: String, showsWalletHeader: Boolean): Boolean {
-    return if (selectedCode == PaymentMethod.Type.Card.code) !showsWalletHeader else true
-}
-
 @Composable
 internal fun VerticalModeFormHeaderUI(
     isEnabled: Boolean,
     formHeaderInformation: FormHeaderInformation,
+    modifier: Modifier = Modifier
+        .padding(bottom = 12.dp)
+        .padding(MaterialTheme.stripeFormInsets.getOuterFormInsets()),
 ) {
     val context = LocalContext.current
     val imageLoader = remember {
@@ -90,9 +92,7 @@ internal fun VerticalModeFormHeaderUI(
     }
 
     Row(
-        modifier = Modifier
-            .padding(bottom = 12.dp)
-            .padding(MaterialTheme.stripeFormInsets.getOuterFormInsets()),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (formHeaderInformation.shouldShowIcon) {
@@ -115,7 +115,10 @@ internal fun VerticalModeFormHeaderUI(
             color = if (isEnabled) textColor else textColor.copy(alpha = 0.6f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(TEST_TAG_HEADER_TITLE)
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .semantics { heading() }
+                .testTag(TEST_TAG_HEADER_TITLE)
         )
 
         if (formHeaderInformation.promoBadge != null) {

@@ -22,6 +22,7 @@ import com.stripe.android.paymentsheet.addresselement.AddressElementResultStateH
 import com.stripe.android.paymentsheet.ui.ErrorMessage
 import com.stripe.android.paymentsheet.ui.PaymentSheetTopBar
 import com.stripe.android.paymentsheet.ui.PaymentSheetTopBarState
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.uicore.elements.CheckboxElementUI
 import com.stripe.android.uicore.getOuterFormInsets
 import com.stripe.android.uicore.strings.resolve
@@ -57,7 +58,7 @@ internal fun InputAddressScreen(
                     isEditing = false,
                     onEditIconPressed = {},
                 ),
-                title = title,
+                title = SheetTitle.Text(title.resolvableString),
                 canNavigateBack = false,
                 isEnabled = closeButtonEnabled,
                 onNavigationIconPressed = {

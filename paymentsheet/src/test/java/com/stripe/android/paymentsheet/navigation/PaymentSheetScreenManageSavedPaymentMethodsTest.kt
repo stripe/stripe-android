@@ -8,6 +8,7 @@ import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.paymentsheet.verticalmode.FakeManageScreenInteractor
 import com.stripe.android.paymentsheet.verticalmode.ManageScreenInteractor
 import com.stripe.android.testing.PaymentMethodFactory
@@ -29,7 +30,9 @@ internal class PaymentSheetScreenManageSavedPaymentMethodsTest {
         val interactor = FakeManageScreenInteractor(state)
         PaymentSheetScreen.ManageSavedPaymentMethods(interactor)
             .title(isCompleteFlow = true, isWalletEnabled = true).test {
-                assertThat(awaitItem()).isEqualTo(R.string.stripe_paymentsheet_manage_payment_methods.resolvableString)
+                assertThat(awaitItem()).isEqualTo(
+                    SheetTitle.Text(R.string.stripe_paymentsheet_manage_payment_methods.resolvableString)
+                )
             }
     }
 
@@ -48,7 +51,7 @@ internal class PaymentSheetScreenManageSavedPaymentMethodsTest {
         PaymentSheetScreen.ManageSavedPaymentMethods(interactor)
             .title(isCompleteFlow = true, isWalletEnabled = true).test {
                 assertThat(awaitItem()).isEqualTo(
-                    R.string.stripe_paymentsheet_select_payment_method.resolvableString
+                    SheetTitle.Text(R.string.stripe_paymentsheet_select_payment_method.resolvableString)
                 )
             }
     }
@@ -59,7 +62,9 @@ internal class PaymentSheetScreenManageSavedPaymentMethodsTest {
         val interactor = FakeManageScreenInteractor(state)
         PaymentSheetScreen.ManageSavedPaymentMethods(interactor)
             .title(isCompleteFlow = true, isWalletEnabled = true).test {
-                assertThat(awaitItem()).isEqualTo(R.string.stripe_paymentsheet_manage_cards.resolvableString)
+                assertThat(awaitItem()).isEqualTo(
+                    SheetTitle.Text(R.string.stripe_paymentsheet_manage_cards.resolvableString)
+                )
             }
     }
 
@@ -69,7 +74,9 @@ internal class PaymentSheetScreenManageSavedPaymentMethodsTest {
         val interactor = FakeManageScreenInteractor(state)
         PaymentSheetScreen.ManageSavedPaymentMethods(interactor)
             .title(isCompleteFlow = true, isWalletEnabled = true).test {
-                assertThat(awaitItem()).isEqualTo(R.string.stripe_paymentsheet_select_card.resolvableString)
+                assertThat(awaitItem()).isEqualTo(
+                    SheetTitle.Text(R.string.stripe_paymentsheet_select_card.resolvableString)
+                )
             }
     }
 

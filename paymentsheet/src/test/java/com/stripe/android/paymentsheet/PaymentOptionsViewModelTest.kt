@@ -62,6 +62,7 @@ import com.stripe.android.paymentsheet.state.PaymentSheetState
 import com.stripe.android.paymentsheet.state.WalletLocation
 import com.stripe.android.paymentsheet.state.WalletsState
 import com.stripe.android.paymentsheet.ui.PrimaryButton
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.utils.LinkTestUtils
 import com.stripe.android.paymentsheet.utils.ViewModelStoreTestRule
@@ -856,7 +857,7 @@ internal class PaymentOptionsViewModelTest {
             val screen = awaitItem()
             assertThat(screen).isInstanceOf<PaymentSheetScreen.VerticalModeForm>()
             screen.title(isCompleteFlow = false, isWalletEnabled = false).test {
-                assertThat(awaitItem()).isNull()
+                assertThat(awaitItem()).isInstanceOf<SheetTitle.PaymentMethod>()
             }
         }
     }
