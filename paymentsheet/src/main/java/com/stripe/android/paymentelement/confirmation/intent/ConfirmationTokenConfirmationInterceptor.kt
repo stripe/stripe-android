@@ -296,6 +296,8 @@ internal class ConfirmationTokenConfirmationInterceptor @AssistedInject construc
                 setupFutureUsage = resolveSetupFutureUsage(paymentMethodOptions),
                 captureMethod = paymentMode?.captureMethod?.code,
                 paymentMethodTypes = paymentMethodTypes,
+                allowedPaymentMethodTypes = allowedPaymentMethodTypes,
+                excludedPaymentMethodTypes = excludedPaymentMethodTypes,
                 onBehalfOf = onBehalfOf,
                 paymentMethodConfiguration = paymentMethodConfigurationId,
                 customer = customerId,

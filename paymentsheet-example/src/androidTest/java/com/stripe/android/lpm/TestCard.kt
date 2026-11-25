@@ -6,7 +6,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stripe.android.BasePlaygroundTest
+import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.example.playground.settings.AllowedPaymentMethodTypesSettingsDefinition
+import com.stripe.android.paymentsheet.example.playground.settings.AutomaticPaymentMethodsSettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.CheckoutMode
 import com.stripe.android.paymentsheet.example.playground.settings.CheckoutModeSettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.CollectAddressSettingsDefinition
@@ -23,6 +26,7 @@ import com.stripe.android.paymentsheet.example.playground.settings.CustomerSetti
 import com.stripe.android.paymentsheet.example.playground.settings.CustomerType
 import com.stripe.android.paymentsheet.example.playground.settings.DefaultBillingAddress
 import com.stripe.android.paymentsheet.example.playground.settings.DefaultBillingAddressSettingsDefinition
+import com.stripe.android.paymentsheet.example.playground.settings.ExcludedPaymentMethodTypesSettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.GooglePayMode
 import com.stripe.android.paymentsheet.example.playground.settings.GooglePaySettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.InitializationType
@@ -51,6 +55,41 @@ internal class TestCard : BasePlaygroundTest() {
     fun testCard() {
         testDriver.confirmNewOrGuestComplete(
             testParameters,
+            populateCustomLpmFields = {
+                populateCardDetails()
+            },
+        )
+    }
+
+    @Test
+    fun testCardWithAllowedPaymentMethodTypes() {
+        testDriver.confirmNewOrGuestComplete(
+            testParameters.copyPlaygroundSettings { settings ->
+                settings[MerchantSettingsDefinition] = Merchant.US
+                settings[CurrencySettingsDefinition] = Currency.USD
+                settings[InitializationTypeSettingsDefinition] = InitializationType.DeferredClientSideConfirmation
+                settings[SupportedPaymentMethodsSettingsDefinition] = listOf(
+                    PaymentMethod.Type.Card,
+                    PaymentMethod.Type.CashAppPay,
+                ).joinToString(",") { it.code }
+                settings[AllowedPaymentMethodTypesSettingsDefinition] = true
+            },
+            populateCustomLpmFields = {
+                populateCardDetails()
+            },
+        )
+    }
+
+    @Test
+    fun testCardWithExcludedPaymentMethodTypes() {
+        testDriver.confirmNewOrGuestComplete(
+            testParameters.copyPlaygroundSettings { settings ->
+                settings[MerchantSettingsDefinition] = Merchant.US
+                settings[CurrencySettingsDefinition] = Currency.USD
+                settings[InitializationTypeSettingsDefinition] = InitializationType.DeferredClientSideConfirmation
+                settings[AutomaticPaymentMethodsSettingsDefinition] = true
+                settings[ExcludedPaymentMethodTypesSettingsDefinition] = PaymentMethod.Type.CashAppPay.code
+            },
             populateCustomLpmFields = {
                 populateCardDetails()
             },

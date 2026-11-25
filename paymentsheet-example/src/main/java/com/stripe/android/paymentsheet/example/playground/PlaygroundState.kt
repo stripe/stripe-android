@@ -31,6 +31,7 @@ import com.stripe.android.paymentsheet.example.playground.settings.CustomerSessi
 import com.stripe.android.paymentsheet.example.playground.settings.CustomerSettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.CustomerSheetPaymentMethodModeDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.CustomerType
+import com.stripe.android.paymentsheet.example.playground.settings.ExcludedPaymentMethodTypesSettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.InitializationTypeSettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.Merchant
 import com.stripe.android.paymentsheet.example.playground.settings.MerchantSettingsDefinition
@@ -60,6 +61,7 @@ internal sealed interface PlaygroundState : Parcelable {
         override val snapshot: PlaygroundSettings.Snapshot,
         val amount: Long?,
         val paymentMethodTypes: List<String>,
+        val allowedPaymentMethodTypes: List<String>,
         val customerConfig: PaymentSheet.CustomerConfiguration?,
         val clientSecret: String,
         val terminalLocationId: String?,
@@ -108,11 +110,20 @@ internal sealed interface PlaygroundState : Parcelable {
                 return getPMOSFUFromStringMap(map)
             }
 
+        val excludedPaymentMethodTypes: List<String>
+            get() = if (snapshot[AutomaticPaymentMethodsSettingsDefinition]) {
+                snapshot[ExcludedPaymentMethodTypesSettingsDefinition].splitPaymentMethodTypes()
+            } else {
+                emptyList()
+            }
+
         fun intentConfiguration(): PaymentSheet.IntentConfiguration {
             return PaymentSheet.IntentConfiguration(
                 mode = checkoutMode.intentConfigurationMode(this),
             )
                 .paymentMethodTypes(paymentMethodTypes)
+                .allowedPaymentMethodTypes(allowedPaymentMethodTypes)
+                .excludedPaymentMethodTypes(excludedPaymentMethodTypes)
                 .paymentMethodConfigurationId(paymentMethodConfigurationId)
                 .requireCvcRecollection(requireCvcRecollectionForDeferred)
                 .onBehalfOf(onBehalfOf)
@@ -262,17 +273,22 @@ internal sealed interface PlaygroundState : Parcelable {
             snapshot: PlaygroundSettings.Snapshot,
             defaultEndpoint: String,
         ): PlaygroundState {
-            val paymentMethodTypes = if (snapshot[AutomaticPaymentMethodsSettingsDefinition]) {
+            val usesAutomaticPaymentMethods = snapshot[AutomaticPaymentMethodsSettingsDefinition]
+            val allowedPaymentMethodTypes = if (usesAutomaticPaymentMethods) {
                 emptyList()
             } else {
-                paymentMethodTypes
-                    .orEmpty()
-                    .split(",")
+                allowedPaymentMethodTypes.orEmpty().splitPaymentMethodTypes()
+            }
+            val paymentMethodTypes = if (usesAutomaticPaymentMethods || allowedPaymentMethodTypes.isNotEmpty()) {
+                emptyList()
+            } else {
+                paymentMethodTypes.orEmpty().splitPaymentMethodTypes()
             }
             return Payment(
                 snapshot = snapshot,
                 amount = amount,
                 paymentMethodTypes = paymentMethodTypes,
+                allowedPaymentMethodTypes = allowedPaymentMethodTypes,
                 customerConfig = makeCustomerConfig(snapshot.checkoutRequest().customerKeyType),
                 clientSecret = clientSecret,
                 terminalLocationId = terminalLocationId,
@@ -280,4 +296,8 @@ internal sealed interface PlaygroundState : Parcelable {
             )
         }
     }
+}
+
+private fun String.splitPaymentMethodTypes(): List<String> {
+    return split(",").map { it.trim() }.filter { it.isNotEmpty() }
 }

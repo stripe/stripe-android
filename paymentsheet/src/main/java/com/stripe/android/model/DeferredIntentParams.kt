@@ -10,6 +10,8 @@ import org.json.JSONObject
 internal data class DeferredIntentParams(
     val mode: Mode,
     val paymentMethodTypes: List<String>,
+    val allowedPaymentMethodTypes: List<String>,
+    val excludedPaymentMethodTypes: List<String>,
     val paymentMethodConfigurationId: String?,
     val onBehalfOf: String?,
 ) : StripeModel {
@@ -39,20 +41,27 @@ internal data class DeferredIntentParams(
         }
     }
 
-    fun toQueryParams(): Map<String, Any?> {
-        return mapOf(
-            "deferred_intent[mode]" to mode.code,
-            "deferred_intent[amount]" to (mode as? Mode.Payment)?.amount,
-            "deferred_intent[currency]" to mode.currency,
-            "deferred_intent[setup_future_usage]" to mode.setupFutureUsage?.code,
-            "deferred_intent[capture_method]" to (mode as? Mode.Payment)?.captureMethod?.code,
-            "deferred_intent[payment_method_configuration][id]" to paymentMethodConfigurationId,
-            "deferred_intent[on_behalf_of]" to onBehalfOf,
-            "deferred_intent[payment_method_options]" to (mode as? Mode.Payment)?.paymentMethodOptionsJsonString?.let {
-                StripeJsonUtils.jsonObjectToMap(JSONObject(it))
-            },
-        ) + paymentMethodTypes.mapIndexed { index, paymentMethodType ->
-            "deferred_intent[payment_method_types][$index]" to paymentMethodType
+    fun toQueryParams(): Map<String, Any?> = buildMap {
+        val paymentMode = mode as? Mode.Payment
+        put("deferred_intent[mode]", mode.code)
+        put("deferred_intent[amount]", paymentMode?.amount)
+        put("deferred_intent[currency]", mode.currency)
+        put("deferred_intent[setup_future_usage]", mode.setupFutureUsage?.code)
+        put("deferred_intent[capture_method]", paymentMode?.captureMethod?.code)
+        put("deferred_intent[payment_method_configuration][id]", paymentMethodConfigurationId)
+        put("deferred_intent[on_behalf_of]", onBehalfOf)
+        put(
+            "deferred_intent[payment_method_options]",
+            paymentMode?.paymentMethodOptionsJsonString?.let { StripeJsonUtils.jsonObjectToMap(JSONObject(it)) },
+        )
+        paymentMethodTypes.forEachIndexed { index, type ->
+            put("deferred_intent[payment_method_types][$index]", type)
+        }
+        allowedPaymentMethodTypes.forEachIndexed { index, type ->
+            put("deferred_intent[allowed_payment_method_types][$index]", type)
+        }
+        excludedPaymentMethodTypes.forEachIndexed { index, type ->
+            put("deferred_intent[excluded_payment_method_types][$index]", type)
         }
     }
 

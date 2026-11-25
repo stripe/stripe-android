@@ -10,6 +10,8 @@ internal fun PaymentSheet.IntentConfiguration.State.toDeferredIntentParams(): De
     return DeferredIntentParams(
         mode = mode.toDeferredIntentMode(requireCvcRecollection),
         paymentMethodTypes = paymentMethodTypes,
+        allowedPaymentMethodTypes = allowedPaymentMethodTypes,
+        excludedPaymentMethodTypes = excludedPaymentMethodTypes,
         onBehalfOf = onBehalfOf,
         paymentMethodConfigurationId = paymentMethodConfigurationId,
     )

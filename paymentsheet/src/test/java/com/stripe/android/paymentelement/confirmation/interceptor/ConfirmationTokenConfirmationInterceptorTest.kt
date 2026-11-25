@@ -397,38 +397,59 @@ class ConfirmationTokenConfirmationInterceptorTest {
     }
 
     @Test
-    fun `Includes clientContext in test mode`() = runTest {
-        val observedParams = mutableListOf<ConfirmationTokenParams>()
-
-        val interceptor = createIntentConfirmationInterceptor(
-            integrationMetadata = defaultIntegrationMetadata,
-            publishableKeyProvider = { "pk_test_123" },
-            stripeRepository = object : AbsFakeStripeRepository() {
-                override suspend fun createConfirmationToken(
-                    confirmationTokenParams: ConfirmationTokenParams,
-                    options: ApiRequest.Options
-                ): Result<ConfirmationToken> {
-                    observedParams += confirmationTokenParams
-                    return Result.success(confirmationToken)
-                }
-
-                override suspend fun retrieveStripeIntent(
-                    clientSecret: String,
-                    options: ApiRequest.Options,
-                    expandFields: List<String>
-                ): Result<StripeIntent> {
-                    return Result.success(PaymentIntentFixtures.PI_SUCCEEDED)
-                }
-            },
-            intentCreationConfirmationTokenCallbackProvider = Provider {
-                succeedingCreateIntentWithConfirmationTokenCallback(confirmationToken)
-            },
+    fun `Includes excluded payment method types in test mode client context`() {
+        val observedParams = Turbine<ConfirmationTokenParams>()
+        val integrationMetadata = IntegrationMetadata.DeferredIntent.WithConfirmationToken(
+            intentConfiguration = PaymentSheet.IntentConfiguration(
+                mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                    amount = 1099L,
+                    currency = "usd",
+                    captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+                ),
+            ).excludedPaymentMethodTypes(listOf("link")).build(),
         )
 
-        interceptor.interceptDefaultNewPaymentMethod()
+        runConfirmationTokenInterceptorScenario(
+            observedParams = observedParams,
+            integrationMetadata = integrationMetadata,
+            isLiveMode = false,
+        ) { interceptor ->
+            interceptor.interceptDefaultNewPaymentMethod()
 
-        assertThat(observedParams).hasSize(1)
-        assertThat(observedParams[0].clientContext).isNotNull()
+            val clientContext = requireNotNull(observedParams.awaitItem().clientContext).toParamMap()
+            assertThat(clientContext).containsEntry("excluded_payment_method_types", listOf("link"))
+            assertThat(clientContext).doesNotContainKey("allowed_payment_method_types")
+            assertThat(clientContext).doesNotContainKey("payment_method_types")
+            observedParams.ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `Includes payment method types in test mode client context`() {
+        val observedParams = Turbine<ConfirmationTokenParams>()
+        val integrationMetadata = IntegrationMetadata.DeferredIntent.WithConfirmationToken(
+            intentConfiguration = PaymentSheet.IntentConfiguration(
+                mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                    amount = 1099L,
+                    currency = "usd",
+                    captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+                ),
+            ).paymentMethodTypes(listOf("card")).build(),
+        )
+
+        runConfirmationTokenInterceptorScenario(
+            observedParams = observedParams,
+            integrationMetadata = integrationMetadata,
+            isLiveMode = false,
+        ) { interceptor ->
+            interceptor.interceptDefaultNewPaymentMethod()
+
+            val clientContext = requireNotNull(observedParams.awaitItem().clientContext).toParamMap()
+            assertThat(clientContext).containsEntry("payment_method_types", listOf("card"))
+            assertThat(clientContext).doesNotContainKey("allowed_payment_method_types")
+            assertThat(clientContext).doesNotContainKey("excluded_payment_method_types")
+            observedParams.ensureAllEventsConsumed()
+        }
     }
 
     @Test
@@ -955,62 +976,45 @@ class ConfirmationTokenConfirmationInterceptorTest {
     }
 
     @Test
-    fun `Includes requireCvcRecollection in clientContext when true`() = runTest {
-        val observedParams = mutableListOf<ConfirmationTokenParams>()
-
-        val interceptor = createIntentConfirmationInterceptor(
-            customerMetadata = PaymentMethodMetadataFixtures.DEFAULT_CUSTOMER_METADATA,
-            publishableKeyProvider = { "pk_test_123" },
-            integrationMetadata = IntegrationMetadata.DeferredIntent.WithConfirmationToken(
-                intentConfiguration = PaymentSheet.IntentConfiguration(
-                    mode = PaymentSheet.IntentConfiguration.Mode.Payment(
-                        amount = 1099L,
-                        currency = "usd",
-                        captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
-                    ),
-                )
-                    .requireCvcRecollection(true)
-                    .build()
-            ),
-            stripeRepository = object : AbsFakeStripeRepository() {
-                override suspend fun createConfirmationToken(
-                    confirmationTokenParams: ConfirmationTokenParams,
-                    options: ApiRequest.Options
-                ): Result<ConfirmationToken> {
-                    observedParams += confirmationTokenParams
-                    return Result.success(confirmationToken)
-                }
-
-                override suspend fun retrieveStripeIntent(
-                    clientSecret: String,
-                    options: ApiRequest.Options,
-                    expandFields: List<String>
-                ): Result<StripeIntent> {
-                    return Result.success(PaymentIntentFixtures.PI_SUCCEEDED)
-                }
-            },
-            intentCreationConfirmationTokenCallbackProvider = Provider {
-                CreateIntentWithConfirmationTokenCallback { _ ->
-                    CreateIntentResult.Success("pi_123_secret_456")
-                }
-            },
+    fun `Includes allowed payment method types and CVC recollection in test mode client context`() {
+        val observedParams = Turbine<ConfirmationTokenParams>()
+        val integrationMetadata = IntegrationMetadata.DeferredIntent.WithConfirmationToken(
+            intentConfiguration = PaymentSheet.IntentConfiguration(
+                mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                    amount = 1099L,
+                    currency = "usd",
+                    captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+                ),
+            )
+                .requireCvcRecollection(true)
+                .allowedPaymentMethodTypes(listOf("card"))
+                .build(),
         )
 
-        val confirmationOption = PaymentMethodConfirmationOption.Saved(
-            shippingInformation = null,
-            paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD,
-            optionsParams = PaymentMethodOptionsParams.Card(cvc = "123"),
-        )
+        runConfirmationTokenInterceptorScenario(
+            observedParams = observedParams,
+            integrationMetadata = integrationMetadata,
+            isLiveMode = false,
+        ) { interceptor ->
+            interceptor.intercept(
+                intent = PaymentIntentFactory.create(),
+                confirmationOption = PaymentMethodConfirmationOption.Saved(
+                    shippingInformation = null,
+                    paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD,
+                    optionsParams = PaymentMethodOptionsParams.Card(cvc = "123"),
+                ),
+                shippingValues = null,
+            )
 
-        interceptor.intercept(
-            intent = PaymentIntentFactory.create(),
-            confirmationOption = confirmationOption,
-            shippingValues = null,
-        )
-
-        assertThat(observedParams).hasSize(1)
-        assertThat(observedParams[0].clientContext?.paymentMethodOptionsJson)
-            .isEqualTo("""{"card":{"require_cvc_recollection":"true"}}""")
+            val clientContext = requireNotNull(observedParams.awaitItem().clientContext)
+            val params = clientContext.toParamMap()
+            assertThat(params).containsEntry("allowed_payment_method_types", listOf("card"))
+            assertThat(params).doesNotContainKey("excluded_payment_method_types")
+            assertThat(params).doesNotContainKey("payment_method_types")
+            assertThat(clientContext.paymentMethodOptionsJson)
+                .isEqualTo("""{"card":{"require_cvc_recollection":"true"}}""")
+            observedParams.ensureAllEventsConsumed()
+        }
     }
 
     @Test

@@ -42,6 +42,24 @@ class PaymentMethodConfirmationOptionTest {
     }
 
     @Test
+    fun `updatedForDeferredIntent does not add autopm when allowed payment method types are set`() {
+        val option = PaymentMethodConfirmationOption.New(
+            createParams = PaymentMethodCreateParamsFixtures.DEFAULT_CARD,
+            optionsParams = null,
+            extraParams = null,
+            shouldSave = false,
+        )
+        val intentConfiguration = PaymentSheet.IntentConfiguration(
+            mode = PaymentSheet.IntentConfiguration.Mode.Setup(),
+        ).allowedPaymentMethodTypes(listOf("card")).build()
+
+        val updated = option.updatedForDeferredIntent(intentConfiguration)
+
+        assertThat(updated.createParams.attribution).contains("deferred-intent")
+        assertThat(updated.createParams.attribution).doesNotContain("autopm")
+    }
+
+    @Test
     fun `updatedForDeferredIntent creates payment method options for saved option`() {
         val option = PaymentMethodConfirmationOption.Saved(
             shippingInformation = null,

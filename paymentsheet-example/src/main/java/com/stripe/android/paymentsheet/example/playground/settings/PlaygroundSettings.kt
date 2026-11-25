@@ -542,6 +542,8 @@ internal class PlaygroundSettings private constructor(
             DelayedPaymentMethodsSettingsDefinition,
             AutomaticPaymentMethodsSettingsDefinition,
             SupportedPaymentMethodsSettingsDefinition,
+            AllowedPaymentMethodTypesSettingsDefinition,
+            ExcludedPaymentMethodTypesSettingsDefinition,
             AutomaticallyLaunchCardScanDefinition,
             RequireCvcRecollectionDefinition,
             PrimaryButtonLabelSettingsDefinition,

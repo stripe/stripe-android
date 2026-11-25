@@ -2677,6 +2677,8 @@ public final class com/stripe/android/paymentsheet/PaymentSheet$IntentConfigurat
 	public fun <init> (Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration$Mode;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
 	public fun <init> (Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration$Mode;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Z)V
 	public synthetic fun <init> (Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration$Mode;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun allowedPaymentMethodTypes (Ljava/util/List;)Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration;
+	public final fun excludedPaymentMethodTypes (Ljava/util/List;)Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration;
 	public final fun onBehalfOf (Ljava/lang/String;)Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration;
 	public final fun paymentMethodConfigurationId (Ljava/lang/String;)Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration;
 	public final fun paymentMethodTypes (Ljava/util/List;)Lcom/stripe/android/paymentsheet/PaymentSheet$IntentConfiguration;
