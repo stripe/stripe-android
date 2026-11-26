@@ -695,7 +695,7 @@ internal class IdentityViewModel(
             runCatching {
                 processSelfieScanResultAndUpload(
                     originalBitmap = selfieFrame.first.cameraPreviewImage.image,
-                    boundingBox = selfieFrame.second.boundingBox,
+                    faceDetectorOutput = selfieFrame.second,
                     selfieCapturePage = requireNotNull(verificationPage.selfieCapture),
                     isHighRes = uploadSpec.isHighRes,
                     selfie = uploadSpec.selfie,
@@ -954,7 +954,7 @@ internal class IdentityViewModel(
      */
     private fun processSelfieScanResultAndUpload(
         originalBitmap: Bitmap,
-        boundingBox: BoundingBox,
+        faceDetectorOutput: FaceDetectorOutput,
         selfieCapturePage: VerificationPageStaticContentSelfieCapturePage,
         isHighRes: Boolean,
         selfie: FaceDetectorTransitioner.Selfie,
@@ -963,10 +963,10 @@ internal class IdentityViewModel(
         identityIO.resizeBitmapAndCreateFileToUpload(
             bitmap =
             if (isHighRes) {
-                identityIO.cropAndPadBitmap(
+                cropSelfieBitmap(
                     originalBitmap,
-                    boundingBox,
-                    boundingBox.width * FaceDetectorAnalyzer.INPUT_WIDTH * selfieCapturePage.highResImageCropPadding
+                    faceDetectorOutput,
+                    selfieCapturePage
                 )
             } else {
                 originalBitmap
@@ -1017,6 +1017,28 @@ internal class IdentityViewModel(
                 }
             )
         }
+    }
+
+    private fun cropSelfieBitmap(
+        originalBitmap: Bitmap,
+        faceDetectorOutput: FaceDetectorOutput,
+        selfieCapturePage: VerificationPageStaticContentSelfieCapturePage
+    ): Bitmap = if (faceDetectorOutput.isFromMediaPipe) {
+        // MediaPipe crops match web, which crops the full frame rather than the model input.
+        identityIO.cropAndPadMediaPipeFace(
+            original = originalBitmap,
+            fullFrameBoundingBox = requireNotNull(faceDetectorOutput.fullFrameBoundingBox),
+            sidePadding = selfieCapturePage.mediaPipeCropSidePadding ?: DEFAULT_MEDIA_PIPE_CROP_SIDE_PADDING,
+            topPadding = selfieCapturePage.mediaPipeCropTopPadding ?: DEFAULT_MEDIA_PIPE_CROP_TOP_PADDING,
+            bottomPadding = selfieCapturePage.mediaPipeCropBottomPadding ?: DEFAULT_MEDIA_PIPE_CROP_BOTTOM_PADDING
+        )
+    } else {
+        identityIO.cropAndPadBitmap(
+            originalBitmap,
+            faceDetectorOutput.boundingBox,
+            faceDetectorOutput.boundingBox.width * FaceDetectorAnalyzer.INPUT_WIDTH *
+                selfieCapturePage.highResImageCropPadding
+        )
     }
 
     private fun uploadSelfieImagesAndNotify(
@@ -2486,6 +2508,9 @@ internal class IdentityViewModel(
         const val BACK = "back"
         const val BYTES_IN_KB = 1024
         private const val NANOS_PER_MICRO = 1000L
+        private const val DEFAULT_MEDIA_PIPE_CROP_SIDE_PADDING = 0.5f
+        private const val DEFAULT_MEDIA_PIPE_CROP_TOP_PADDING = 0.25f
+        private const val DEFAULT_MEDIA_PIPE_CROP_BOTTOM_PADDING = 0.35f
         private const val DOCUMENT_FRONT_UPLOAD_STATE = "document_front_upload_state"
         private const val DOCUMENT_BACK_UPLOAD_STATE = "document_back_upload_state"
         private const val SELFIE_UPLOAD_STATE = "selfie_upload_state"

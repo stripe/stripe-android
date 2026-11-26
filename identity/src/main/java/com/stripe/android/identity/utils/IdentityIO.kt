@@ -71,6 +71,19 @@ internal interface IdentityIO {
     ): Bitmap
 
     /**
+     * Crop [original] around a MediaPipe face using web's selfie crop math: expand the face box
+     * by fixed factors, then add [sidePadding] of its width on every edge, plus [topPadding] and
+     * [bottomPadding] of its height above and below, without leaving [original].
+     */
+    fun cropAndPadMediaPipeFace(
+        original: Bitmap,
+        fullFrameBoundingBox: BoundingBox,
+        sidePadding: Float,
+        topPadding: Float,
+        bottomPadding: Float
+    ): Bitmap
+
+    /**
      * Create a file for tflite model.
      */
     fun createTFLiteFile(modelUrl: String): File
