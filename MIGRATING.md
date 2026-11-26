@@ -1,7 +1,7 @@
 # Migration Guide
 
 ## Migrating from versions < 24.0.0
-SDK v24 introduces breaking changes organized into two categories:
+To help facilitate a smoother migration, we have provided a migration skill at `public-skills/migrate-to-v24`. SDK v24 introduces breaking changes organized into two categories:
 
 ### 1. Dependency/Version Upgrades
 - The SDK now requires Android 7.0+ (API level 24+).
