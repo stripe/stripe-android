@@ -237,6 +237,7 @@ internal val lpmBillingAddressFormValuesToParamsTestCases = buildList {
     addAll(sunbitTestCases)
     addAll(swishTestCases)
     addAll(twintTestCases)
+    addAll(vippsTestCases)
     addAll(weChatPayTestCases)
     addAll(weroTestCases)
     addAll(zipTestCases)

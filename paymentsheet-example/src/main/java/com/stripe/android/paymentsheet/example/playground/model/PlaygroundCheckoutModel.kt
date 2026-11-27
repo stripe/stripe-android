@@ -29,6 +29,8 @@ class CheckoutRequest private constructor(
     val useLink: Boolean?,
     @SerialName("merchant")
     val merchant: String?,
+    @SerialName("stripe_version")
+    val stripeVersion: String?,
     @SerialName("supported_payment_methods")
     val supportedPaymentMethods: List<String>?,
     @SerialName("use_allowed_payment_method_types")
@@ -109,6 +111,7 @@ class CheckoutRequest private constructor(
         private var automaticPaymentMethods: Boolean? = null
         private var useLink: Boolean? = null
         private var merchant: String? = null
+        private var stripeVersion: String? = null
         private var supportedPaymentMethods: List<String>? = null
         private var useAllowedPaymentMethodTypes: Boolean? = null
         private var excludedPaymentMethodTypes: List<String>? = null
@@ -181,6 +184,10 @@ class CheckoutRequest private constructor(
 
         fun merchant(merchant: String?) = apply {
             this.merchant = merchant
+        }
+
+        fun stripeVersion(stripeVersion: String?) = apply {
+            this.stripeVersion = stripeVersion
         }
 
         fun supportedPaymentMethods(supportedPaymentMethods: List<String>?) = apply {
@@ -316,6 +323,7 @@ class CheckoutRequest private constructor(
                 automaticPaymentMethods = automaticPaymentMethods,
                 useLink = useLink,
                 merchant = merchant,
+                stripeVersion = stripeVersion,
                 supportedPaymentMethods = supportedPaymentMethods,
                 useAllowedPaymentMethodTypes = useAllowedPaymentMethodTypes,
                 excludedPaymentMethodTypes = excludedPaymentMethodTypes,

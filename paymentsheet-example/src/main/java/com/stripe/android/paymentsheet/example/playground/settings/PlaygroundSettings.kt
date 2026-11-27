@@ -333,6 +333,7 @@ internal class PlaygroundSettings private constructor(
                     "No publishable key was resolved for ApiConfiguration."
                 }
             ).stripeAccountId(resolved.stripeAccountId)
+                .betas(this[ApiBetasSettingsDefinition])
         }
 
         private fun <T> PlaygroundSettingDefinition<T>.configure(
@@ -615,6 +616,7 @@ internal class PlaygroundSettings private constructor(
             ShippingAddressSettingsDefinition,
             ConfirmationTokenSettingsDefinition,
             ResolvedApiConfigurationSettingsDefinition,
+            ApiBetasSettingsDefinition,
         )
 
         private val allSettingDefinitions: List<PlaygroundSettingDefinition<*>> =

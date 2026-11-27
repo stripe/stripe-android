@@ -52,4 +52,5 @@ enum class Currency(val displayName: String, override val value: String) : Value
     CHF("CHF", "chf"),
     THB("THB", "thb"),
     DKK("DKK", "dkk"),
+    NOK("NOK", "nok"),
 }
