@@ -60,6 +60,8 @@ internal class VerticalModeFormUITest {
 
     @Test
     fun testWithCardProperties() = runScenario(createCardState(customerHasSavedPaymentMethods = true)) {
+        formPage.headerIcon.assertDoesNotExist()
+        formPage.title.assertDoesNotExist()
         viewActionRecorder.consume(VerticalModeFormInteractor.ViewAction.FormFieldValuesChanged(null))
         assertThat(viewActionRecorder.viewActions).isEmpty()
         formPage.cardNumber.performTextInput("4242")
@@ -84,13 +86,6 @@ internal class VerticalModeFormUITest {
     }
 
     @Test
-    fun testCardShowsHeader() = runScenario(createCardState(customerHasSavedPaymentMethods = true)) {
-        formPage.headerIcon.assertDoesNotExist()
-        formPage.title.assertExists()
-        formPage.title.assert(hasText("Add new card"))
-    }
-
-    @Test
     fun testCardDoesNotShowHeaderWhenShowWalletIsTrue() = runScenario(
         initialState = createCardState(customerHasSavedPaymentMethods = true),
         showsWalletHeader = true
@@ -100,19 +95,9 @@ internal class VerticalModeFormUITest {
     }
 
     @Test
-    fun testCardShowsAddCardHeader_whenCustomerHasNoSavedPMs() = runScenario(
-        createCardState(customerHasSavedPaymentMethods = false)
-    ) {
+    fun testLpmHeaderIsNotDuplicatedInFormContent() = runScenario(createKlarnaState()) {
         formPage.headerIcon.assertDoesNotExist()
-        formPage.title.assertExists()
-        formPage.title.assert(hasText("Add a card"))
-    }
-
-    @Test
-    fun testLpmShowsHeader() = runScenario(createKlarnaState()) {
-        formPage.headerIcon.assertExists()
-        formPage.title.assertExists()
-        formPage.title.assert(hasText("Klarna"))
+        formPage.title.assertDoesNotExist()
     }
 
     @Test
@@ -137,6 +122,8 @@ internal class VerticalModeFormUITest {
     @Test
     fun `currencySelector not visible when options null`() {
         runScenario(createCardState(customerHasSavedPaymentMethods = false)) {
+            formPage.headerIcon.assertDoesNotExist()
+            formPage.title.assertDoesNotExist()
             composeRule.onNodeWithTag(TEST_TAG_CURRENCY_SELECTOR).assertDoesNotExist()
         }
     }

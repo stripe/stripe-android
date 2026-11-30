@@ -14,6 +14,7 @@ import com.stripe.android.core.networking.StripeNetworkClient
 import com.stripe.android.core.networking.executeRequestWithResultParser
 import com.stripe.android.core.networking.toRequestOptions
 import com.stripe.android.core.version.StripeSdkVersion
+import com.stripe.android.lpmfoundations.paymentmethod.WalletType
 import com.stripe.android.model.DeferredIntentParams
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.ElementsSessionParams
@@ -172,10 +173,16 @@ internal class RealElementsSessionRepository @Inject constructor(
             }
         }
         stripeIntent.map { intent ->
-            ElementsSession.createFromFallback(
-                stripeIntent = intent.withoutWeChatPay(),
-                sessionsError = elementsSessionFailure
+            val deferredParams = (params as? ElementsSessionParams.DeferredIntentType)?.deferredIntentParams
+            val excludedTypes = deferredParams?.excludedPaymentMethodTypes.orEmpty()
+            val session = ElementsSession.createFromFallback(
+                stripeIntent = intent.filterFallbackPaymentMethods(
+                    excludedPaymentMethodTypes = excludedTypes,
+                    useCardFallback = deferredParams?.requestedPaymentMethodTypes.isNullOrEmpty(),
+                ),
+                sessionsError = elementsSessionFailure,
             )
+            if (WalletType.GooglePay.code in excludedTypes) session.copy(isGooglePayEnabled = false) else session
         }
     }
 
@@ -191,10 +198,19 @@ internal class RealElementsSessionRepository @Inject constructor(
     }
 }
 
-private fun StripeIntent.withoutWeChatPay(): StripeIntent {
+private fun StripeIntent.filterFallbackPaymentMethods(
+    excludedPaymentMethodTypes: List<String>,
+    useCardFallback: Boolean,
+): StripeIntent {
     // We don't know if the merchant is eligible for H5 payments, so we filter out WeChat Pay.
-    val filteredPaymentMethodTypes =
-        paymentMethodTypes.filter { it != PaymentMethod.Type.WeChatPay.code }.ifEmpty { listOf("card") }
+    val fallbackTypes = paymentMethodTypes
+        .filterNot { it == PaymentMethod.Type.WeChatPay.code }
+        .ifEmpty { if (useCardFallback) listOf(PaymentMethod.Type.Card.code) else emptyList() }
+    val filteredPaymentMethodTypes = if (excludedPaymentMethodTypes.isEmpty()) {
+        fallbackTypes
+    } else {
+        fallbackTypes.filterNot { it in excludedPaymentMethodTypes }
+    }
     return when (this) {
         is PaymentIntent -> copy(paymentMethodTypes = filteredPaymentMethodTypes)
         is SetupIntent -> copy(paymentMethodTypes = filteredPaymentMethodTypes)
@@ -272,7 +288,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
             val intentConfiguration = PaymentSheet.IntentConfiguration(
                 mode = PaymentSheet.IntentConfiguration.Mode.Setup(),
             )
-                .paymentMethodTypes(paymentMethodTypes ?: emptyList())
+                .paymentMethodTypes(paymentMethodTypes.orEmpty())
                 .build()
             ElementsSessionParams.DeferredIntentType(
                 locale = clientParams.locale,
@@ -294,7 +310,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
             val intentConfiguration = PaymentSheet.IntentConfiguration(
                 mode = PaymentSheet.IntentConfiguration.Mode.Setup(),
             )
-                .paymentMethodTypes(paymentMethodTypes ?: emptyList())
+                .paymentMethodTypes(paymentMethodTypes.orEmpty())
                 .build()
             ElementsSessionParams.DeferredIntentType(
                 locale = clientParams.locale,
@@ -352,10 +368,11 @@ private val PaymentSheet.CustomerConfiguration.legacyCustomerEphemeralKey: Strin
 private fun ElementsSessionParams.DeferredIntentType.toStripeIntent(options: ApiRequest.Options): StripeIntent {
     val deferredIntentParams = this.deferredIntentParams
     val now = Calendar.getInstance().timeInMillis
+    val requestedPaymentMethodTypes = deferredIntentParams.requestedPaymentMethodTypes
     return when (val deferredIntentMode = deferredIntentParams.mode) {
         is DeferredIntentParams.Mode.Payment -> PaymentIntent(
             id = deferredIntentParams.paymentMethodConfigurationId,
-            paymentMethodTypes = deferredIntentParams.paymentMethodTypes,
+            paymentMethodTypes = requestedPaymentMethodTypes,
             amount = deferredIntentMode.amount,
             clientSecret = this.clientSecret,
             countryCode = null,
@@ -364,7 +381,7 @@ private fun ElementsSessionParams.DeferredIntentType.toStripeIntent(options: Api
             isLiveMode = options.apiKeyIsLiveMode,
             unactivatedPaymentMethods = emptyList(),
             paymentMethodOptionsJsonString = deferredIntentMode.paymentMethodOptionsJsonString,
-            automaticPaymentMethodsEnabled = deferredIntentParams.paymentMethodTypes.isEmpty(),
+            automaticPaymentMethodsEnabled = requestedPaymentMethodTypes.isEmpty(),
         )
         is DeferredIntentParams.Mode.Setup -> SetupIntent(
             id = deferredIntentParams.paymentMethodConfigurationId,
@@ -377,11 +394,11 @@ private fun ElementsSessionParams.DeferredIntentType.toStripeIntent(options: Api
             linkFundingSources = emptyList(),
             nextActionData = null,
             paymentMethodId = null,
-            paymentMethodTypes = deferredIntentParams.paymentMethodTypes,
+            paymentMethodTypes = requestedPaymentMethodTypes,
             status = null,
             unactivatedPaymentMethods = emptyList(),
             usage = null,
-            automaticPaymentMethodsEnabled = deferredIntentParams.paymentMethodTypes.isEmpty(),
+            automaticPaymentMethodsEnabled = requestedPaymentMethodTypes.isEmpty(),
         )
     }
 }
@@ -391,3 +408,6 @@ private inline fun <T> Result<T>.getResultOrElse(
 ): Result<T> {
     return exceptionOrNull()?.let(transform) ?: this
 }
+
+private val DeferredIntentParams.requestedPaymentMethodTypes: List<String>
+    get() = paymentMethodTypes.ifEmpty { allowedPaymentMethodTypes }

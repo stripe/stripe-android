@@ -1,0 +1,389 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>CheckoutElementsController</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    stripe-android
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":paymentsheet/release">release</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":paymentsheet/release" data-filter=":paymentsheet/release">
+                                <span class="checkbox--icon"></span>
+                                release
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    stripe-android
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="paymentsheet::com.stripe.android.checkout/CheckoutElementsController///PointingToDeclaration//137438911">
+  <div class="breadcrumbs"><a href="../../index.html">paymentsheet</a><span class="delimiter">/</span><a href="../index.html">com.stripe.android.checkout</a><span class="delimiter">/</span><span class="current">CheckoutElementsController</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Checkout</span><wbr><span>Elements</span><wbr><span><span>Controller</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="javax.inject/Singleton///PointingToDeclaration/"><span class="token annotation builtin">Singleton</span></span></div></div><span class="token keyword">class </span><a href="index.html">CheckoutElementsController</a></div><p class="paragraph">Controls a Stripe Checkout Session: load it with <a href="configure.html">configure</a>, observe it through <a href="session.html">session</a>, mutate it with the various <code class="lang-kotlin">update</code>/<code class="lang-kotlin">apply</code>/<code class="lang-kotlin">select</code> methods, and present payment UI with a <a href="../-checkout-elements-presenter/index.html">CheckoutElementsPresenter</a> created via <a href="create-presenter.html">createPresenter</a>.</p><p class="paragraph">Create instances with <a href="-builder/index.html">Builder</a>.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-2082179300%2FClasslikes%2F137438911" anchor-label="Address" id="-2082179300%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-address/index.html"><span><span>Address</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2082179300%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-address/index.html">Address</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">country<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Builder for an address passed to <a href="update-shipping-address.html">updateShippingAddress</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1710275925%2FClasslikes%2F137438911" anchor-label="Builder" id="1710275925%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-builder/index.html"><span><span>Builder</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1710275925%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-builder/index.html">Builder</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">application<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/app/Application.html">Application</a><span class="token punctuation">, </span></span><span class="parameter ">savedStateHandle<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/androidx/lifecycle/SavedStateHandle.html">SavedStateHandle</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Builds <a href="index.html">CheckoutElementsController</a> instances.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-597639356%2FClasslikes%2F137438911" anchor-label="Companion" id="-597639356%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-597639356%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="497017114%2FClasslikes%2F137438911" anchor-label="Configuration" id="497017114%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-configuration/index.html"><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="497017114%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-configuration/index.html">Configuration</a></div><div class="brief "><p class="paragraph">Configuration options for a <a href="index.html">CheckoutElementsController</a>, including per-element configuration and feature toggles. Build with the fluent setters and pass to <a href="configure.html">CheckoutElementsController.configure</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="88375724%2FClasslikes%2F137438911" anchor-label="OperationResult" id="88375724%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-operation-result/index.html"><span>Operation</span><wbr><span><span>Result</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="88375724%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-operation-result/index.html">OperationResult</a></div><div class="brief "><p class="paragraph">The result of a Checkout Controller operation such as <a href="configure.html">configure</a> or <a href="../../../paymentsheet/com.stripe.android.checkout/-checkout-elements-controller/apply-promotion-code.html">applyPromotionCode</a>. Use <a href="-operation-result/-failed/display-message.html">Failed.displayMessage</a> for customer-facing text. <a href="-operation-result/-failed/error.html">Failed.error</a> retains diagnostic details.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-693858699%2FClasslikes%2F137438911" anchor-label="Result" id="-693858699%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-result/index.html"><span><span>Result</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-693858699%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-result/index.html">Result</a></div><div class="brief "><p class="paragraph">The result of a checkout payment flow, delivered to <a href="-result-callback/index.html">ResultCallback</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2078134704%2FClasslikes%2F137438911" anchor-label="ResultCallback" id="2078134704%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-result-callback/index.html"><span>Result</span><wbr><span><span>Callback</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2078134704%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token keyword">interface </span><a href="-result-callback/index.html">ResultCallback</a></div><div class="brief "><p class="paragraph">Callback invoked with the <a href="-result/index.html">Result</a> of a checkout payment flow, including failures before confirmation starts. Each rejected <a href="../-checkout-elements-presenter/confirm.html">CheckoutElementsPresenter.confirm</a> call delivers <a href="-result/-failed/index.html">Result.Failed</a> with an <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-illegal-state-exception/index.html">IllegalStateException</a> explaining the reason. An active confirmation continues and delivers its own result.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="878766778%2FClasslikes%2F137438911" anchor-label="Session" id="878766778%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-session/index.html"><span><span>Session</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="878766778%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-session/index.html">Session</a></div><div class="brief "><p class="paragraph">A <a href="-session/index.html">Session</a> tracks the process of collecting a payment from your customer.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-53594899%2FProperties%2F137438911" anchor-label="isUpdating" id="-53594899%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-updating.html"><span>is</span><wbr><span><span>Updating</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-53594899%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="is-updating.html">isUpdating</a><span class="token operator">: </span><span data-unresolved-link="kotlinx.coroutines.flow/StateFlow///PointingToDeclaration/">StateFlow</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Whether a mutation or confirmation is currently in progress or queued.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-399642585%2FProperties%2F137438911" anchor-label="session" id="-399642585%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="session.html"><span><span>session</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-399642585%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="session.html">session</a><span class="token operator">: </span><span data-unresolved-link="kotlinx.coroutines.flow/StateFlow///PointingToDeclaration/">StateFlow</span><span class="token operator">&lt;</span><a href="-session/index.html">CheckoutElementsController.Session</a><span class="token operator">?</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The latest <a href="-session/index.html">Session</a> data, or <code class="lang-kotlin">null</code> when no checkout is configured. After successful confirmation, this is cleared after <a href="-result-callback/index.html">ResultCallback</a> returns.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="1926650991%2FFunctions%2F137438911" anchor-label="clearPaymentOption" id="1926650991%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="clear-payment-option.html"><span>clear</span><wbr><span>Payment</span><wbr><span><span>Option</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1926650991%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="clear-payment-option.html"><span class="token function">clearPaymentOption</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-operation-result/index.html">CheckoutElementsController.OperationResult</a></div><div class="brief "><p class="paragraph">Clears the customer's selected payment option, resetting it to <code class="lang-kotlin">null</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1804634020%2FFunctions%2F137438911" anchor-label="configure" id="-1804634020%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="configure.html"><span><span>configure</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1804634020%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="configure.html"><span class="token function">configure</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">clientSecret<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">configuration<span class="token operator">: </span><a href="-configuration/index.html">CheckoutElementsController.Configuration</a><span class="token operator"> = </span>Configuration()</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-operation-result/index.html">CheckoutElementsController.OperationResult</a></div><div class="brief "><p class="paragraph">Loads the Checkout Session identified by <a href="configure.html">clientSecret</a> and prepares the payment UI, populating <a href="session.html">session</a> on success.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="251798111%2FFunctions%2F137438911" anchor-label="createPresenter" id="251798111%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="create-presenter.html"><span>create</span><wbr><span><span>Presenter</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="251798111%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/annotation/MainThread.html"><span class="token annotation builtin">MainThread</span></a></div></div><span class="token keyword">fun </span><a href="create-presenter.html"><span class="token function">createPresenter</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">activity<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/androidx/activity/ComponentActivity.html">ComponentActivity</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-checkout-elements-presenter/index.html">CheckoutElementsPresenter</a></div><div class="brief "><p class="paragraph">Creates a <a href="../-checkout-elements-presenter/index.html">CheckoutElementsPresenter</a> bound to <a href="create-presenter.html">activity</a>, used to present the payment UI for this checkout session.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1571165373%2FFunctions%2F137438911" anchor-label="destroy" id="-1571165373%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="destroy.html"><span><span>destroy</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1571165373%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/annotation/MainThread.html"><span class="token annotation builtin">MainThread</span></a></div></div><span class="token keyword">fun </span><a href="destroy.html"><span class="token function">destroy</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Releases resources held by this controller and clears its loaded state. Call this when the controller is no longer needed.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-658764385%2FFunctions%2F137438911" anchor-label="runServerUpdate" id="-658764385%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="run-server-update.html"><span>run</span><wbr><span>Server</span><wbr><span><span>Update</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-658764385%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="run-server-update.html"><span class="token function">runServerUpdate</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">serverUpdate<span class="token operator">: </span><span class="token keyword">suspend </span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-result/index.html">Result</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-operation-result/index.html">CheckoutElementsController.OperationResult</a></div><div class="brief "><p class="paragraph">Runs an async function that calls your server to update the Checkout Session, then automatically refreshes <a href="session.html">session</a> with the latest session data.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-723474967%2FFunctions%2F137438911" anchor-label="updateEmail" id="-723474967%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="update-email.html"><span>update</span><wbr><span><span>Email</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-723474967%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="update-email.html"><span class="token function">updateEmail</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">email<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-operation-result/index.html">CheckoutElementsController.OperationResult</a></div><div class="brief "><p class="paragraph">Updates the customer's email address.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-380687785%2FFunctions%2F137438911" anchor-label="updateShippingAddress" id="-380687785%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="update-shipping-address.html"><span>update</span><wbr><span>Shipping</span><wbr><span><span>Address</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-380687785%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="update-shipping-address.html"><span class="token function">updateShippingAddress</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter ">address<span class="token operator">: </span><a href="-address/index.html">CheckoutElementsController.Address</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-operation-result/index.html">CheckoutElementsController.OperationResult</a></div><div class="brief "><p class="paragraph">Sets the shipping address for this checkout.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -22,6 +22,6 @@ jobs:
           HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'gh-export') }}
         run: |
           if [[ "$HAS_LABEL" != true ]]; then
-            echo "::error::The pull request does not have the gh-export label."
+            echo "::error::All pull requests must land in the internal repo. Once the PR has landed internally, run the export script (or wait for the next release) to export it to this repo."
             exit 1
           fi

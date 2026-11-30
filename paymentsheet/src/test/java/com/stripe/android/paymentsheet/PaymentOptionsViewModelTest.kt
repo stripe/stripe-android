@@ -52,6 +52,7 @@ import com.stripe.android.paymentsheet.PaymentSheetFixtures.updateState
 import com.stripe.android.paymentsheet.addresselement.FakeStripeAutocompleteRepository
 import com.stripe.android.paymentsheet.addresselement.analytics.FakeAddressLauncherEventReporter
 import com.stripe.android.paymentsheet.analytics.EventReporter
+import com.stripe.android.paymentsheet.featuredinstitutions.FakeFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.forms.FormFieldValues
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen
@@ -62,6 +63,7 @@ import com.stripe.android.paymentsheet.state.PaymentSheetState
 import com.stripe.android.paymentsheet.state.WalletLocation
 import com.stripe.android.paymentsheet.state.WalletsState
 import com.stripe.android.paymentsheet.ui.PrimaryButton
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.utils.LinkTestUtils
 import com.stripe.android.paymentsheet.utils.ViewModelStoreTestRule
@@ -856,7 +858,7 @@ internal class PaymentOptionsViewModelTest {
             val screen = awaitItem()
             assertThat(screen).isInstanceOf<PaymentSheetScreen.VerticalModeForm>()
             screen.title(isCompleteFlow = false, isWalletEnabled = false).test {
-                assertThat(awaitItem()).isNull()
+                assertThat(awaitItem()).isInstanceOf<SheetTitle.PaymentMethod>()
             }
         }
     }
@@ -1519,6 +1521,7 @@ internal class PaymentOptionsViewModelTest {
             },
             customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
             paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
+            featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
             stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
             addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
         )
@@ -1572,7 +1575,8 @@ internal class PaymentOptionsViewModelTest {
                 lastUpdateReason = null
             ),
             walletButtonsRendered = false,
-            promotions = null
+            promotions = null,
+            featuredInstitutions = null,
         )
         private val AVAILABLE_LINK_STATE = LinkState(
             configuration = TestFactory.LINK_CONFIGURATION,

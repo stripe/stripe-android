@@ -62,12 +62,14 @@
   <string name="stripe_manualentry_title">Zadejte podrobnosti o bance</string>
   <string name="stripe_networking_link_login_warmup_cta_cancel">Zrušit</string>
   <string name="stripe_networking_link_login_warmup_cta_continue">Pokračovat s Link</string>
+  <string name="stripe_networking_link_login_warmup_cta_continue_short">Pokračovat</string>
   <string name="stripe_networking_link_login_warmup_cta_continue_with_brand">Pokračovat s %1$s</string>
   <string name="stripe_networking_link_login_warmup_cta_skip">Ne teď</string>
   <!-- Networking warmup -->
   <string name="stripe_networking_link_login_warmup_description">Použijte informace, které jste dříve uložili do svého účtu Link.</string>
   <string name="stripe_networking_link_login_warmup_description_with_brand">Použijte informace, které jste dříve uložili pomocí účtu %1$s.</string>
   <string name="stripe_networking_link_login_warmup_title">Pokračovat s Link</string>
+  <string name="stripe_networking_link_login_warmup_title_welcome_back">Vítejte zpět</string>
   <string name="stripe_networking_link_login_warmup_title_with_brand">Pokračovat s %1$s</string>
   <string name="stripe_networking_save_to_link_verification_cta_negative">Ne teď</string>
   <string name="stripe_networking_save_to_link_verification_title">Potvrďte, že jste to vy</string>
@@ -96,6 +98,8 @@
   <!-- Success panes -->
   <string name="stripe_success_pane_title">Úspěch</string>
   <string name="stripe_success_pane_title_microdeposits">Už to skoro je</string>
+  <!-- Accessibility label for the logo in the top app bar, which can be tapped to learn more about Stripe. -->
+  <string name="stripe_top_app_bar_logo_learn_more">Další informace</string>
   <string name="stripe_validation_account_confirm_mismatch">Vaše čísla účtu se neshodují.</string>
   <string name="stripe_validation_account_required">Číslo účtu je povinný údaj.</string>
   <string name="stripe_validation_account_too_long">Neplatné číslo bankovního účtu: musí mít maximálně 17 číslic.</string>

@@ -29,10 +29,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
+import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.verticalmode.VerticalModeFormHeaderUI
 import com.stripe.android.ui.core.elements.H4Text
 import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.StripeThemeDefaults
+import com.stripe.android.uicore.strings.resolve
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.stripeTypography
 import com.stripe.android.ui.core.R as StripeUiCoreR
@@ -46,7 +49,7 @@ internal val PaymentSheetTopBarHeight = 56.dp
 @Composable
 internal fun PaymentSheetTopBar(
     state: PaymentSheetTopBarState?,
-    title: String?,
+    title: SheetTitle?,
     canNavigateBack: Boolean,
     isEnabled: Boolean,
     onNavigationIconPressed: () -> Unit,
@@ -77,13 +80,19 @@ internal fun PaymentSheetTopBar(
                 .weight(1f)
                 .padding(horizontal = 4.dp, vertical = 12.dp),
         ) {
-            title?.let {
-                H4Text(
-                    text = it,
+            when (title) {
+                is SheetTitle.Text -> H4Text(
+                    text = title.text.resolve(),
                     modifier = Modifier
                         .semantics { heading() }
                         .testTag(SHEET_TITLE_TEST_TAG),
                 )
+                is SheetTitle.PaymentMethod -> VerticalModeFormHeaderUI(
+                    isEnabled = isEnabled,
+                    formHeaderInformation = title.headerInformation,
+                    modifier = Modifier,
+                )
+                null -> Unit
             }
         }
 
@@ -185,7 +194,7 @@ internal fun PaymentSheetTopBar_Preview() {
 
         PaymentSheetTopBar(
             state = state,
-            title = "Select your payment method",
+            title = SheetTitle.Text("Select your payment method".resolvableString),
             canNavigateBack = true,
             isEnabled = true,
             onNavigationIconPressed = {},

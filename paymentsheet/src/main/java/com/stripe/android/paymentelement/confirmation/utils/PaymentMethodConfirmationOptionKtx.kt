@@ -15,7 +15,10 @@ internal fun PaymentMethodCreateParams.updatedWithProductUsage(
     val productUsage = buildSet {
         addAll(attribution)
         add("deferred-intent")
-        if (intentConfiguration.paymentMethodTypes.isEmpty()) {
+        if (
+            intentConfiguration.paymentMethodTypes.isEmpty() &&
+            intentConfiguration.allowedPaymentMethodTypes.isEmpty()
+        ) {
             add("autopm")
         }
     }

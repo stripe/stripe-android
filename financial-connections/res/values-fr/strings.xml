@@ -62,12 +62,14 @@
   <string name="stripe_manualentry_title">Saisissez vos coordonnées bancaires</string>
   <string name="stripe_networking_link_login_warmup_cta_cancel">Annuler</string>
   <string name="stripe_networking_link_login_warmup_cta_continue">Continuer avec Link</string>
+  <string name="stripe_networking_link_login_warmup_cta_continue_short">Continuer</string>
   <string name="stripe_networking_link_login_warmup_cta_continue_with_brand">Continuer avec %1$s</string>
   <string name="stripe_networking_link_login_warmup_cta_skip">Pas maintenant</string>
   <!-- Networking warmup -->
   <string name="stripe_networking_link_login_warmup_description">Utilisez les informations précédemment enregistrées sur votre compte Link.</string>
   <string name="stripe_networking_link_login_warmup_description_with_brand">Utilisez les informations précédemment enregistrées dans votre compte %1$s.</string>
   <string name="stripe_networking_link_login_warmup_title">Continuer avec Link</string>
+  <string name="stripe_networking_link_login_warmup_title_welcome_back">Bon retour</string>
   <string name="stripe_networking_link_login_warmup_title_with_brand">Continuer avec %1$s</string>
   <string name="stripe_networking_save_to_link_verification_cta_negative">Pas maintenant</string>
   <string name="stripe_networking_save_to_link_verification_title">Confirmez votre identité</string>
@@ -96,6 +98,8 @@
   <!-- Success panes -->
   <string name="stripe_success_pane_title">Réussi</string>
   <string name="stripe_success_pane_title_microdeposits">Vous y êtes presque</string>
+  <!-- Accessibility label for the logo in the top app bar, which can be tapped to learn more about Stripe. -->
+  <string name="stripe_top_app_bar_logo_learn_more">En savoir plus</string>
   <string name="stripe_validation_account_confirm_mismatch">Vos numéros de compte ne correspondent pas.</string>
   <string name="stripe_validation_account_required">Numéro de compte obligatoire.</string>
   <string name="stripe_validation_account_too_long">Numéro de compte bancaire non valide : ce numéro doit comporter 17 chiffres maximum.</string>

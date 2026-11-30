@@ -633,6 +633,8 @@ class PaymentSheet internal constructor(
         private val mode: Mode,
     ) {
         private var paymentMethodTypes: List<String> = emptyList()
+        private var allowedPaymentMethodTypes: List<String> = emptyList()
+        private var excludedPaymentMethodTypes: List<String> = emptyList()
         private var paymentMethodConfigurationId: String? = null
         private var onBehalfOf: String? = null
         private var requireCvcRecollection: Boolean = false
@@ -743,6 +745,25 @@ class PaymentSheet internal constructor(
         }
 
         /**
+         * The payment method types eligible to display. If empty, we dynamically determine the payment
+         * method types using your [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
+         * A non-empty list cannot be combined with [excludedPaymentMethodTypes] or [paymentMethodConfigurationId].
+         */
+        fun allowedPaymentMethodTypes(allowedPaymentMethodTypes: List<String>): IntentConfiguration = apply {
+            this.allowedPaymentMethodTypes = allowedPaymentMethodTypes
+        }
+
+        /**
+         * The payment method types to exclude from those selected dynamically using your
+         * [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
+         * This can also exclude wallets such as `google_pay`.
+         * A non-empty list cannot be combined with [allowedPaymentMethodTypes].
+         */
+        fun excludedPaymentMethodTypes(excludedPaymentMethodTypes: List<String>): IntentConfiguration = apply {
+            this.excludedPaymentMethodTypes = excludedPaymentMethodTypes
+        }
+
+        /**
          * The configuration ID (if any) for the selected payment method configuration.
          * See https://stripe.com/docs/payments/multiple-payment-method-configs for more information.
          */
@@ -779,6 +800,8 @@ class PaymentSheet internal constructor(
         internal data class State(
             val mode: Mode.State,
             val paymentMethodTypes: List<String>,
+            val allowedPaymentMethodTypes: List<String>,
+            val excludedPaymentMethodTypes: List<String>,
             val paymentMethodConfigurationId: String?,
             val onBehalfOf: String?,
             val requireCvcRecollection: Boolean,
@@ -788,6 +811,8 @@ class PaymentSheet internal constructor(
         internal fun build(): State = State(
             mode = mode.build(),
             paymentMethodTypes = paymentMethodTypes.toList(),
+            allowedPaymentMethodTypes = allowedPaymentMethodTypes.toList(),
+            excludedPaymentMethodTypes = excludedPaymentMethodTypes.toList(),
             paymentMethodConfigurationId = paymentMethodConfigurationId,
             onBehalfOf = onBehalfOf,
             requireCvcRecollection = requireCvcRecollection,

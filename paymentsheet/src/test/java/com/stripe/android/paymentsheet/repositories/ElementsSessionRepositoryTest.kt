@@ -315,6 +315,45 @@ internal class ElementsSessionRepositoryTest {
     }
 
     @Test
+    fun `Deferred intent elements session failure uses allowed payment method types if specified`() = runTest {
+        whenever(stripeNetworkClient.executeRequest(any())).thenReturn(
+            StripeResponse(500, """{"error":{"message":"this didn't work"}}""", emptyMap())
+        )
+        val expectedPaymentMethodTypes = listOf("card", "amazon_pay")
+
+        val session = RealElementsSessionRepository(
+            ApplicationProvider.getApplicationContext(),
+            stripeNetworkClient,
+            stripeRepository,
+            testDispatcher,
+            clientParams = TEST_CLIENT_PARAMS
+        ).get(
+            initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
+                intentConfiguration = PaymentSheet.IntentConfiguration(
+                    mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                        amount = 1234,
+                        currency = "cad",
+                        captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+                    ),
+                )
+                    .allowedPaymentMethodTypes(expectedPaymentMethodTypes)
+                    .build()
+            ),
+            customer = null,
+            externalPaymentMethods = emptyList(),
+            customPaymentMethods = emptyList(),
+            savedPaymentMethodSelectionId = null,
+            countryOverride = null,
+            apiConfiguration = DEFAULT_API_CONFIG,
+            mobileSessionConfig = null,
+        )
+
+        assertThat(session.isSuccess).isTrue()
+        assertThat(session.getOrNull()?.stripeIntent?.paymentMethodTypes).isEqualTo(expectedPaymentMethodTypes)
+        assertThat(session.getOrNull()?.stripeIntent?.automaticPaymentMethodsEnabled).isFalse()
+    }
+
+    @Test
     fun `Verify customer session client secret is passed to 'StripeRepository'`() = runTest {
         whenever(stripeNetworkClient.executeRequest(any())).thenReturn(
             StripeResponse(200, ElementsSessionFixtures.DEFERRED_INTENT_JSON.toString(), emptyMap())
@@ -829,7 +868,7 @@ internal class ElementsSessionRepositoryTest {
                         captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
                     ),
                 )
-                    .paymentMethodTypes(listOf("card", "link"))
+                    .allowedPaymentMethodTypes(listOf("card", "link"))
                     .build()
             ),
             customer = null,
@@ -850,8 +889,97 @@ internal class ElementsSessionRepositoryTest {
         assertThat(params["deferred_intent[amount]"]).isEqualTo(2000L)
         assertThat(params["deferred_intent[currency]"]).isEqualTo("usd")
         assertThat(params["deferred_intent[capture_method]"]).isEqualTo("automatic")
+        assertThat(params["deferred_intent[allowed_payment_method_types][0]"]).isEqualTo("card")
+        assertThat(params["deferred_intent[allowed_payment_method_types][1]"]).isEqualTo("link")
+        assertThat(params).doesNotContainKey("deferred_intent[payment_method_types][0]")
+        assertThat(params).doesNotContainKey("deferred_intent[excluded_payment_method_types][0]")
+    }
+
+    @Test
+    fun `Verify deferred intent params include payment_method_types when set`() = runTest {
+        whenever(stripeNetworkClient.executeRequest(any())).thenReturn(
+            StripeResponse(200, ElementsSessionFixtures.DEFERRED_INTENT_JSON.toString(), emptyMap())
+        )
+
+        createRepository().get(
+            initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
+                intentConfiguration = PaymentSheet.IntentConfiguration(
+                    mode = PaymentSheet.IntentConfiguration.Mode.Setup(),
+                )
+                    .paymentMethodTypes(listOf("card", "link"))
+                    .build()
+            ),
+            customer = null,
+            externalPaymentMethods = emptyList(),
+            customPaymentMethods = emptyList(),
+            savedPaymentMethodSelectionId = null,
+            countryOverride = null,
+            apiConfiguration = DEFAULT_API_CONFIG,
+            mobileSessionConfig = null,
+        )
+
+        verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
+        val params = requireNotNull((requestCaptor.firstValue as ApiRequest).params)
         assertThat(params["deferred_intent[payment_method_types][0]"]).isEqualTo("card")
         assertThat(params["deferred_intent[payment_method_types][1]"]).isEqualTo("link")
+        assertThat(params).doesNotContainKey("deferred_intent[allowed_payment_method_types][0]")
+        assertThat(params).doesNotContainKey("deferred_intent[excluded_payment_method_types][0]")
+    }
+
+    @Test
+    fun `Deferred intent excludes the requested types even on session fallback`() = runTest {
+        whenever(stripeNetworkClient.executeRequest(any())).thenReturn(
+            StripeResponse(500, """{"error":{"message":"Session unavailable"}}""", emptyMap())
+        )
+
+        val session = createRepository().get(
+            initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
+                intentConfiguration = PaymentSheet.IntentConfiguration(PaymentSheet.IntentConfiguration.Mode.Setup())
+                    .excludedPaymentMethodTypes(listOf("card", "google_pay"))
+                    .build()
+            ),
+            customer = null,
+            externalPaymentMethods = emptyList(),
+            customPaymentMethods = emptyList(),
+            savedPaymentMethodSelectionId = null,
+            countryOverride = null,
+            apiConfiguration = DEFAULT_API_CONFIG,
+            mobileSessionConfig = null,
+        ).getOrThrow()
+
+        verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
+        val params = requireNotNull((requestCaptor.firstValue as ApiRequest).params)
+        assertThat(params["deferred_intent[excluded_payment_method_types][0]"]).isEqualTo("card")
+        assertThat(params["deferred_intent[excluded_payment_method_types][1]"]).isEqualTo("google_pay")
+        assertThat(params).doesNotContainKey("deferred_intent[allowed_payment_method_types][0]")
+        assertThat(session.stripeIntent.paymentMethodTypes).isEmpty()
+        assertThat(session.stripeIntent.automaticPaymentMethodsEnabled).isTrue()
+        assertThat(session.isGooglePayEnabled).isFalse()
+    }
+
+    @Test
+    fun `Deferred intent session fallback keeps types and Google Pay that are not excluded`() = runTest {
+        whenever(stripeNetworkClient.executeRequest(any())).thenReturn(
+            StripeResponse(500, """{"error":{"message":"Session unavailable"}}""", emptyMap())
+        )
+
+        val session = createRepository().get(
+            initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
+                intentConfiguration = PaymentSheet.IntentConfiguration(PaymentSheet.IntentConfiguration.Mode.Setup())
+                    .excludedPaymentMethodTypes(listOf("link"))
+                    .build()
+            ),
+            customer = null,
+            externalPaymentMethods = emptyList(),
+            customPaymentMethods = emptyList(),
+            savedPaymentMethodSelectionId = null,
+            countryOverride = null,
+            apiConfiguration = DEFAULT_API_CONFIG,
+            mobileSessionConfig = null,
+        ).getOrThrow()
+
+        assertThat(session.stripeIntent.paymentMethodTypes).containsExactly("card")
+        assertThat(session.isGooglePayEnabled).isTrue()
     }
 
     @Test
@@ -1082,7 +1210,7 @@ internal class ElementsSessionRepositoryTest {
                         captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
                     ),
                 )
-                    .paymentMethodTypes(listOf("card"))
+                    .allowedPaymentMethodTypes(listOf("card"))
                     .build()
             ),
             customer = null,

@@ -29,7 +29,6 @@ import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.ui.PaymentSheetTopBar
 import com.stripe.android.paymentsheet.utils.EventReporterProvider
-import com.stripe.android.uicore.strings.resolve
 import com.stripe.android.uicore.utils.collectAsState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -206,7 +205,7 @@ internal fun EmbeddedSheetScreenContent(
             }.collectAsState()
             PaymentSheetTopBar(
                 state = topBarState,
-                title = headerText?.takeIf { walletsHeaderState == null }?.resolve(),
+                title = headerText?.takeIf { walletsHeaderState == null },
                 canNavigateBack = navigator.canGoBack,
                 isEnabled = !isPerformingNetworkOperation,
                 onNavigationIconPressed = { navigator.performAction(EmbeddedNavigator.Action.Back) },

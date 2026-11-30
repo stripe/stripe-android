@@ -20,6 +20,8 @@ internal class PaymentSheetIntentConfigurationTest {
                     setupFutureUse = IntentConfiguration.SetupFutureUse.OffSession,
                 ),
                 paymentMethodTypes = emptyList(),
+                allowedPaymentMethodTypes = emptyList(),
+                excludedPaymentMethodTypes = emptyList(),
                 paymentMethodConfigurationId = null,
                 onBehalfOf = null,
                 requireCvcRecollection = false,
@@ -69,6 +71,34 @@ internal class PaymentSheetIntentConfigurationTest {
 
         assertThat(state.paymentMethodTypes).containsExactly("card", "us_bank_account").inOrder()
         assertThat(configuration.build().paymentMethodTypes).containsExactly("us_bank_account")
+    }
+
+    @Test
+    fun `build snapshots allowed payment method types at build time`() {
+        val allowedPaymentMethodTypes = mutableListOf("card")
+        val configuration = IntentConfiguration(IntentConfiguration.Mode.Setup())
+            .allowedPaymentMethodTypes(allowedPaymentMethodTypes)
+        allowedPaymentMethodTypes.add("us_bank_account")
+
+        val state = configuration.build()
+        allowedPaymentMethodTypes.clear()
+        allowedPaymentMethodTypes.add("sepa_debit")
+
+        assertThat(state.allowedPaymentMethodTypes).containsExactly("card", "us_bank_account").inOrder()
+        assertThat(configuration.build().allowedPaymentMethodTypes).containsExactly("sepa_debit")
+    }
+
+    @Test
+    fun `build snapshots excluded payment method types at build time`() {
+        val excludedPaymentMethodTypes = mutableListOf("link")
+        val configuration = IntentConfiguration(IntentConfiguration.Mode.Setup())
+            .excludedPaymentMethodTypes(excludedPaymentMethodTypes)
+
+        val state = configuration.build()
+        excludedPaymentMethodTypes.add("us_bank_account")
+
+        assertThat(state.excludedPaymentMethodTypes).containsExactly("link")
+        assertThat(configuration.build().excludedPaymentMethodTypes).containsExactly("link", "us_bank_account")
     }
 
     @Test

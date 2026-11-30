@@ -62,12 +62,14 @@
   <string name="stripe_manualentry_title">Angiv bankoplysninger</string>
   <string name="stripe_networking_link_login_warmup_cta_cancel">Annuller</string>
   <string name="stripe_networking_link_login_warmup_cta_continue">Fortsæt med Link</string>
+  <string name="stripe_networking_link_login_warmup_cta_continue_short">Fortsæt</string>
   <string name="stripe_networking_link_login_warmup_cta_continue_with_brand">Fortsæt med %1$s</string>
   <string name="stripe_networking_link_login_warmup_cta_skip">Ikke nu</string>
   <!-- Networking warmup -->
   <string name="stripe_networking_link_login_warmup_description">Brug oplysninger, du tidligere har gemt på din Link-konto.</string>
   <string name="stripe_networking_link_login_warmup_description_with_brand">Brug oplysninger, du tidligere har gemt med din %1$s-konto.</string>
   <string name="stripe_networking_link_login_warmup_title">Fortsæt med Link</string>
+  <string name="stripe_networking_link_login_warmup_title_welcome_back">Velkommen tilbage</string>
   <string name="stripe_networking_link_login_warmup_title_with_brand">Fortsæt med %1$s</string>
   <string name="stripe_networking_save_to_link_verification_cta_negative">Ikke nu</string>
   <string name="stripe_networking_save_to_link_verification_title">Bekræft, at det er dig</string>
@@ -96,6 +98,8 @@
   <!-- Success panes -->
   <string name="stripe_success_pane_title">Lykkedes</string>
   <string name="stripe_success_pane_title_microdeposits">Du er der næsten</string>
+  <!-- Accessibility label for the logo in the top app bar, which can be tapped to learn more about Stripe. -->
+  <string name="stripe_top_app_bar_logo_learn_more">Få mere at vide</string>
   <string name="stripe_validation_account_confirm_mismatch">Dine kontonumre stemmer ikke overens.</string>
   <string name="stripe_validation_account_required">Kontonummer er påkrævet.</string>
   <string name="stripe_validation_account_too_long">Ugyldigt bankkontonummer: må højst være 17 cifre langt.</string>

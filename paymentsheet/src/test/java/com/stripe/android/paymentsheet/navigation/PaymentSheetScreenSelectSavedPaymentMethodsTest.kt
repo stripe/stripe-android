@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -21,7 +22,7 @@ internal class PaymentSheetScreenSelectSavedPaymentMethodsTest {
         PaymentSheetScreen.SelectSavedPaymentMethods(mock())
             .title(isCompleteFlow = false, isWalletEnabled = true).test {
                 assertThat(awaitItem()).isEqualTo(
-                    R.string.stripe_paymentsheet_select_your_payment_method.resolvableString
+                    SheetTitle.Text(R.string.stripe_paymentsheet_select_your_payment_method.resolvableString)
                 )
             }
     }
@@ -31,7 +32,7 @@ internal class PaymentSheetScreenSelectSavedPaymentMethodsTest {
         PaymentSheetScreen.SelectSavedPaymentMethods(mock())
             .title(isCompleteFlow = true, isWalletEnabled = false).test {
                 assertThat(awaitItem()).isEqualTo(
-                    R.string.stripe_paymentsheet_select_your_payment_method.resolvableString
+                    SheetTitle.Text(R.string.stripe_paymentsheet_select_your_payment_method.resolvableString)
                 )
             }
     }

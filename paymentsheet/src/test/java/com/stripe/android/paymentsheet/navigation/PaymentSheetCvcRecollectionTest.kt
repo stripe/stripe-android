@@ -7,6 +7,7 @@ import com.stripe.android.paymentsheet.FakeCvcRecollectionInteractor
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.paymentdatacollection.cvcrecollection.CvcCompletionState
 import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -49,7 +50,7 @@ internal class PaymentSheetCvcRecollectionTest {
         PaymentSheetScreen.CvcRecollection(FakeCvcRecollectionInteractor())
             .title(isCompleteFlow = true, isWalletEnabled = false).test {
                 assertThat(awaitItem())
-                    .isEqualTo(R.string.stripe_paymentsheet_confirm_your_cvc.resolvableString)
+                    .isEqualTo(SheetTitle.Text(R.string.stripe_paymentsheet_confirm_your_cvc.resolvableString))
             }
     }
 }

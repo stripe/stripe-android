@@ -184,7 +184,6 @@ internal class EmbeddedFormPage(
         }
 
         composeTestRule.onNode(matcher, useUnmergedTree = true)
-            .performScrollTo()
             .assertIsDisplayed()
     }
 

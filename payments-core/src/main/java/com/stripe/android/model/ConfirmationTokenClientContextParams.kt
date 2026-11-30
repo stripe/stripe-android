@@ -27,6 +27,10 @@ data class ConfirmationTokenClientContextParams(
     val customer: String? = null,
     /** Payment method specific options as a JSON string */
     val paymentMethodOptionsJson: String? = null,
+    /** The payment method types eligible for the intent */
+    val allowedPaymentMethodTypes: List<String>? = null,
+    /** The payment method types excluded from dynamic selection */
+    val excludedPaymentMethodTypes: List<String>? = null,
 ) : StripeParamsModel {
     override fun toParamMap(): Map<String, Any> {
         return buildMap {
@@ -41,6 +45,8 @@ data class ConfirmationTokenClientContextParams(
                     put(PARAM_PAYMENT_METHOD_TYPES, it)
                 }
             }
+            allowedPaymentMethodTypes?.takeIf { it.isNotEmpty() }?.let { put(PARAM_ALLOWED_PAYMENT_METHOD_TYPES, it) }
+            excludedPaymentMethodTypes?.takeIf { it.isNotEmpty() }?.let { put(PARAM_EXCLUDED_PAYMENT_METHOD_TYPES, it) }
             onBehalfOf?.let { put(PARAM_ON_BEHALF_OF, it) }
             paymentMethodConfiguration?.let { put(PARAM_PAYMENT_METHOD_CONFIGURATION, it) }
             customer?.let { put(PARAM_CUSTOMER, it) }
@@ -53,6 +59,8 @@ data class ConfirmationTokenClientContextParams(
         const val PARAM_CURRENCY = "currency"
         const val PARAM_CAPTURE_METHOD = "capture_method"
         const val PARAM_PAYMENT_METHOD_TYPES = "payment_method_types"
+        const val PARAM_ALLOWED_PAYMENT_METHOD_TYPES = "allowed_payment_method_types"
+        const val PARAM_EXCLUDED_PAYMENT_METHOD_TYPES = "excluded_payment_method_types"
         const val PARAM_ON_BEHALF_OF = "on_behalf_of"
         const val PARAM_PAYMENT_METHOD_CONFIGURATION = "payment_method_configuration"
         const val PARAM_CUSTOMER = "customer"

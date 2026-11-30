@@ -29,8 +29,14 @@ class CheckoutRequest private constructor(
     val useLink: Boolean?,
     @SerialName("merchant")
     val merchant: String?,
+    @SerialName("stripe_version")
+    val stripeVersion: String?,
     @SerialName("supported_payment_methods")
     val supportedPaymentMethods: List<String>?,
+    @SerialName("use_allowed_payment_method_types")
+    val useAllowedPaymentMethodTypes: Boolean?,
+    @SerialName("excluded_payment_method_types")
+    val excludedPaymentMethodTypes: List<String>?,
     @SerialName("payment_method_configuration")
     val paymentMethodConfigurationId: String?,
     @SerialName("require_cvc_recollection")
@@ -105,7 +111,10 @@ class CheckoutRequest private constructor(
         private var automaticPaymentMethods: Boolean? = null
         private var useLink: Boolean? = null
         private var merchant: String? = null
+        private var stripeVersion: String? = null
         private var supportedPaymentMethods: List<String>? = null
+        private var useAllowedPaymentMethodTypes: Boolean? = null
+        private var excludedPaymentMethodTypes: List<String>? = null
         private var paymentMethodConfigurationId: String? = null
         private var requireCvcRecollection: Boolean? = null
         private var paymentMethodSaveFeature: FeatureState = FeatureState.Enabled
@@ -177,8 +186,20 @@ class CheckoutRequest private constructor(
             this.merchant = merchant
         }
 
+        fun stripeVersion(stripeVersion: String?) = apply {
+            this.stripeVersion = stripeVersion
+        }
+
         fun supportedPaymentMethods(supportedPaymentMethods: List<String>?) = apply {
             this.supportedPaymentMethods = supportedPaymentMethods
+        }
+
+        fun useAllowedPaymentMethodTypes(useAllowedPaymentMethodTypes: Boolean?) = apply {
+            this.useAllowedPaymentMethodTypes = useAllowedPaymentMethodTypes
+        }
+
+        fun excludedPaymentMethodTypes(excludedPaymentMethodTypes: List<String>?) = apply {
+            this.excludedPaymentMethodTypes = excludedPaymentMethodTypes
         }
 
         fun paymentMethodConfigurationId(paymentMethodConfigurationId: String?) = apply {
@@ -302,7 +323,10 @@ class CheckoutRequest private constructor(
                 automaticPaymentMethods = automaticPaymentMethods,
                 useLink = useLink,
                 merchant = merchant,
+                stripeVersion = stripeVersion,
                 supportedPaymentMethods = supportedPaymentMethods,
+                useAllowedPaymentMethodTypes = useAllowedPaymentMethodTypes,
+                excludedPaymentMethodTypes = excludedPaymentMethodTypes,
                 paymentMethodConfigurationId = paymentMethodConfigurationId,
                 requireCvcRecollection = requireCvcRecollection,
                 customerSessionComponentName = "mobile_payment_element",
@@ -355,6 +379,8 @@ data class CheckoutResponse(
     val amount: Long? = null,
     @SerialName("paymentMethodTypes")
     val paymentMethodTypes: String? = null,
+    @SerialName("allowedPaymentMethodTypes")
+    val allowedPaymentMethodTypes: String? = null,
 ) {
 
     val clientSecret: String = intentClientSecret ?: checkoutSessionClientSecret

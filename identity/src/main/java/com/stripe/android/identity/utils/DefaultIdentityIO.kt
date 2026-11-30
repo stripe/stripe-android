@@ -6,8 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.net.Uri
 import android.util.Size
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.FileProvider
 import com.stripe.android.camera.framework.image.constrainToSize
+import com.stripe.android.camera.framework.image.crop
 import com.stripe.android.camera.framework.image.cropCenter
 import com.stripe.android.camera.framework.image.cropWithFill
 import com.stripe.android.camera.framework.image.size
@@ -21,6 +23,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Default implementation of [IdentityIO].
@@ -153,6 +158,32 @@ internal class DefaultIdentityIO @Inject constructor(private val context: Contex
         )
     }
 
+    override fun cropAndPadMediaPipeFace(
+        original: Bitmap,
+        fullFrameBoundingBox: BoundingBox,
+        sidePadding: Float,
+        topPadding: Float,
+        bottomPadding: Float
+    ): Bitmap {
+        val area = mediaPipeFaceCropArea(
+            original.width,
+            original.height,
+            fullFrameBoundingBox,
+            sidePadding,
+            topPadding,
+            bottomPadding
+        )
+        // Throws when the rounded crop is empty or leaves the frame.
+        return original.crop(
+            Rect(
+                area.left.roundToInt(),
+                area.top.roundToInt(),
+                (area.left + area.width).roundToInt(),
+                (area.top + area.height).roundToInt()
+            )
+        )
+    }
+
     override fun createTFLiteFile(modelUrl: String): File {
         return File(
             context.cacheDir,
@@ -191,4 +222,54 @@ internal class DefaultIdentityIO @Inject constructor(private val context: Contex
         val path: String,
         val fileName: String
     )
+
+    internal data class CropArea(val left: Double, val top: Double, val width: Double, val height: Double)
+
+    internal companion object {
+        private const val EXPANDED_LEFT_SCALE = 0.98
+        private const val EXPANDED_TOP_SCALE = 0.80
+        private const val EXPANDED_RIGHT_SCALE = 1.02
+        private const val EXPANDED_BOTTOM_SCALE = 1.025
+
+        /**
+         * Returns web's MediaPipe selfie crop for a full-frame [face], in unrounded pixels.
+         */
+        @VisibleForTesting
+        fun mediaPipeFaceCropArea(
+            frameWidthPx: Int,
+            frameHeightPx: Int,
+            face: BoundingBox,
+            sidePadding: Float,
+            topPadding: Float,
+            bottomPadding: Float
+        ): CropArea {
+            val frameWidth = frameWidthPx.toDouble()
+            val frameHeight = frameHeightPx.toDouble()
+
+            // Web scales the pixel coordinates of the face box's edges, not its size.
+            val expandedLeft = face.left * frameWidth * EXPANDED_LEFT_SCALE
+            val expandedTop = face.top * frameHeight * EXPANDED_TOP_SCALE
+            val expandedRight = min((face.left + face.width) * frameWidth * EXPANDED_RIGHT_SCALE, frameWidth)
+            val expandedBottom = min((face.top + face.height) * frameHeight * EXPANDED_BOTTOM_SCALE, frameHeight)
+            val expandedWidth = expandedRight - expandedLeft
+            val expandedHeight = expandedBottom - expandedTop
+
+            val widthBasedPadding = expandedWidth * sidePadding
+            // Web clamps the origin before sizing the crop, so an edge clamp moves
+            // the crop toward the image center instead of shrinking it.
+            val left = max(0.0, expandedLeft - widthBasedPadding)
+            val topAfterHeightPadding = max(0.0, expandedTop - expandedHeight * topPadding)
+            val top = max(0.0, topAfterHeightPadding - widthBasedPadding)
+            val heightWithVerticalPadding = min(
+                expandedHeight + expandedHeight * (topPadding + bottomPadding),
+                frameHeight
+            )
+            return CropArea(
+                left = left,
+                top = top,
+                width = min(expandedWidth + 2 * widthBasedPadding, frameWidth - left),
+                height = min(heightWithVerticalPadding + 2 * widthBasedPadding, frameHeight - top)
+            )
+        }
+    }
 }

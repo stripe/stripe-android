@@ -498,6 +498,8 @@ class ElementsSessionJsonParserTest {
                         paymentMethodOptionsJsonString = StripeJsonUtils.mapToJsonObject(pmoMap).toString()
                     ),
                     paymentMethodTypes = emptyList(),
+                    allowedPaymentMethodTypes = emptyList(),
+                    excludedPaymentMethodTypes = emptyList(),
                     paymentMethodConfigurationId = null,
                     onBehalfOf = null,
                 ),
@@ -545,6 +547,8 @@ class ElementsSessionJsonParserTest {
                         setupFutureUsage = StripeIntent.Usage.OffSession,
                     ),
                     paymentMethodTypes = emptyList(),
+                    allowedPaymentMethodTypes = emptyList(),
+                    excludedPaymentMethodTypes = emptyList(),
                     paymentMethodConfigurationId = null,
                     onBehalfOf = null,
                 ),

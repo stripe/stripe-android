@@ -62,12 +62,14 @@
   <string name="stripe_manualentry_title">Unesite bankovne podatke</string>
   <string name="stripe_networking_link_login_warmup_cta_cancel">Otkaži</string>
   <string name="stripe_networking_link_login_warmup_cta_continue">Nastavi s Linkom</string>
+  <string name="stripe_networking_link_login_warmup_cta_continue_short">Nastavi</string>
   <string name="stripe_networking_link_login_warmup_cta_continue_with_brand">Nastavite s %1$s</string>
   <string name="stripe_networking_link_login_warmup_cta_skip">Ne sada</string>
   <!-- Networking warmup -->
   <string name="stripe_networking_link_login_warmup_description">Upotrijebite podatke koje ste prethodno spremili sa svojim Link računom.</string>
   <string name="stripe_networking_link_login_warmup_description_with_brand">Upotrijebite podatke koje ste prethodno spremili na svojem računu %1$s.</string>
   <string name="stripe_networking_link_login_warmup_title">Nastavi s Linkom</string>
+  <string name="stripe_networking_link_login_warmup_title_welcome_back">Dobro došli natrag</string>
   <string name="stripe_networking_link_login_warmup_title_with_brand">Nastavite s %1$s</string>
   <string name="stripe_networking_save_to_link_verification_cta_negative">Ne sada</string>
   <string name="stripe_networking_save_to_link_verification_title">Potvrdite da ste to vi</string>
@@ -96,6 +98,8 @@
   <!-- Success panes -->
   <string name="stripe_success_pane_title">Uspješno</string>
   <string name="stripe_success_pane_title_microdeposits">Postupak je skoro gotov</string>
+  <!-- Accessibility label for the logo in the top app bar, which can be tapped to learn more about Stripe. -->
+  <string name="stripe_top_app_bar_logo_learn_more">Doznajte više</string>
   <string name="stripe_validation_account_confirm_mismatch">Vaši brojevi računa se ne podudaraju.</string>
   <string name="stripe_validation_account_required">Potreban je broj računa.</string>
   <string name="stripe_validation_account_too_long">Nevažeći broj računa: ne smije imati više od 17 znamenki.</string>

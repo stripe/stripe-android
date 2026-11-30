@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
@@ -33,6 +32,7 @@ import com.stripe.android.paymentsheet.ui.PaymentSheetTopBarState
 import com.stripe.android.paymentsheet.ui.PaymentSheetTopBarStateFactory
 import com.stripe.android.paymentsheet.ui.SavedPaymentMethodTabLayoutUI
 import com.stripe.android.paymentsheet.ui.SelectSavedPaymentMethodsInteractor
+import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodUI
 import com.stripe.android.paymentsheet.utils.DismissKeyboardOnProcessing
@@ -160,7 +160,7 @@ internal class EmbeddedNavigator private constructor(
 
         abstract fun topBarState(): StateFlow<PaymentSheetTopBarState?>
 
-        abstract fun title(): StateFlow<ResolvableString?>
+        abstract fun title(): StateFlow<SheetTitle?>
 
         abstract fun isPerformingNetworkOperation(): StateFlow<Boolean>
 
@@ -173,9 +173,9 @@ internal class EmbeddedNavigator private constructor(
                 }
             }
 
-            override fun title(): StateFlow<ResolvableString?> {
+            override fun title(): StateFlow<SheetTitle?> {
                 return interactor.state.mapAsStateFlow { state ->
-                    state.title
+                    SheetTitle.Text(state.title)
                 }
             }
 
@@ -199,8 +199,8 @@ internal class EmbeddedNavigator private constructor(
         ) : Screen(), Closeable {
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> = stateFlowOf(interactor.topBarState)
 
-            override fun title(): StateFlow<ResolvableString?> {
-                return stateFlowOf(interactor.screenTitle)
+            override fun title(): StateFlow<SheetTitle?> {
+                return stateFlowOf(interactor.screenTitle?.let(SheetTitle::Text))
             }
 
             override fun isPerformingNetworkOperation(): StateFlow<Boolean> {
@@ -233,7 +233,11 @@ internal class EmbeddedNavigator private constructor(
                 )
             )
 
-            override fun title(): StateFlow<ResolvableString?> = stateFlowOf(null)
+            override fun title(): StateFlow<SheetTitle?> {
+                return formInteractor.state.mapAsStateFlow { state ->
+                    state.headerInformation?.let(SheetTitle::PaymentMethod)
+                }
+            }
 
             override fun isPerformingNetworkOperation(): StateFlow<Boolean> {
                 return sheetActivityStateHolder.state.mapAsStateFlow { it.isProcessing }
@@ -308,8 +312,8 @@ internal class EmbeddedNavigator private constructor(
                 PaymentSheetTopBarStateFactory.create(PaymentSheetTopBarState.Editable.Never)
             )
 
-            override fun title() = stateFlowOf<ResolvableString?>(
-                R.string.stripe_paymentsheet_added_card.resolvableString
+            override fun title() = stateFlowOf<SheetTitle?>(
+                SheetTitle.Text(R.string.stripe_paymentsheet_added_card.resolvableString)
             )
 
             override fun isPerformingNetworkOperation() = sheetActivityStateHolder.state.mapAsStateFlow {
@@ -360,8 +364,8 @@ internal class EmbeddedNavigator private constructor(
                 )
             )
 
-            override fun title(): StateFlow<ResolvableString?> = stateFlowOf(
-                R.string.stripe_paymentsheet_select_your_payment_method.resolvableString
+            override fun title(): StateFlow<SheetTitle?> = stateFlowOf(
+                SheetTitle.Text(R.string.stripe_paymentsheet_select_your_payment_method.resolvableString)
             )
 
             override fun isPerformingNetworkOperation(): StateFlow<Boolean> {
@@ -404,11 +408,11 @@ internal class EmbeddedNavigator private constructor(
                 )
             )
 
-            override fun title(): StateFlow<ResolvableString?> = interactor.state.mapAsStateFlow { state ->
+            override fun title(): StateFlow<SheetTitle?> = interactor.state.mapAsStateFlow { state ->
                 if (state.supportedPaymentMethods.isOnlyOneNonCardPaymentMethod()) {
                     null
                 } else {
-                    state.supportedPaymentMethods.addPaymentMethodTitle()
+                    SheetTitle.Text(state.supportedPaymentMethods.addPaymentMethodTitle())
                 }
             }
 
@@ -460,8 +464,8 @@ internal class EmbeddedNavigator private constructor(
                 }
             }
 
-            override fun title(): StateFlow<ResolvableString?> = stateFlowOf(
-                R.string.stripe_paymentsheet_select_your_payment_method.resolvableString
+            override fun title(): StateFlow<SheetTitle?> = stateFlowOf(
+                SheetTitle.Text(R.string.stripe_paymentsheet_select_your_payment_method.resolvableString)
             )
 
             override fun isPerformingNetworkOperation(): StateFlow<Boolean> {

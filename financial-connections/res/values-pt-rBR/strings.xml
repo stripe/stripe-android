@@ -62,12 +62,14 @@
   <string name="stripe_manualentry_title">Informar dados bancários</string>
   <string name="stripe_networking_link_login_warmup_cta_cancel">Cancelar</string>
   <string name="stripe_networking_link_login_warmup_cta_continue">Continuar com o Link</string>
+  <string name="stripe_networking_link_login_warmup_cta_continue_short">Continuar</string>
   <string name="stripe_networking_link_login_warmup_cta_continue_with_brand">Continuar com %1$s</string>
   <string name="stripe_networking_link_login_warmup_cta_skip">Agora não</string>
   <!-- Networking warmup -->
   <string name="stripe_networking_link_login_warmup_description">Use as informações que você já salvou com sua conta do Link.</string>
   <string name="stripe_networking_link_login_warmup_description_with_brand">Use as informações que você salvou anteriormente com sua conta do %1$s.</string>
   <string name="stripe_networking_link_login_warmup_title">Continuar com o Link</string>
+  <string name="stripe_networking_link_login_warmup_title_welcome_back">Que bom ter você de volta</string>
   <string name="stripe_networking_link_login_warmup_title_with_brand">Continuar com %1$s</string>
   <string name="stripe_networking_save_to_link_verification_cta_negative">Agora não</string>
   <string name="stripe_networking_save_to_link_verification_title">Confirme sua identidade</string>
@@ -96,6 +98,8 @@
   <!-- Success panes -->
   <string name="stripe_success_pane_title">Sucesso</string>
   <string name="stripe_success_pane_title_microdeposits">Quase pronto</string>
+  <!-- Accessibility label for the logo in the top app bar, which can be tapped to learn more about Stripe. -->
+  <string name="stripe_top_app_bar_logo_learn_more">Saiba mais</string>
   <string name="stripe_validation_account_confirm_mismatch">Os números da conta são diferentes.</string>
   <string name="stripe_validation_account_required">Número da conta obrigatório.</string>
   <string name="stripe_validation_account_too_long">Número da conta bancária inválido: deve ter no máximo 17 dígitos.</string>

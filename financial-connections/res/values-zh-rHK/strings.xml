@@ -62,12 +62,14 @@
   <string name="stripe_manualentry_title">輸入銀行資訊</string>
   <string name="stripe_networking_link_login_warmup_cta_cancel">取消</string>
   <string name="stripe_networking_link_login_warmup_cta_continue">繼續使用 Link</string>
+  <string name="stripe_networking_link_login_warmup_cta_continue_short">繼續</string>
   <string name="stripe_networking_link_login_warmup_cta_continue_with_brand">繼續使用 %1$s</string>
   <string name="stripe_networking_link_login_warmup_cta_skip">現在不</string>
   <!-- Networking warmup -->
   <string name="stripe_networking_link_login_warmup_description">使用您之前在 Link 賬戶中儲存的資訊。</string>
   <string name="stripe_networking_link_login_warmup_description_with_brand">使用先前儲存在閣下 %1$s 賬戶的資訊。</string>
   <string name="stripe_networking_link_login_warmup_title">繼續使用 Link</string>
+  <string name="stripe_networking_link_login_warmup_title_welcome_back">歡迎回來</string>
   <string name="stripe_networking_link_login_warmup_title_with_brand">繼續使用 %1$s</string>
   <string name="stripe_networking_save_to_link_verification_cta_negative">現在不</string>
   <string name="stripe_networking_save_to_link_verification_title">確認是您本人</string>
@@ -96,6 +98,8 @@
   <!-- Success panes -->
   <string name="stripe_success_pane_title">成功</string>
   <string name="stripe_success_pane_title_microdeposits">馬上好了</string>
+  <!-- Accessibility label for the logo in the top app bar, which can be tapped to learn more about Stripe. -->
+  <string name="stripe_top_app_bar_logo_learn_more">了解更多</string>
   <string name="stripe_validation_account_confirm_mismatch">您的賬號不匹配。</string>
   <string name="stripe_validation_account_required">賬號為必填。</string>
   <string name="stripe_validation_account_too_long">銀行賬號無效：最多為 17 位數。</string>
