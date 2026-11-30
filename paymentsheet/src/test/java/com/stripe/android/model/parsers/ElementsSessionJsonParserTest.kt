@@ -20,14 +20,23 @@ import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FeatureFlagTestRule
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import java.util.UUID
 
 class ElementsSessionJsonParserTest {
+
+    private val errorReporter = FakeErrorReporter()
+
+    @After
+    fun tearDown() {
+        errorReporter.ensureAllEventsConsumed()
+    }
 
     @get:Rule
     val incentivesFeatureFlagRule = FeatureFlagTestRule(
@@ -39,12 +48,15 @@ class ElementsSessionJsonParserTest {
     fun parsePaymentIntent_shouldCreateObjectWithOrderedPaymentMethods() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON
         )
@@ -67,12 +79,15 @@ class ElementsSessionJsonParserTest {
     fun parseSetupIntent_shouldCreateObjectWithOrderedPaymentMethods() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.SetupIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_SETUP_INTENT_JSON
         )
@@ -94,12 +109,15 @@ class ElementsSessionJsonParserTest {
     fun parsePaymentIntent_shouldCreateObjectLinkFundingSources() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_LINK_FUNDING_SOURCES_JSON
         )!!
@@ -113,12 +131,15 @@ class ElementsSessionJsonParserTest {
     fun parsePaymentIntent_shouldCreateMapLinkFlags() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_LINK_FUNDING_SOURCES_JSON
         )!!
@@ -142,12 +163,15 @@ class ElementsSessionJsonParserTest {
     fun parsePaymentIntent_shouldDisableLinkSignUp() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_SETUP_INTENT_WITH_LINK_SIGNUP_DISABLED_JSON
         )!!
@@ -159,12 +183,15 @@ class ElementsSessionJsonParserTest {
     fun parsePaymentIntent_shouldSetDisableLinkSignUpToFalse() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_SETUP_INTENT_WITH_LINK_SIGNUP_DISABLED_FLAG_FALSE_JSON
         )!!
@@ -200,12 +227,15 @@ class ElementsSessionJsonParserTest {
     fun parseSetupIntent_shouldCreateObjectLinkFundingSources() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.SetupIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_SETUP_INTENT_WITH_LINK_FUNDING_SOURCES_JSON
         )!!
@@ -219,12 +249,15 @@ class ElementsSessionJsonParserTest {
     fun parseIntentWithOcsMobileExperiment_setsExperimentDataCorrectly() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_EXPERIMENTS_DATA_JSON
         )!!
@@ -245,12 +278,15 @@ class ElementsSessionJsonParserTest {
         )
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID,
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(json)
 
         assertThat(elementsSession?.experimentsData?.arbId).isEqualTo("arb_123")
@@ -271,12 +307,15 @@ class ElementsSessionJsonParserTest {
         )
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID,
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(json)
 
         assertThat(elementsSession?.experimentsData?.arbId).isEqualTo("arb_123")
@@ -289,12 +328,15 @@ class ElementsSessionJsonParserTest {
     fun `Test ordered payment methods returned in PI payment_method_type variable`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             JSONObject(
                 ElementsSessionFixtures.PI_WITH_CARD_AFTERPAY_AU_BECS
@@ -313,12 +355,15 @@ class ElementsSessionJsonParserTest {
     fun `Test ordered payment methods not required in response`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             JSONObject(
                 ElementsSessionFixtures.PI_WITH_CARD_AFTERPAY_AU_BECS_NO_ORDERED_LPMS
@@ -338,12 +383,15 @@ class ElementsSessionJsonParserTest {
     fun `Test ordered payment methods is not required`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             JSONObject(
                 """
@@ -364,12 +412,15 @@ class ElementsSessionJsonParserTest {
     fun `Test fail to parse the payment intent`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             JSONObject(
                 """
@@ -390,12 +441,15 @@ class ElementsSessionJsonParserTest {
     fun `Test fail to find the payment intent`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             JSONObject(
                 """
@@ -414,12 +468,15 @@ class ElementsSessionJsonParserTest {
     fun `Test PI with country code`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON
         )
@@ -437,12 +494,15 @@ class ElementsSessionJsonParserTest {
     fun `Test SI with country code`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.SetupIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_SETUP_INTENT_JSON
         )
@@ -460,12 +520,15 @@ class ElementsSessionJsonParserTest {
     fun `Test omitted setup intent`() {
         val parsedData = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON
         )
@@ -489,6 +552,7 @@ class ElementsSessionJsonParserTest {
         )
         val data = ElementsSessionJsonParser(
             ElementsSessionParams.DeferredIntentType(
+                mobileSessionConfig = null,
                 deferredIntentParams = DeferredIntentParams(
                     mode = DeferredIntentParams.Mode.Payment(
                         amount = 2000,
@@ -508,6 +572,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
             timeProvider = { 1 }
         ).parse(
             ElementsSessionFixtures.DEFERRED_INTENT_JSON
@@ -541,6 +607,7 @@ class ElementsSessionJsonParserTest {
     fun `Test deferred SetupIntent`() {
         val data = ElementsSessionJsonParser(
             ElementsSessionParams.DeferredIntentType(
+                mobileSessionConfig = null,
                 deferredIntentParams = DeferredIntentParams(
                     mode = DeferredIntentParams.Mode.Setup(
                         currency = "usd",
@@ -557,6 +624,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
             timeProvider = { 1 }
         ).parse(
             ElementsSessionFixtures.DEFERRED_INTENT_JSON
@@ -590,12 +659,15 @@ class ElementsSessionJsonParserTest {
     fun `Is eligible for CBC if response says so`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON_WITH_CBC_ELIGIBLE
@@ -609,12 +681,15 @@ class ElementsSessionJsonParserTest {
     fun `Is not eligible for CBC if response says so`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON_WITH_CBC_NOT_ELIGIBLE
@@ -628,12 +703,15 @@ class ElementsSessionJsonParserTest {
     fun `Is card brand choice is null if no info in the response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON
@@ -646,12 +724,15 @@ class ElementsSessionJsonParserTest {
     fun `Preferred networks is empty if not passed through response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.SetupIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = ElementsSessionFixtures.EXPANDED_SETUP_INTENT_JSON_WITH_CBC_ELIGIBLE_BUT_NO_NETWORKS
@@ -665,12 +746,15 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSesssion has no external payment methods when they are not included in response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = listOf("external_venmo"),
                 customPaymentMethods = listOf(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON
@@ -684,12 +768,15 @@ class ElementsSessionJsonParserTest {
         val venmo = "external_venmo"
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = listOf(venmo),
                 customPaymentMethods = listOf(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = ElementsSessionFixtures.PAYMENT_INTENT_WITH_EXTERNAL_VENMO_JSON
@@ -702,12 +789,15 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has ordered payment method types and wallets when in response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = JSONObject(ElementsSessionFixtures.PI_WITH_CARD_AFTERPAY_AU_BECS)
@@ -726,12 +816,15 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has custom payment methods when they are included in response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = listOf(),
                 customPaymentMethods = listOf("cpmt_123", "cpmt_456"),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createWithCustomPaymentMethods(
@@ -771,12 +864,15 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has no custom payment methods when they are not included in response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = listOf(),
                 customPaymentMethods = listOf(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createWithCustomPaymentMethods(customPaymentMethodData = "null")
@@ -790,6 +886,7 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has expected customer session information in the response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -797,6 +894,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession()
@@ -867,6 +966,7 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has expected customer email in the response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -874,6 +974,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -888,6 +990,7 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession sets remove last permissions to 'NotProvided' if null`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -895,6 +998,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -926,6 +1031,7 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has expected CS information in the response if 'mobile_payment_element' is null`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -933,6 +1039,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -997,6 +1105,7 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has expected customer session information in the response if 'customer_sheet' is null`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -1004,6 +1113,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -1184,6 +1295,7 @@ class ElementsSessionJsonParserTest {
     ) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -1191,6 +1303,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -1242,6 +1356,7 @@ class ElementsSessionJsonParserTest {
     ) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -1249,6 +1364,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -1275,6 +1392,7 @@ class ElementsSessionJsonParserTest {
     fun `ElementsSession has expected customer session information with customer sheet component in the response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -1282,6 +1400,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_CUSTOMER_SESSION_AND_CUSTOMER_SHEET_COMPONENT
@@ -1344,12 +1464,15 @@ class ElementsSessionJsonParserTest {
     fun parsePaymentIntent_shouldCreateObjectWithCorrectGooglePayEnabled() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
-            isLiveMode = false
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         fun assertIsGooglePayEnabled(expectedValue: Boolean, jsonTransform: JSONObject.() -> Unit) {
@@ -1368,12 +1491,15 @@ class ElementsSessionJsonParserTest {
     fun parsePaymentIntent_excludesUnactivatedPaymentMethodTypesInLiveMode() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             JSONObject(
                 ElementsSessionFixtures.PI_WITH_CARD_AFTERPAY_AU_BECS
@@ -1389,12 +1515,15 @@ class ElementsSessionJsonParserTest {
 
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_LINK_INCENTIVE_JSON
         )
@@ -1415,12 +1544,15 @@ class ElementsSessionJsonParserTest {
 
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_LINK_INCENTIVE_JSON
         )
@@ -1432,12 +1564,15 @@ class ElementsSessionJsonParserTest {
     fun `Parses Native Link flags as enabled`() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_NATIVE_LINK_FLAGS_ENABLED_JSON
         )
@@ -1450,12 +1585,15 @@ class ElementsSessionJsonParserTest {
     fun `Parses Native Link flags as disabled`() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_NATIVE_LINK_FLAGS_DISABLED_JSON
         )
@@ -1468,12 +1606,15 @@ class ElementsSessionJsonParserTest {
     fun `Parses Native Link flags as disabled when field is omitted`() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = true,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(
             ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_WITH_LINK_ATTESTATION_ENDPOINTS_MISSING_JSON
         )
@@ -1507,12 +1648,15 @@ class ElementsSessionJsonParserTest {
     ) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = listOf(),
                 customPaymentMethods = listOf(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -1532,6 +1676,7 @@ class ElementsSessionJsonParserTest {
     ) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -1539,6 +1684,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(allowRedisplay = rawAllowRedisplayValue)
@@ -1561,6 +1708,7 @@ class ElementsSessionJsonParserTest {
     ) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -1568,6 +1716,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val intent = createPaymentIntentWithCustomerSession(
@@ -1604,12 +1754,15 @@ class ElementsSessionJsonParserTest {
     fun `Parses passive captcha when present in response`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON_WITH_PASSIVE_CAPTCHA)
@@ -1627,12 +1780,15 @@ class ElementsSessionJsonParserTest {
     fun `Returns null passive captcha when passive_captcha field is missing`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON_WITHOUT_PASSIVE_CAPTCHA)
@@ -1644,12 +1800,15 @@ class ElementsSessionJsonParserTest {
     fun `Parses elements_mobile_attest_on_intent_confirmation flag when present`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val json = JSONObject(
@@ -1684,12 +1843,15 @@ class ElementsSessionJsonParserTest {
     fun `Parses elements_mobile_attest_on_intent_confirmation flag as false when disabled`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val json = JSONObject(
@@ -1724,12 +1886,15 @@ class ElementsSessionJsonParserTest {
     fun `Returns null for elements_mobile_attest_on_intent_confirmation flag when not present`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON)
@@ -1742,12 +1907,15 @@ class ElementsSessionJsonParserTest {
     fun `returns accountId and merchantId`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.PAYMENT_INTENT_WITH_EXTERNAL_VENMO_JSON)!!
@@ -1765,12 +1933,15 @@ class ElementsSessionJsonParserTest {
     fun `Parses elements_mobile_force_vertical_payment_method_layout flag when present and enabled`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val json = JSONObject(
@@ -1811,12 +1982,15 @@ class ElementsSessionJsonParserTest {
     fun `Returns null for elements_mobile_card_funding_filtering flag when not present`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON)
@@ -1828,12 +2002,15 @@ class ElementsSessionJsonParserTest {
     private fun testCardFundingFilteringFlag(enabled: Boolean) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val json = JSONObject(
@@ -1874,12 +2051,15 @@ class ElementsSessionJsonParserTest {
     fun `parse elements_mobile_android_tap_to_add_enabled flag when missing`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON)
@@ -1891,12 +2071,15 @@ class ElementsSessionJsonParserTest {
     private fun testTapToAddEnabledFlag(enabled: Boolean) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val json = JSONObject(
@@ -1937,12 +2120,15 @@ class ElementsSessionJsonParserTest {
     fun `parse elements_mobile_android_nfc_scanning_enabled flag when missing`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON)
@@ -1954,12 +2140,15 @@ class ElementsSessionJsonParserTest {
     private fun testNfcScanningEnabledFlag(enabled: Boolean) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val json = JSONObject(
@@ -2000,12 +2189,15 @@ class ElementsSessionJsonParserTest {
     fun `parse elements_mobile_android_prefer_nfc_over_camera_scan flag when missing`() {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val session = parser.parse(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON)
@@ -2018,12 +2210,15 @@ class ElementsSessionJsonParserTest {
     private fun testPreferNfcOverCameraScanFlag(enabled: Boolean) {
         val parser = ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 externalPaymentMethods = emptyList(),
                 customPaymentMethods = emptyList(),
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         )
 
         val json = JSONObject(
@@ -2259,6 +2454,7 @@ class ElementsSessionJsonParserTest {
     private fun parseElementsSession(json: JSONObject): ElementsSession? {
         return ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
                 clientSecret = "secret",
                 customerSessionClientSecret = "customer_session_client_secret",
                 externalPaymentMethods = emptyList(),
@@ -2266,6 +2462,8 @@ class ElementsSessionJsonParserTest {
                 appId = APP_ID
             ),
             isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
         ).parse(json)
     }
 

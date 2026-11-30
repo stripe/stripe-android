@@ -384,6 +384,7 @@ internal class DefaultFeaturedInstitutionsHelperTest {
                 elementsSessionConfigId = null,
                 accountId = "acct_test",
                 merchantId = "acct_test",
+                mobileSession = null,
             )
         }
     }

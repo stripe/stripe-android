@@ -320,6 +320,7 @@ internal class CheckoutSessionResponseJsonParser(
             elementsSessionConfigId = json.optionalString("elements_session_config_id"),
             accountId = null,
             merchantId = null,
+            mobileSession = null,
         )
     }
 

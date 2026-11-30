@@ -19,8 +19,10 @@ import com.stripe.android.networking.StripeRepository
 import com.stripe.android.paymentelement.PaymentMethodOptionsSetupFutureUsagePreview
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
+import com.stripe.android.testing.FakeErrorReporter
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -39,6 +41,12 @@ internal class ElementsSessionRepositoryTest {
     private val stripeRepository = mock<StripeRepository>()
     private val stripeNetworkClient = mock<StripeNetworkClient>()
     private val requestCaptor = argumentCaptor<StripeRequest>()
+    private val errorReporter = FakeErrorReporter()
+
+    @After
+    fun tearDown() {
+        errorReporter.ensureAllEventsConsumed()
+    }
 
     @Test
     fun `get constructs request options from API configuration`() = runTest {
@@ -170,7 +178,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         ).get(
             initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
                 clientSecret = "client_secret",
@@ -206,7 +215,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         ).get(
             initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
                 intentConfiguration = PaymentSheet.IntentConfiguration(
@@ -288,7 +298,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         ).get(
             initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
                 intentConfiguration = PaymentSheet.IntentConfiguration(
@@ -326,7 +337,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         ).get(
             initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
                 intentConfiguration = PaymentSheet.IntentConfiguration(
@@ -364,7 +376,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         )
 
         repository.get(
@@ -400,7 +413,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         )
 
         repository.get(
@@ -436,7 +450,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         )
 
         repository.get(
@@ -469,7 +484,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         )
 
         repository.get(
@@ -519,7 +535,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         )
 
         repository.get(
@@ -569,7 +586,8 @@ internal class ElementsSessionRepositoryTest {
             stripeNetworkClient,
             stripeRepository,
             testDispatcher,
-            clientParams = TEST_CLIENT_PARAMS
+            clientParams = TEST_CLIENT_PARAMS,
+            errorReporter = errorReporter,
         )
 
         repository.get(
@@ -1236,6 +1254,7 @@ internal class ElementsSessionRepositoryTest {
         stripeRepository,
         testDispatcher,
         clientParams = TEST_CLIENT_PARAMS,
+        errorReporter = errorReporter,
     )
 
     private inline fun <T> withLocale(locale: Locale, block: () -> T): T {

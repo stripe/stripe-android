@@ -2,6 +2,7 @@ package com.stripe.android.model
 
 import com.stripe.android.core.model.StripeModel
 import com.stripe.android.model.PaymentMethod.Type.Link
+import com.stripe.android.paymentsheet.model.MobileSession
 import kotlinx.parcelize.Parcelize
 import java.util.UUID
 
@@ -27,6 +28,7 @@ internal data class ElementsSession(
     val elementsSessionConfigId: String?,
     val accountId: String?,
     val merchantId: String?,
+    val mobileSession: MobileSession.Session?,
 ) : StripeModel {
 
     val linkBrand: LinkBrand
@@ -315,6 +317,7 @@ internal data class ElementsSession(
                 elementsSessionConfigId = null,
                 accountId = null,
                 merchantId = null,
+                mobileSession = null,
             )
         }
     }
