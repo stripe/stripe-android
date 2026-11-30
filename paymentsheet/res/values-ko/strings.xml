@@ -122,6 +122,10 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_link_verification_message">저장된 정보를 사용하려면 %s(으)로 보낸 코드를 입력하십시오.</string>
   <!-- Instructs the user to enter the code sent to their phone number in order to login to Link -->
   <string name="stripe_link_verification_message_short">%s번으로 보낸 코드를 입력해 주십시오.</string>
+  <!-- Sandbox verification instructions. 000000 is the six-digit test code. -->
+  <string name="stripe_link_verification_sandbox_message">코드가 전송되지 않습니다. 계속하려면 000000을 입력하십시오.</string>
+  <!-- Title of the Link verification banner in sandbox or test mode. -->
+  <string name="stripe_link_verification_sandbox_title">현재 샌드박스 모드에 있습니다</string>
   <!-- Menu option to update card on the wallet screen on Link native -->
   <string name="stripe_link_wallet_menu_action_update_card">카드 업데이트</string>
   <!-- Title of the logout action. -->
@@ -313,6 +317,18 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_paymentsheet_sepa_debit_details_cannot_be_changed">SEPA 자동 이체 세부사항은 설정되면 변경할 수 없습니다.</string>
   <!-- Error message displayed when setting a default payment method fails. -->
   <string name="stripe_paymentsheet_set_default_payment_method_failed_error_message">기본 결제 방식이 변경되지 않았습니다. 다시 시도하십시오.</string>
+  <!-- The available balance of a customer's Stripe balance account; %@ is a formatted amount such as £392.04 -->
+  <string name="stripe_paymentsheet_stripe_balance_available">%s 이용 가능</string>
+  <!-- Shown with a Stripe balance account that can't pay in the payment's currency; the account can't be selected -->
+  <string name="stripe_paymentsheet_stripe_balance_currency_not_supported">지원되지 않는 통화</string>
+  <!-- Shown with a Stripe balance account whose available balance can't cover the payment; the account can't be selected -->
+  <string name="stripe_paymentsheet_stripe_balance_insufficient_balance">잔액 부족</string>
+  <!-- Shown in place of the list of the customer's Stripe balance accounts when they have none to pay from -->
+  <string name="stripe_paymentsheet_stripe_balance_no_accounts">사용 가능한 계좌 없음</string>
+  <!-- Title above the list of the customer's Stripe balance accounts, asking them to choose the one to pay from -->
+  <string name="stripe_paymentsheet_stripe_balance_pay_from">지불 출처</string>
+  <!-- Name of a customer's Stripe balance account that has no name of its own; %@ is the last four characters of the account's ID -->
+  <string name="stripe_paymentsheet_stripe_balance_unnamed_account">금융 계좌 · ...%s</string>
   <!-- Label indicating the total amount that the user is authorizing (e.g. "Total: $25.00") -->
   <string name="stripe_paymentsheet_total_amount">합계 : %s</string>
   <!-- Text displayed on manage card screen when card details are not editable. -->

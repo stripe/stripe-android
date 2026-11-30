@@ -1,0 +1,565 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>Session</title>
+<link href="../../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../../index.html" tabindex="1">
+                    stripe-android
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":paymentsheet/release">release</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":paymentsheet/release" data-filter=":paymentsheet/release">
+                                <span class="checkbox--icon"></span>
+                                release
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    stripe-android
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="paymentsheet::com.stripe.android.checkout/CheckoutElementsController.Session///PointingToDeclaration//137438911">
+  <div class="breadcrumbs"><a href="../../../index.html">paymentsheet</a><span class="delimiter">/</span><a href="../../index.html">com.stripe.android.checkout</a><span class="delimiter">/</span><a href="../index.html">CheckoutElementsController</a><span class="delimiter">/</span><span class="current">Session</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Session</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="index.html">Session</a></div><p class="paragraph">A <a href="index.html">Session</a> tracks the process of collecting a payment from your customer.</p><ul><li><p class="paragraph"><a href="https://docs.stripe.com/payments/checkout">Checkout Sessions Overview</a></p></li><li><p class="paragraph"><a href="https://docs.stripe.com/api/checkout/sessions">Checkout Sessions API Reference</a></p></li></ul></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-459574426%2FClasslikes%2F137438911" anchor-label="AdjustableQuantity" id="-459574426%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-adjustable-quantity/index.html"><span>Adjustable</span><wbr><span><span>Quantity</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-459574426%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-adjustable-quantity/index.html">AdjustableQuantity</a></div><div class="brief "><p class="paragraph">The configuration and bounds for adjusting an item's quantity.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-437454302%2FClasslikes%2F137438911" anchor-label="Amount" id="-437454302%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-amount/index.html"><span><span>Amount</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-437454302%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-amount/index.html">Amount</a></div><div class="brief "><p class="paragraph">A localized monetary amount and its unformatted minor-unit value.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1390240289%2FClasslikes%2F137438911" anchor-label="DecimalAmount" id="-1390240289%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-decimal-amount/index.html"><span>Decimal</span><wbr><span><span>Amount</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1390240289%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-decimal-amount/index.html">DecimalAmount</a></div><div class="brief "><p class="paragraph">A localized monetary amount that supports fractional minor units.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1485814689%2FClasslikes%2F137438911" anchor-label="DiscountAmount" id="1485814689%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-discount-amount/index.html"><span>Discount</span><wbr><span><span>Amount</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1485814689%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-discount-amount/index.html">DiscountAmount</a></div><div class="brief "><p class="paragraph">An aggregate discount calculated across all items.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="942235375%2FClasslikes%2F137438911" anchor-label="OrderSummaryItem" id="942235375%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-order-summary-item/index.html"><span>Order</span><wbr><span>Summary</span><wbr><span><span>Item</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="942235375%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-order-summary-item/index.html">OrderSummaryItem</a></div><div class="brief "><p class="paragraph">An item included in the order summary.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="978824681%2FClasslikes%2F137438911" anchor-label="PaymentOptionDisplayData" id="978824681%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-payment-option-display-data/index.html"><span>Payment</span><wbr><span>Option</span><wbr><span>Display</span><wbr><span><span>Data</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="978824681%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-payment-option-display-data/index.html">PaymentOptionDisplayData</a></div><div class="brief "><p class="paragraph">Display data for the customer's currently selected payment option.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1717561009%2FClasslikes%2F137438911" anchor-label="PresentmentDetails" id="1717561009%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-presentment-details/index.html"><span>Presentment</span><wbr><span><span>Details</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1717561009%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-presentment-details/index.html">PresentmentDetails</a></div><div class="brief "><p class="paragraph">Information about the currency presented to the customer during payment.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2037711006%2FClasslikes%2F137438911" anchor-label="ShippingAddress" id="-2037711006%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-shipping-address/index.html"><span>Shipping</span><wbr><span><span>Address</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2037711006%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-shipping-address/index.html">ShippingAddress</a></div><div class="brief "><p class="paragraph">The customer's shipping contact details and postal address.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1087218744%2FClasslikes%2F137438911" anchor-label="Status" id="-1087218744%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-status/index.html"><span><span>Status</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1087218744%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-status/index.html">Status</a></div><div class="brief "><p class="paragraph">The status of a checkout session.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1024018493%2FClasslikes%2F137438911" anchor-label="Tax" id="1024018493%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-tax/index.html"><span><span>Tax</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1024018493%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-tax/index.html">Tax</a></div><div class="brief "><p class="paragraph">Tax computation state for a checkout session.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="376555973%2FClasslikes%2F137438911" anchor-label="TaxAmount" id="376555973%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-tax-amount/index.html"><span>Tax</span><wbr><span><span>Amount</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="376555973%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-tax-amount/index.html">TaxAmount</a></div><div class="brief "><p class="paragraph">A tax amount included in an item or aggregated across the session.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-28533589%2FClasslikes%2F137438911" anchor-label="Totals" id="-28533589%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-totals/index.html"><span><span>Totals</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-28533589%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-totals/index.html">Totals</a></div><div class="brief "><p class="paragraph">Aggregate amounts for the checkout session.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1427213268%2FProperties%2F137438911" anchor-label="availableExpressCheckoutPaymentMethods" id="-1427213268%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="available-express-checkout-payment-methods.html"><span>available</span><wbr><span>Express</span><wbr><span>Checkout</span><wbr><span>Payment</span><wbr><span><span>Methods</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1427213268%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="available-express-checkout-payment-methods.html">availableExpressCheckoutPaymentMethods</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="../../../com.stripe.android.elements/-express-checkout-element/-payment-method/index.html">ExpressCheckoutElement.PaymentMethod</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Payment methods ready to be displayed in <a href="../../../com.stripe.android.elements/-express-checkout-element/index.html">ExpressCheckoutElement</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-373102854%2FProperties%2F137438911" anchor-label="businessName" id="-373102854%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="business-name.html"><span>business</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-373102854%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="business-name.html">businessName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">The business name configured in the Business Public Details settings of your Stripe account, or <code class="lang-kotlin">null</code> if unavailable.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2095402988%2FProperties%2F137438911" anchor-label="currency" id="-2095402988%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="currency.html"><span><span>currency</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2095402988%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="currency.html">currency</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">The three-letter ISO currency code (e.g., "usd"), or <code class="lang-kotlin">null</code> if the session has no currency.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1423804955%2FProperties%2F137438911" anchor-label="discountAmounts" id="1423804955%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="discount-amounts.html"><span>discount</span><wbr><span><span>Amounts</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1423804955%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="discount-amounts.html">discountAmounts</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="-discount-amount/index.html">CheckoutElementsController.Session.DiscountAmount</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Aggregate discounts across all order-summary items.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-666342055%2FProperties%2F137438911" anchor-label="email" id="-666342055%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="email.html"><span><span>email</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-666342055%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="email.html">email</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">The customer's email address from the checkout session.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2024507466%2FProperties%2F137438911" anchor-label="id" id="2024507466%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="id.html"><span><span>id</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2024507466%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="id.html">id</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">The checkout session ID (e.g., "cs_xxx").</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-233678138%2FProperties%2F137438911" anchor-label="isCurrencySelectorAvailable" id="-233678138%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-currency-selector-available.html"><span>is</span><wbr><span>Currency</span><wbr><span>Selector</span><wbr><span><span>Available</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-233678138%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="is-currency-selector-available.html">isCurrencySelectorAvailable</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether Currency Selector Element has content to display for this checkout session.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="670201174%2FProperties%2F137438911" anchor-label="livemode" id="670201174%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="livemode.html"><span><span>livemode</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="670201174%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="livemode.html">livemode</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this checkout session was created in live mode.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="760988265%2FProperties%2F137438911" anchor-label="minorUnitsAmountDivisor" id="760988265%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="minor-units-amount-divisor.html"><span>minor</span><wbr><span>Units</span><wbr><span>Amount</span><wbr><span><span>Divisor</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="760988265%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="minor-units-amount-divisor.html">minorUnitsAmountDivisor</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">The factor used to convert amounts in the smallest currency unit to the major currency unit (e.g., <code class="lang-kotlin">100</code> for USD and <code class="lang-kotlin">1</code> for JPY), or <code class="lang-kotlin">null</code> if the session has no currency.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-905831347%2FProperties%2F137438911" anchor-label="orderSummaryItems" id="-905831347%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="order-summary-items.html"><span>order</span><wbr><span>Summary</span><wbr><span><span>Items</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-905831347%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="order-summary-items.html">orderSummaryItems</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="-order-summary-item/index.html">CheckoutElementsController.Session.OrderSummaryItem</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The items the customer is purchasing.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1085010874%2FProperties%2F137438911" anchor-label="paymentOption" id="1085010874%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="payment-option.html"><span>payment</span><wbr><span><span>Option</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1085010874%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="payment-option.html">paymentOption</a><span class="token operator">: </span><a href="-payment-option-display-data/index.html">CheckoutElementsController.Session.PaymentOptionDisplayData</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">The customer's currently selected payment option, or <code class="lang-kotlin">null</code> if none has been selected yet.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="23557564%2FProperties%2F137438911" anchor-label="presentmentDetails" id="23557564%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="presentment-details.html"><span>presentment</span><wbr><span><span>Details</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="23557564%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="presentment-details.html">presentmentDetails</a><span class="token operator">: </span><a href="-presentment-details/index.html">CheckoutElementsController.Session.PresentmentDetails</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Details about the currency presented to the customer, or <code class="lang-kotlin">null</code> if the session is not using adaptive pricing.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="651596751%2FProperties%2F137438911" anchor-label="shippingAddress" id="651596751%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="shipping-address.html"><span>shipping</span><wbr><span><span>Address</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="651596751%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="shipping-address.html">shippingAddress</a><span class="token operator">: </span><a href="-shipping-address/index.html">CheckoutElementsController.Session.ShippingAddress</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">The customer's shipping contact details and postal address, if one has been collected.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="342421843%2FProperties%2F137438911" anchor-label="status" id="342421843%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="status.html"><span><span>status</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="342421843%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="status.html">status</a><span class="token operator">: </span><a href="-status/index.html">CheckoutElementsController.Session.Status</a></div><div class="brief "><p class="paragraph">The status of the <a href="../../../../paymentsheet/com.stripe.android.checkout/-checkout-elements-controller/-session/-session.html">Session</a> (open, complete, or expired).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1335400918%2FProperties%2F137438911" anchor-label="tax" id="-1335400918%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="tax.html"><span><span>tax</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1335400918%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="tax.html">tax</a><span class="token operator">: </span><a href="-tax/index.html">CheckoutElementsController.Session.Tax</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Tax computation state, when available.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="842410517%2FProperties%2F137438911" anchor-label="taxAmounts" id="842410517%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="tax-amounts.html"><span>tax</span><wbr><span><span>Amounts</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="842410517%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="tax-amounts.html">taxAmounts</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="-tax-amount/index.html">CheckoutElementsController.Session.TaxAmount</a><span class="token operator">&gt;</span><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Aggregate tax amounts, or null before tax is computed.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1401106998%2FProperties%2F137438911" anchor-label="totals" id="1401106998%2FProperties%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="totals.html"><span><span>totals</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1401106998%2FProperties%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">val </span><a href="totals.html">totals</a><span class="token operator">: </span><a href="-totals/index.html">CheckoutElementsController.Session.Totals</a></div><div class="brief "><p class="paragraph">The tax and discount breakdown for the computed session total.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

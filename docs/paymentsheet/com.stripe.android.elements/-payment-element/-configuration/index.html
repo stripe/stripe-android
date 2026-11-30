@@ -1,0 +1,389 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>Configuration</title>
+<link href="../../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../../index.html" tabindex="1">
+                    stripe-android
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":paymentsheet/release">release</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":paymentsheet/release" data-filter=":paymentsheet/release">
+                                <span class="checkbox--icon"></span>
+                                release
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    stripe-android
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="paymentsheet::com.stripe.android.elements/PaymentElement.Configuration///PointingToDeclaration//137438911">
+  <div class="breadcrumbs"><a href="../../../index.html">paymentsheet</a><span class="delimiter">/</span><a href="../../index.html">com.stripe.android.elements</a><span class="delimiter">/</span><a href="../index.html">PaymentElement</a><span class="delimiter">/</span><span class="current">Configuration</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Configuration</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="index.html">Configuration</a></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="CONSTRUCTOR">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="780779475%2FConstructors%2F137438911" anchor-label="Configuration" id="780779475%2FConstructors%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-configuration.html"><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="780779475%2FConstructors%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="1026092322%2FClasslikes%2F137438911" anchor-label="Appearance" id="1026092322%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-appearance/index.html"><span><span>Appearance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1026092322%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-appearance/index.html">Appearance</a></div><div class="brief "><p class="paragraph">Appearance configuration for the Payment Element.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2066534062%2FClasslikes%2F137438911" anchor-label="CardBrandAcceptance" id="2066534062%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-card-brand-acceptance/index.html"><span>Card</span><wbr><span>Brand</span><wbr><span><span>Acceptance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2066534062%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-card-brand-acceptance/index.html">CardBrandAcceptance</a> : <a href="https://developer.android.com/reference/kotlin/android/os/Parcelable.html">Parcelable</a></div><div class="brief "><p class="paragraph">Options to allow or disallow card brands.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1152828961%2FClasslikes%2F137438911" anchor-label="GooglePayConfiguration" id="-1152828961%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-google-pay-configuration/index.html"><span>Google</span><wbr><span>Pay</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1152828961%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-google-pay-configuration/index.html">GooglePayConfiguration</a></div><div class="brief "><p class="paragraph">Configuration related to Google Pay.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1271352864%2FClasslikes%2F137438911" anchor-label="LinkConfiguration" id="1271352864%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-link-configuration/index.html"><span>Link</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1271352864%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-link-configuration/index.html">LinkConfiguration</a></div><div class="brief "><p class="paragraph">Builder for Link configuration used by the payment element.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1934686091%2FClasslikes%2F137438911" anchor-label="PaymentMethodLayout" id="1934686091%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-payment-method-layout/index.html"><span>Payment</span><wbr><span>Method</span><wbr><span><span>Layout</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1934686091%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">enum </span><a href="-payment-method-layout/index.html">PaymentMethodLayout</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-payment-method-layout/index.html">PaymentElement.Configuration.PaymentMethodLayout</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">The layout of payment methods.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-425285909%2FClasslikes%2F137438911" anchor-label="TermsDisplay" id="-425285909%2FClasslikes%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-terms-display/index.html"><span>Terms</span><wbr><span><span>Display</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-425285909%2FClasslikes%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">enum </span><a href="-terms-display/index.html">TermsDisplay</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-terms-display/index.html">PaymentElement.Configuration.TermsDisplay</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph"><a href="-terms-display/index.html">TermsDisplay</a> controls how mandates and legal agreements are displayed. Use <a href="-terms-display/-n-e-v-e-r/index.html">TermsDisplay.NEVER</a> to never display legal agreements. The default setting is <a href="-terms-display/-a-u-t-o-m-a-t-i-c/index.html">TermsDisplay.AUTOMATIC</a>, which causes legal agreements to be shown only when necessary.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="215571045%2FFunctions%2F137438911" anchor-label="appearance" id="215571045%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="appearance.html"><span><span>appearance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="215571045%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="appearance.html"><span class="token function">appearance</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">appearance<span class="token operator">: </span><a href="-appearance/index.html">PaymentElement.Configuration.Appearance</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">Sets the visual appearance of the payment element.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1186792839%2FFunctions%2F137438911" anchor-label="cardBrandAcceptance" id="-1186792839%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="card-brand-acceptance.html"><span>card</span><wbr><span>Brand</span><wbr><span><span>Acceptance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1186792839%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="card-brand-acceptance.html"><span class="token function">cardBrandAcceptance</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">cardBrandAcceptance<span class="token operator">: </span><a href="-card-brand-acceptance/index.html">PaymentElement.Configuration.CardBrandAcceptance</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">Specifies the card brands accepted by the payment element.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1161730809%2FFunctions%2F137438911" anchor-label="embeddedViewDisplaysMandateText" id="1161730809%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="embedded-view-displays-mandate-text.html"><span>embedded</span><wbr><span>View</span><wbr><span>Displays</span><wbr><span>Mandate</span><wbr><span><span>Text</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1161730809%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="embedded-view-displays-mandate-text.html"><span class="token function">embeddedViewDisplaysMandateText</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">embeddedViewDisplaysMandateText<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">Controls whether <a href="../-content.html">Content</a> displays mandate text below the payment methods. Defaults to <code class="lang-kotlin">true</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1988564485%2FFunctions%2F137438911" anchor-label="googlePayConfiguration" id="1988564485%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="google-pay-configuration.html"><span>google</span><wbr><span>Pay</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1988564485%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="google-pay-configuration.html"><span class="token function">googlePayConfiguration</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">googlePayConfiguration<span class="token operator">: </span><a href="-google-pay-configuration/index.html">PaymentElement.Configuration.GooglePayConfiguration</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">Sets the Google Pay configuration for the payment element.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="200997469%2FFunctions%2F137438911" anchor-label="linkConfiguration" id="200997469%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="link-configuration.html"><span>link</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="200997469%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="link-configuration.html"><span class="token function">linkConfiguration</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">configuration<span class="token operator">: </span><a href="-link-configuration/index.html">PaymentElement.Configuration.LinkConfiguration</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">Sets the Link configuration for the payment element.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="697212848%2FFunctions%2F137438911" anchor-label="opensCardScannerAutomatically" id="697212848%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="opens-card-scanner-automatically.html"><span>opens</span><wbr><span>Card</span><wbr><span>Scanner</span><wbr><span><span>Automatically</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="697212848%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="opens-card-scanner-automatically.html"><span class="token function">opensCardScannerAutomatically</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">opensCardScannerAutomatically<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">Controls whether the card scanner opens automatically when the card entry form is shown. Defaults to <code class="lang-kotlin">false</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1464931315%2FFunctions%2F137438911" anchor-label="paymentMethodLayout" id="1464931315%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="payment-method-layout.html"><span>payment</span><wbr><span>Method</span><wbr><span><span>Layout</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1464931315%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="payment-method-layout.html"><span class="token function">paymentMethodLayout</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">paymentMethodLayout<span class="token operator">: </span><a href="-payment-method-layout/index.html">PaymentElement.Configuration.PaymentMethodLayout</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">The layout of payment methods in the sheet. Defaults to <a href="-payment-method-layout/-automatic/index.html">PaymentMethodLayout.Automatic</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1248019404%2FFunctions%2F137438911" anchor-label="paymentMethodOrder" id="-1248019404%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="payment-method-order.html"><span>payment</span><wbr><span>Method</span><wbr><span><span>Order</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1248019404%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="payment-method-order.html"><span class="token function">paymentMethodOrder</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">paymentMethodOrder<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">Overrides the default order in which payment methods are displayed.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1269124904%2FFunctions%2F137438911" anchor-label="preferredNetworks" id="-1269124904%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="preferred-networks.html"><span>preferred</span><wbr><span><span>Networks</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1269124904%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="preferred-networks.html"><span class="token function">preferredNetworks</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">preferredNetworks<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="../../../../payments-model/com.stripe.android.model/-card-brand/index.html">CardBrand</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">A list of preferred networks that should be used to process payments made with a co-branded card if your user hasn't selected a network themselves.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1539508254%2FFunctions%2F137438911" anchor-label="termsDisplay" id="1539508254%2FFunctions%2F137438911" data-filterable-set=":paymentsheet/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":paymentsheet/release" data-filterable-set=":paymentsheet/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="terms-display.html"><span>terms</span><wbr><span><span>Display</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1539508254%2FFunctions%2F137438911"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":paymentsheet/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="terms-display.html"><span class="token function">termsDisplay</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">termsDisplay<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-map/index.html">Map</a><span class="token operator">&lt;</span><a href="../../../../payments-core/com.stripe.android.model/-payment-method/-type/index.html">PaymentMethod.Type</a><span class="token punctuation">, </span><a href="-terms-display/index.html">PaymentElement.Configuration.TermsDisplay</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PaymentElement.Configuration</a></div><div class="brief "><p class="paragraph">A map for specifying when legal agreements are displayed for each payment method type. If the payment method is not specified in the list, the TermsDisplay value will default to automatic.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

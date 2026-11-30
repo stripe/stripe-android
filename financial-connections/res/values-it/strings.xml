@@ -62,12 +62,14 @@
   <string name="stripe_manualentry_title">Inserisci i dati bancari</string>
   <string name="stripe_networking_link_login_warmup_cta_cancel">Annulla</string>
   <string name="stripe_networking_link_login_warmup_cta_continue">Continua con Link</string>
+  <string name="stripe_networking_link_login_warmup_cta_continue_short">Continua</string>
   <string name="stripe_networking_link_login_warmup_cta_continue_with_brand">Continua con %1$s</string>
   <string name="stripe_networking_link_login_warmup_cta_skip">Non ora</string>
   <!-- Networking warmup -->
   <string name="stripe_networking_link_login_warmup_description">Utilizza le informazioni precedentemente salvate nel tuo account Link.</string>
   <string name="stripe_networking_link_login_warmup_description_with_brand">Utilizza le informazioni precedentemente salvate nel tuo account %1$s.</string>
   <string name="stripe_networking_link_login_warmup_title">Continua con Link</string>
+  <string name="stripe_networking_link_login_warmup_title_welcome_back">Ti diamo il bentornato</string>
   <string name="stripe_networking_link_login_warmup_title_with_brand">Continua con %1$s</string>
   <string name="stripe_networking_save_to_link_verification_cta_negative">Non ora</string>
   <string name="stripe_networking_save_to_link_verification_title">Conferma la tua identità</string>
@@ -96,6 +98,8 @@
   <!-- Success panes -->
   <string name="stripe_success_pane_title">Operazione riuscita</string>
   <string name="stripe_success_pane_title_microdeposits">Ci siamo quasi</string>
+  <!-- Accessibility label for the logo in the top app bar, which can be tapped to learn more about Stripe. -->
+  <string name="stripe_top_app_bar_logo_learn_more">Ulteriori informazioni</string>
   <string name="stripe_validation_account_confirm_mismatch">I numeri di conto non corrispondono.</string>
   <string name="stripe_validation_account_required">Numero di conto obbligatorio.</string>
   <string name="stripe_validation_account_too_long">Numero di conto bancario non valido: deve contenere al massimo 17 cifre.</string>

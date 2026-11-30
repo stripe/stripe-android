@@ -122,6 +122,10 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_link_verification_message">Syötä kohteeseen %s lähetetty koodi käyttääksesi tallennettuja tietoja.</string>
   <!-- Instructs the user to enter the code sent to their phone number in order to login to Link -->
   <string name="stripe_link_verification_message_short">Syötä koodi, joka lähetettiin numeroon %s.</string>
+  <!-- Sandbox verification instructions. 000000 is the six-digit test code. -->
+  <string name="stripe_link_verification_sandbox_message">Koodia ei lähetetä. Syötä 000000 jatkaaksesi.</string>
+  <!-- Title of the Link verification banner in sandbox or test mode. -->
+  <string name="stripe_link_verification_sandbox_title">Olet sandbox-tilassa</string>
   <!-- Menu option to update card on the wallet screen on Link native -->
   <string name="stripe_link_wallet_menu_action_update_card">Päivitä kortti</string>
   <!-- Title of the logout action. -->
@@ -313,6 +317,18 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_paymentsheet_sepa_debit_details_cannot_be_changed">SEPA-pankkimaksun tietoja ei voi muuttaa.</string>
   <!-- Error message displayed when setting a default payment method fails. -->
   <string name="stripe_paymentsheet_set_default_payment_method_failed_error_message">Oletusmaksutapaa ei muutettu. Yritä uudelleen.</string>
+  <!-- The available balance of a customer's Stripe balance account; %@ is a formatted amount such as £392.04 -->
+  <string name="stripe_paymentsheet_stripe_balance_available">%s saatavilla</string>
+  <!-- Shown with a Stripe balance account that can't pay in the payment's currency; the account can't be selected -->
+  <string name="stripe_paymentsheet_stripe_balance_currency_not_supported">Valuuttaa ei tueta</string>
+  <!-- Shown with a Stripe balance account whose available balance can't cover the payment; the account can't be selected -->
+  <string name="stripe_paymentsheet_stripe_balance_insufficient_balance">Riittämätön saldo</string>
+  <!-- Shown in place of the list of the customer's Stripe balance accounts when they have none to pay from -->
+  <string name="stripe_paymentsheet_stripe_balance_no_accounts">Ei tilejä saatavilla</string>
+  <!-- Title above the list of the customer's Stripe balance accounts, asking them to choose the one to pay from -->
+  <string name="stripe_paymentsheet_stripe_balance_pay_from">Maksa tililtä</string>
+  <!-- Name of a customer's Stripe balance account that has no name of its own; %@ is the last four characters of the account's ID -->
+  <string name="stripe_paymentsheet_stripe_balance_unnamed_account">Rahoitustili · ...%s</string>
   <!-- Label indicating the total amount that the user is authorizing (e.g. "Total: $25.00") -->
   <string name="stripe_paymentsheet_total_amount">Yhteensä: %s</string>
   <!-- Text displayed on manage card screen when card details are not editable. -->

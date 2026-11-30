@@ -1,7 +1,9 @@
 # CHANGELOG
 
-NEXT_VERSION_BUMP: MAJOR
+NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
+
+## 24.0.0 - 2026-11-30
 
 ### All SDKs
 * [CHANGED] Bumped `compileSdkVersion` from 36 to 37.
