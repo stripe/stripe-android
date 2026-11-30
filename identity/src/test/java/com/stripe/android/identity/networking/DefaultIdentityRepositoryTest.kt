@@ -40,6 +40,7 @@ import org.mockito.kotlin.KArgumentCaptor
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.same
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
@@ -51,9 +52,7 @@ import kotlin.test.assertFailsWith
 @RunWith(RobolectricTestRunner::class)
 @Suppress("LargeClass")
 class DefaultIdentityRepositoryTest {
-    private val mockIO = mock<IdentityIO>().also {
-        whenever(it.createTFLiteFile(any())).thenReturn(mock())
-    }
+    private val mockIO = mock<IdentityIO>()
     private val mockStripeNetworkClient: StripeNetworkClient = mock()
     private val identityRepository = DefaultIdentityRepository(
         mockStripeNetworkClient,
@@ -636,10 +635,11 @@ class DefaultIdentityRepositoryTest {
                     body = mockFile
                 )
             )
-            val downloadedModel = identityRepository.downloadModel(TEST_URL)
+            val outputFile = mock<File>()
+            val downloadedModel = identityRepository.downloadModel(TEST_URL, outputFile)
 
             assertThat(downloadedModel).isSameInstanceAs(mockFile)
-            verify(mockStripeNetworkClient).executeRequestForFile(requestCaptor.capture(), any())
+            verify(mockStripeNetworkClient).executeRequestForFile(requestCaptor.capture(), same(outputFile))
 
             val request = requestCaptor.firstValue
 
@@ -658,7 +658,7 @@ class DefaultIdentityRepositoryTest {
                 )
             )
             assertFailsWith<APIException> {
-                identityRepository.downloadModel(TEST_URL)
+                identityRepository.downloadModel(TEST_URL, mock())
             }.let { apiException ->
                 assertThat(apiException.statusCode).isEqualTo(HTTP_UNAUTHORIZED)
                 assertThat(apiException.message).isEqualTo(
@@ -676,7 +676,7 @@ class DefaultIdentityRepositoryTest {
                 networkException
             )
             assertFailsWith<APIConnectionException> {
-                identityRepository.downloadModel(TEST_URL)
+                identityRepository.downloadModel(TEST_URL, mock())
             }.let { apiConnectionException ->
                 verify(mockStripeNetworkClient).executeRequestForFile(
                     requestCaptor.capture(),

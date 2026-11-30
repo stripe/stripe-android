@@ -180,10 +180,10 @@ internal class DefaultIdentityRepository @Inject constructor(
         onSuccessExecutionTimeBlock = onSuccessExecutionTimeBlock
     )
 
-    override suspend fun downloadModel(modelUrl: String) = runCatching {
+    override suspend fun downloadModel(modelUrl: String, outputFile: File) = runCatching {
         stripeNetworkClient.executeRequestForFile(
             IdentityFileDownloadRequest(modelUrl),
-            identityIO.createTFLiteFile(modelUrl)
+            outputFile
         )
     }.fold(
         onSuccess = { response ->

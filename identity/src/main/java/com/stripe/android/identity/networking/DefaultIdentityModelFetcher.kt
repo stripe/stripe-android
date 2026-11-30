@@ -4,37 +4,66 @@ import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
 import com.stripe.android.identity.utils.IdentityIO
 import com.stripe.android.mlcore.base.InterpreterOptionsWrapper
 import com.stripe.android.mlcore.impl.InterpreterWrapperImpl
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
-internal class DefaultIdentityModelFetcher @Inject constructor(
+internal class DefaultIdentityModelFetcher(
     private val identityRepository: IdentityRepository,
     private val identityIO: IdentityIO,
-    private val identityAnalyticsRequestFactory: IdentityAnalyticsRequestFactory
+    private val identityAnalyticsRequestFactory: IdentityAnalyticsRequestFactory,
+    private val loadModel: (File) -> Unit
 ) : IdentityModelFetcher {
+    @Inject constructor(
+        identityRepository: IdentityRepository,
+        identityIO: IdentityIO,
+        identityAnalyticsRequestFactory: IdentityAnalyticsRequestFactory
+    ) : this(
+        identityRepository,
+        identityIO,
+        identityAnalyticsRequestFactory,
+        loadModel = { modelFile ->
+            InterpreterWrapperImpl(modelFile, InterpreterOptionsWrapper.Builder().build()).close()
+        }
+    )
+
     override suspend fun fetchIdentityModel(modelUrl: String): File {
         // Use the filename as a look up key
-        identityIO.createTFLiteFile(modelUrl).let { tfliteFile ->
-            return if (tfliteFile.exists() && validateModel(tfliteFile)) {
-                tfliteFile
+        val modelFile = identityIO.createTFLiteFile(modelUrl)
+        // IdentityActivity.onCreate fetches the models again after a configuration change, possibly while the
+        // first download is still running. Waiting for it lets the later fetch reuse the cached model.
+        return downloadLocks.getOrPut(modelFile.path) { Mutex() }.withLock {
+            if (modelFile.exists() && validateModel(modelFile)) {
+                modelFile
             } else {
-                identityRepository.downloadModel(modelUrl).also {
-                    if (!validateModel(tfliteFile)) {
-                        throw IllegalStateException("Invalid TFLite model, likely a corrupted download")
-                    }
-                }
+                downloadAndCache(modelUrl, modelFile)
             }
+        }
+    }
+
+    // Only a validated download replaces the cached model, so an error body or an interrupted download never
+    // sits where the next fetch looks.
+    private suspend fun downloadAndCache(modelUrl: String, modelFile: File): File {
+        val downloadFile = File("${modelFile.path}.download")
+        try {
+            identityRepository.downloadModel(modelUrl, downloadFile)
+            check(validateModel(downloadFile)) { "Invalid TFLite model, likely a corrupted download" }
+            if (!downloadFile.renameTo(modelFile)) {
+                throw IOException("Failed to move the downloaded model to ${modelFile.path}")
+            }
+            return modelFile
+        } finally {
+            downloadFile.delete()
         }
     }
 
     @Suppress("SwallowedException", "TooGenericExceptionCaught")
     private fun validateModel(modelFile: File): Boolean {
-        // Try to load the model file
         return try {
-            InterpreterWrapperImpl(
-                modelFile,
-                InterpreterOptionsWrapper.Builder().build()
-            ).close()
+            loadModel(modelFile)
             true
         } catch (e: Exception) {
             identityAnalyticsRequestFactory.genericError(
@@ -50,5 +79,11 @@ internal class DefaultIdentityModelFetcher @Inject constructor(
             )
             false
         }
+    }
+
+    private companion object {
+        // Process-wide because the cache file is: a relaunched verification flow gets a new fetcher while the
+        // previous flow's download can still be running.
+        val downloadLocks = ConcurrentHashMap<String, Mutex>()
     }
 }

@@ -98,7 +98,7 @@ internal interface IdentityRepository {
         APIConnectionException::class,
         APIException::class
     )
-    suspend fun downloadModel(modelUrl: String): File
+    suspend fun downloadModel(modelUrl: String, outputFile: File): File
 
     @Throws(
         APIConnectionException::class,
