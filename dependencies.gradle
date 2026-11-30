@@ -30,7 +30,7 @@ ext.versions = [
         dagger                      : '2.59',
         detekt                      : '2.0.0-alpha.2',
         diskLruCache                : '2.0.2',
-        dokka                       : '2.1.0',
+        dokka                       : '2.2.0',
         espresso                    : '3.7.0',
         firebaseAppDistribution     : '5.2.1',
         fuel                        : '2.3.1',

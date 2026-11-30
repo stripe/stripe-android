@@ -111,7 +111,7 @@ if (project.hasProperty("enable_dokka") && project.enable_dokka) {
     dokka {
         dokkaSourceSets {
             configureEach {
-                if (it.name != 'main') {
+                if (it.name != 'release') {
                     suppress.set(true)
                 }
             }
