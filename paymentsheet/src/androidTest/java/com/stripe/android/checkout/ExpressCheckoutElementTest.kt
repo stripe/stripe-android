@@ -316,6 +316,7 @@ internal class ExpressCheckoutElementTest {
                     ),
                     billingAddress = null,
                 ),
+                expectedCallbackTotals = listOf(5399L),
             )
             networkRule.checkoutUpdate(
                 bodyPart("tax_region[country]", "US"),
@@ -323,11 +324,16 @@ internal class ExpressCheckoutElementTest {
                 bodyPart("tax_region[state]", "CA"),
                 bodyPart("tax_region[postal_code]", "94103"),
             ) { response ->
-                createCheckoutInitResponseWithRequiredShippingAddressForAutomaticTax(response)
+                createCheckoutInitResponseWithRequiredShippingAddressForAutomaticTax(response) { json ->
+                    json.getJSONArray("items").getJSONObject(0).getJSONObject("one_time_price")
+                        .getJSONArray("items").getJSONObject(0).getJSONObject("amount_details")
+                        .put("total", 5399).put("tax_exclusive", 300)
+                    json.getJSONObject("total_summary").put("total", 5399).put("tax_exclusive", 300)
+                }
             }
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", paymentMethod.id),
-                bodyPart("expected_amount", "5099"),
+                bodyPart("expected_amount", "5399"),
                 bodyPart("shipping[name]", "Jenny Rosen"),
                 bodyPart("shipping[address][line1]", "510 Townsend St"),
                 bodyPart("shipping[address][line2]", "Floor 3"),

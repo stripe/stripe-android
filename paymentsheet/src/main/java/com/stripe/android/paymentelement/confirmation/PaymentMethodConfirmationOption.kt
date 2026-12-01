@@ -28,6 +28,7 @@ internal sealed interface PaymentMethodConfirmationOption : ConfirmationHandler.
         override val confirmationChallengeState: ConfirmationChallengeState = ConfirmationChallengeState(),
         val newPMTransformedForConfirmation: Boolean = false,
         val hasAcknowledgedSepaMandate: Boolean = false,
+        val expectedAmountOverride: Long? = null,
     ) : PaymentMethodConfirmationOption {
         override fun updatedForDeferredIntent(
             intentConfiguration: PaymentSheet.IntentConfiguration.State,

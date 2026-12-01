@@ -97,7 +97,8 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
         },
         clientAttributionMetadata = clientAttributionMetadata,
         returnUrl = returnUrl,
-        expectedAmount = integrationMetadata.checkoutSessionResponse.amount,
+        expectedAmount = (confirmationOption as? PaymentMethodConfirmationOption.Saved)?.expectedAmountOverride
+            ?: integrationMetadata.checkoutSessionResponse.amount,
         savePaymentMethod = savePaymentMethod.takeIf { intent is PaymentIntent },
         shipping = shipping,
         collectedInformation = integrationMetadata.collectedEmail

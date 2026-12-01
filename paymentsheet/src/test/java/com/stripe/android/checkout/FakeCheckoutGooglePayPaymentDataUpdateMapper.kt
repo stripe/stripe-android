@@ -7,7 +7,7 @@ import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 
 @OptIn(CheckoutSessionPreview::class)
 internal class FakeCheckoutGooglePayPaymentDataUpdateMapper(
-    private val response: GooglePayPaymentDataUpdateResponse,
+    var response: GooglePayPaymentDataUpdateResponse,
 ) : CheckoutGooglePayPaymentDataUpdateMapper {
     val toResponseCalls = Turbine<ToResponseCall>()
 

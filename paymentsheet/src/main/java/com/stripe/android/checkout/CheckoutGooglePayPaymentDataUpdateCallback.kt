@@ -1,15 +1,18 @@
 package com.stripe.android.checkout
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.checkout.analytics.CheckoutAnalyticsEvent.InvocationSource
 import com.stripe.android.common.exception.stripeErrorMessage
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataError
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdate
-import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateCallback
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateResponse
+import com.stripe.android.paymentelement.confirmation.gpay.GooglePayConfirmationCallback
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @OptIn(CheckoutSessionPreview::class)
@@ -20,10 +23,22 @@ internal class CheckoutGooglePayPaymentDataUpdateCallback @Inject constructor(
     private val addressBuilder: CheckoutGooglePayPaymentDataUpdateAddressBuilder,
     private val mapper: CheckoutGooglePayPaymentDataUpdateMapper,
     private val errorReporter: ErrorReporter,
-) : GooglePayPaymentDataUpdateCallback {
+    private val savedStateHandle: SavedStateHandle,
+) : GooglePayConfirmationCallback {
+
+    override fun onComplete(): Long? {
+        return savedStateHandle[EXPECTED_AMOUNT]
+    }
+
     override suspend fun onPaymentDataChanged(
         paymentDataUpdate: GooglePayPaymentDataUpdate,
     ): GooglePayPaymentDataUpdateResponse {
+        if (paymentDataUpdate.callbackTrigger == GooglePayPaymentDataUpdate.CallbackTrigger.Initialize) {
+            withContext(Dispatchers.Main.immediate) {
+                savedStateHandle[EXPECTED_AMOUNT] = null
+            }
+        }
+
         val currentState = stateHolder.state ?: run {
             return notConfiguredResponse()
         }
@@ -133,12 +148,19 @@ internal class CheckoutGooglePayPaymentDataUpdateCallback @Inject constructor(
         )
     }
 
-    private fun mapToResponse(
+    private suspend fun mapToResponse(
         countryCode: String?,
         response: CheckoutSessionResponse,
         paymentDataUpdate: GooglePayPaymentDataUpdate
     ): GooglePayPaymentDataUpdateResponse {
-        return mapper.toResponse(countryCode, response, paymentDataUpdate)
+        return mapper.toResponse(countryCode, response, paymentDataUpdate).also { mapped ->
+            val newTotalPrice = mapped.newTransactionInfo?.totalPrice
+            if (mapped.error == null && newTotalPrice != null) {
+                withContext(Dispatchers.Main.immediate) {
+                    savedStateHandle[EXPECTED_AMOUNT] = newTotalPrice
+                }
+            }
+        }
     }
 
     private fun reportUnexpectedCallbackTrigger(trigger: String) {
@@ -162,6 +184,7 @@ internal class CheckoutGooglePayPaymentDataUpdateCallback @Inject constructor(
     }
 
     private companion object {
+        const val EXPECTED_AMOUNT = "CheckoutGooglePayPaymentDataUpdateCallback_expectedAmount"
         const val FIELD_UNEXPECTED_TRIGGER_TYPE = "unexpected_trigger_type"
         const val VALUE_SHIPPING_OPTION_TRIGGER = "shipping_option"
         const val VALUE_OFFER_TRIGGER = "offer"

@@ -6,7 +6,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.googlepaylauncher.GooglePayEnvironment
-import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateCallback
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncherContractV2
 import com.stripe.android.googlepaylauncher.InternalGooglePayPaymentMethodLauncher
@@ -29,7 +28,7 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
     private val context: Context,
     private val googlePayPaymentMethodLauncherFactory: InternalGooglePayPaymentMethodLauncherFactory,
     private val userFacingLogger: UserFacingLogger?,
-    private val onPaymentDataChangedCallback: GooglePayPaymentDataUpdateCallback? = null,
+    private val onPaymentDataChangedCallback: GooglePayConfirmationCallback? = null,
 ) : ConfirmationDefinition<
     GooglePayConfirmationOption,
     InternalGooglePayPaymentMethodLauncher,
@@ -129,6 +128,7 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
                     optionsParams = null,
                     shippingInformation = result.shippingInformation,
                     originatedFromWallet = true,
+                    expectedAmountOverride = onPaymentDataChangedCallback?.onComplete(),
                 )
 
                 ConfirmationDefinition.Result.NextStep(

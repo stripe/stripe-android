@@ -5,7 +5,7 @@ import com.stripe.android.checkout.CheckoutGooglePayPaymentDataUpdateCallback
 import com.stripe.android.checkout.CheckoutGooglePayPaymentDataUpdateMapper
 import com.stripe.android.checkout.DefaultCheckoutGooglePayPaymentDataUpdateAddressBuilder
 import com.stripe.android.checkout.DefaultCheckoutGooglePayPaymentDataUpdateMapper
-import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateCallback
+import com.stripe.android.paymentelement.confirmation.gpay.GooglePayConfirmationCallback
 import dagger.Binds
 import dagger.Module
 
@@ -24,5 +24,5 @@ internal interface CheckoutGooglePayModule {
     @Binds
     fun bindsGooglePayPaymentDataUpdateCallback(
         callback: CheckoutGooglePayPaymentDataUpdateCallback
-    ): GooglePayPaymentDataUpdateCallback
+    ): GooglePayConfirmationCallback
 }

@@ -10,6 +10,7 @@ import com.stripe.android.checkout.CheckoutSessionPreview
 import com.stripe.android.checkout.analytics.FakeCheckoutAnalyticsReporter
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutConfirm
+import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
@@ -478,6 +479,46 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
+    fun `intercept confirms billing automatic tax with the wallet approved amount`() = runScenario(
+        checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
+    ) {
+        networkRule.checkoutConfirm(bodyPart("expected_amount", "5499")) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
+        }
+
+        val result = interceptSavedPm(expectedAmountOverride = 5499L)
+
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
+    }
+
+    @Test
+    fun `intercept propagates confirmation rejection of the wallet approved amount`() = runScenario(
+        checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
+    ) {
+        networkRule.checkoutConfirm(bodyPart("expected_amount", "5499")) { response ->
+            response.setResponseCode(400)
+            response.setBody(
+                """
+                {
+                  "error": {
+                    "type": "invalid_request_error",
+                    "code": "checkout_expected_amount_does_not_match_amount_due",
+                    "param": "expected_amount",
+                    "message": "The expected amount does not match the amount due."
+                  }
+                }
+                """.trimIndent()
+            )
+        }
+
+        val result = interceptSavedPm(expectedAmountOverride = 5499L)
+
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Fail<IntentConfirmationDefinition.Args>>()
+        val error = (result as ConfirmationDefinition.Action.Fail).cause as APIException
+        assertThat(error.stripeError?.code).isEqualTo("checkout_expected_amount_does_not_match_amount_due")
+    }
+
+    @Test
     fun `intercept with new payment method skips billing tax region update`() = runScenario(
         checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
     ) {
@@ -699,6 +740,19 @@ class CheckoutSessionConfirmationInterceptorTest {
         }
 
         interceptSavedPm(intent = PaymentIntentFactory.create(amount = 1000L))
+    }
+
+    @Test
+    fun `intercept with saved payment method preserves a zero expected amount override`() = runScenario(
+        checkoutSessionResponse = CheckoutSessionResponseFactory.create(amount = 5099L),
+    ) {
+        networkRule.checkoutConfirm(bodyPart("expected_amount", "0")) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
+        }
+
+        val result = interceptSavedPm(expectedAmountOverride = 0L)
+
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
     }
 
     @Test
@@ -1177,11 +1231,13 @@ class CheckoutSessionConfirmationInterceptorTest {
             intent: StripeIntent = PaymentIntentFactory.create(),
             shippingInformation: ShippingInformation? = null,
             shippingValues: ConfirmPaymentIntentParams.Shipping? = null,
+            expectedAmountOverride: Long? = null,
         ): ConfirmationDefinition.Action<IntentConfirmationDefinition.Args> =
             interceptor.intercept(
                 intent = intent,
                 confirmationOption = SAVED_PM_OPTION.copy(
                     shippingInformation = shippingInformation,
+                    expectedAmountOverride = expectedAmountOverride,
                 ),
                 shippingValues = shippingValues,
             )
