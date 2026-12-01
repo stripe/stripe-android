@@ -7,13 +7,9 @@ import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.challenge.passive.PassiveChallengeActivityContract
 import com.stripe.android.challenge.passive.PassiveChallengeActivityResult
 import com.stripe.android.checkout.CheckoutSessionPreview
-import com.stripe.android.checkout.CheckoutSessionTaxRegionUpdater
 import com.stripe.android.checkout.analytics.FakeCheckoutAnalyticsReporter
-import com.stripe.android.checkout.analytics.LocalOperation
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutConfirm
-import com.stripe.android.checkouttesting.checkoutUpdate
-import com.stripe.android.core.exception.LocalStripeException
 import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
@@ -53,7 +49,6 @@ import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeIsEligibleForConfirmationChallenge
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.confirmation.challenge.PassiveChallengeConfirmationDefinition
-import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionRepository
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
@@ -483,72 +478,6 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
-    fun `intercept with saved payment method fails when updating the billing tax region fails`() = runScenario(
-        checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
-    ) {
-        networkRule.checkoutUpdate { response ->
-            response.setResponseCode(400)
-            response.setBody("""{"error":{"message":"Invalid billing address"}}""")
-        }
-
-        val result = interceptSavedPm()
-
-        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Fail<IntentConfirmationDefinition.Args>>()
-        val failAction = result as ConfirmationDefinition.Action.Fail
-        assertThat(failAction.cause.message).contains("Invalid billing address")
-        assertThat(failAction.errorType).isEqualTo(ConfirmationHandler.Result.Failed.ErrorType.Transaction())
-    }
-
-    @Test
-    fun `intercept with saved payment method fails when updating the billing tax region changes the total`() =
-        runScenario(
-            checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
-        ) {
-            networkRule.checkoutUpdate { response ->
-                response.testBodyFromFile("checkout-session-confirm.json") { json ->
-                    json.getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("one_time_price").getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("amount_details")
-                        .put("total", 5399)
-                }
-            }
-
-            val result = interceptSavedPm()
-
-            assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Fail<IntentConfirmationDefinition.Args>>()
-            val failAction = result as ConfirmationDefinition.Action.Fail
-            assertThat(failAction.cause).isInstanceOf<LocalStripeException>()
-            assertThat(failAction.cause.message)
-                .isEqualTo(applicationContext.getString(R.string.stripe_something_went_wrong))
-            val error = failAction.cause as LocalStripeException
-            assertThat(error.analyticsValue()).isEqualTo("checkoutSessionTotalChanged")
-            assertThat(error.stripeError?.code).isEqualTo("checkout_session_total_changed")
-            assertThat(failAction.errorType).isEqualTo(ConfirmationHandler.Result.Failed.ErrorType.Transaction())
-        }
-
-    @Test
-    fun `intercept with saved payment method confirms when billing tax update keeps total unchanged`() =
-        runScenario(
-            checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
-        ) {
-            networkRule.checkoutUpdate(
-                bodyPart("tax_region[country]", "US"),
-                bodyPart("tax_region[line1]", "1234 Main Street"),
-                bodyPart("tax_region[postal_code]", "94111"),
-            ) { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
-            networkRule.checkoutConfirm { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
-
-            val result = interceptSavedPm()
-
-            assertThat(result)
-                .isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
-        }
-
-    @Test
     fun `intercept with new payment method skips billing tax region update`() = runScenario(
         checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
     ) {
@@ -760,8 +689,8 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
-    fun `intercept with saved payment method passes expectedAmount from checkout session`() = runScenario(
-        checkoutSessionResponse = CheckoutSessionResponseFactory.create(amount = 5099L),
+    fun `saved payment method confirms directly with the expected amount when billing determines tax`() = runScenario(
+        checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
     ) {
         networkRule.checkoutConfirm(
             bodyPart("expected_amount", "5099"),
@@ -1155,12 +1084,11 @@ class CheckoutSessionConfirmationInterceptorTest {
         isExpressCheckoutElement: Boolean = false,
         block: suspend Scenario.() -> Unit,
     ) {
-        val analyticsReporter = FakeCheckoutAnalyticsReporter()
         val checkoutSessionRepository = CheckoutSessionRepository(
             elementsSessionClientParams = CheckoutStripeRepositoryFactory.clientParams(),
             fraudDetectionDataRepository = FakeFraudDetectionDataRepository.create(),
             stripeNetworkClient = DefaultStripeNetworkClient(),
-            analyticsReporter = analyticsReporter,
+            analyticsReporter = FakeCheckoutAnalyticsReporter(),
             apiRequestOptionsProvider = {
                 ApiRequest.Options(
                     apiKey = DEFAULT_API_CONFIG.publishableKey,
@@ -1189,12 +1117,6 @@ class CheckoutSessionConfirmationInterceptorTest {
             ) as ClientAttributionMetadata.CheckoutSession,
             context = applicationContext,
             checkoutSessionRepository = checkoutSessionRepository,
-            checkoutSessionTaxRegionUpdater = CheckoutSessionTaxRegionUpdater(
-                checkoutSessionRepository,
-                localOperationFactory = LocalOperation.Factory { operation, params ->
-                    LocalOperation(operation, params, analyticsReporter)
-                },
-            ),
         )
 
         runTest {

@@ -7,7 +7,7 @@ import com.stripe.android.checkouttesting.CheckoutInitResponseFactory
 import com.stripe.android.checkouttesting.checkoutConfirm
 import com.stripe.android.checkouttesting.checkoutFetch
 import com.stripe.android.checkouttesting.checkoutUpdate
-import com.stripe.android.core.exception.LocalStripeException
+import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.elements.ExpressCheckoutElement
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdate
@@ -380,7 +380,7 @@ internal class ExpressCheckoutElementTest {
     }
 
     @Test
-    fun testGooglePaySendsRequiredBillingAddressForAutomaticTax() {
+    fun testGooglePayConfirmsWithExpectedAmountForBillingAutomaticTax() {
         runExpressCheckoutElementScenario(
             networkRule = networkRule,
             initialCheckoutSessionResponseFactory =
@@ -392,16 +392,6 @@ internal class ExpressCheckoutElementTest {
             val paymentMethod = createPaymentMethodWithBillingAddress()
 
             enqueueSuccessfulGooglePayPayment(paymentMethod = paymentMethod)
-            networkRule.checkoutUpdate(
-                bodyPart("tax_region[country]", "US"),
-                bodyPart("tax_region[line1]", "510 Townsend St"),
-                bodyPart("tax_region[line2]", "Floor 3"),
-                bodyPart("tax_region[city]", "San Francisco"),
-                bodyPart("tax_region[state]", "CA"),
-                bodyPart("tax_region[postal_code]", "94103"),
-            ) { response ->
-                CheckoutInitResponseFactory.createWithRequiredBillingAddressForAutomaticTax(response)
-            }
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", paymentMethod.id),
                 bodyPart("expected_amount", "5099"),
@@ -416,7 +406,7 @@ internal class ExpressCheckoutElementTest {
     }
 
     @Test
-    fun testGooglePayFailsWhenAutomaticTaxUpdateChangesTotal() {
+    fun testGooglePayFailsWhenConfirmRejectsExpectedAmount() {
         runExpressCheckoutElementScenario(
             networkRule = networkRule,
             initialCheckoutSessionResponseFactory =
@@ -424,23 +414,19 @@ internal class ExpressCheckoutElementTest {
             resultCallback = { result ->
                 assertThat(result).isInstanceOf(CheckoutElementsController.Result.Failed::class.java)
                 val error = (result as CheckoutElementsController.Result.Failed).error
-                assertThat(error).isInstanceOf(LocalStripeException::class.java)
-                assertThat((error as LocalStripeException).stripeError?.code)
-                    .isEqualTo("checkout_session_total_changed")
+                assertThat(error).isInstanceOf(APIException::class.java)
+                assertThat((error as APIException).stripeError?.code)
+                    .isEqualTo(EXPECTED_AMOUNT_MISMATCH_CODE)
             },
         ) {
             val paymentMethod = createPaymentMethodWithBillingAddress()
 
             enqueueSuccessfulGooglePayPayment(paymentMethod = paymentMethod)
-            networkRule.checkoutUpdate { response ->
-                response.testBodyFromFile("checkout-session-confirm.json") { json ->
-                    json.getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("one_time_price").getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("amount_details")
-                        .put("total", 5399).put("tax_exclusive", 300)
-                    json.getJSONObject("total_summary").put("total", 5399).put("tax_exclusive", 300)
-                }
-            }
+            networkRule.checkoutConfirm(
+                bodyPart("payment_method", paymentMethod.id),
+                bodyPart("expected_amount", "5099"),
+                responseFactory = ::expectedAmountMismatchResponse,
+            )
             networkRule.checkoutFetch(
                 responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
             )

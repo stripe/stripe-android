@@ -44,6 +44,24 @@ internal fun enqueueSuccessfulGooglePayPayment(
     )
 }
 
+internal const val EXPECTED_AMOUNT_MISMATCH_CODE = "checkout_expected_amount_does_not_match_amount_due"
+
+internal fun expectedAmountMismatchResponse(response: MockResponse) {
+    response.setResponseCode(400)
+    response.setBody(
+        """
+        {
+          "error": {
+            "type": "invalid_request_error",
+            "code": "$EXPECTED_AMOUNT_MISMATCH_CODE",
+            "param": "expected_amount",
+            "message": "The expected amount does not match the amount due."
+          }
+        }
+        """.trimIndent()
+    )
+}
+
 internal fun createCheckoutInitResponseWithRequiredShippingAddressForAutomaticTax(
     response: MockResponse,
     modify: (JSONObject) -> Unit = {},

@@ -236,7 +236,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
             assertThat(controller.session.value?.paymentOption?.billingDetails?.address?.line1)
                 .isEqualTo(BILLING_ADDRESS_LINE_ONE)
 
-            enqueueTaxUpdate(updatedResponse)
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", SAVED_PAYMENT_METHOD_ID),
                 bodyPart("expected_amount", UPDATED_TOTAL.toString()),
@@ -437,7 +436,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
         ) {
             contentPage.assertHasSelectedSavedPaymentMethod(SAVED_PAYMENT_METHOD_ID)
 
-            enqueueSavedPaymentMethodTaxUpdate(savedPaymentMethodTaxResponse)
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", SAVED_PAYMENT_METHOD_ID),
                 bodyPart("expected_amount", UPDATED_TOTAL.toString()),

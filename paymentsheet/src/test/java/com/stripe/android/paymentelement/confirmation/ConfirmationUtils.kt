@@ -3,9 +3,7 @@ package com.stripe.android.paymentelement.confirmation
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.stripe.android.SharedPaymentTokenSessionPreview
-import com.stripe.android.checkout.CheckoutSessionTaxRegionUpdater
 import com.stripe.android.checkout.analytics.FakeCheckoutAnalyticsReporter
-import com.stripe.android.checkout.analytics.LocalOperation
 import com.stripe.android.core.Logger
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
@@ -150,12 +148,11 @@ internal suspend fun createIntentConfirmationInterceptor(
                 customerMetadata: CustomerMetadata?,
                 clientAttributionMetadata: ClientAttributionMetadata.CheckoutSession,
             ): CheckoutSessionConfirmationInterceptor {
-                val analyticsReporter = FakeCheckoutAnalyticsReporter()
                 val checkoutSessionRepository = CheckoutSessionRepository(
                     elementsSessionClientParams = CheckoutStripeRepositoryFactory.clientParams(),
                     fraudDetectionDataRepository = FakeFraudDetectionDataRepository.create(),
                     stripeNetworkClient = DefaultStripeNetworkClient(),
-                    analyticsReporter = analyticsReporter,
+                    analyticsReporter = FakeCheckoutAnalyticsReporter(),
                     apiRequestOptionsProvider = {
                         ApiRequest.Options(
                             apiKey = DEFAULT_API_CONFIG.publishableKey,
@@ -169,12 +166,6 @@ internal suspend fun createIntentConfirmationInterceptor(
                     clientAttributionMetadata = clientAttributionMetadata,
                     context = ApplicationProvider.getApplicationContext(),
                     checkoutSessionRepository = checkoutSessionRepository,
-                    checkoutSessionTaxRegionUpdater = CheckoutSessionTaxRegionUpdater(
-                        checkoutSessionRepository,
-                        localOperationFactory = LocalOperation.Factory { operation, params ->
-                            LocalOperation(operation, params, analyticsReporter)
-                        },
-                    ),
                 )
             }
         },

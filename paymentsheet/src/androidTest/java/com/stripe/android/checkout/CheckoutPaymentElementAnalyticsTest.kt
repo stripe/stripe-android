@@ -7,9 +7,10 @@ import androidx.test.espresso.intent.rule.IntentsRule
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.PaymentConfiguration
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
+import com.stripe.android.checkouttesting.checkoutConfirm
 import com.stripe.android.checkouttesting.checkoutFetch
 import com.stripe.android.checkouttesting.checkoutUpdate
-import com.stripe.android.core.exception.LocalStripeException
+import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.elements.PaymentElement
@@ -175,7 +176,7 @@ internal class CheckoutPaymentElementAnalyticsTest {
             resultCallback = { result ->
                 assertThat(result).isInstanceOf(CheckoutElementsController.Result.Failed::class.java)
                 val failure = result as CheckoutElementsController.Result.Failed
-                assertThat(failure.error).isInstanceOf(LocalStripeException::class.java)
+                assertThat(failure.error).isInstanceOf(APIException::class.java)
             },
             checkoutInitResponse = ::billingTaxCheckoutInitResponse,
             setup = { controller ->
@@ -194,34 +195,12 @@ internal class CheckoutPaymentElementAnalyticsTest {
                     .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
             },
         ) {
-            // Google Pay returns a new payment method, so its billing address is only synced to
-            // the Checkout Session during confirmation.
-            enqueueSuccessfulGooglePayPayment(paymentMethod = createPaymentMethodWithBillingAddress())
-            networkRule.checkoutUpdate(
-                bodyPart("tax_region[country]", "US"),
-                bodyPart("tax_region[line1]", "510 Townsend St"),
-                bodyPart("tax_region[line2]", "Floor 3"),
-                bodyPart("tax_region[city]", "San Francisco"),
-                bodyPart("tax_region[state]", "CA"),
-                bodyPart("tax_region[postal_code]", "94103"),
-            ) { response ->
-                response.testBodyFromFile("checkout-session-confirm.json") { json ->
-                    json.getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("one_time_price").getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("amount_details")
-                        .put("total", UPDATED_TOTAL)
-                    json.getJSONObject("total_summary").put("total", UPDATED_TOTAL)
-                }
-            }
-            networkRule.validateCheckoutAnalyticsStarted(
-                "update_billing_address",
-                analyticsPayloadField("invocation_source", "payment_element"),
-                analyticsPayloadField("did_request_tax_update", "true"),
-            )
-            networkRule.validateCheckoutAnalyticsSucceeded(
-                "update_billing_address",
-                analyticsPayloadField("invocation_source", "payment_element"),
-                analyticsPayloadField("did_request_tax_update", "true"),
+            val paymentMethod = createPaymentMethodWithBillingAddress()
+            enqueueSuccessfulGooglePayPayment(paymentMethod = paymentMethod)
+            networkRule.checkoutConfirm(
+                bodyPart("payment_method", paymentMethod.id),
+                bodyPart("expected_amount", "5099"),
+                responseFactory = ::expectedAmountMismatchResponse,
             )
             networkRule.checkoutFetch(responseFactory = ::billingTaxCheckoutInitResponse)
             networkRule.validateCheckoutAnalyticsStarted(
@@ -233,8 +212,8 @@ internal class CheckoutPaymentElementAnalyticsTest {
                 "confirm",
                 analyticsPayloadField("invocation_source", "merchant"),
                 analyticsPayloadField("selected_lpm", "google_pay"),
-                analyticsPayloadField("error_type", "checkoutSessionTotalChanged"),
-                analyticsPayloadField("error_code", "checkout_session_total_changed"),
+                analyticsPayloadField("error_type", "invalid_request_error"),
+                analyticsPayloadField("error_code", EXPECTED_AMOUNT_MISMATCH_CODE),
             )
 
             contentPage.clickOnLpm("google_pay")

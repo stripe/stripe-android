@@ -239,7 +239,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
     }
 
     @Test
-    fun testGooglePaySendsRequiredBillingAddressForAutomaticTax() {
+    fun testGooglePayConfirmsWithExpectedAmountForBillingAutomaticTax() {
         runExpressCheckoutElementAnalyticsTest(
             linkEnabled = false,
             initialCheckoutSessionResponseFactory =
@@ -248,19 +248,6 @@ internal class ExpressCheckoutElementAnalyticsTest {
             val paymentMethod = createPaymentMethodWithBillingAddress()
 
             enqueueSuccessfulGooglePayPayment(paymentMethod = paymentMethod)
-            networkRule.checkoutUpdate(
-                bodyPart("tax_region[country]", "US"),
-                bodyPart("tax_region[line1]", "510 Townsend St"),
-                bodyPart("tax_region[line2]", "Floor 3"),
-                bodyPart("tax_region[city]", "San Francisco"),
-                bodyPart("tax_region[state]", "CA"),
-                bodyPart("tax_region[postal_code]", "94103"),
-            ) { response ->
-                CheckoutInitResponseFactory
-                    .createWithRequiredBillingAddressForAutomaticTax(response)
-            }
-            networkRule.validateCheckoutAnalyticsStarted("update_billing_address", *addressUpdateMatchers())
-            networkRule.validateCheckoutAnalyticsSucceeded("update_billing_address", *addressUpdateMatchers())
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", paymentMethod.id),
                 bodyPart("expected_amount", "5099"),
@@ -279,7 +266,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
     }
 
     @Test
-    fun testGooglePayFailsWhenAutomaticTaxUpdateChangesTotal() {
+    fun testGooglePayFailsWhenConfirmRejectsExpectedAmount() {
         runExpressCheckoutElementAnalyticsTest(
             linkEnabled = false,
             initialCheckoutSessionResponseFactory =
@@ -288,25 +275,19 @@ internal class ExpressCheckoutElementAnalyticsTest {
             val paymentMethod = createPaymentMethodWithBillingAddress()
 
             enqueueSuccessfulGooglePayPayment(paymentMethod = paymentMethod)
-            networkRule.checkoutUpdate { response ->
-                response.testBodyFromFile("checkout-session-confirm.json") { json ->
-                    json.getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("one_time_price").getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("amount_details")
-                        .put("total", 5399).put("tax_exclusive", 300)
-                    json.getJSONObject("total_summary").put("total", 5399).put("tax_exclusive", 300)
-                }
-            }
-            networkRule.validateCheckoutAnalyticsStarted("update_billing_address", *addressUpdateMatchers())
-            networkRule.validateCheckoutAnalyticsSucceeded("update_billing_address", *addressUpdateMatchers())
+            networkRule.checkoutConfirm(
+                bodyPart("payment_method", paymentMethod.id),
+                bodyPart("expected_amount", "5099"),
+                responseFactory = ::expectedAmountMismatchResponse,
+            )
             networkRule.checkoutFetch(
                 responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
             )
             validateConfirmationStarted(selectedLpm = "google_pay")
             validateConfirmationFailed(
                 selectedLpm = "google_pay",
-                analyticsPayloadField("error_type", "checkoutSessionTotalChanged"),
-                analyticsPayloadField("error_code", "checkout_session_total_changed"),
+                analyticsPayloadField("error_type", "invalid_request_error"),
+                analyticsPayloadField("error_code", EXPECTED_AMOUNT_MISMATCH_CODE),
             )
 
             page.clickGooglePayButton()
