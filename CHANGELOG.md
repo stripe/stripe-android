@@ -1,7 +1,10 @@
 # CHANGELOG
 
-NEXT_VERSION_BUMP: PATCH
+NEXT_VERSION_BUMP: MINOR
 ## XX.XX.XX - 20XX-XX-XX
+
+### PaymentSheet
+* [ADDED] `allowedPaymentMethodTypes` and `excludedPaymentMethodTypes` to `CustomerSheet.IntentConfiguration.Builder`.
 
 ## 24.0.0 - 2026-11-30
 
@@ -29,6 +32,7 @@ NEXT_VERSION_BUMP: PATCH
 * [ADDED] Added builder methods to `PaymentSheet.IntentConfiguration`, `IntentConfiguration.Mode.Payment`, `IntentConfiguration.Mode.Setup`, and `IntentConfiguration.Mode.Payment.PaymentMethodOptions`. For example, `PaymentSheet.IntentConfiguration(mode).paymentMethodTypes(listOf("card")).onBehalfOf("acct_123")`.
 * [DEPRECATED] Deprecated the `PaymentSheet.IntentConfiguration`, `Mode.Payment`, `Mode.Setup`, and `PaymentMethodOptions` constructor overloads that accept optional values in favor of the new builder methods.
 * [CHANGED] Removed the property getters from `PaymentSheet.IntentConfiguration`, `IntentConfiguration.Mode.Payment`, `IntentConfiguration.Mode.Setup`, and `IntentConfiguration.SellerDetails`. These classes, along with `IntentConfiguration.Mode` and `IntentConfiguration.Mode.Payment.PaymentMethodOptions`, are no longer `Parcelable` and no longer implement value-based `equals`, `hashCode`, or `toString`.
+* [ADDED] `allowedPaymentMethodTypes` and `excludedPaymentMethodTypes` builder methods to `PaymentSheet.IntentConfiguration`.
 
 ### AddressElement
 * [REMOVED] Removed `AddressLauncher.Configuration.Builder.googlePlacesApiKey` and the `googlePlacesApiKey` constructor parameters for AddressLauncher. Address autocomplete will continue to work without a Google Places API key.

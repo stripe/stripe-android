@@ -83,6 +83,8 @@ internal class DefaultCustomerSessionElementsSessionManager @Inject constructor(
                             mode = PaymentSheet.IntentConfiguration.Mode.Setup(),
                         )
                             .paymentMethodTypes(intentConfiguration.paymentMethodTypes)
+                            .allowedPaymentMethodTypes(intentConfiguration.allowedPaymentMethodTypes)
+                            .excludedPaymentMethodTypes(intentConfiguration.excludedPaymentMethodTypes)
                             .onBehalfOf(intentConfiguration.onBehalfOf)
                             .build()
                     ),

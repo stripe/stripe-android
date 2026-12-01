@@ -378,6 +378,8 @@ class CustomerSheet internal constructor(
      */
     class IntentConfiguration internal constructor(
         internal val paymentMethodTypes: List<String>,
+        internal val allowedPaymentMethodTypes: List<String>,
+        internal val excludedPaymentMethodTypes: List<String>,
         internal val onBehalfOf: String?,
     ) {
         /**
@@ -385,12 +387,41 @@ class CustomerSheet internal constructor(
          */
         class Builder {
             private var paymentMethodTypes = listOf<String>()
+            private var allowedPaymentMethodTypes = listOf<String>()
+            private var excludedPaymentMethodTypes = listOf<String>()
             private var onBehalfOf: String? = null
 
             /**
-             * The payment methods types to display. If empty, we dynamically determine the
-             * payment method types using your [Stripe Dashboard settings]
-             * (https://dashboard.stripe.com/settings/payment_methods).
+             * A list of allowed payment method types to display. Incompatible types are filtered out.
+             *
+             * Set this to the same list you pass as `allowed_payment_method_types` when creating the PaymentIntent or
+             * SetupIntent on your server. If you don't set that parameter on your server, leave this option unset.
+             */
+            fun allowedPaymentMethodTypes(
+                allowedPaymentMethodTypes: List<String>
+            ) = apply {
+                this.allowedPaymentMethodTypes = allowedPaymentMethodTypes
+            }
+
+            /**
+             * A list of payment method types to exclude from dynamic payment methods.
+             *
+             * Set this to the same list you pass as `excluded_payment_method_types` when creating the PaymentIntent
+             * or SetupIntent on your server. If you don't set that parameter on your server, leave this option unset.
+             */
+            fun excludedPaymentMethodTypes(
+                excludedPaymentMethodTypes: List<String>
+            ) = apply {
+                this.excludedPaymentMethodTypes = excludedPaymentMethodTypes
+            }
+
+            /**
+             * A list of payment method types to display to the customer. If not set, we dynamically determine the
+             * payment methods using your [Stripe Dashboard](https://dashboard.stripe.com/settings/payment_methods)
+             * settings.
+             *
+             * Set this to the same list you pass as `payment_method_types` when creating the PaymentIntent or
+             * SetupIntent on your server. If you don't set that parameter on your server, leave this option unset.
              */
             fun paymentMethodTypes(paymentMethodTypes: List<String>) = apply {
                 this.paymentMethodTypes = paymentMethodTypes
@@ -413,6 +444,8 @@ class CustomerSheet internal constructor(
             fun build(): IntentConfiguration {
                 return IntentConfiguration(
                     paymentMethodTypes = paymentMethodTypes,
+                    allowedPaymentMethodTypes = allowedPaymentMethodTypes,
+                    excludedPaymentMethodTypes = excludedPaymentMethodTypes,
                     onBehalfOf = onBehalfOf,
                 )
             }

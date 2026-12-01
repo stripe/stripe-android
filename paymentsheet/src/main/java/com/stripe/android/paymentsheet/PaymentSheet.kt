@@ -737,27 +737,31 @@ class PaymentSheet internal constructor(
         }
 
         /**
-         * The payment methods types to display. If empty, we dynamically determine the payment
-         * method types using your [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
+         * A list of payment method types to display to the customer. If not set, we dynamically determine the payment
+         * methods using your [Stripe Dashboard](https://dashboard.stripe.com/settings/payment_methods) settings.
+         *
+         * Set this to the same list you pass as `payment_method_types` when creating the PaymentIntent or SetupIntent
+         * on your server. If you don't set that parameter on your server, leave this option unset.
          */
         fun paymentMethodTypes(paymentMethodTypes: List<String>): IntentConfiguration = apply {
             this.paymentMethodTypes = paymentMethodTypes
         }
 
         /**
-         * The payment method types eligible to display. If empty, we dynamically determine the payment
-         * method types using your [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
-         * A non-empty list cannot be combined with [excludedPaymentMethodTypes] or [paymentMethodConfigurationId].
+         * A list of allowed payment method types to display. Incompatible types are filtered out.
+         *
+         * Set this to the same list you pass as `allowed_payment_method_types` when creating the PaymentIntent or
+         * SetupIntent on your server. If you don't set that parameter on your server, leave this option unset.
          */
         fun allowedPaymentMethodTypes(allowedPaymentMethodTypes: List<String>): IntentConfiguration = apply {
             this.allowedPaymentMethodTypes = allowedPaymentMethodTypes
         }
 
         /**
-         * The payment method types to exclude from those selected dynamically using your
-         * [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
-         * This can also exclude wallets such as `google_pay`.
-         * A non-empty list cannot be combined with [allowedPaymentMethodTypes].
+         * A list of payment method types to exclude from dynamic payment methods.
+         *
+         * Set this to the same list you pass as `excluded_payment_method_types` when creating the PaymentIntent or
+         * SetupIntent on your server. If you don't set that parameter on your server, leave this option unset.
          */
         fun excludedPaymentMethodTypes(excludedPaymentMethodTypes: List<String>): IntentConfiguration = apply {
             this.excludedPaymentMethodTypes = excludedPaymentMethodTypes
