@@ -140,7 +140,6 @@ private fun SuccessUI(
             .padding(
                 start = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
                 end = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
-                top = dimensionResource(id = R.dimen.stripe_page_vertical_margin),
                 bottom = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
             ),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -150,6 +149,7 @@ private fun SuccessUI(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(scrollState)
+                .padding(top = dimensionResource(id = R.dimen.stripe_page_vertical_margin))
                 .semantics {
                     testTag = SCROLLABLE_COLUMN_TAG
                 }

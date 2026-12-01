@@ -44,8 +44,9 @@ internal fun ErrorScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(
-                vertical = dimensionResource(id = R.dimen.stripe_page_vertical_margin),
-                horizontal = dimensionResource(id = R.dimen.stripe_page_horizontal_margin)
+                start = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
+                end = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
+                bottom = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
             )
     ) {
         val scrollState = rememberScrollState()
@@ -57,6 +58,7 @@ internal fun ErrorScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(scrollState)
+                .padding(top = dimensionResource(id = R.dimen.stripe_page_vertical_margin))
         ) {
             Spacer(modifier = Modifier.height(180.dp))
             Image(

@@ -282,13 +282,14 @@ private fun SelfieCaptureScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(
-                vertical = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
+                bottom = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
             )
     ) {
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                .padding(top = dimensionResource(id = R.dimen.stripe_page_vertical_margin))
         ) {
             Text(
                 text = stringResource(id = R.string.stripe_selfie_title),

@@ -85,7 +85,6 @@ internal fun IndividualScreen(
                 .padding(
                     start = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
                     end = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
-                    top = dimensionResource(id = R.dimen.stripe_page_vertical_margin),
                     bottom = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
                 )
         ) {
@@ -93,6 +92,7 @@ internal fun IndividualScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
+                    .padding(top = dimensionResource(id = R.dimen.stripe_page_vertical_margin))
             ) {
                 IndividualScreenBodyContent(
                     enabled = submitButtonState != LoadingButtonState.Loading,

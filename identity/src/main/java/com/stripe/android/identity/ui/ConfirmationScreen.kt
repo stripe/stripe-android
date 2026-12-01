@@ -70,15 +70,17 @@ internal fun ConfirmationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    vertical = dimensionResource(id = R.dimen.stripe_page_vertical_margin),
-                    horizontal = dimensionResource(id = R.dimen.stripe_page_horizontal_margin)
+                    start = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
+                    end = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
+                    bottom = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
                 )
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = dimensionResource(id = R.dimen.stripe_page_vertical_margin)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {

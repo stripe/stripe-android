@@ -91,8 +91,9 @@ private fun SelfieWarmupContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(
-                vertical = dimensionResource(id = R.dimen.stripe_page_vertical_margin),
-                horizontal = dimensionResource(id = R.dimen.stripe_page_horizontal_margin)
+                start = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
+                end = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
+                bottom = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
             )
     ) {
         ScreenTransitionLaunchedEffect(
@@ -123,6 +124,7 @@ private fun SelfieWarmupMainContent(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            .padding(top = dimensionResource(id = R.dimen.stripe_page_vertical_margin))
             .testTag(SELFIE_WARMUP_CONTENT_TAG),
         verticalArrangement = Arrangement.Center,
     ) {

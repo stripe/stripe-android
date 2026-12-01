@@ -94,7 +94,6 @@ internal fun OTPScreen(
                 .padding(
                     start = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
                     end = dimensionResource(id = R.dimen.stripe_page_horizontal_margin),
-                    top = dimensionResource(id = R.dimen.stripe_page_vertical_margin),
                     bottom = dimensionResource(id = R.dimen.stripe_page_vertical_margin)
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -103,6 +102,7 @@ internal fun OTPScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
+                    .padding(top = dimensionResource(id = R.dimen.stripe_page_vertical_margin))
             ) {
                 Text(
                     text = otpStaticPage.title,
