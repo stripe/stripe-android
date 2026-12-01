@@ -4,9 +4,12 @@ import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.MaterialTheme
@@ -402,6 +405,9 @@ private fun NavGraphBuilder.screen(
                     Modifier
                         .padding(contentPadding)
                         .consumeWindowInsets(contentPadding)
+                        .fillMaxSize()
+                        .wrapContentWidth()
+                        .widthIn(max = CONTENT_MAX_WIDTH)
                 ) {
                     content(navBackStackEntry)
                 }
@@ -409,6 +415,9 @@ private fun NavGraphBuilder.screen(
         }
     }
 }
+
+// Keeps phone proportions on tablets and unfolded foldables; matches the iOS SDK.
+private val CONTENT_MAX_WIDTH = 480.dp
 
 private val LocalIdentityTopBar = staticCompositionLocalOf<@Composable () -> Unit> {
     error("Identity top bar is not provided")

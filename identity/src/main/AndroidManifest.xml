@@ -4,11 +4,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
 
     <application>
+        <!-- Rotating or folding re-lays out the Compose UI in place, so the camera keeps scanning. -->
         <activity
             android:name=".IdentityActivity"
-            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
         <provider

@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### Identity
+* [CHANGED] The verification flow now rotates on tablets and foldables, with its content limited to a phone-width column. Phones stay in portrait.
+
 ## 24.0.0 - 2026-11-30
 
 ### All SDKs

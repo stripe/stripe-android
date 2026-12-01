@@ -13,6 +13,7 @@ import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.renderscript.RenderScript
@@ -212,23 +213,38 @@ class CameraXAdapter(
     /** Blocking camera operations are performed using this executor */
     private lateinit var cameraExecutor: ExecutorService
 
-    private val display by lazy {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    // Read on every use: the activity can rotate or fold without being recreated.
+    private val display
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             activity.display
         } else {
             null
         }
             ?: @Suppress("Deprecation")
             activity.windowManager.defaultDisplay
-    }
 
-    private val displayRotation by lazy { display.rotation }
-    private val displayMetrics by lazy { DisplayMetrics().also { display.getRealMetrics(it) } }
-    private val displaySize by lazy {
-        Size(
-            displayMetrics.widthPixels,
-            displayMetrics.heightPixels
-        )
+    private val displaySize: Size
+        get() {
+            val displayMetrics = DisplayMetrics().also { display.getRealMetrics(it) }
+            return Size(displayMetrics.widthPixels, displayMetrics.heightPixels)
+        }
+
+    private val displayManager = activity.getSystemService(DisplayManager::class.java)
+
+    /**
+     * Keeps the preview and analysis frames upright when the display rotates without the activity
+     * being recreated, such as a 180° turn or an activity that handles rotation itself. Once the
+     * preview has a target rotation, PreviewView follows the display on its own only when it
+     * renders through a SurfaceView.
+     */
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == display.displayId) {
+                updateTargetRotation()
+            }
+        }
     }
 
     private val previewTextureView by lazy {
@@ -367,6 +383,24 @@ class CameraXAdapter(
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        displayManager.registerDisplayListener(displayListener, mainThreadHandler)
+        // The display may have rotated while paused.
+        updateTargetRotation()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        displayManager.unregisterDisplayListener(displayListener)
+    }
+
+    private fun updateTargetRotation() {
+        val rotation = display.rotation
+        preview?.targetRotation = rotation
+        imageAnalyzer?.targetRotation = rotation
+    }
+
     override fun onDestroyed() {
         super.onDestroyed()
         withCameraProvider {
@@ -407,6 +441,7 @@ class CameraXAdapter(
         // CameraSelector
         val cameraSelector = CameraSelector.Builder().requireLensFacing(lensFacing).build()
 
+        val displayRotation = display.rotation
         preview = Preview.Builder()
             .setTargetRotation(displayRotation)
             .setTargetResolution(previewView.size())

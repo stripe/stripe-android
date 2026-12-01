@@ -3,6 +3,8 @@ package com.stripe.android.identity
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -112,6 +114,7 @@ internal class IdentityActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         ensureCompatibleTheme()
         super.onCreate(savedInstanceState)
+        restrictOrientationOnPhones(resources.configuration)
         enableEdgeToEdge()
         injectWithFallback(
             starterArgs.injectorKey,
@@ -231,6 +234,25 @@ internal class IdentityActivity :
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        restrictOrientationOnPhones(newConfig)
+    }
+
+    /**
+     * Keeps phones in portrait because the camera screens don't fit a landscape phone's height.
+     * Uses the smallest width, which doesn't change on rotation (unlike the current width and
+     * height), and the same 600dp boundary above which Android 17 ignores orientation requests.
+     */
+    @VisibleForTesting
+    internal fun restrictOrientationOnPhones(configuration: Configuration) {
+        requestedOrientation = if (configuration.smallestScreenWidthDp < LARGE_SCREEN_MIN_WIDTH_DP) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
     @VisibleForTesting
     internal fun ensureCompatibleTheme() {
         // Preserve supported host themes so Identity can continue to inherit their styling.
@@ -318,6 +340,8 @@ internal class IdentityActivity :
         const val KEY_PRESENTED = "presented"
 
         const val LIGHT_STATUS_BAR_LUMINANCE_THRESHOLD = 0.5f
+
+        const val LARGE_SCREEN_MIN_WIDTH_DP = 600
     }
 }
 
