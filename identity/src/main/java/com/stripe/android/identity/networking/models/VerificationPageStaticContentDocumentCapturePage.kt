@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 internal data class VerificationPageStaticContentDocumentCapturePage(
     @SerialName("autocapture_timeout")
     val autocaptureTimeout: Int,
+    @SerialName("autocapture_timeout_back")
+    val autocaptureTimeoutBack: Int? = null,
     @SerialName("file_purpose")
     val filePurpose: String,
     @SerialName("high_res_image_compression_quality")
