@@ -118,7 +118,6 @@ import com.stripe.android.utils.FakeLinkStore
 import com.stripe.android.utils.FakePaymentMethodFilter
 import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.attestation.IntegrityRequestManager
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -479,36 +478,34 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
-    fun `google pay is disabled for automatic tax billing without default billing details`() = runScenario {
-        val userFacingLogger = FakeUserFacingLogger()
-        val loader = createPaymentElementLoader(userFacingLogger = userFacingLogger)
+    fun `load keeps google pay for automatic tax billing without default billing details`() = runScenario(
+        expectSuccessfulLoad = true,
+    ) {
+        val loader = createPaymentElementLoader(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
+            isGooglePayReady = true,
+        )
         val checkoutSessionResponse = createCheckoutSessionResponse(
             canDetachPaymentMethod = true,
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
             automaticTaxEnabled = true,
             taxAddressSource = CheckoutSessionResponse.TaxAddressSource.BILLING,
         )
 
-        val isGooglePayReady = loader.isGooglePayReady(
-            configuration = PaymentSheetFixtures.CONFIG_GOOGLEPAY.newBuilder()
-                .defaultBillingDetails(null)
-                .build()
-                .asCommonConfiguration(),
-            elementsSession = requireNotNull(checkoutSessionResponse.elementsSession),
+        val state = loader.load(
             initializationMode = PaymentElementLoader.InitializationMode.CheckoutSession(
                 collectedEmail = null,
                 instancesKey = "DefaultPaymentElementLoaderTest",
                 checkoutSessionResponse = checkoutSessionResponse,
                 configuredElements = emptyList(),
             ),
-            isGooglePaySupportedByConfiguration = CompletableDeferred(true),
-        )
+            PaymentSheetFixtures.CONFIG_GOOGLEPAY.newBuilder()
+                .defaultBillingDetails(null)
+                .build(),
+            metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+        ).getOrThrow()
 
-        assertThat(isGooglePayReady).isFalse()
-        assertThat(userFacingLogger.getLoggedMessages())
-            .contains(
-                "Google Pay is disabled because automatic tax is configured to use the billing address and no " +
-                    "default billing address was provided."
-            )
+        assertThat(state.paymentMethodMetadata.isGooglePayReady).isTrue()
     }
 
     @Test
@@ -5436,6 +5433,7 @@ internal class DefaultPaymentElementLoaderTest {
 
     private fun runScenario(
         customerRepo: FakeCustomerRepository = FakeCustomerRepository(paymentMethods = PAYMENT_METHODS),
+        expectSuccessfulLoad: Boolean = false,
         block: suspend Scenario.() -> Unit
     ) {
         val testDispatcher = UnconfinedTestDispatcher()
@@ -5451,6 +5449,11 @@ internal class DefaultPaymentElementLoaderTest {
         ).apply {
             runTest {
                 block()
+                if (expectSuccessfulLoad) {
+                    consumeLoadingEvents()
+                    assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
+                    assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
+                }
             }
             eventReporter.validate()
             customerRepository.ensureAllEventsConsumed()

@@ -386,7 +386,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         val isGooglePayReady = isGooglePayReady(
             configuration = configuration,
             elementsSession = elementsSession,
-            initializationMode = initializationMode,
             isGooglePaySupportedByConfiguration = isGooglePaySupportedByConfiguration,
         )
 
@@ -722,18 +721,8 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     internal suspend fun isGooglePayReady(
         configuration: CommonConfiguration,
         elementsSession: ElementsSession,
-        initializationMode: PaymentElementLoader.InitializationMode,
         isGooglePaySupportedByConfiguration: Deferred<Boolean>,
     ): Boolean {
-        val shouldDisableForAutomaticTaxBilling =
-            (initializationMode as? PaymentElementLoader.InitializationMode.CheckoutSession)
-            ?.checkoutSessionResponse
-            ?.let { checkoutSessionResponse ->
-                checkoutSessionResponse.automaticTaxEnabled &&
-                    checkoutSessionResponse.taxAddressSource == CheckoutSessionResponse.TaxAddressSource.BILLING &&
-                    configuration.defaultBillingDetails == null
-            } == true
-
         if (!elementsSession.isGooglePayEnabled) {
             userFacingLogger.logWarningWithoutPii(
                 "Google Pay is not enabled for this session."
@@ -742,12 +731,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             userFacingLogger.logWarningWithoutPii(
                 "GooglePayConfiguration is not set."
             )
-        } else if (shouldDisableForAutomaticTaxBilling) {
-            userFacingLogger.logWarningWithoutPii(
-                "Google Pay is disabled because automatic tax is configured to use the billing address and no " +
-                    "default billing address was provided."
-            )
-            return false
         } else if (!isGooglePaySupportedByConfiguration.await()) {
             @Suppress("MaxLineLength")
             userFacingLogger.logWarningWithoutPii(
