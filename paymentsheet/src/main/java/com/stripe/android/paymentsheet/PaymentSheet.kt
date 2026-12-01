@@ -3752,19 +3752,21 @@ class PaymentSheet internal constructor(
             )
         }
 
-        internal fun toBillingAddressConfig(): GooglePayPaymentMethodLauncher.BillingAddressConfig {
-            val format = when (address) {
-                AddressCollectionMode.Never,
-                AddressCollectionMode.Automatic -> {
-                    GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Min
-                }
-                AddressCollectionMode.Full -> {
-                    GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Full
-                }
+        internal fun toBillingAddressConfig(
+            requiresBillingAddressForAutomaticTax: Boolean = false,
+        ): GooglePayPaymentMethodLauncher.BillingAddressConfig {
+            val requiresFullAddress =
+                address == AddressCollectionMode.Full || (
+                    address == AddressCollectionMode.Automatic && requiresBillingAddressForAutomaticTax
+                    )
+            val format = if (requiresFullAddress) {
+                GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Full
+            } else {
+                GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Min
             }
 
             return GooglePayPaymentMethodLauncher.BillingAddressConfig(
-                isRequired = collectsFullAddress || collectsPhone,
+                isRequired = requiresFullAddress || collectsPhone,
                 format = format,
                 isPhoneNumberRequired = collectsPhone,
             )

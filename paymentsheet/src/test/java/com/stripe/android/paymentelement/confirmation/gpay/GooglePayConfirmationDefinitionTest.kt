@@ -43,6 +43,7 @@ import com.stripe.android.paymentelement.confirmation.asSaved
 import com.stripe.android.paymentelement.confirmation.fakeLifecycleOwner
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.paymentsheet.utils.FakeUserFacingLogger
 import com.stripe.android.paymentsheet.utils.RecordingInternalGooglePayPaymentMethodLauncherFactory
@@ -393,6 +394,36 @@ class GooglePayConfirmationDefinitionTest {
             cardBrandFilterShouldBe = DefaultCardBrandFilter,
         )
 
+    @Test
+    fun `On 'launch', automatic tax requires full billing address with automatic collection`() =
+        runLaunchParametersTest(
+            confirmationOption = GOOGLE_PAY_CONFIRMATION_OPTION.copy(
+                config = GOOGLE_PAY_CONFIRMATION_OPTION.config.copy(
+                    billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(),
+                ),
+            ),
+            confirmationArgs = CONFIRMATION_PARAMETERS.copy(
+                paymentMethodMetadata = CONFIRMATION_PARAMETERS.paymentMethodMetadata.copy(
+                    integrationMetadata = IntegrationMetadata.CheckoutSession(
+                        collectedEmail = null,
+                        instancesKey = "GooglePayConfirmationDefinitionTest",
+                        checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                            automaticTaxEnabled = true,
+                            taxAddressSource = CheckoutSessionResponse.TaxAddressSource.BILLING,
+                        ),
+                    ),
+                ),
+            ),
+            merchantNameShouldBe = "Test merchant Inc.",
+            merchantCountryCodeShouldBe = "US",
+            emailShouldBeRequired = false,
+            billingAddressShouldBeRequired = true,
+            phoneNumberShouldBeRequired = false,
+            billingAddressFormatShouldBe = GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Full,
+            environmentShouldBe = GooglePayEnvironment.Test,
+            cardBrandFilterShouldBe = DefaultCardBrandFilter,
+        )
+
     @OptIn(SharedPaymentTokenSessionPreview::class)
     @Test
     fun `On 'launch', should present with expected merchant name from seller`() = runTest {
@@ -673,14 +704,15 @@ class GooglePayConfirmationDefinitionTest {
         phoneNumberShouldBeRequired: Boolean,
         emailShouldBeRequired: Boolean,
         billingAddressFormatShouldBe: GooglePayPaymentMethodLauncher.BillingAddressConfig.Format,
-        cardBrandFilterShouldBe: CardBrandFilter
+        cardBrandFilterShouldBe: CardBrandFilter,
+        confirmationArgs: ConfirmationHandler.Args = CONFIRMATION_PARAMETERS,
     ) = runTest {
         val launcher = mock<InternalGooglePayPaymentMethodLauncher>()
         val definition = createGooglePayConfirmationDefinition()
 
         definition.launch(
             confirmationOption = confirmationOption,
-            confirmationArgs = CONFIRMATION_PARAMETERS,
+            confirmationArgs = confirmationArgs,
             arguments = EmptyConfirmationLauncherArgs,
             launcher = launcher,
         )
@@ -706,7 +738,10 @@ class GooglePayConfirmationDefinitionTest {
             label = null,
             isElements = true,
             apiConfiguration = DEFAULT_API_CONFIG,
-            displayItems = emptyList(),
+            displayItems = GooglePayDisplayItemsFactory.create(
+                confirmationArgs.paymentMethodMetadata,
+                ApplicationProvider.getApplicationContext(),
+            ),
             billingEmailOverride = null,
             shippingAddressParameters = null,
         )

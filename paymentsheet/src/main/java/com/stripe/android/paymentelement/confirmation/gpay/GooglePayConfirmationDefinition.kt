@@ -170,7 +170,10 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
             merchantName = confirmationArgs.paymentMethodMetadata.sellerBusinessName
                 ?: merchantName,
             isEmailRequired = isEmailRequired,
-            billingAddressConfig = billingDetailsCollectionConfiguration.toBillingAddressConfig(),
+            billingAddressConfig = billingDetailsCollectionConfiguration.toBillingAddressConfig(
+                requiresBillingAddressForAutomaticTax =
+                    confirmationArgs.paymentMethodMetadata.requiresBillingAddressForAutomaticTax,
+            ),
             existingPaymentMethodRequired =
                 environment == PaymentSheet.GooglePayConfiguration.Environment.Production,
             additionalEnabledNetworks = additionalEnabledNetworks
