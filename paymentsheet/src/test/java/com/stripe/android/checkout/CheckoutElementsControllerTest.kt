@@ -24,13 +24,16 @@ import com.stripe.android.elements.ExpressCheckoutElement
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.elements.ShippingAddressElement
 import com.stripe.android.elements.ece.ExpressButtonType
+import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.RequestMatchers.bodyPart
 import com.stripe.android.networktesting.RequestMatchers.hasBodyPart
+import com.stripe.android.networktesting.RequestMatchers.method
 import com.stripe.android.networktesting.RequestMatchers.not
+import com.stripe.android.networktesting.RequestMatchers.path
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
@@ -41,6 +44,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.SavedSelection
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
@@ -1252,6 +1256,66 @@ internal class CheckoutElementsControllerTest {
     }
 
     @Test
+    fun `updateEmail looks up the new email in Link after the previous email had a Link account`() =
+        runMutationScenario(
+            initModifier = { json ->
+                json.remove("customer_email")
+                // The shared init response removes link_settings; turn Link back on for this test
+                json.put(
+                    "link_settings",
+                    JSONObject()
+                        .put("link_mode", "LINK_PAYMENT_METHOD")
+                        .put("link_brand", "link")
+                        .put("link_funding_sources", JSONArray().put("CARD"))
+                        .put("link_supported_payment_methods", JSONArray().put("CARD"))
+                        .put("link_supported_payment_methods_onboarding_enabled", JSONArray().put("CARD"))
+                        .put("link_mobile_disable_signup", false)
+                        .put("link_mobile_use_attestation_endpoints", false)
+                        .put("link_popup_webview_option", "shared")
+                )
+            },
+        ) {
+            // Given the merchant set an email that has a Link account, and Link looked it up
+            enqueueLinkLookup(email = "previous@example.com")
+            assertThat(controller.updateEmail("previous@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+
+            // When the merchant updates the email
+            enqueueLinkLookup(email = "new@example.com")
+            assertThat(controller.updateEmail("new@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+
+            // Then Link looks up the new email, and its account replaces the previous email's account
+            assertThat(heldLinkAccountEmail()).isEqualTo("new@example.com")
+        }
+
+    private fun enqueueLinkLookup(email: String) {
+        networkRule.enqueue(
+            method("POST"),
+            path("/v1/consumers/sessions/lookup"),
+            bodyPart("email_address", email),
+        ) { response ->
+            // An existing, unverified Link consumer for the looked-up email
+            response.setBody(
+                JSONObject()
+                    .put("exists", true)
+                    .put("publishable_key", "pk_test_link")
+                    .put(
+                        "consumer_session",
+                        JSONObject()
+                            .put("client_secret", "pscs_test")
+                            .put("email_address", email)
+                            .put("redacted_phone_number", "+1********56")
+                            .put("redacted_formatted_phone_number", "(***) *** **56")
+                            .put("verification_sessions", JSONArray())
+                    )
+                    .toString()
+            )
+        }
+    }
+
+    @Test
     fun `updateEmail trims whitespace before storing the email`() = runMutationScenario(
         initModifier = { it.remove("customer_email") },
     ) {
@@ -2416,6 +2480,24 @@ internal class CheckoutElementsControllerTest {
     // Set [assertLoadingConsumed] for tests that verify loading behavior: the block must consume
     // every isUpdating emission and this asserts none are left over. Tests that don't care about
     // loading leave it false, and any unconsumed emissions are ignored.
+    @Test
+    fun `local updates are rejected after the session completes`() = runMutationScenario(
+        initModifier = { it.remove("customer_email") },
+    ) {
+        // Given confirmation succeeded and the completed session was committed
+        commitCompletedSession()
+
+        // When the merchant updates the shipping address and email, e.g. from a task started during confirmation
+        val shippingResult = controller.updateShippingAddress(name = "Late", address = fullAddress)
+        val emailResult = controller.updateEmail("late@example.com")
+
+        // Then both updates are rejected and the completed session keeps its original details
+        assertThat(shippingResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(emailResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(committedState().collectedDetails.shippingAddress).isNull()
+        assertThat(committedState().collectedDetails.email).isNull()
+    }
+
     private fun runMutationScenario(
         initModifier: (JSONObject) -> Unit = {},
         configureNetworkSetup: () -> Unit = {},
@@ -2471,6 +2553,19 @@ internal class CheckoutElementsControllerTest {
         // Reads the state the controller committed via its state holder, which shares this
         // SavedStateHandle in the production graph.
         fun committedState(): CheckoutElementsControllerState = requireNotNull(stateHolder.state)
+
+        // Commits the session as complete, as CheckoutOperationCoordinator does after a successful confirmation.
+        fun commitCompletedSession() {
+            val state = committedState()
+            stateHolder.state = state.copy(
+                checkoutSessionResponse = state.checkoutSessionResponse.copy(
+                    status = CheckoutSessionResponse.Status.COMPLETE,
+                ),
+            )
+        }
+
+        // Reads the Link account held across reloads, which shares this SavedStateHandle in the production graph.
+        fun heldLinkAccountEmail(): String? = LinkAccountHolder(savedStateHandle).linkAccountInfo.value.account?.email
 
         fun loadedSavedPaymentMethodSelection(): PaymentSelection.Saved {
             val customerState: CustomerState = requireNotNull(
