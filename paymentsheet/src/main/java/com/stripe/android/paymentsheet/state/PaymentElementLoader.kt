@@ -28,6 +28,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.AnalyticsMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.create
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailableLink
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailablePaymentMethods
@@ -927,7 +928,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     private fun supportsIntent(
         metadata: PaymentMethodMetadata,
     ): Boolean {
-        return metadata.supportedPaymentMethodTypes().isNotEmpty()
+        return PaymentMethodsResolver.create(metadata).supportedTypes.isNotEmpty()
     }
 
     private fun reportSuccessfulLoad(

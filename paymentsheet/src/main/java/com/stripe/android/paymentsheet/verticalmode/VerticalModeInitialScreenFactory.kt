@@ -1,6 +1,7 @@
 package com.stripe.android.paymentsheet.verticalmode
 
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.DefaultFormDefinitionFactory
 import com.stripe.android.paymentsheet.FormHelper
@@ -18,7 +19,7 @@ internal object VerticalModeInitialScreenFactory {
         paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
         featuredInstitutionsHelper: FeaturedInstitutionsHelper?,
     ): List<PaymentSheetScreen> {
-        val supportedPaymentMethodTypes = paymentMethodMetadata.supportedPaymentMethodTypes()
+        val supportedPaymentMethodTypes = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes
         val bankFormInteractor = BankFormInteractor.create(viewModel)
 
         if (supportedPaymentMethodTypes.size == 1 && customerStateHolder.paymentMethods.value.isEmpty()) {

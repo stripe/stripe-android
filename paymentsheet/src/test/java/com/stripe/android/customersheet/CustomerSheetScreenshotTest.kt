@@ -14,6 +14,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFact
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.PaymentMethod
@@ -147,14 +148,13 @@ internal class CustomerSheetScreenshotTest {
     )
 
     private val addPaymentMethodViewState by lazy {
+        val metadata = PaymentMethodMetadataFactory.create(stripeIntent = SetupIntentFactory.create())
         CustomerSheetViewState.AddPaymentMethod(
             paymentMethodCode = PaymentMethod.Type.Card.code,
             formFieldValues = FormFieldValues(
                 userRequestedReuse = PaymentSelection.CustomerRequestedSave.RequestReuse,
             ),
-            formElements = PaymentMethodMetadataFactory.create(
-                stripeIntent = SetupIntentFactory.create()
-            ).formElementsForCode(
+            formElements = PaymentMethodUIResolver(metadata).formElementsForCode(
                 code = PaymentMethod.Type.Card.code,
                 uiDefinitionFactoryArgumentsFactory = UiDefinitionFactory.Arguments.Factory.Default(
                     coroutineScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),

@@ -1,6 +1,7 @@
 package com.stripe.android.paymentsheet.verticalmode
 
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.paymentsheet.forms.FormArgumentsFactory
@@ -50,12 +51,12 @@ internal class FakeVerticalModeFormInteractor private constructor(
                     isProcessing = isProcessing,
                     usBankAccountFormArguments = mock(),
                     formArguments = formArguments,
-                    formElements = metadata.formElementsForCode(
+                    formElements = PaymentMethodUIResolver(metadata).formElementsForCode(
                         code = paymentMethodCode,
                         uiDefinitionFactoryArgumentsFactory = uiDefinitionArgumentsFactory,
                     )!!,
                     isValidating = isValidating,
-                    headerInformation = metadata.formHeaderInformationForCode(
+                    headerInformation = PaymentMethodUIResolver(metadata).formHeaderInformationForCode(
                         code = paymentMethodCode,
                         customerHasSavedPaymentMethods = false,
                     ),

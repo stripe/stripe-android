@@ -8,6 +8,7 @@ import com.stripe.android.core.model.CountryUtils
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.ContactInformationCollectionMode
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.TestUiDefinitionFactoryArgumentsFactory
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -567,7 +568,8 @@ internal class FormViewModelTest {
                 billingDetails = PaymentSheet.BillingDetails(),
             )
 
-            val cardFormElements = PaymentMethodMetadataFactory.create().formElementsForCode(
+            val uiResolver = PaymentMethodUIResolver(PaymentMethodMetadataFactory.create())
+            val cardFormElements = uiResolver.formElementsForCode(
                 code = "card",
                 uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(
                     coroutineScope = coroutineScope,

@@ -2,6 +2,7 @@ package com.stripe.android.paymentelement.embedded.sheet
 
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
@@ -23,8 +24,10 @@ internal class PaymentOptionsWalletsInteractor @Inject constructor(
     private val continueCoordinator: SheetActivityContinueCoordinator,
     private val sheetActivityStateHolder: SheetActivityStateHolder,
 ) {
+    private val supportedTypes = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes
+
     // Keep wallet placement stable while saved payment methods are added or removed.
-    val canShowDirectForm: Boolean = paymentMethodMetadata.supportedPaymentMethodTypes().size == 1 &&
+    val canShowDirectForm: Boolean = supportedTypes.size == 1 &&
         customerStateHolder.paymentMethods.value.isEmpty()
 
     val walletsState: StateFlow<WalletsState?> = combineAsStateFlow(
@@ -41,7 +44,7 @@ internal class PaymentOptionsWalletsInteractor @Inject constructor(
             isGooglePayReady = paymentMethodMetadata.isGooglePayReady,
             apiConfiguration = paymentMethodMetadata.apiConfiguration,
             buttonsEnabled = !sheetState.isProcessing,
-            paymentMethodTypes = paymentMethodMetadata.supportedPaymentMethodTypes(),
+            paymentMethodTypes = supportedTypes,
             googlePayLauncherConfig = null,
             googlePayButtonType = GooglePayButtonType.Pay,
             onGooglePayPressed = {

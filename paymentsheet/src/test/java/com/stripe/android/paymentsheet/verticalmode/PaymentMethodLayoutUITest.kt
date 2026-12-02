@@ -19,7 +19,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.strings.ResolvableString
+import com.stripe.android.lpmfoundations.SupportedPaymentMethod
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.definitions.AffirmDefinition
 import com.stripe.android.lpmfoundations.paymentmethod.definitions.CardDefinition
 import com.stripe.android.model.LinkBrand
@@ -200,11 +202,7 @@ internal class PaymentMethodLayoutUITest(
     @Test
     fun allPaymentMethodsAreShown() = runScenario(
         initialState = createState(
-            displayablePaymentMethods = PaymentMethodMetadataFactory.create(
-                PaymentIntentFixtures.PI_WITH_PAYMENT_METHOD!!.copy(
-                    paymentMethodTypes = listOf("card", "cashapp", "klarna")
-                )
-            ).sortedSupportedPaymentMethods().map {
+            displayablePaymentMethods = supportedPaymentMethods().map {
                 it.asDisplayablePaymentMethod(
                     isExpanded = false,
                     customerSavedPaymentMethods = emptyList(),
@@ -231,11 +229,7 @@ internal class PaymentMethodLayoutUITest(
     @Test
     fun savedPaymentMethodIsSelected_whenSelectionIsSavedPm() = runScenario(
         initialState = createState(
-            displayablePaymentMethods = PaymentMethodMetadataFactory.create(
-                PaymentIntentFixtures.PI_WITH_PAYMENT_METHOD!!.copy(
-                    paymentMethodTypes = listOf("card", "cashapp", "klarna")
-                )
-            ).sortedSupportedPaymentMethods().map {
+            displayablePaymentMethods = supportedPaymentMethods().map {
                 it.asDisplayablePaymentMethod(
                     isExpanded = false,
                     customerSavedPaymentMethods = emptyList(),
@@ -264,12 +258,7 @@ internal class PaymentMethodLayoutUITest(
 
     @Test
     fun correctLPMIsSelected() {
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-            PaymentIntentFixtures.PI_WITH_PAYMENT_METHOD!!.copy(
-                paymentMethodTypes = listOf("card", "cashapp", "klarna")
-            )
-        )
-        val supportedPaymentMethods = paymentMethodMetadata.sortedSupportedPaymentMethods()
+        val supportedPaymentMethods = supportedPaymentMethods()
         val selection = Selection.New(supportedPaymentMethods[1].code)
         runScenario(
             initialState = createState(
@@ -300,6 +289,15 @@ internal class PaymentMethodLayoutUITest(
                 .assertExists()
                 .onChildren().assertAll(isSelected().not())
         }
+    }
+
+    private fun supportedPaymentMethods(): List<SupportedPaymentMethod> {
+        val metadata = PaymentMethodMetadataFactory.create(
+            PaymentIntentFixtures.PI_WITH_PAYMENT_METHOD!!.copy(
+                paymentMethodTypes = listOf("card", "cashapp", "klarna")
+            )
+        )
+        return PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
     }
 
     private fun runScenario(

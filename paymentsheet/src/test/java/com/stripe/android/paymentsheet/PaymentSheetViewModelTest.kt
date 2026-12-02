@@ -41,6 +41,7 @@ import com.stripe.android.link.ui.inline.UserInput
 import com.stripe.android.link.utils.errorMessage
 import com.stripe.android.lpmfoundations.SupportedPaymentMethodFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.lpmfoundations.paymentmethod.definitions.CardDefinition
 import com.stripe.android.model.CardBrand
@@ -3923,7 +3924,7 @@ internal class PaymentSheetViewModelTest {
     }
 
     private val BaseSheetViewModel.supportedPaymentMethodTypes: List<String>
-        get() = paymentMethodMetadata.value?.supportedPaymentMethodTypes().orEmpty()
+        get() = paymentMethodMetadata.value?.let(PaymentMethodsResolver::create)?.supportedTypes.orEmpty()
 
     private companion object {
         private val ARGS_CUSTOMER_WITH_GOOGLEPAY_SETUP =

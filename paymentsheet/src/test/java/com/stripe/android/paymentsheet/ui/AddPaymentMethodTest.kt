@@ -14,6 +14,7 @@ import com.stripe.android.link.ui.inline.SignUpConsentAction
 import com.stripe.android.link.ui.inline.UserInput
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.ConfirmPaymentIntentParams
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
@@ -74,7 +75,7 @@ internal class AddPaymentMethodTest {
             ),
             userRequestedReuse = customerRequestedSave,
         )
-        val cardPaymentMethod = metadata.supportedPaymentMethodForCode("card")!!
+        val cardPaymentMethod = PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("card")!!
         val cardPaymentSelection = formFieldValues.transformToPaymentSelection(
             cardPaymentMethod,
             metadata
@@ -100,7 +101,8 @@ internal class AddPaymentMethodTest {
                 paymentMethodOptionsJsonString = PaymentIntentFixtures.PMO_SETUP_FUTURE_USAGE
             )
         )
-        val cardPaymentMethod = metadataWithPmoSfu.supportedPaymentMethodForCode("card")!!
+        val uiResolver = PaymentMethodUIResolver(metadataWithPmoSfu)
+        val cardPaymentMethod = uiResolver.supportedPaymentMethodForCode("card")!!
         val cardPaymentSelection = formFieldValues.transformToPaymentSelection(
             cardPaymentMethod,
             metadataWithPmoSfu
@@ -126,7 +128,8 @@ internal class AddPaymentMethodTest {
                 paymentMethodOptionsJsonString = PaymentIntentFixtures.PMO_SETUP_FUTURE_USAGE
             )
         )
-        val cardPaymentMethod = metadataWithPmoSfu.supportedPaymentMethodForCode("card")!!
+        val uiResolver = PaymentMethodUIResolver(metadataWithPmoSfu)
+        val cardPaymentMethod = uiResolver.supportedPaymentMethodForCode("card")!!
         val cardPaymentSelection = formFieldValues.transformToPaymentSelection(
             cardPaymentMethod,
             metadataWithPmoSfu
@@ -152,7 +155,8 @@ internal class AddPaymentMethodTest {
                 paymentMethodOptionsJsonString = PaymentIntentFixtures.PMO_SETUP_FUTURE_USAGE
             )
         )
-        val cardPaymentMethod = metadataWithPmoSfu.supportedPaymentMethodForCode("card")!!
+        val uiResolver = PaymentMethodUIResolver(metadataWithPmoSfu)
+        val cardPaymentMethod = uiResolver.supportedPaymentMethodForCode("card")!!
         val cardPaymentSelection = formFieldValues.transformToPaymentSelection(
             cardPaymentMethod,
             metadataWithPmoSfu
@@ -177,7 +181,7 @@ internal class AddPaymentMethodTest {
                 )
             )
         )
-        val klarna = metadataWithPmoSfu.supportedPaymentMethodForCode("klarna")!!
+        val klarna = PaymentMethodUIResolver(metadataWithPmoSfu).supportedPaymentMethodForCode("klarna")!!
         val klarnaSelection = formFieldValues.transformToPaymentSelection(
             klarna,
             metadataWithPmoSfu
@@ -201,7 +205,7 @@ internal class AddPaymentMethodTest {
                 )
             )
         )
-        val klarna = metadataWithPmoSfu.supportedPaymentMethodForCode("klarna")!!
+        val klarna = PaymentMethodUIResolver(metadataWithPmoSfu).supportedPaymentMethodForCode("klarna")!!
         val klarnaSelection = formFieldValues.transformToPaymentSelection(
             klarna,
             metadataWithPmoSfu
@@ -222,7 +226,8 @@ internal class AddPaymentMethodTest {
             ),
             userRequestedReuse = customerRequestedSave,
         )
-        val externalPaymentMethod = metadata.supportedPaymentMethodForCode(paypalSpec.type)!!
+        val uiResolver = PaymentMethodUIResolver(metadata)
+        val externalPaymentMethod = uiResolver.supportedPaymentMethodForCode(paypalSpec.type)!!
         val externalPaymentSelection = formFieldValues.transformToPaymentSelection(
             externalPaymentMethod,
             metadata
@@ -252,7 +257,7 @@ internal class AddPaymentMethodTest {
             userRequestedReuse = customerRequestedSave,
         )
 
-        val customPaymentMethod = metadata.supportedPaymentMethodForCode(paypalCpm.id)
+        val customPaymentMethod = PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode(paypalCpm.id)
 
         assertThat(customPaymentMethod).isNotNull()
 
@@ -284,7 +289,7 @@ internal class AddPaymentMethodTest {
             ),
             userRequestedReuse = customerRequestedSave,
         )
-        val klarnaPaymentMethod = metadata.supportedPaymentMethodForCode("klarna")!!
+        val klarnaPaymentMethod = PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("klarna")!!
         val klarnaPaymentSelection = formFieldValues.transformToPaymentSelection(
             klarnaPaymentMethod,
             metadata
@@ -468,7 +473,8 @@ internal class AddPaymentMethodTest {
                 )
             )
         )
-        val sepaDebitPaymentMethod = metadataWithSepaDebit.supportedPaymentMethodForCode("sepa_debit")!!
+        val uiResolver = PaymentMethodUIResolver(metadataWithSepaDebit)
+        val sepaDebitPaymentMethod = uiResolver.supportedPaymentMethodForCode("sepa_debit")!!
         val sepaDebitPaymentSelection = formFieldValues.transformToPaymentSelection(
             sepaDebitPaymentMethod,
             metadataWithSepaDebit
@@ -499,7 +505,8 @@ internal class AddPaymentMethodTest {
                 )
             )
         )
-        val sepaDebitPaymentMethod = metadataWithSepaDebit.supportedPaymentMethodForCode("sepa_debit")!!
+        val uiResolver = PaymentMethodUIResolver(metadataWithSepaDebit)
+        val sepaDebitPaymentMethod = uiResolver.supportedPaymentMethodForCode("sepa_debit")!!
         val sepaDebitPaymentSelection = formFieldValues.transformToPaymentSelection(
             sepaDebitPaymentMethod,
             metadataWithSepaDebit
@@ -529,7 +536,8 @@ internal class AddPaymentMethodTest {
                 )
             )
         )
-        val sepaDebitPaymentMethod = metadataWithSepaDebit.supportedPaymentMethodForCode("sepa_debit")!!
+        val uiResolver = PaymentMethodUIResolver(metadataWithSepaDebit)
+        val sepaDebitPaymentMethod = uiResolver.supportedPaymentMethodForCode("sepa_debit")!!
         val sepaDebitPaymentSelection = formFieldValues.transformToPaymentSelection(
             sepaDebitPaymentMethod,
             metadataWithSepaDebit
@@ -557,8 +565,9 @@ internal class AddPaymentMethodTest {
             userRequestedReuse = PaymentSelection.CustomerRequestedSave.RequestNoReuse,
         )
 
+        val uiResolver = PaymentMethodUIResolver(metadata)
         val paymentSelection = formFieldValues.transformToPaymentSelection(
-            paymentMethod = requireNotNull(metadata.supportedPaymentMethodForCode("card")),
+            paymentMethod = requireNotNull(uiResolver.supportedPaymentMethodForCode("card")),
             paymentMethodMetadata = metadata,
             inlineSignupViewState = InlineSignupViewState(
                 merchantName = "Merchant Inc.",
@@ -589,8 +598,9 @@ internal class AddPaymentMethodTest {
             userRequestedReuse = PaymentSelection.CustomerRequestedSave.RequestNoReuse,
         )
 
+        val uiResolver = PaymentMethodUIResolver(metadata)
         val paymentSelection = formFieldValues.transformToPaymentSelection(
-            paymentMethod = requireNotNull(metadata.supportedPaymentMethodForCode("card")),
+            paymentMethod = requireNotNull(uiResolver.supportedPaymentMethodForCode("card")),
             paymentMethodMetadata = metadata,
             inlineSignupViewState = InlineSignupViewState(
                 merchantName = "Merchant Inc.",
@@ -658,7 +668,7 @@ internal class AddPaymentMethodTest {
         )
         val initialState = AddPaymentMethodInteractor.State(
             selectedPaymentMethodCode = initiallySelectedPaymentMethodType,
-            supportedPaymentMethods = paymentMethodMetadata.sortedSupportedPaymentMethods(),
+            supportedPaymentMethods = PaymentMethodUIResolver(paymentMethodMetadata).sortedSupportedPaymentMethods(),
             arguments = FormArguments(
                 paymentMethodCode = initiallySelectedPaymentMethodType,
                 cbcEligibility = CardBrandChoiceEligibility.Ineligible,

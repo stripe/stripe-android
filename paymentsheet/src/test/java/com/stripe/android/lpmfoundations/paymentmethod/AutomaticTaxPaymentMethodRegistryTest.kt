@@ -33,7 +33,7 @@ internal class AutomaticTaxPaymentMethodRegistryTest {
 
         directDefinitions.forEach { definition ->
             val formElements = requireNotNull(
-                metadata.formElementsForCode(
+                PaymentMethodUIResolver(metadata).formElementsForCode(
                     code = definition.type.code,
                     uiDefinitionFactoryArgumentsFactory = argumentsFactory,
                 )
@@ -54,7 +54,7 @@ internal class AutomaticTaxPaymentMethodRegistryTest {
         )
 
         val formElements = requireNotNull(
-            metadata.formElementsForCode(
+            PaymentMethodUIResolver(metadata).formElementsForCode(
                 code = customPaymentMethod.id,
                 uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
             )
@@ -72,7 +72,7 @@ internal class AutomaticTaxPaymentMethodRegistryTest {
         )
 
         val formElements = requireNotNull(
-            metadata.formElementsForCode(
+            PaymentMethodUIResolver(metadata).formElementsForCode(
                 code = externalPaymentMethod.type,
                 uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
             )

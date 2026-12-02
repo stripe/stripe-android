@@ -46,8 +46,11 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFact
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodOrientation
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardFundingFilter
+import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.Address
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
@@ -4340,7 +4343,7 @@ internal class DefaultPaymentElementLoaderTest {
         ).getOrThrow()
 
         assertThat(result.paymentMethodMetadata.linkState).isNotNull()
-        assertThat(result.paymentMethodMetadata.supportedPaymentMethodTypes()).contains("link")
+        assertThat(PaymentMethodsResolver.create(result.paymentMethodMetadata).supportedTypes).contains("link")
 
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
@@ -4370,7 +4373,7 @@ internal class DefaultPaymentElementLoaderTest {
         ).getOrThrow()
 
         assertThat(result.paymentMethodMetadata.linkState).isNull()
-        assertThat(result.paymentMethodMetadata.supportedPaymentMethodTypes()).doesNotContain("link")
+        assertThat(PaymentMethodsResolver.create(result.paymentMethodMetadata).supportedTypes).doesNotContain("link")
 
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
@@ -5350,8 +5353,8 @@ internal class DefaultPaymentElementLoaderTest {
             metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
         ).getOrThrow()
 
-        assertThat(state.paymentMethodMetadata.supportedPaymentMethodTypes()).containsExactly("card")
-        state.paymentMethodMetadata.sortedSupportedPaymentMethods()
+        assertThat(PaymentMethodsResolver.create(state.paymentMethodMetadata).supportedTypes).containsExactly("card")
+        PaymentMethodUIResolver(state.paymentMethodMetadata).sortedSupportedPaymentMethods()
         assertThat(logger.messages.awaitItem()).isEqualTo(
             "Payment Element could not offer sepa_debit:\n" +
                 "  * Configuration.allowsDelayedPaymentMethods must be set to true."

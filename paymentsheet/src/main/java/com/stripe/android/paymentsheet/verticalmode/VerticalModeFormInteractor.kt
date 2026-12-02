@@ -3,6 +3,7 @@ package com.stripe.android.paymentsheet.verticalmode
 import androidx.lifecycle.viewModelScope
 import com.stripe.android.lpmfoundations.FormHeaderInformation
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.payments.bankaccount.CollectBankAccountLauncher
 import com.stripe.android.paymentsheet.BaseSheetFormHelperFactory
 import com.stripe.android.paymentsheet.CustomerStateHolder
@@ -142,7 +143,7 @@ internal class DefaultVerticalModeFormInteractor(
                     selectedPaymentMethodCode = selectedPaymentMethodCode,
                     bankFormInteractor = bankFormInteractor,
                 ),
-                headerInformation = paymentMethodMetadata.formHeaderInformationForCode(
+                headerInformation = PaymentMethodUIResolver(paymentMethodMetadata).formHeaderInformationForCode(
                     selectedPaymentMethodCode,
                     customerHasSavedPaymentMethods = customerStateHolder.paymentMethods.value.any {
                         it.type?.code == selectedPaymentMethodCode

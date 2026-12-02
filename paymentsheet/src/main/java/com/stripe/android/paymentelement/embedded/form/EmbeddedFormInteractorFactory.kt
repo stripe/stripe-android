@@ -3,6 +3,7 @@ package com.stripe.android.paymentelement.embedded.form
 import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
@@ -35,6 +36,8 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
     private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory,
 ) {
+    private val uiResolver = PaymentMethodUIResolver(paymentMethodMetadata)
+
     fun create(
         paymentMethodCode: PaymentMethodCode,
         hasSavedPaymentMethods: Boolean
@@ -71,14 +74,12 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
         )
 
         val formElements = formHelper.formElementsForCode(paymentMethodCode)
-        val formType = paymentMethodMetadata.formTypeForCode(paymentMethodCode) { formElements }
+        val formType = uiResolver.formTypeForCode(paymentMethodCode) { formElements }
         val formArguments = formHelper.createFormArguments(paymentMethodCode)
         if (formType is FormHelper.FormType.MandateOnly) {
             embeddedSelectionHolder.setSelection(
                 formArguments.noUserInteractionFormFieldValues().transformToPaymentSelection(
-                    paymentMethod = requireNotNull(
-                        paymentMethodMetadata.supportedPaymentMethodForCode(code = paymentMethodCode)
-                    ),
+                    paymentMethod = requireNotNull(uiResolver.supportedPaymentMethodForCode(paymentMethodCode)),
                     paymentMethodMetadata = paymentMethodMetadata,
                 )
             )
@@ -90,7 +91,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
             onFormFieldValuesChanged = formHelper::onFormFieldValuesChanged,
             usBankAccountArguments = usBankAccountFormArguments,
             reportFieldInteraction = eventReporter::onPaymentMethodFormInteraction,
-            headerInformation = paymentMethodMetadata.formHeaderInformationForCode(
+            headerInformation = uiResolver.formHeaderInformationForCode(
                 code = paymentMethodCode,
                 customerHasSavedPaymentMethods = hasSavedPaymentMethods
             ),

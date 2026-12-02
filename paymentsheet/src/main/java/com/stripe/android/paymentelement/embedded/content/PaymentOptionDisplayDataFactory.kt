@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.text.AnnotatedString
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentsheet.PaymentOptionCardArtDrawableLoader
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -39,7 +40,7 @@ internal class PaymentOptionDisplayDataFactory @Inject constructor(
 
         val mandate = when (selection) {
             is PaymentSelection.New -> {
-                paymentMethodMetadata.formElementsForCode(
+                PaymentMethodUIResolver(paymentMethodMetadata).formElementsForCode(
                     code = selection.paymentMethodType,
                     uiDefinitionFactoryArgumentsFactory = NullUiDefinitionFactoryHelper.nullEmbeddedUiDefinitionFactory
                 )?.firstNotNullOfOrNull { it.mandateText }

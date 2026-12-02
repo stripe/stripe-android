@@ -7,10 +7,10 @@ import com.stripe.android.common.spms.DefaultSavedPaymentMethodLinkFormHelper
 import com.stripe.android.common.spms.SavedPaymentMethodLinkFormHelper
 import com.stripe.android.common.spms.withLinkState
 import com.stripe.android.core.strings.ResolvableString
-import com.stripe.android.core.strings.orEmpty
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.displayNameForCode
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
@@ -101,9 +101,7 @@ internal class DefaultSavedPaymentMethodConfirmInteractor(
         ): DefaultSavedPaymentMethodConfirmInteractor {
             return DefaultSavedPaymentMethodConfirmInteractor(
                 initialSelection = initialSelection,
-                displayName = paymentMethodMetadata.supportedPaymentMethodForCode(
-                    PaymentMethod.Type.Card.code
-                )?.displayName.orEmpty(),
+                displayName = paymentMethodMetadata.displayNameForCode(PaymentMethod.Type.Card.code),
                 linkAccount = viewModel.linkAccountHolder.linkAccountInfo,
                 savedPaymentMethodLinkFormHelper = DefaultSavedPaymentMethodLinkFormHelper(
                     linkInlineSignupAvailability = DefaultLinkInlineSignupAvailability(paymentMethodMetadata),
@@ -132,9 +130,7 @@ internal class DefaultSavedPaymentMethodConfirmInteractor(
         ): SavedPaymentMethodConfirmInteractor {
             return DefaultSavedPaymentMethodConfirmInteractor(
                 initialSelection = initialSelection,
-                displayName = paymentMethodMetadata.supportedPaymentMethodForCode(
-                    PaymentMethod.Type.Card.code
-                )?.displayName.orEmpty(),
+                displayName = paymentMethodMetadata.displayNameForCode(PaymentMethod.Type.Card.code),
                 linkAccount = linkAccountHolder.linkAccountInfo,
                 processing = processing,
                 savedPaymentMethodLinkFormHelper = savedPaymentMethodLinkFormHelper,

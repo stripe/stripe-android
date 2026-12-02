@@ -6,6 +6,8 @@ import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.core.networking.toRequestOptions
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodOrientation
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
+import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.analytics.EventReporter
@@ -60,7 +62,8 @@ internal class DefaultFeaturedInstitutionsHelper @Inject constructor(
 
         // Only the vertical layout's Bank row shows the icons.
         val isVertical = paymentMethodMetadata.paymentMethodOrientation() == PaymentMethodOrientation.Vertical
-        val hasBankRow = PaymentMethod.Type.Link.code in paymentMethodMetadata.supportedPaymentMethodTypes()
+        val supportedTypes = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes
+        val hasBankRow = PaymentMethod.Type.Link.code in supportedTypes
         if (!elementsSession.isFeaturedInstitutionsEnabled || !isVertical || !hasBankRow) {
             return
         }

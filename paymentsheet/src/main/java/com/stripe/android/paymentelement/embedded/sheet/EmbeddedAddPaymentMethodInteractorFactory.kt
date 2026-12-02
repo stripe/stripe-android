@@ -3,6 +3,8 @@ package com.stripe.android.paymentelement.embedded.sheet
 import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
@@ -44,7 +46,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
             is PaymentSelection.New,
             is PaymentSelection.CustomPaymentMethod,
             is PaymentSelection.ExternalPaymentMethod -> selection.paymentMethodType
-            else -> paymentMethodMetadata.supportedPaymentMethodTypes().first()
+            else -> PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes.first()
         }
         val hasSavedPaymentMethods = customerStateHolder.paymentMethods.value.isNotEmpty()
 
@@ -77,7 +79,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
             processing = sheetActivityStateHolder.state.mapAsStateFlow { it.isProcessing },
             validationRequested = sheetActivityStateHolder.validationRequested,
             incentive = bankFormInteractor.paymentMethodIncentiveInteractor.displayedIncentive,
-            supportedPaymentMethods = paymentMethodMetadata.sortedSupportedPaymentMethods(),
+            supportedPaymentMethods = PaymentMethodUIResolver(paymentMethodMetadata).sortedSupportedPaymentMethods(),
             createFormArguments = formHelper::createFormArguments,
             formElementsForCode = formHelper::formElementsForCode,
             clearErrorMessages = { sheetActivityStateHolder.updateError(null) },

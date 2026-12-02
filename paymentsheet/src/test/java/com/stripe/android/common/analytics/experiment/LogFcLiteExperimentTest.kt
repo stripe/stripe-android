@@ -3,6 +3,7 @@ package com.stripe.android.common.analytics.experiment
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.ElementsSession.ExperimentAssignment.CONNECTIONS_FC_LITE_VS_NATIVE
 import com.stripe.android.model.ElementsSession.ExperimentAssignment.CONNECTIONS_FC_LITE_VS_NATIVE_AA
@@ -79,7 +80,8 @@ class LogFcLiteExperimentTest {
         val exposure = eventReporter.experimentExposureCalls.awaitItem().experiment
             as LoggableExperiment.ConnectionsFCLiteVsNative
 
-        val expectedLpms = metadata.sortedSupportedPaymentMethods().map { it.code }.joinToString(",")
+        val expectedLpms = PaymentMethodUIResolver(metadata)
+            .sortedSupportedPaymentMethods().joinToString(",") { it.code }
         assertThat(exposure.arbId).isEqualTo("test_arb_id")
         assertThat(exposure.elementsSessionId).isEqualTo("session_1234")
         assertThat(exposure.mobileSessionId).isEqualTo("test_mobile_session_id")

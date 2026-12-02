@@ -28,7 +28,7 @@ internal class PaymentMethodAvailabilityLoggingTest {
                 "  * US bank accounts require an automatic, instant, or instant_or_skip verification method.\n" +
                 "  * Configuration.allowsDelayedPaymentMethods must be set to true."
         )
-        assertThat(metadata.supportedPaymentMethodTypes()).containsExactly("card")
+        assertThat(PaymentMethodsResolver.create(metadata).supportedTypes).containsExactly("card")
     }
 
     @Test

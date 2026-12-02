@@ -32,7 +32,9 @@ import com.stripe.android.link.LinkExpressMode
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodOrientation
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
+import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.SetupIntent
@@ -229,7 +231,7 @@ internal class PaymentSheetViewModel @Inject internal constructor(
             isGooglePayReady = paymentMethodMetadata?.isGooglePayReady == true,
             apiConfiguration = paymentMethodMetadata?.apiConfiguration,
             buttonsEnabled = buttonsEnabled,
-            paymentMethodTypes = paymentMethodMetadata?.supportedPaymentMethodTypes().orEmpty(),
+            paymentMethodTypes = paymentMethodMetadata?.let(PaymentMethodsResolver::create)?.supportedTypes.orEmpty(),
             googlePayLauncherConfig = googlePayLauncherConfig,
             googlePayButtonType = args.googlePayConfig?.buttonType.asGooglePayButtonType,
             onGooglePayPressed = this::checkoutWithGooglePay,
@@ -722,7 +724,7 @@ internal class PaymentSheetViewModel @Inject internal constructor(
         customerStateHolder: CustomerStateHolder,
     ): List<PaymentSheetScreen> {
         val isSinglePaymentMethodWithoutSavedPaymentMethods =
-            paymentMethodMetadata.supportedPaymentMethodTypes().size == 1 &&
+            PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes.size == 1 &&
                 customerStateHolder.paymentMethods.value.isEmpty()
         if (
             paymentMethodMetadata.paymentMethodOrientation() == PaymentMethodOrientation.Vertical ||

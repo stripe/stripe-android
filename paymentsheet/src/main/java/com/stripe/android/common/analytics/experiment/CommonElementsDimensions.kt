@@ -1,6 +1,7 @@
 package com.stripe.android.common.analytics.experiment
 
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import kotlin.collections.joinToString
 import kotlin.collections.plus
@@ -10,7 +11,8 @@ internal object CommonElementsDimensions {
         paymentMethodMetadata: PaymentMethodMetadata,
         mode: EventReporter.Mode,
     ): Map<String, String> {
-        val paymentMethodTypes = paymentMethodMetadata.sortedSupportedPaymentMethods().map { it.code }
+        val paymentMethodTypes = PaymentMethodUIResolver(paymentMethodMetadata)
+            .sortedSupportedPaymentMethods().map { it.code }
         val isGooglePayAvailable = paymentMethodMetadata.isGooglePayReady
         val isLinkDisplayed = paymentMethodMetadata.shouldShowLinkButton
         val integrationType = when (mode) {

@@ -10,6 +10,7 @@ import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.defaultAnalyticsParams
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.LinkMode
@@ -76,7 +77,8 @@ internal class DefaultEventReporter @Inject internal constructor(
             event = PaymentSheetEvent.LoadSucceeded(
                 paymentSelection = paymentSelection,
                 duration = duration,
-                orderedLpms = paymentMethodMetadata.sortedSupportedPaymentMethods().map { it.code },
+                orderedLpms = PaymentMethodUIResolver(paymentMethodMetadata)
+                    .sortedSupportedPaymentMethods().map { it.code },
                 hasCardArt = paymentMethodMetadata.cardArts.isNotEmpty(),
                 loadTimings = buildLoadTimings(),
             ),

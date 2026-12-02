@@ -9,6 +9,7 @@ import com.stripe.android.link.TestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -28,9 +29,9 @@ internal class DefaultFeaturedInstitutionsHelperTest {
 
     @Test
     fun `bank row metadata contains the instant debits payment method`() {
-        assertThat(BANK_ROW_METADATA.supportedPaymentMethodTypes()).contains("link")
-        assertThat(NO_BANK_ROW_METADATA.supportedPaymentMethodTypes()).contains("card")
-        assertThat(NO_BANK_ROW_METADATA.supportedPaymentMethodTypes()).doesNotContain("link")
+        assertThat(PaymentMethodsResolver.create(BANK_ROW_METADATA).supportedTypes).contains("link")
+        assertThat(PaymentMethodsResolver.create(NO_BANK_ROW_METADATA).supportedTypes).contains("card")
+        assertThat(PaymentMethodsResolver.create(NO_BANK_ROW_METADATA).supportedTypes).doesNotContain("link")
     }
 
     @Test

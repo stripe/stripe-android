@@ -6,6 +6,7 @@ import com.stripe.android.common.nfcscan.IsNfcScanningAvailable
 import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.link.LinkConfigurationCoordinator
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodCreateParams
@@ -51,18 +52,19 @@ internal class DefaultFormDefinitionFactory(
     private val isNfcScanningAvailable: IsNfcScanningAvailable?,
     private val errorReporter: ErrorReporter?,
 ) : FormDefinitionFactory {
+    private val uiResolver = PaymentMethodUIResolver(paymentMethodMetadata)
     private val formTypes = mutableMapOf<String, FormHelper.FormType>()
 
     override fun formElementsForCode(code: PaymentMethodCode): List<FormElement> {
         return synchronized(formTypes) {
             createFormElements(code).also { elements ->
-                formTypes[code] = paymentMethodMetadata.formTypeForCode(code) { elements }
+                formTypes[code] = uiResolver.formTypeForCode(code) { elements }
             }
         }
     }
 
     private fun createFormElements(code: PaymentMethodCode): List<FormElement> {
-        return paymentMethodMetadata.formElementsForCode(
+        return uiResolver.formElementsForCode(
             code = code,
             uiDefinitionFactoryArgumentsFactory = createArgumentsFactory(code),
         ) ?: emptyList()
@@ -88,7 +90,7 @@ internal class DefaultFormDefinitionFactory(
     override fun formTypeForCode(paymentMethodCode: PaymentMethodCode): FormHelper.FormType {
         return synchronized(formTypes) {
             formTypes.getOrPut(paymentMethodCode) {
-                paymentMethodMetadata.formTypeForCode(paymentMethodCode) {
+                uiResolver.formTypeForCode(paymentMethodCode) {
                     createFormElements(paymentMethodCode)
                 }
             }

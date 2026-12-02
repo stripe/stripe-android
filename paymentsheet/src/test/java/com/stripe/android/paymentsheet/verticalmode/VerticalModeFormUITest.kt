@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
 import com.stripe.android.lpmfoundations.paymentmethod.definitions.CardDefinition
 import com.stripe.android.lpmfoundations.paymentmethod.definitions.KlarnaDefinition
@@ -210,14 +211,17 @@ internal class VerticalModeFormUITest {
     }
 
     private fun createCashAppPayState(): VerticalModeFormInteractor.State {
-        val headerInformation = PaymentMethodMetadataFactory.create(
+        val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_WITH_PAYMENT_METHOD!!.copy(
                 paymentMethodTypes = listOf(
                     "card",
                     "cashapp"
                 )
             )
-        ).formHeaderInformationForCode("cashapp", customerHasSavedPaymentMethods = true)
+        )
+        val headerInformation = PaymentMethodUIResolver(paymentMethodMetadata).formHeaderInformationForCode(
+            "cashapp", customerHasSavedPaymentMethods = true
+        )
         return VerticalModeFormInteractor.State(
             selectedPaymentMethodCode = PaymentMethod.Type.CashAppPay.code,
             isProcessing = false,
@@ -248,7 +252,7 @@ internal class VerticalModeFormUITest {
                 )
             )
         )
-        val headerInformation = paymentMethodMetadata.formHeaderInformationForCode(
+        val headerInformation = PaymentMethodUIResolver(paymentMethodMetadata).formHeaderInformationForCode(
             "klarna",
             customerHasSavedPaymentMethods = true,
         )

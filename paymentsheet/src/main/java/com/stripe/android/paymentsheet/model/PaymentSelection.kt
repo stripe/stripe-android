@@ -15,6 +15,7 @@ import com.stripe.android.link.LinkExpressMode
 import com.stripe.android.link.LinkPaymentMethod
 import com.stripe.android.link.ui.inline.UserInput
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.model.Address
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.ConfirmPaymentIntentParams
@@ -331,7 +332,7 @@ internal fun PaymentSelection.isSupportedBy(
     paymentMethodMetadata: PaymentMethodMetadata,
     paymentMethods: List<PaymentMethod>?,
 ): Boolean {
-    val allowedTypes = paymentMethodMetadata.supportedPaymentMethodTypes()
+    val allowedTypes = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes
 
     return when (this) {
         is PaymentSelection.New -> paymentMethodCreateParams.typeCode in allowedTypes

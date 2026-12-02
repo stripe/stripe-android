@@ -39,8 +39,10 @@ import com.stripe.android.customersheet.util.sortPaymentMethods
 import com.stripe.android.lpmfoundations.SupportedPaymentMethod
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
+import com.stripe.android.lpmfoundations.paymentmethod.displayNameForCode
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethod.Type.USBankAccount
@@ -335,9 +337,7 @@ internal class CustomerSheetViewModel(
     }
 
     fun providePaymentMethodName(code: PaymentMethodCode?): ResolvableString {
-        return code?.let {
-            customerState.value.metadata?.supportedPaymentMethodForCode(code)
-        }?.displayName.orEmpty()
+        return customerState.value.metadata?.displayNameForCode(code).orEmpty()
     }
 
     fun registerFromActivity(
@@ -472,7 +472,7 @@ internal class CustomerSheetViewModel(
                     paymentMethodCode = paymentMethod.code,
                     metadata = paymentMethodMetadata,
                 ),
-                formElements = paymentMethodMetadata.formElementsForCode(
+                formElements = PaymentMethodUIResolver(paymentMethodMetadata).formElementsForCode(
                     code = paymentMethod.code,
                     uiDefinitionFactoryArgumentsFactory = UiDefinitionFactory.Arguments.Factory.Default(
                         coroutineScope = viewModelScope,
@@ -816,12 +816,13 @@ internal class CustomerSheetViewModel(
             metadata = paymentMethodMetadata,
         )
 
+        val uiResolver = PaymentMethodUIResolver(paymentMethodMetadata)
         val selectedPaymentMethod = previouslySelectedPaymentMethod
-            ?: requireNotNull(paymentMethodMetadata.supportedPaymentMethodForCode(paymentMethodCode))
+            ?: requireNotNull(uiResolver.supportedPaymentMethodForCode(paymentMethodCode))
 
         val stripeIntent = paymentMethodMetadata.stripeIntent
         automaticallyLaunchedCardScanFormDataHelper.hasAutomaticallyLaunchedCardScan = false
-        val formElements = paymentMethodMetadata.formElementsForCode(
+        val formElements = uiResolver.formElementsForCode(
             code = selectedPaymentMethod.code,
             uiDefinitionFactoryArgumentsFactory = UiDefinitionFactory.Arguments.Factory.Default(
                 coroutineScope = viewModelScope,

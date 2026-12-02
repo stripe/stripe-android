@@ -32,7 +32,9 @@ import com.stripe.android.link.effectiveLinkBrand
 import com.stripe.android.link.gate.LinkGate
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodOrientation
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
+import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.addresselement.StripeAutocompleteRepository
@@ -168,6 +170,8 @@ internal class PaymentOptionsViewModel @Inject constructor(
         }
     }
 
+    private val supportedTypes = PaymentMethodsResolver.create(args.state.paymentMethodMetadata).supportedTypes
+
     override val walletsState: StateFlow<WalletsState?> = combineAsStateFlow(
         linkHandler.isLinkEnabled,
         linkHandler.linkConfigurationCoordinator.emailFlow,
@@ -186,7 +190,7 @@ internal class PaymentOptionsViewModel @Inject constructor(
             isGooglePayReady = paymentMethodMetadata.isGooglePayReady && visibleWallets.contains(WalletType.GooglePay),
             apiConfiguration = paymentMethodMetadata.apiConfiguration,
             buttonsEnabled = buttonsEnabled,
-            paymentMethodTypes = paymentMethodMetadata.supportedPaymentMethodTypes(),
+            paymentMethodTypes = supportedTypes,
             googlePayLauncherConfig = null,
             googlePayButtonType = GooglePayButtonType.Pay,
             onGooglePayPressed = {
@@ -200,7 +204,7 @@ internal class PaymentOptionsViewModel @Inject constructor(
                 }
             },
             isSetupIntent = paymentMethodMetadata.stripeIntent is SetupIntent,
-            walletsAllowedInHeader = walletsAllowedInHeader(paymentMethodMetadata),
+            walletsAllowedInHeader = walletsAllowedInHeader(),
             paymentDetails = linkAccountInfo.account?.displayablePaymentDetails,
             enableDefaultValues = linkConfiguration?.enableDisplayableDefaultValuesInEce == true &&
                 hasLinkWithSelectedPayment.not(),
@@ -210,8 +214,8 @@ internal class PaymentOptionsViewModel @Inject constructor(
         )
     }
 
-    private fun walletsAllowedInHeader(paymentMethodMetadata: PaymentMethodMetadata): List<WalletType> {
-        val showsDirectForm = paymentMethodMetadata.supportedPaymentMethodTypes().size == 1 &&
+    private fun walletsAllowedInHeader(): List<WalletType> {
+        val showsDirectForm = supportedTypes.size == 1 &&
             customerStateHolder.paymentMethods.value.isEmpty()
         return if (showsDirectForm) {
             // Direct to form: show wallets in header
@@ -430,7 +434,7 @@ internal class PaymentOptionsViewModel @Inject constructor(
         customerStateHolder: CustomerStateHolder,
     ): List<PaymentSheetScreen> {
         val isSinglePaymentMethodWithoutSavedPaymentMethods =
-            paymentMethodMetadata.supportedPaymentMethodTypes().size == 1 &&
+            PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes.size == 1 &&
                 customerStateHolder.paymentMethods.value.isEmpty() && !args.state.showSavedPaymentMethods
         if (
             paymentMethodMetadata.paymentMethodOrientation() == PaymentMethodOrientation.Vertical ||

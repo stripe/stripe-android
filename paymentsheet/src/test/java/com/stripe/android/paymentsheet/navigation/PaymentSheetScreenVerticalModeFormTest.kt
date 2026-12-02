@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.paymentsheet.ui.SheetTitle
 import com.stripe.android.paymentsheet.verticalmode.VerticalModeFormInteractor
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +17,7 @@ internal class PaymentSheetScreenVerticalModeFormTest {
     @Test
     fun `form header follows interactor state`() = runTest {
         val initialHeader = requireNotNull(
-            PaymentMethodMetadataFactory.create().formHeaderInformationForCode(
+            PaymentMethodUIResolver(PaymentMethodMetadataFactory.create()).formHeaderInformationForCode(
                 "card", customerHasSavedPaymentMethods = false
             )
         )

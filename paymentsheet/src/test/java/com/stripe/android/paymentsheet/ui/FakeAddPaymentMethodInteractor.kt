@@ -3,6 +3,8 @@ package com.stripe.android.paymentsheet.ui
 import com.stripe.android.link.TestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodCreateParams
@@ -41,7 +43,7 @@ internal class FakeAddPaymentMethodInteractor(
                 ),
                 isInstantDebitsOnboardingEnabled = true,
             ),
-            paymentMethodCode: PaymentMethodCode = metadata.supportedPaymentMethodTypes().first(),
+            paymentMethodCode: PaymentMethodCode = PaymentMethodsResolver.create(metadata).supportedTypes.first(),
             isValidating: Boolean = false,
             previousPaymentMethodCreateParams: PaymentMethodCreateParams? = null,
             previousPaymentMethodExtraParams: PaymentMethodExtraParams? = null,
@@ -63,9 +65,9 @@ internal class FakeAddPaymentMethodInteractor(
 
             return AddPaymentMethodInteractor.State(
                 selectedPaymentMethodCode = paymentMethodCode,
-                supportedPaymentMethods = metadata.sortedSupportedPaymentMethods(),
+                supportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods(),
                 arguments = formArguments,
-                formElements = metadata.formElementsForCode(
+                formElements = PaymentMethodUIResolver(metadata).formElementsForCode(
                     code = paymentMethodCode,
                     uiDefinitionFactoryArgumentsFactory = uiDefinitionArgumentsFactory,
                 ) ?: emptyList(),

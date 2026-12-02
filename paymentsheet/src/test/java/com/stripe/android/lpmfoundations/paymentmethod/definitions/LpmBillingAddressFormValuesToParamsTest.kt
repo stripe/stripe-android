@@ -6,6 +6,7 @@ import com.google.testing.junit.testparameterinjector.TestParameterValuesProvide
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodDefinition
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodRegistry
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.TestUiDefinitionFactoryArgumentsFactory
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCreateParams
@@ -114,7 +115,7 @@ internal class LpmBillingAddressFormValuesToParamsTest {
         initialValues: Map<FormFieldId, String?>,
     ): FormViewModel {
         val formElements = requireNotNull(
-            metadata.formElementsForCode(
+            PaymentMethodUIResolver(metadata).formElementsForCode(
                 code = paymentMethodType.code,
                 uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(
                     coroutineScope = coroutineScope,
@@ -139,7 +140,7 @@ internal class LpmBillingAddressFormValuesToParamsTest {
         metadata: PaymentMethodMetadata,
     ): LpmBillingAddressFormParams {
         val supportedPaymentMethod = requireNotNull(
-            metadata.supportedPaymentMethodForCode(paymentMethodType.code),
+            PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode(paymentMethodType.code),
         )
         val formFieldValues = requireNotNull(completeFormValues.first()) {
             "The ${paymentMethodType.code} form never completed. A required field was not seeded, " +
