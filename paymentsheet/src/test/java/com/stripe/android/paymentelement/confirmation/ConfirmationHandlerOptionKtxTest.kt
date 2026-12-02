@@ -8,6 +8,7 @@ import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.LinkExpressMode
+import com.stripe.android.link.LinkLaunchMode
 import com.stripe.android.link.ui.inline.SignUpConsentAction
 import com.stripe.android.link.ui.inline.UserInput
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
@@ -460,7 +461,7 @@ class ConfirmationHandlerOptionKtxTest {
     }
 
     @Test
-    fun `On Link selection with configuration, should return Link confirmation option`() {
+    fun `On Link selection with configuration, should allow paying another way by default`() {
         assertThat(
             PaymentSelection.Link(brand = LinkBrand.Link).toConfirmationOption(
                 configuration = PaymentSheetFixtures.CONFIG_CUSTOMER.asCommonConfiguration(),
@@ -471,6 +472,7 @@ class ConfirmationHandlerOptionKtxTest {
             LinkConfirmationOption(
                 configuration = LINK_CONFIGURATION,
                 linkExpressMode = LinkExpressMode.DISABLED,
+                linkLaunchMode = LinkLaunchMode.Full(showSecondaryButton = true),
             )
         )
     }
