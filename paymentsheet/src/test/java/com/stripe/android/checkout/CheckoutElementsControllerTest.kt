@@ -24,13 +24,16 @@ import com.stripe.android.elements.ExpressCheckoutElement
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.elements.ShippingAddressElement
 import com.stripe.android.elements.ece.ExpressButtonType
+import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.RequestMatchers.bodyPart
 import com.stripe.android.networktesting.RequestMatchers.hasBodyPart
+import com.stripe.android.networktesting.RequestMatchers.method
 import com.stripe.android.networktesting.RequestMatchers.not
+import com.stripe.android.networktesting.RequestMatchers.path
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
@@ -1226,10 +1229,12 @@ internal class CheckoutElementsControllerTest {
 
     @Test
     fun `updateEmail clears email when session has no customer email`() = runMutationScenario(
-        initModifier = { it.remove("customer_email") },
+        initModifier = ::linkEnabledWithoutCustomerEmail,
     ) {
+        enqueueLinkLookup(email = "local@example.com")
         assertThat(controller.updateEmail("local@example.com"))
             .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(heldLinkAccountEmail()).isEqualTo("local@example.com")
         assertThat(controller.session.value?.email).isEqualTo("local@example.com")
         assertThat(committedState().embeddedConfiguration?.defaultBillingDetails?.email)
             .isEqualTo("local@example.com")
@@ -1243,6 +1248,7 @@ internal class CheckoutElementsControllerTest {
         val result = controller.updateEmail(null)
 
         assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(heldLinkAccountEmail()).isNull()
         assertThat(controller.session.value?.email).isNull()
         assertThat(committedState().embeddedConfiguration?.defaultBillingDetails?.email).isNull()
         assertThat(
@@ -1251,6 +1257,99 @@ internal class CheckoutElementsControllerTest {
                     as? IntegrationMetadata.CheckoutSession
                 )?.collectedEmail
         ).isNull()
+    }
+
+    @Test
+    fun `updateEmail looks up the new email in Link after the previous email had a Link account`() =
+        runMutationScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            enqueueLinkLookup(email = "previous@example.com")
+            assertThat(controller.updateEmail("previous@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+
+            enqueueLinkLookup(email = "new@example.com")
+            assertThat(controller.updateEmail("new@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+
+            assertThat(heldLinkAccountEmail()).isEqualTo("new@example.com")
+        }
+
+    @Test
+    fun `updateEmail clears the previous Link account when the new email has no account`() =
+        runMutationScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            enqueueLinkLookup(email = "previous@example.com")
+            assertThat(controller.updateEmail("previous@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+
+            networkRule.enqueue(
+                method("POST"),
+                path("/v1/consumers/sessions/lookup"),
+                bodyPart("email_address", "new@example.com"),
+            ) { response ->
+                response.setBody("""{"exists": false}""")
+            }
+            assertThat(controller.updateEmail("new@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+
+            assertThat(controller.session.value?.email).isEqualTo("new@example.com")
+            assertThat(heldLinkAccountEmail()).isNull()
+        }
+
+    @Test
+    fun `updateEmail preserves the Link account when the trimmed email is unchanged`() =
+        runMutationScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            enqueueLinkLookup(email = "previous@example.com")
+            assertThat(controller.updateEmail("previous@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+
+            // No lookup is enqueued: the existing account should be reused for the same email.
+            assertThat(controller.updateEmail("  previous@example.com  "))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+        }
+
+    private fun linkEnabledWithoutCustomerEmail(json: JSONObject) {
+        json.remove("customer_email")
+        json.put(
+            "link_settings",
+            JSONObject()
+                .put("link_mode", "LINK_PAYMENT_METHOD")
+                .put("link_brand", "link")
+                .put("link_funding_sources", JSONArray().put("CARD"))
+                .put("link_supported_payment_methods", JSONArray().put("CARD"))
+                .put("link_supported_payment_methods_onboarding_enabled", JSONArray().put("CARD"))
+                .put("link_mobile_disable_signup", false)
+                .put("link_mobile_use_attestation_endpoints", false)
+                .put("link_popup_webview_option", "shared")
+        )
+    }
+
+    private fun enqueueLinkLookup(email: String) {
+        networkRule.enqueue(
+            method("POST"),
+            path("/v1/consumers/sessions/lookup"),
+            bodyPart("email_address", email),
+        ) { response ->
+            // An existing, unverified Link consumer for the looked-up email
+            response.setBody(
+                JSONObject()
+                    .put("exists", true)
+                    .put("publishable_key", "pk_test_link")
+                    .put(
+                        "consumer_session",
+                        JSONObject()
+                            .put("client_secret", "pscs_test")
+                            .put("email_address", email)
+                            .put("redacted_phone_number", "+1********56")
+                            .put("redacted_formatted_phone_number", "(***) *** **56")
+                            .put("verification_sessions", JSONArray())
+                    )
+                    .toString()
+            )
+        }
     }
 
     @Test
@@ -1265,10 +1364,12 @@ internal class CheckoutElementsControllerTest {
 
     @Test
     fun `updateEmail returns failure and preserves email when email is invalid`() = runMutationScenario(
-        initModifier = { it.remove("customer_email") },
+        initModifier = ::linkEnabledWithoutCustomerEmail,
     ) {
+        enqueueLinkLookup(email = "local@example.com")
         assertThat(controller.updateEmail("local@example.com"))
             .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(heldLinkAccountEmail()).isEqualTo("local@example.com")
 
         val result = controller.updateEmail("not-an-email")
 
@@ -1278,6 +1379,7 @@ internal class CheckoutElementsControllerTest {
         assertThat(failure.error).hasMessageThat()
             .isEqualTo("Email 'not-an-email' is not a valid email address")
         assertThat(failure.displayMessage).isEqualTo("Your email is invalid.")
+        assertThat(heldLinkAccountEmail()).isEqualTo("local@example.com")
         assertThat(controller.session.value?.email).isEqualTo("local@example.com")
         assertThat(committedState().embeddedConfiguration?.defaultBillingDetails?.email)
             .isEqualTo("local@example.com")
@@ -2532,6 +2634,9 @@ internal class CheckoutElementsControllerTest {
                 ),
             )
         }
+
+        // Reads the Link account held across reloads, which shares this SavedStateHandle in the production graph.
+        fun heldLinkAccountEmail(): String? = LinkAccountHolder(savedStateHandle).linkAccountInfo.value.account?.email
 
         fun loadedSavedPaymentMethodSelection(): PaymentSelection.Saved {
             val customerState: CustomerState = requireNotNull(

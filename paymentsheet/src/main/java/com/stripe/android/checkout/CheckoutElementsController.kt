@@ -29,7 +29,9 @@ import com.stripe.android.elements.ExpressCheckoutElement
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.elements.ShippingAddressElement
 import com.stripe.android.elements.ece.ExpressButtonType
+import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.DefaultLinkStore
+import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
 import com.stripe.android.payments.core.analytics.ErrorReporter
@@ -80,6 +82,7 @@ class CheckoutElementsController @Inject internal constructor(
     private val checkoutSessionTaxRegionUpdater: CheckoutSessionTaxRegionUpdater,
     private val errorReporter: ErrorReporter,
     private val checkoutStateLoader: CheckoutStateLoader,
+    private val linkAccountHolder: LinkAccountHolder,
     private val stateHolder: CheckoutElementsControllerStateHolder,
     private val sheetStateHolder: SheetStateHolder,
     private val operationCoordinator: CheckoutOperationCoordinator,
@@ -293,6 +296,10 @@ class CheckoutElementsController @Inject internal constructor(
                             "customer_email or a Customer with an email."
                     )
                 )
+            }
+            if (trimmedEmail != collectedDetails.email) {
+                // Reload must look up the new email instead of reusing the previous Link account.
+                linkAccountHolder.set(LinkAccountUpdate.Value(account = null))
             }
             kotlin.Result.success(checkoutSessionResponse).also {
                 localOperationFactory.create(
