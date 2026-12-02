@@ -627,6 +627,10 @@ internal class LinkInlineSignupConfirmationDefinitionTest {
                 )
             )
 
+            assertThat(savedConfirmationOption.shouldSave).isEqualTo(
+                saveOption == LinkInlineSignupConfirmationOption.PaymentMethodSaveOption.RequestedReuse
+            )
+            assertThat(savedConfirmationOption.newPMTransformedForConfirmation).isTrue()
             assertThat(savedConfirmationOption.originatedFromWallet).isTrue()
 
             val resultPaymentMethod = savedConfirmationOption.paymentMethod

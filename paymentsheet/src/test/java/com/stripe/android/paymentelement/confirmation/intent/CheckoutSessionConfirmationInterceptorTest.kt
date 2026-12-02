@@ -706,6 +706,80 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
+    fun `Link inline signup preserves merchant save choice when confirming an existing payment method`(
+        @TestParameter shouldSave: Boolean,
+        @TestParameter saveEnabled: Boolean,
+        @TestParameter setup: Boolean,
+        @TestParameter customerExists: Boolean,
+    ) = runScenario(
+        checkoutSessionResponse = checkoutSessionWithSaveEnabled(customerExists).copy(
+            savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = saveEnabled),
+        ),
+    ) {
+        val saveMatcher = if (saveEnabled && !setup) {
+            bodyPart("collected_information[save_payment_method]", shouldSave.toString())
+        } else {
+            not(hasBodyPart("collected_information[save_payment_method]"))
+        }
+        networkRule.checkoutConfirm(
+            bodyPart("payment_method", SAVED_PM_OPTION.paymentMethod.id),
+            doesNotContainBodyPartsWithPrefix("payment_method_data"),
+            saveMatcher,
+        ) { response ->
+            response.testBodyFromFile(
+                if (setup) "checkout-session-confirm-setup.json" else "checkout-session-confirm.json"
+            )
+        }
+
+        val result = interceptor.intercept(
+            intent = if (setup) SetupIntentFactory.create() else PaymentIntentFactory.create(),
+            confirmationOption = SAVED_PM_OPTION.copy(
+                originatedFromWallet = true,
+                newPMTransformedForConfirmation = true,
+                shouldSave = shouldSave,
+            ),
+            shippingValues = null,
+        )
+
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
+    }
+
+    @Test
+    fun `existing payment method omits merchant saving when no save choice was collected`(
+        @TestParameter transformed: Boolean,
+    ) = runScenario(checkoutSessionResponse = checkoutSessionWithSaveEnabled(customerExists = true)) {
+        networkRule.checkoutConfirm(
+            not(hasBodyPart("collected_information[save_payment_method]")),
+        ) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
+        }
+
+        interceptor.intercept(
+            intent = PaymentIntentFactory.create(),
+            confirmationOption = SAVED_PM_OPTION.copy(newPMTransformedForConfirmation = transformed),
+            shippingValues = null,
+        )
+    }
+
+    @Test
+    fun `guest Link inline signup omits merchant saving`() = runScenario {
+        networkRule.checkoutConfirm(
+            not(hasBodyPart("collected_information[save_payment_method]")),
+        ) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
+        }
+
+        interceptor.intercept(
+            intent = PaymentIntentFactory.create(),
+            confirmationOption = SAVED_PM_OPTION.copy(
+                newPMTransformedForConfirmation = true,
+                shouldSave = true,
+            ),
+            shippingValues = null,
+        )
+    }
+
+    @Test
     fun `intercept with new payment method passes expectedAmount from checkout session`() = runScenario(
         checkoutSessionResponse = CheckoutSessionResponseFactory.create(amount = 5099L),
     ) {
@@ -824,17 +898,6 @@ class CheckoutSessionConfirmationInterceptorTest {
         }
 
         interceptSavedPm(intent = SetupIntentFactory.create())
-    }
-
-    @Test
-    fun `intercept with saved payment method passes null for savePaymentMethod`() = runScenario {
-        networkRule.checkoutConfirm(
-            not(hasBodyPart("collected_information[save_payment_method]")),
-        ) { response ->
-            response.testBodyFromFile("checkout-session-confirm.json")
-        }
-
-        interceptSavedPm()
     }
 
     @Test

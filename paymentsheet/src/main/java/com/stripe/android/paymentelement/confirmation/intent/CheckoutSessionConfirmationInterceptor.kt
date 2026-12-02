@@ -57,11 +57,12 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
         confirmationOption: PaymentMethodConfirmationOption.Saved,
         shippingValues: ConfirmPaymentIntentParams.Shipping?,
     ): ConfirmationDefinition.Action<Args> {
-        // For saved payment methods, we don't need to create a new PM or save it again.
+        // Link inline signup can return a new card with an ID. Preserve the merchant save
+        // choice in that case; genuinely saved payment methods have no new save choice.
         val params = createConfirmParams(
             intent = intent,
             confirmationOption = confirmationOption,
-            savePaymentMethod = null,
+            savePaymentMethod = confirmationOption.shouldSave.takeIf { isSaveEnabled },
             // ECE Google Pay returns the buyer's final shipping address after confirmation starts.
             // It cannot be reconciled with the earlier shippingValues snapshot, so use it for this
             // confirmation and otherwise retain the controller shipping.

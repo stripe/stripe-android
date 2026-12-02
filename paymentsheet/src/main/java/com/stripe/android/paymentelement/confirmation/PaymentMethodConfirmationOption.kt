@@ -29,6 +29,8 @@ internal sealed interface PaymentMethodConfirmationOption : ConfirmationHandler.
         val newPMTransformedForConfirmation: Boolean = false,
         val hasAcknowledgedSepaMandate: Boolean = false,
         val expectedAmountOverride: Long? = null,
+        // A new card can already have an ID after Link signup without being saved to the merchant.
+        val shouldSave: Boolean? = null,
     ) : PaymentMethodConfirmationOption {
         override fun updatedForDeferredIntent(
             intentConfiguration: PaymentSheet.IntentConfiguration.State,

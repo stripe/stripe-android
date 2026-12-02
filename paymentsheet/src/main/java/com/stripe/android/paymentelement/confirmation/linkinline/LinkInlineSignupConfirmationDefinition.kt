@@ -212,18 +212,17 @@ internal class LinkInlineSignupConfirmationDefinition(
     }
 
     private fun LinkPaymentDetails.Passthrough.toSavedOption(
-        saveOption: LinkInlineSignupConfirmationOption.PaymentMethodSaveOption?,
+        saveOption: LinkInlineSignupConfirmationOption.PaymentMethodSaveOption,
     ): PaymentMethodConfirmationOption.Saved {
         return PaymentMethodConfirmationOption.Saved(
             shippingInformation = null,
             paymentMethod = paymentMethod,
             optionsParams = PaymentMethodOptionsParams.Card(
-                setupFutureUsage = ConfirmPaymentIntentParams.SetupFutureUsage.OffSession.takeIf {
-                    saveOption?.shouldSave() ?: false
-                } ?: ConfirmPaymentIntentParams.SetupFutureUsage.Blank
+                setupFutureUsage = saveOption.setupFutureUsage ?: ConfirmPaymentIntentParams.SetupFutureUsage.Blank,
             ),
             originatedFromWallet = true,
-            newPMTransformedForConfirmation = true
+            newPMTransformedForConfirmation = true,
+            shouldSave = saveOption.shouldSave(),
         )
     }
 
