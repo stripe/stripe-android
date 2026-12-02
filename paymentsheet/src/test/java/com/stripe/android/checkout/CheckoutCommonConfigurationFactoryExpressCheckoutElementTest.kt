@@ -12,6 +12,7 @@ import com.stripe.android.model.CardBrand
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentelement.CardFundingFilteringPrivatePreview
 import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.testing.FeatureFlagTestRule
 import org.junit.Rule
@@ -107,7 +108,13 @@ internal class CheckoutCommonConfigurationFactoryExpressCheckoutElementTest {
         val result = requireNotNull(
             factory().createForExpressCheckoutElement(
                 configuration = configuration,
-                checkoutSessionResponse = CheckoutSessionResponseFactory.create(merchantCountry = "GB"),
+                checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                    amount = 0L,
+                    currency = "eur",
+                    integrationCurrency = "usd",
+                    paymentStatus = CheckoutSessionResponse.PaymentStatus.NO_PAYMENT_REQUIRED,
+                    merchantCountry = "GB",
+                ),
                 collectedDetails = collectedDetails(),
             )
         )
@@ -120,6 +127,7 @@ internal class CheckoutCommonConfigurationFactoryExpressCheckoutElementTest {
             .isEqualTo(ConfigurationDefaults.opensCardScannerAutomatically)
         assertThat(result.appearance).isEqualTo(ConfigurationDefaults.appearance)
         assertThat(result.googlePay?.countryCode).isEqualTo("GB")
+        assertThat(result.googlePay?.currencyCode).isEqualTo("eur")
         assertThat(result.googlePay?.label).isEqualTo("ECE total")
         assertThat(result.googlePay?.buttonType).isEqualTo(PaymentSheet.GooglePayConfiguration.ButtonType.Donate)
         assertThat(result.link.display).isEqualTo(PaymentSheet.LinkConfiguration.Display.Never)

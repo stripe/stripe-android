@@ -31,6 +31,7 @@ internal fun CheckoutElementsController.Configuration.State.toExpressCheckoutEle
         checkoutSessionResponse.merchantCountry?.let { merchantCountry ->
             configuration.googlePayConfiguration.asPaymentSheet(
                 merchantCountry = merchantCountry,
+                currencyCode = checkoutSessionResponse.currency,
                 liveMode = checkoutSessionResponse.livemode,
                 isDebugBuild = BuildConfig.DEBUG,
             )
@@ -47,6 +48,7 @@ internal fun PaymentElement.Configuration.State.toGooglePayConfiguration(
             checkoutSessionResponse.merchantCountry?.let { merchantCountry ->
                 configuration.asPaymentSheet(
                     merchantCountry = merchantCountry,
+                    currencyCode = checkoutSessionResponse.currency,
                     liveMode = checkoutSessionResponse.livemode,
                     isDebugBuild = BuildConfig.DEBUG,
                 )

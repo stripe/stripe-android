@@ -190,7 +190,7 @@ internal class CheckoutCommonConfigurationFactoryTest {
     }
 
     @Test
-    fun `maps googlePay using the checkout session country`() {
+    fun `maps googlePay using the checkout session country and presentment currency`() {
         val configuration = controllerConfiguration()
 
         val result = factory().create(
@@ -198,12 +198,15 @@ internal class CheckoutCommonConfigurationFactoryTest {
             paymentElementConfiguration = requireNotNull(configuration.paymentElementConfiguration),
             checkoutSessionResponse = CheckoutSessionResponseFactory.create(
                 merchantCountry = "GB",
+                currency = "eur",
+                integrationCurrency = "usd",
                 liveMode = true,
             ),
             collectedDetails = collectedDetails(),
         )
 
         assertThat(result.googlePay?.countryCode).isEqualTo("GB")
+        assertThat(result.googlePay?.currencyCode).isEqualTo("eur")
         assertThat(result.googlePay?.environment)
             .isEqualTo(PaymentSheet.GooglePayConfiguration.Environment.Test)
     }
