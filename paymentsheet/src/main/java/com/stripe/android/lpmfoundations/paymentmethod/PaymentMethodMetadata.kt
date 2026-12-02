@@ -26,6 +26,7 @@ import com.stripe.android.payments.financialconnections.FinancialConnectionsAvai
 import com.stripe.android.payments.financialconnections.GetFinancialConnectionsAvailability
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
+import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.toPaymentMethodIncentive
@@ -96,6 +97,7 @@ internal data class PaymentMethodMetadata(
     val apiConfiguration: ApiConfiguration.State,
     /** The buyer's financial accounts, or `null` if Stripe balance isn't offered. */
     val stripeBalanceFinancialAccounts: StripeBalanceFinancialAccounts?,
+    val mobileSession: MobileSession.Session?,
 ) : Parcelable {
 
     val requiresBillingAddressForAutomaticTax: Boolean
@@ -260,6 +262,7 @@ internal data class PaymentMethodMetadata(
                 paymentMethodLayout = paymentMethodLayout,
                 apiConfiguration = apiConfiguration,
                 stripeBalanceFinancialAccounts = stripeBalanceFinancialAccounts,
+                mobileSession = elementsSession.mobileSession,
             )
         }
 
@@ -334,6 +337,7 @@ internal data class PaymentMethodMetadata(
                 apiConfiguration = apiConfiguration,
                 // CustomerSheet doesn't offer Stripe balance
                 stripeBalanceFinancialAccounts = null,
+                mobileSession = elementsSession.mobileSession,
             )
         }
     }

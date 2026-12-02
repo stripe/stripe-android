@@ -341,8 +341,8 @@ internal fun PaymentSelection.isSupportedBy(
         }
         is PaymentSelection.GooglePay -> paymentMethodMetadata.isGooglePayReady
         is PaymentSelection.Link -> paymentMethodMetadata.linkState != null
-        is PaymentSelection.ExternalPaymentMethod -> paymentMethodMetadata.isExternalPaymentMethod(type)
-        is PaymentSelection.CustomPaymentMethod -> paymentMethodMetadata.isCustomPaymentMethod(id)
+        is PaymentSelection.ExternalPaymentMethod -> type in allowedTypes
+        is PaymentSelection.CustomPaymentMethod -> id in allowedTypes
     }
 }
 

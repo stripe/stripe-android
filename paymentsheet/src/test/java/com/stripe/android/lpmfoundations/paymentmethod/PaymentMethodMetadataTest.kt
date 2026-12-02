@@ -34,6 +34,7 @@ import com.stripe.android.payments.financialconnections.FinancialConnectionsAvai
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
+import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
@@ -876,7 +877,9 @@ internal class PaymentMethodMetadataTest {
             cardBrandAcceptance,
             allowedCardFundingTypes
         )
+        val mobileSession = MobileSession.Session(paymentMethodAvailability = null, logMessages = emptyList())
         val elementsSession = createElementsSession(
+            mobileSession = mobileSession,
             intent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
             cardBrandChoice = ElementsSession.CardBrandChoice(
                 eligible = true,
@@ -1001,6 +1004,7 @@ internal class PaymentMethodMetadataTest {
             paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
             apiConfiguration = PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG,
             stripeBalanceFinancialAccounts = null,
+            mobileSession = mobileSession,
         )
 
         assertThat(metadata).isEqualTo(expectedMetadata)
@@ -1087,7 +1091,9 @@ internal class PaymentMethodMetadataTest {
             cardBrandAcceptance
         )
 
+        val mobileSession = MobileSession.Session(paymentMethodAvailability = null, logMessages = emptyList())
         val elementsSession = createElementsSession(
+            mobileSession = mobileSession,
             intent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
             cardBrandChoice = ElementsSession.CardBrandChoice(
                 eligible = true,
@@ -1163,6 +1169,7 @@ internal class PaymentMethodMetadataTest {
             paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
             apiConfiguration = PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG,
             stripeBalanceFinancialAccounts = null,
+            mobileSession = mobileSession,
         )
         assertThat(metadata).isEqualTo(expectedMetadata)
     }
@@ -1182,9 +1189,10 @@ internal class PaymentMethodMetadataTest {
             ElementsSession.Flag.ELEMENTS_ENABLE_PASSIVE_CAPTCHA to true,
             ElementsSession.Flag.ELEMENTS_MOBILE_ANDROID_TAP_TO_ADD_ENABLED to true,
         ),
+        mobileSession: MobileSession.Session? = null,
     ): ElementsSession {
         return ElementsSession(
-            mobileSession = null,
+            mobileSession = mobileSession,
             stripeIntent = intent,
             cardBrandChoice = cardBrandChoice,
             merchantCountry = null,

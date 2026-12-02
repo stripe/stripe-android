@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.core.model.CountryCode
+import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
 import com.stripe.android.link.LinkPaymentMethod
 import com.stripe.android.link.TestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
@@ -21,13 +22,17 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.USBankAccountTextBuilder
 import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.ui.getLabel
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.testing.PaymentMethodFactory
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestParameterInjector
 
 @RunWith(RobolectricTestParameterInjector::class)
 class PaymentSelectionTest {
+    @Rule
+    fun enableServerAvailability() = FeatureFlagTestRule(serverPaymentMethodAvailabilityEnabled, isEnabled = true)
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -166,6 +171,30 @@ class PaymentSelectionTest {
                 paymentMethods = null,
             )
         ).isEqualTo(available)
+    }
+
+    @Test
+    fun `external and custom selections follow the server list even when both remain in metadata`() {
+        val external = PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC
+        val custom = PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD
+        val externalSelection = PaymentMethodFixtures.createExternalPaymentMethod(external)
+        val customSelection = PaymentMethodFixtures.createCustomPaymentMethod(custom)
+
+        fun metadataOffering(code: String) = PaymentMethodMetadataFactory.create(
+            externalPaymentMethodSpecs = listOf(external),
+            displayableCustomPaymentMethods = listOf(custom),
+            mobileSession = MobileSession.Session(
+                paymentMethodAvailability = MobileSession.PaymentMethodAvailability(listOf(code), linkEnabled = false),
+                logMessages = null,
+            ),
+        )
+
+        val before = metadataOffering(external.type)
+        val after = metadataOffering(custom.id)
+        assertThat(externalSelection.isSupportedBy(before, paymentMethods = null)).isTrue()
+        assertThat(externalSelection.isSupportedBy(after, paymentMethods = null)).isFalse()
+        assertThat(customSelection.isSupportedBy(after, paymentMethods = null)).isTrue()
+        assertThat(customSelection.isSupportedBy(before, paymentMethods = null)).isFalse()
     }
 
     @Test

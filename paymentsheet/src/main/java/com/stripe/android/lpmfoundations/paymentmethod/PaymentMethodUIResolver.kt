@@ -13,7 +13,7 @@ internal class PaymentMethodUIResolver(
     private val resolver: PaymentMethodsResolver = PaymentMethodsResolver.create(metadata),
 ) {
     fun sortedSupportedPaymentMethods(): List<SupportedPaymentMethod> =
-        resolver.supportedTypes.mapNotNull(::supportedPaymentMethodForCode)
+        resolver.supportedMethods.map { it.uiDefinitionFactory(metadata).createSupportedPaymentMethod(metadata) }
 
     fun supportedPaymentMethodForCode(code: String): SupportedPaymentMethod? =
         resolver.resolve(code)?.uiDefinitionFactory(metadata)?.createSupportedPaymentMethod(metadata)

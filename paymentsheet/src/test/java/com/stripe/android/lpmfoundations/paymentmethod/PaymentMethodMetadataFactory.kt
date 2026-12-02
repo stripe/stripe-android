@@ -20,6 +20,7 @@ import com.stripe.android.payments.financialconnections.FinancialConnectionsAvai
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
+import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.paymentsheet.state.LinkStateResult
 import com.stripe.android.paymentsheet.stripebalance.StripeBalanceFinancialAccounts
@@ -85,6 +86,7 @@ internal object PaymentMethodMetadataFactory {
         paymentMethodLayout: PaymentSheet.PaymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
         apiConfiguration: ApiConfiguration.State = PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG,
         stripeBalanceFinancialAccounts: StripeBalanceFinancialAccounts? = null,
+        mobileSession: MobileSession.Session? = null,
     ): PaymentMethodMetadata {
         return PaymentMethodMetadata(
             stripeIntent = stripeIntent,
@@ -160,6 +162,7 @@ internal object PaymentMethodMetadataFactory {
             paymentMethodLayout = paymentMethodLayout,
             apiConfiguration = apiConfiguration,
             stripeBalanceFinancialAccounts = stripeBalanceFinancialAccounts,
+            mobileSession = mobileSession,
         )
     }
 
