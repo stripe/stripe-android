@@ -422,7 +422,7 @@ class CheckoutElementsController @Inject internal constructor(
      * applied) and handed to [checkoutStateLoader] to reload the payment element and atomically
      * commit the new state.
      *
-     * Returns [kotlin.Result.failure] if the session hasn't been configured yet or a payment flow is
+     * Returns [kotlin.Result.failure] if the session hasn't been configured yet, has completed, or a payment flow is
      * currently presented.
      */
     private suspend fun withCheckoutState(
@@ -443,6 +443,9 @@ class CheckoutElementsController @Inject internal constructor(
                 // Re-read the latest committed state inside the lock so serialized mutations
                 // build on each other's results rather than a stale snapshot.
                 val state = requireNotNull(stateHolder.state)
+                check(state.checkoutSessionResponse.status != CheckoutSessionResponse.Status.COMPLETE) {
+                    "Cannot mutate checkout session after it has completed."
+                }
                 val response = state.block().getOrThrow()
                 val newState = state
                     .copy(checkoutSessionResponse = response)

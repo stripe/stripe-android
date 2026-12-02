@@ -41,6 +41,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.SavedSelection
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
@@ -48,6 +49,7 @@ import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.PaymentConfigurationTestRule
 import com.stripe.android.utils.simulateProcessDeath
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -1710,6 +1712,55 @@ internal class CheckoutElementsControllerTest {
     }
 
     @Test
+    fun `local updates are rejected after the session completes`() = runMutationScenario(
+        initModifier = { it.remove("customer_email") },
+    ) {
+        commitCompletedSession()
+        val before = committedState()
+
+        val shippingResult = controller.updateShippingAddress(name = "Late", address = fullAddress)
+        val emailResult = controller.updateEmail("late@example.com")
+
+        assertThat(shippingResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(emailResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(committedState()).isEqualTo(before)
+    }
+
+    @Test
+    fun `queued local updates are rejected when the session completes before they execute`() = runMutationScenario(
+        initModifier = { it.remove("customer_email") },
+    ) {
+        val releaseOperation = CompletableDeferred<Unit>()
+        val operationStarted = Turbine<Unit>()
+        val operation = async {
+            controller.runServerUpdate {
+                operationStarted.add(Unit)
+                releaseOperation.await()
+                Result.failure(IllegalStateException("Release the lock without reloading the session."))
+            }
+        }
+        operationStarted.awaitItem()
+
+        val shippingUpdate = async { controller.updateShippingAddress(name = "Late", address = fullAddress) }
+        val emailUpdate = async { controller.updateEmail("late@example.com") }
+        testScheduler.runCurrent()
+        assertThat(shippingUpdate.isCompleted).isFalse()
+        assertThat(emailUpdate.isCompleted).isFalse()
+        assertThat(committedState().checkoutSessionResponse.status).isEqualTo(CheckoutSessionResponse.Status.OPEN)
+
+        // Model confirmation committing the completed state before releasing the coordinator's lock.
+        commitCompletedSession()
+        val before = committedState()
+        releaseOperation.complete(Unit)
+
+        assertThat(operation.await()).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(shippingUpdate.await()).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(emailUpdate.await()).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(committedState()).isEqualTo(before)
+        operationStarted.ensureAllEventsConsumed()
+    }
+
+    @Test
     fun `mutation returns failure before the session is configured`() = runTest {
         val controller = createController()
 
@@ -2471,6 +2522,16 @@ internal class CheckoutElementsControllerTest {
         // Reads the state the controller committed via its state holder, which shares this
         // SavedStateHandle in the production graph.
         fun committedState(): CheckoutElementsControllerState = requireNotNull(stateHolder.state)
+
+        // Commits the session as complete, as CheckoutOperationCoordinator does after a successful confirmation.
+        fun commitCompletedSession() {
+            val state = committedState()
+            stateHolder.state = state.copy(
+                checkoutSessionResponse = state.checkoutSessionResponse.copy(
+                    status = CheckoutSessionResponse.Status.COMPLETE,
+                ),
+            )
+        }
 
         fun loadedSavedPaymentMethodSelection(): PaymentSelection.Saved {
             val customerState: CustomerState = requireNotNull(
