@@ -43,7 +43,11 @@ internal object GooglePayDisplayItemsFactory {
                 R.string.stripe_google_pay_subtotal
             }.resolvableString.resolve(context),
             type = GooglePayJsonFactory.DisplayItem.Type.SUBTOTAL,
-            price = checkoutItems.sumOf { group -> group.oneTimePrice.items.sumOf { it.subtotal } },
+            price = if (automaticTaxEnabled) {
+                totalSummary.subtotal - totalSummary.taxInclusive
+            } else {
+                totalSummary.subtotal
+            },
         )
     }
 
