@@ -1,0 +1,7 @@
+ownership:
+  project: mobile_sdks_android
+  additional_reviewers:
+    - project: link_mobile
+      auto_assign: false
+change_notifications:
+  slack: false
