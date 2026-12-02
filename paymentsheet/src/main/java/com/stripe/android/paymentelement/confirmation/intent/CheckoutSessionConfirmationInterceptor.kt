@@ -3,9 +3,7 @@ package com.stripe.android.paymentelement.confirmation.intent
 import android.content.Context
 import com.stripe.android.checkout.CheckoutSessionPreview
 import com.stripe.android.common.exception.stripeErrorMessage
-import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ConfirmPaymentIntentParams
 import com.stripe.android.model.PaymentIntent
@@ -31,7 +29,6 @@ import dagger.assisted.AssistedInject
 @OptIn(CheckoutSessionPreview::class)
 internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructor(
     @Assisted private val integrationMetadata: IntegrationMetadata.CheckoutSession,
-    @Assisted private val customerMetadata: CustomerMetadata?,
     @Assisted private val clientAttributionMetadata: ClientAttributionMetadata.CheckoutSession,
     context: Context,
     private val checkoutSessionRepository: CheckoutSessionRepository,
@@ -39,7 +36,7 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
 
     private val returnUrl: String = DefaultReturnUrl.create(context).value
     private val isSaveEnabled: Boolean =
-        customerMetadata?.saveConsent is PaymentMethodSaveConsentBehavior.Enabled
+        integrationMetadata.checkoutSessionResponse.savedPaymentMethodsOfferSave?.enabled == true
 
     override suspend fun intercept(
         intent: StripeIntent,
@@ -166,7 +163,6 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
     interface Factory {
         fun create(
             integrationMetadata: IntegrationMetadata.CheckoutSession,
-            customerMetadata: CustomerMetadata?,
             clientAttributionMetadata: ClientAttributionMetadata.CheckoutSession,
         ): CheckoutSessionConfirmationInterceptor
     }

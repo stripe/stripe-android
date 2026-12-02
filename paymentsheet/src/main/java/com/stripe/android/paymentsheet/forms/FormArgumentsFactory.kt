@@ -19,7 +19,7 @@ internal object FormArgumentsFactory {
             billingDetailsCollectionConfiguration = metadata.billingDetailsCollectionConfiguration,
             cbcEligibility = metadata.cbcEligibility,
             hasIntentToSetup = metadata.hasIntentToSetup(paymentMethodCode),
-            paymentMethodSaveConsentBehavior = metadata.customerMetadata?.saveConsent
+            paymentMethodSaveConsentBehavior = metadata.saveConsent
         )
     }
 }

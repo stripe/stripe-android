@@ -16,11 +16,8 @@ import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.isInstanceOf
-import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.lpmfoundations.paymentmethod.create
 import com.stripe.android.model.Address
 import com.stripe.android.model.AndroidVerificationObject
@@ -665,36 +662,28 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
-    fun `intercept with new payment method passes shouldSave true when save is enabled and checkbox checked`() =
-        runScenario(
-            customerMetadata = SAVE_ENABLED_CUSTOMER_METADATA,
-        ) {
-            networkRule.checkoutConfirm(
-                bodyPart("collected_information[save_payment_method]", "true"),
-            ) { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
-
-            interceptNewPm(shouldSave = true)
+    fun `intercept with new payment method passes save preference when session is eligible`(
+        @TestParameter customerExists: Boolean,
+        @TestParameter shouldSave: Boolean,
+    ) = runScenario(
+        checkoutSessionResponse = checkoutSessionWithSaveEnabled(customerExists),
+    ) {
+        networkRule.checkoutConfirm(
+            bodyPart("collected_information[save_payment_method]", shouldSave.toString()),
+        ) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
         }
 
-    @Test
-    fun `intercept with new payment method passes shouldSave false when save is enabled and checkbox unchecked`() =
-        runScenario(
-            customerMetadata = SAVE_ENABLED_CUSTOMER_METADATA,
-        ) {
-            networkRule.checkoutConfirm(
-                bodyPart("collected_information[save_payment_method]", "false"),
-            ) { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
+        val result = interceptNewPm(shouldSave = shouldSave) as ConfirmationDefinition.Action.Complete
 
-            interceptNewPm(shouldSave = false)
-        }
+        assertThat(result.metadata[CheckoutSessionResponseKey]?.customer?.id).isEqualTo("cus_checkout123")
+    }
 
     @Test
     fun `intercept with new payment method omits savePaymentMethod when save is disabled`() = runScenario(
-        customerMetadata = SAVE_DISABLED_CUSTOMER_METADATA,
+        checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+            savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = false),
+        ),
     ) {
         networkRule.checkoutConfirm(
             not(hasBodyPart("collected_information[save_payment_method]")),
@@ -702,11 +691,11 @@ class CheckoutSessionConfirmationInterceptorTest {
             response.testBodyFromFile("checkout-session-confirm.json")
         }
 
-        interceptNewPm()
+        interceptNewPm(shouldSave = true)
     }
 
     @Test
-    fun `intercept with new payment method omits savePaymentMethod for guest`() = runScenario {
+    fun `intercept with new payment method omits savePaymentMethod for guest without a save offer`() = runScenario {
         networkRule.checkoutConfirm(
             not(hasBodyPart("collected_information[save_payment_method]")),
         ) { response ->
@@ -809,8 +798,10 @@ class CheckoutSessionConfirmationInterceptorTest {
 
     @Test
     fun `intercept passes zero expectedAmount and omits saving for setup intent`() = runScenario(
-        checkoutSessionResponse = CheckoutSessionResponseFactory.create(amount = 0L),
-        customerMetadata = SAVE_ENABLED_CUSTOMER_METADATA,
+        checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+            amount = 0L,
+            savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+        ),
     ) {
         networkRule.checkoutConfirm(
             bodyPart("expected_amount", "0"),
@@ -1132,7 +1123,6 @@ class CheckoutSessionConfirmationInterceptorTest {
     )
 
     private fun runScenario(
-        customerMetadata: CustomerMetadata? = null,
         collectedEmail: String? = null,
         checkoutSessionResponse: CheckoutSessionResponse = CheckoutSessionResponseFactory.create(),
         isExpressCheckoutElement: Boolean = false,
@@ -1157,7 +1147,6 @@ class CheckoutSessionConfirmationInterceptorTest {
                 instancesKey = "test_key",
                 checkoutSessionResponse = checkoutSessionResponse,
             ),
-            customerMetadata = customerMetadata,
             clientAttributionMetadata = ClientAttributionMetadata.create(
                 elementsSessionConfigId = "test_session_id",
                 initializationMode = PaymentElementLoader.InitializationMode.CheckoutSession(
@@ -1314,12 +1303,20 @@ class CheckoutSessionConfirmationInterceptorTest {
             name = "Option Shipping",
         )
 
-        val SAVE_ENABLED_CUSTOMER_METADATA = PaymentMethodMetadataFixtures.DEFAULT_CUSTOMER_METADATA.copy(
-            saveConsent = PaymentMethodSaveConsentBehavior.Enabled,
-        )
-
-        val SAVE_DISABLED_CUSTOMER_METADATA = PaymentMethodMetadataFixtures.DEFAULT_CUSTOMER_METADATA.copy(
-            saveConsent = PaymentMethodSaveConsentBehavior.Disabled(overrideAllowRedisplay = null),
-        )
+        fun checkoutSessionWithSaveEnabled(customerExists: Boolean): CheckoutSessionResponse {
+            return CheckoutSessionResponseFactory.create(
+                customer = if (customerExists) {
+                    CheckoutSessionResponse.Customer(
+                        id = "cus_123",
+                        email = null,
+                        paymentMethods = emptyList(),
+                        canDetachPaymentMethod = false,
+                    )
+                } else {
+                    null
+                },
+                savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+            )
+        }
     }
 }

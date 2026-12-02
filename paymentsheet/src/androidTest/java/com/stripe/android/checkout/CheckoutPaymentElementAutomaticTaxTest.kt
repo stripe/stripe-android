@@ -319,8 +319,8 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
                 json.getJSONObject("saved_payment_method_options").put("payment_method_save", "enabled")
             },
             modifyRetrievedSession = ::addCustomerWithoutPaymentMethods,
+            // Eligible guests use phone-first Link signup, so opening the form needs no email lookup.
             beforeConfigure = { networkRule.enqueueConsumerSessionLookup() },
-            beforeOpenCardForm = { networkRule.enqueueConsumerSessionLookup() },
             beforeConfirm = { networkRule.enqueueConsumerSessionLookup() },
         )
 
@@ -329,7 +329,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
         modifySession: (JSONObject) -> Unit,
         modifyRetrievedSession: (JSONObject) -> Unit = {},
         beforeConfigure: () -> Unit = {},
-        beforeOpenCardForm: () -> Unit = {},
         beforeConfirm: () -> Unit = {},
     ) {
         val sessionResponse: (MockResponse) -> Unit = { response ->
@@ -356,7 +355,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
                 ).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
             },
         ) {
-            beforeOpenCardForm()
             contentPage.clickOnLpm("card")
             formPage.fillOutCardDetails()
             formPage.clickPrimaryButton()

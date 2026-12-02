@@ -92,6 +92,35 @@ class CardDefinitionTest {
     }
 
     @Test
+    fun `createFormElements includes merchant save checkbox alongside Link for eligible guest`() {
+        val metadata = PaymentMethodMetadataFactory.create(
+            integrationMetadata = IntegrationMetadata.CheckoutSession(
+                collectedEmail = null,
+                instancesKey = "test_key",
+                checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                    savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+                ),
+            ),
+            linkState = LinkState(
+                configuration = createLinkConfiguration(),
+                loginState = LinkState.LoginState.LoggedOut,
+                signupMode = LinkSignupMode.AlongsideSaveForFutureUse,
+            ),
+        )
+        assertThat(metadata.customerMetadata).isNull()
+
+        val formElements = CardDefinition.formElements(
+            metadata,
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
+        )
+
+        val saveElement = formElements.filterIsInstance<SaveForFutureUseElement>().single()
+        assertThat(saveElement.controller.saveForFutureUse.value).isFalse()
+        assertThat(formElements.filterIsInstance<LinkFormElement>()).hasSize(1)
+        assertThat(formElements.filterIsInstance<SetAsDefaultPaymentMethodElement>()).isEmpty()
+    }
+
+    @Test
     fun `createFormElements returns requested billing details fields`() {
         val formElements = CardDefinition.formElements(
             PaymentMethodMetadataFactory.create(

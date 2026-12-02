@@ -98,7 +98,6 @@ internal class DefaultIntentConfirmationInterceptorFactory @Inject constructor(
             is IntegrationMetadata.CheckoutSession -> {
                 checkoutSessionConfirmationInterceptorFactory.create(
                     integrationMetadata = integrationMetadata,
-                    customerMetadata = customerMetadata,
                     clientAttributionMetadata = clientAttributionMetadata as ClientAttributionMetadata.CheckoutSession,
                 )
             }

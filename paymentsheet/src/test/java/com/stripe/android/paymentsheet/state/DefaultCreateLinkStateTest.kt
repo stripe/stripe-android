@@ -3,7 +3,6 @@ package com.stripe.android.paymentsheet.state
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.CardFundingFilter
 import com.stripe.android.common.model.CommonConfiguration
-import com.stripe.android.common.model.PaymentMethodRemovePermission
 import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.version.StripeSdkVersion
@@ -13,7 +12,6 @@ import com.stripe.android.link.model.AccountStatus
 import com.stripe.android.link.ui.inline.LinkSignupMode
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardFundingFilter
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardFundingFilterFactory
 import com.stripe.android.model.ClientAttributionMetadata
@@ -27,7 +25,6 @@ import com.stripe.android.model.PaymentMethodSelectionFlow
 import com.stripe.android.paymentsheet.CardFundingFilteringPrivatePreview
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
-import com.stripe.android.paymentsheet.model.CheckoutSessionClientSecret
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.utils.FakeCustomerRepository
@@ -202,19 +199,16 @@ internal class DefaultCreateLinkStateTest {
         )
 
     @Test
-    fun `uses checkout session save consent to determine Link signup mode`() = runTest {
+    fun `uses checkout session save consent for guest Link signup mode`() = runTest {
         val createLinkState = createLinkStateFactory()
         val elementsSession = createElementsSession()
-        val customerMetadata = CustomerMetadata.CheckoutSession(
-            clientSecret = CheckoutSessionClientSecret("cs_test_abc123_secret_test"),
-            customerId = "cus_123",
-            removePaymentMethod = PaymentMethodRemovePermission.None,
-            saveConsent = PaymentMethodSaveConsentBehavior.Enabled,
-        )
         val initializationMode = PaymentElementLoader.InitializationMode.CheckoutSession(
             collectedEmail = null,
             instancesKey = "DefaultCreateLinkStateTest",
-            checkoutSessionResponse = CheckoutSessionResponseFactory.create(elementsSession = elementsSession),
+            checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                elementsSession = elementsSession,
+                savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+            ),
             configuredElements = emptyList(),
         )
 
@@ -222,7 +216,7 @@ internal class DefaultCreateLinkStateTest {
             elementsSession = elementsSession,
             configuration = PaymentSheetFixtures.CONFIG_MINIMUM.asCommonConfiguration(),
             initializationMode = initializationMode,
-            customerMetadata = customerMetadata,
+            customerMetadata = null,
             clientAttributionMetadata = DEFAULT_CLIENT_ATTRIBUTION_METADATA,
             apiConfiguration = DEFAULT_API_CONFIG,
         )

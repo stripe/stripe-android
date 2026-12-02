@@ -4,8 +4,7 @@ import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.common.model.PaymentMethodRemovePermission
 import com.stripe.android.core.exception.StripeException
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
-import com.stripe.android.lpmfoundations.paymentmethod.toSaveConsentBehavior
+import com.stripe.android.lpmfoundations.paymentmethod.saveConsent
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -39,9 +38,7 @@ internal class CreateCustomerMetadata @Inject constructor(
                 } else {
                     PaymentMethodRemovePermission.None
                 },
-                saveConsent = initializationMode.checkoutSessionResponse.savedPaymentMethodsOfferSave
-                    ?.toSaveConsentBehavior()
-                    ?: PaymentMethodSaveConsentBehavior.Disabled(overrideAllowRedisplay = null),
+                saveConsent = initializationMode.checkoutSessionResponse.saveConsent,
             )
         }
 

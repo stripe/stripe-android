@@ -15,6 +15,7 @@ import com.stripe.android.lpmfoundations.isSaveForFutureUseValueChangeable
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardFundingFilterFactory
+import com.stripe.android.lpmfoundations.paymentmethod.saveConsent
 import com.stripe.android.lpmfoundations.paymentmethod.toPaymentSheetSaveConsentBehavior
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
@@ -113,6 +114,7 @@ internal class DefaultCreateLinkState @Inject constructor(
                 elementsSession = elementsSession,
                 linkConfiguration = linkConfiguration,
                 customerMetadata = customerMetadata,
+                initializationMode = initializationMode,
             )
         )
     }
@@ -190,6 +192,7 @@ internal class DefaultCreateLinkState @Inject constructor(
         elementsSession: ElementsSession,
         linkConfiguration: LinkConfiguration,
         customerMetadata: CustomerMetadata?,
+        initializationMode: PaymentElementLoader.InitializationMode,
     ): LinkSignupModeResult {
         if (accountStatus != AccountStatus.SignedOut) {
             return LinkSignupModeResult.AlreadyRegistered
@@ -204,11 +207,13 @@ internal class DefaultCreateLinkState @Inject constructor(
             return LinkSignupModeResult.Disabled(disabledReasons)
         }
 
+        val checkoutSession = initializationMode as? PaymentElementLoader.InitializationMode.CheckoutSession
         val isSaveForFutureUseValueChangeable = isSaveForFutureUseValueChangeable(
             code = PaymentMethod.Type.Card.code,
             intent = elementsSession.stripeIntent,
-            paymentMethodSaveConsentBehavior = customerMetadata?.saveConsent,
-            hasCustomerConfiguration = customerMetadata != null,
+            paymentMethodSaveConsentBehavior = checkoutSession?.checkoutSessionResponse?.saveConsent
+                ?: customerMetadata?.saveConsent,
+            hasCustomerConfiguration = customerMetadata != null || checkoutSession != null,
         )
         val signupMode = when {
             // If signup toggle enabled, we show a future usage + link combined toggle

@@ -1231,6 +1231,33 @@ internal class PaymentMethodMetadataTest {
     }
 
     @Test
+    fun `eligible guest opt in allows card redisplay`() {
+        val metadata = PaymentMethodMetadataFactory.create(
+            integrationMetadata = IntegrationMetadata.CheckoutSession(
+                collectedEmail = null,
+                instancesKey = "test_key",
+                checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                    savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+                ),
+            ),
+        )
+        assertThat(metadata.customerMetadata).isNull()
+
+        assertThat(
+            metadata.allowRedisplay(
+                customerRequestedSave = PaymentSelection.CustomerRequestedSave.RequestReuse,
+                code = PaymentMethod.Type.Card.code,
+            )
+        ).isEqualTo(PaymentMethod.AllowRedisplay.ALWAYS)
+        assertThat(
+            metadata.allowRedisplay(
+                customerRequestedSave = PaymentSelection.CustomerRequestedSave.RequestNoReuse,
+                code = PaymentMethod.Type.Card.code,
+            )
+        ).isEqualTo(PaymentMethod.AllowRedisplay.UNSPECIFIED)
+    }
+
+    @Test
     fun `allowRedisplay returns Unspecified when consent behavior is Legacy`() = runTest {
         val metadataForPaymentIntent = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,

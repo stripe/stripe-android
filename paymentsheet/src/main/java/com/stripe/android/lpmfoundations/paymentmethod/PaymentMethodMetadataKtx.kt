@@ -7,6 +7,10 @@ import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 internal val PaymentMethodMetadata.checkoutSessionResponse: CheckoutSessionResponse?
     get() = (integrationMetadata as? IntegrationMetadata.CheckoutSession)?.checkoutSessionResponse
 
+internal val CheckoutSessionResponse.saveConsent: PaymentMethodSaveConsentBehavior
+    get() = savedPaymentMethodsOfferSave?.toSaveConsentBehavior()
+        ?: PaymentMethodSaveConsentBehavior.Disabled(overrideAllowRedisplay = null)
+
 internal fun CheckoutSessionResponse.SavedPaymentMethodsOfferSave.toSaveConsentBehavior():
     PaymentMethodSaveConsentBehavior {
     return if (enabled) {

@@ -145,7 +145,6 @@ internal suspend fun createIntentConfirmationInterceptor(
         checkoutSessionConfirmationInterceptorFactory = object : CheckoutSessionConfirmationInterceptor.Factory {
             override fun create(
                 integrationMetadata: IntegrationMetadata.CheckoutSession,
-                customerMetadata: CustomerMetadata?,
                 clientAttributionMetadata: ClientAttributionMetadata.CheckoutSession,
             ): CheckoutSessionConfirmationInterceptor {
                 val checkoutSessionRepository = CheckoutSessionRepository(
@@ -162,7 +161,6 @@ internal suspend fun createIntentConfirmationInterceptor(
                 )
                 return CheckoutSessionConfirmationInterceptor(
                     integrationMetadata = integrationMetadata,
-                    customerMetadata = customerMetadata,
                     clientAttributionMetadata = clientAttributionMetadata,
                     context = ApplicationProvider.getApplicationContext(),
                     checkoutSessionRepository = checkoutSessionRepository,

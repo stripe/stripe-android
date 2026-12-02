@@ -100,6 +100,9 @@ internal data class PaymentMethodMetadata(
     val mobileSession: MobileSession.Session?,
 ) : Parcelable {
 
+    val saveConsent: PaymentMethodSaveConsentBehavior?
+        get() = checkoutSessionResponse?.saveConsent ?: customerMetadata?.saveConsent
+
     val requiresBillingAddressForAutomaticTax: Boolean
         get() = checkoutSessionResponse?.collectsTaxFromBillingAddress == true
 
@@ -174,7 +177,7 @@ internal data class PaymentMethodMetadata(
         code: PaymentMethodCode
     ): PaymentMethod.AllowRedisplay {
         val isSettingUp = hasIntentToSetup(code) || forceSetupFutureUseBehaviorAndNewMandate
-        return customerMetadata?.saveConsent?.allowRedisplay(
+        return saveConsent?.allowRedisplay(
             isSetupIntent = isSettingUp,
             customerRequestedSave = customerRequestedSave,
         ) ?: PaymentMethod.AllowRedisplay.UNSPECIFIED
