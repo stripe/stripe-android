@@ -18,6 +18,18 @@ internal fun NetworkRule.validateCheckoutInitStartedAndSucceeded(
     validateCheckoutAnalyticsSucceeded("init", hasQueryParam("merchant_display_name"), *requestMatchers)
 }
 
+internal fun NetworkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+    operation: String,
+    invocationSource: String,
+) {
+    val matchers = arrayOf(
+        analyticsPayloadField("invocation_source", invocationSource),
+        analyticsPayloadField("did_request_tax_update", "true"),
+    )
+    validateCheckoutAnalyticsStarted(operation, *matchers)
+    validateCheckoutAnalyticsSucceeded(operation, *matchers)
+}
+
 internal fun NetworkRule.validateCheckoutAnalyticsStarted(
     operation: String,
     vararg requestMatchers: RequestMatcher,

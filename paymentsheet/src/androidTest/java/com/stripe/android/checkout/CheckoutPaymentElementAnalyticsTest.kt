@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.intent.rule.IntentsRule
+import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.PaymentConfiguration
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
@@ -14,6 +15,7 @@ import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.elements.PaymentElement
+import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdate
 import com.stripe.android.model.parsers.PaymentMethodJsonParser
 import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
 import com.stripe.android.networktesting.NetworkRule
@@ -203,6 +205,11 @@ internal class CheckoutPaymentElementAnalyticsTest {
                 responseFactory = ::expectedAmountMismatchResponse,
             )
             networkRule.checkoutFetch(responseFactory = ::billingTaxCheckoutInitResponse)
+            networkRule.checkoutUpdate(bodyPart("tax_region", ""), responseFactory = ::billingTaxCheckoutInitResponse)
+            networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+                operation = "update_billing_address",
+                invocationSource = "merchant",
+            )
             networkRule.validateCheckoutAnalyticsStarted(
                 "confirm",
                 analyticsPayloadField("invocation_source", "merchant"),
@@ -220,6 +227,66 @@ internal class CheckoutPaymentElementAnalyticsTest {
             confirm()
         }
 
+        assertGooglePayCalledWithRequiredBillingAddress()
+    }
+
+    @Test
+    fun testGooglePayCancellationClearsBillingTaxRegionAndRestoresTotal() {
+        val results = Turbine<CheckoutElementsController.Result>()
+        runCheckoutPaymentElementScenario(
+            networkRule = networkRule,
+            resultCallback = { results.add(it) },
+            checkoutInitResponse = ::billingTaxCheckoutInitResponse,
+            setup = ::configureBillingTaxPaymentElement,
+        ) {
+            enqueueCanceledGooglePayPayment(
+                paymentDataUpdate = GooglePayPaymentDataUpdate(
+                    callbackTrigger = GooglePayPaymentDataUpdate.CallbackTrigger.PaymentMethod,
+                    shippingAddress = null,
+                    billingAddress = GooglePayPaymentDataUpdate.GooglePayAddress(
+                        administrativeArea = "California",
+                        countryCode = "US",
+                        locality = "San Francisco",
+                        postalCode = "94103",
+                        iso3166AdministrativeArea = "US-CA",
+                    ),
+                ),
+            )
+            networkRule.checkoutUpdate(
+                bodyPart("tax_region[country]", "US"),
+                bodyPart("tax_region[postal_code]", "94103"),
+                responseFactory = ::billingTaxUpdateResponse,
+            )
+            networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+                operation = "update_billing_address",
+                invocationSource = "express_checkout_element",
+            )
+            networkRule.checkoutFetch(responseFactory = ::billingTaxUpdateResponse)
+            networkRule.checkoutUpdate(bodyPart("tax_region", ""), responseFactory = ::billingTaxCheckoutInitResponse)
+            networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+                operation = "update_billing_address",
+                invocationSource = "merchant",
+            )
+            networkRule.validateCheckoutAnalyticsStarted(
+                "confirm",
+                analyticsPayloadField("invocation_source", "merchant"),
+                analyticsPayloadField("selected_lpm", "google_pay"),
+            )
+            networkRule.validateCheckoutAnalyticsCanceled(
+                "confirm",
+                analyticsPayloadField("invocation_source", "merchant"),
+                analyticsPayloadField("selected_lpm", "google_pay"),
+            )
+
+            contentPage.clickOnLpm("google_pay")
+            confirm()
+
+            assertThat(results.awaitItem()).isInstanceOf(CheckoutElementsController.Result.Canceled::class.java)
+            assertThat(controller.session.value?.totals?.total?.minorUnitsAmount).isEqualTo(5099L)
+            assertThat(controller.session.value?.tax?.status)
+                .isEqualTo(CheckoutElementsController.Session.Tax.Status.RequiresBillingAddress)
+        }
+        results.ensureAllEventsConsumed()
         assertGooglePayCalledWithRequiredBillingAddress()
     }
 

@@ -379,6 +379,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
                 )
             }
             networkRule.checkoutFetch(responseFactory = retrievedSessionResponse)
+            networkRule.checkoutUpdate(bodyPart("tax_region", ""), responseFactory = retrievedSessionResponse)
             // Adding a customer changes Link's configuration, so the refresh looks up the account again.
             beforeConfirm()
             confirm()

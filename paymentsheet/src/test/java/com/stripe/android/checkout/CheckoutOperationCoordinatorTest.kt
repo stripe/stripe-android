@@ -1196,6 +1196,22 @@ internal class CheckoutOperationCoordinatorTest {
     }
 
     @Test
+    fun `refresh failure preserves cancellation and releases the operation gate`() = runScenario {
+        coordinator.tryBeginConfirmation { Result.success(CONFIRMATION_PARAMETERS) }
+
+        enqueueRefreshAction { error("Tax region restoration failed") }
+        confirmationState.value = ConfirmationHandler.State.Complete(
+            ConfirmationHandler.Result.Canceled(
+                ConfirmationHandler.Result.Canceled.Action.InformCancellation
+            )
+        )
+
+        assertThat(refreshCalls.awaitItem()).isEqualTo(FakeCheckoutSessionRefresher.Call.Fetch)
+        assertThat(resultTurbine.awaitItem()).isInstanceOf<CheckoutElementsController.Result.Canceled>()
+        assertThat(coordinator.status.value).isEqualTo(CheckoutOperationCoordinator.Status.Idle)
+    }
+
+    @Test
     fun `refresh cancellation propagates and still releases the operation gate`() = runScenario {
         coordinator.tryBeginConfirmation { Result.success(CONFIRMATION_PARAMETERS) }
 

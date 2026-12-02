@@ -9,6 +9,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.stashNewSelection
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.paymentsheet.model.billingDetails
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
 import kotlinx.parcelize.Parcelize
@@ -30,6 +31,16 @@ internal data class CheckoutElementsControllerState(
     val linkEagerPresentationSuppressed: Boolean,
     val mandateState: CheckoutMandateState,
 ) : Parcelable {
+    fun taxRegionAddress(): CheckoutElementsController.Address.State? {
+        return when (checkoutSessionResponse.taxAddressSource) {
+            CheckoutSessionResponse.TaxAddressSource.SHIPPING -> collectedDetails.shippingAddress
+            CheckoutSessionResponse.TaxAddressSource.BILLING ->
+                paymentSelection?.billingDetails?.address?.toCheckoutAddress()
+                    ?: configuration.defaults.billingDetails?.address
+            null -> null
+        }
+    }
+
     fun asCheckoutSession(
         paymentOptionFactory: CheckoutPaymentOptionDisplayDataFactory,
         availableExpressButtonTypesFactory: AvailableExpressButtonTypesFactory,

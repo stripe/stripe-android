@@ -436,6 +436,10 @@ internal class ExpressCheckoutElementTest {
             networkRule.checkoutFetch(
                 responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
             )
+            networkRule.checkoutUpdate(
+                bodyPart("tax_region", ""),
+                responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
+            )
 
             page.clickGooglePayButton()
         }

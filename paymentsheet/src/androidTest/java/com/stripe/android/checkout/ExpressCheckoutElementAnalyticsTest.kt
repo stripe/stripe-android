@@ -283,6 +283,14 @@ internal class ExpressCheckoutElementAnalyticsTest {
             networkRule.checkoutFetch(
                 responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
             )
+            networkRule.checkoutUpdate(
+                bodyPart("tax_region", ""),
+                responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
+            )
+            networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+                operation = "update_billing_address",
+                invocationSource = "merchant",
+            )
             validateConfirmationStarted(selectedLpm = "google_pay")
             validateConfirmationFailed(
                 selectedLpm = "google_pay",
@@ -408,6 +416,14 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
             networkRule.checkoutFetch(
                 responseFactory = ::createCheckoutInitResponseWithRequiredShippingAddressForAutomaticTax,
+            )
+            networkRule.checkoutUpdate(
+                bodyPart("tax_region", ""),
+                responseFactory = ::createCheckoutInitResponseWithRequiredShippingAddressForAutomaticTax,
+            )
+            networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+                operation = "update_shipping_address",
+                invocationSource = "merchant",
             )
             validateConfirmationStarted(selectedLpm = "google_pay")
             validateConfirmationCanceled(selectedLpm = "google_pay")

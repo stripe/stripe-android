@@ -127,6 +127,9 @@ internal class CheckoutGooglePayAutomaticTaxTest {
             networkRule.checkoutFetch(
                 responseFactory = { taxResponse(it, total = finalTotal, requiredBilling = requiredBilling) },
             )
+            networkRule.checkoutUpdate(bodyPart("tax_region", "")) {
+                taxResponse(it, total = INITIAL_TOTAL, requiredBilling = requiredBilling)
+            }
         }
     }
 
