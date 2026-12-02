@@ -5,6 +5,7 @@ NEXT_VERSION_BUMP: MINOR
 
 ### PaymentSheet
 * [ADDED] `allowedPaymentMethodTypes` and `excludedPaymentMethodTypes` to `CustomerSheet.IntentConfiguration.Builder`.
+* [FIXED] Fixed an issue where clearing a field prefilled from `defaultBillingDetails` still attached the default value, and kept the payment button enabled for required fields, when `billingDetailsCollectionConfiguration.attachDefaultsToPaymentMethod` is `true`.
 
 ## 24.0.0 - 2026-11-30
 
