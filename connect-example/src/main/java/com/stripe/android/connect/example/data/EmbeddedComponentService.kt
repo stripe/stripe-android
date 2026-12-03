@@ -6,6 +6,7 @@ import com.github.kittinunf.fuel.core.FuelManager
 import com.github.kittinunf.fuel.core.Request
 import com.github.kittinunf.fuel.core.Response
 import com.github.kittinunf.fuel.core.awaitResult
+import com.github.kittinunf.fuel.core.extensions.jsonBody
 import com.github.kittinunf.result.Result
 import com.stripe.android.connect.example.core.Async
 import com.stripe.android.connect.example.core.Fail
@@ -21,6 +22,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import javax.inject.Inject
 
 interface EmbeddedComponentService {
@@ -136,10 +140,20 @@ class EmbeddedComponentServiceImpl @Inject constructor(
         return withContext(Dispatchers.IO) {
             fuel.post(serverBaseUrl + "account_session")
                 .header("account", account)
+                .apply {
+                    if (settingsService.getRequireStripeUserAuthentication()) {
+                        jsonBody(requireStripeUserAuthenticationBody(account).toString())
+                    }
+                }
                 .awaitModel(FetchClientSecretResponse.serializer())
                 .get()
                 .clientSecret
         }
+    }
+
+    private fun requireStripeUserAuthenticationBody(account: String): JsonObject = buildJsonObject {
+        put("accountId", account)
+        put("requireStripeUserAuthentication", true)
     }
 }
 
