@@ -5,6 +5,7 @@ import com.stripe.android.CardFundingFilter
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.gate.FakeLinkGate
@@ -19,25 +20,61 @@ import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.LinkDisabledReason
 import com.stripe.android.model.LinkMode
+import com.stripe.android.model.LinkSignupDisabledReason
 import com.stripe.android.model.PaymentIntentCreationFlow
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodSelectionFlow
 import com.stripe.android.paymentsheet.CardFundingFilteringPrivatePreview
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.utils.FakeCustomerRepository
 import com.stripe.android.utils.FakeDurationProvider
 import com.stripe.android.utils.FakeElementsSessionRepository
 import com.stripe.android.utils.FakeLinkStore
 import kotlinx.coroutines.test.runTest
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 internal class DefaultCreateLinkStateTest {
+
+    @get:Rule
+    val serverAvailability = FeatureFlagTestRule(serverPaymentMethodAvailabilityEnabled, isEnabled = true)
+
+    @Test
+    fun `server can enable signup when local settings disable it`() = runTest {
+        val result = signupModeResult(serverLinkEnabled = true, disableLinkSignup = true)
+
+        assertThat(result).isInstanceOf<LinkSignupModeResult.Enabled>()
+    }
+
+    @Test
+    fun `server can disable signup when local settings allow it`() = runTest {
+        val result = signupModeResult(serverLinkEnabled = false, disableLinkSignup = false)
+
+        assertThat(result.disabledReasons).containsExactly(LinkSignupDisabledReason.DisabledInElementsSession)
+    }
+
+    @Test
+    fun `signup uses local settings when server availability flag is off`() = runTest {
+        serverAvailability.setEnabled(false)
+        val result = signupModeResult(serverLinkEnabled = false, disableLinkSignup = false)
+
+        assertThat(result).isInstanceOf<LinkSignupModeResult.Enabled>()
+    }
+
+    @Test
+    fun `signup uses local settings when the mobile session omits availability`() = runTest {
+        val result = signupModeResult(serverLinkEnabled = null, disableLinkSignup = true)
+
+        assertThat(result.disabledReasons).containsExactly(LinkSignupDisabledReason.DisabledInElementsSession)
+    }
 
     @Test
     fun `passes customer email from elements session into retrieveCustomerEmail`() = runTest {
@@ -225,6 +262,30 @@ internal class DefaultCreateLinkStateTest {
         assertThat((result as LinkState).signupMode).isEqualTo(LinkSignupMode.AlongsideSaveForFutureUse)
     }
 
+    private suspend fun signupModeResult(
+        serverLinkEnabled: Boolean?,
+        disableLinkSignup: Boolean,
+    ): LinkSignupModeResult {
+        val session = createElementsSession().copy(
+            linkSettings = linkSettings(disableLinkSignup = disableLinkSignup),
+            mobileSession = MobileSession.Session(
+                paymentMethodAvailability = serverLinkEnabled?.let { enabled ->
+                    MobileSession.PaymentMethodAvailability(paymentMethodTypes = listOf("card"), linkEnabled = enabled)
+                },
+                logMessages = null,
+            ),
+        )
+        val result = createLinkStateFactory()(
+            elementsSession = session,
+            configuration = PaymentSheetFixtures.CONFIG_MINIMUM.asCommonConfiguration(),
+            initializationMode = PAYMENT_INTENT_INIT_MODE,
+            customerMetadata = null,
+            clientAttributionMetadata = DEFAULT_CLIENT_ATTRIBUTION_METADATA,
+            apiConfiguration = DEFAULT_API_CONFIG,
+        )
+        return (result as LinkState).signupModeResult
+    }
+
     private fun testLinkInlineSignupWithSavedPaymentMethodsEnabledFlag(
         flags: Map<ElementsSession.Flag, Boolean>,
         isLinkInlineSignupAvailableForSavedPaymentMethods: Boolean
@@ -312,22 +373,7 @@ internal class DefaultCreateLinkStateTest {
     ) = runTest {
         val createLinkState = createLinkStateFactory(useNativeLink = useNativeLink)
         val elementsSession = createElementsSession().copy(
-            linkSettings = ElementsSession.LinkSettings(
-                linkFundingSources = listOf("card"),
-                linkPassthroughModeEnabled = passthroughModeEnabled,
-                linkMode = if (passthroughModeEnabled) LinkMode.Passthrough else LinkMode.LinkPaymentMethod,
-                linkFlags = emptyMap(),
-                disableLinkSignup = false,
-                linkConsumerIncentive = null,
-                useAttestationEndpoints = false,
-                suppress2faModal = false,
-                disableLinkRuxInFlowController = false,
-                linkEnableDisplayableDefaultValuesInEce = false,
-                linkSignUpOptInFeatureEnabled = false,
-                linkSignUpOptInInitialValue = false,
-                linkSupportedPaymentMethodsOnboardingEnabled = emptyList(),
-                linkBrand = LinkBrand.Link,
-            ),
+            linkSettings = linkSettings(passthroughModeEnabled = passthroughModeEnabled),
         )
         val configuration = PaymentSheetFixtures.CONFIG_MINIMUM.newBuilder().apply {
             defaultEmail?.let {
@@ -360,6 +406,26 @@ internal class DefaultCreateLinkStateTest {
                 .containsExactly(expectedDisabledReason)
         }
     }
+
+    private fun linkSettings(
+        passthroughModeEnabled: Boolean = false,
+        disableLinkSignup: Boolean = false,
+    ) = ElementsSession.LinkSettings(
+        linkFundingSources = listOf("card"),
+        linkPassthroughModeEnabled = passthroughModeEnabled,
+        linkMode = if (passthroughModeEnabled) LinkMode.Passthrough else LinkMode.LinkPaymentMethod,
+        linkFlags = emptyMap(),
+        disableLinkSignup = disableLinkSignup,
+        linkConsumerIncentive = null,
+        useAttestationEndpoints = false,
+        suppress2faModal = false,
+        disableLinkRuxInFlowController = false,
+        linkEnableDisplayableDefaultValuesInEce = false,
+        linkSignUpOptInFeatureEnabled = false,
+        linkSignUpOptInInitialValue = false,
+        linkSupportedPaymentMethodsOnboardingEnabled = emptyList(),
+        linkBrand = LinkBrand.Link,
+    )
 
     private fun checkoutSessionInitializationMode(
         elementsSession: ElementsSession,

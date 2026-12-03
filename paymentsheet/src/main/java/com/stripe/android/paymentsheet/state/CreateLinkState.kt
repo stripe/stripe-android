@@ -5,6 +5,7 @@ import com.stripe.android.CardBrandFilter
 import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.account.LinkStore
 import com.stripe.android.link.gate.LinkGate
@@ -172,7 +173,13 @@ internal class DefaultCreateLinkState @Inject constructor(
             add(LinkSignupDisabledReason.LinkCardNotSupported)
         }
 
-        if (elementsSession.disableLinkSignup && !elementsSession.linkSignUpOptInFeatureEnabled) {
+        val availability = elementsSession.mobileSession?.paymentMethodAvailability
+        val disableSignup = if (availability != null && FeatureFlags.serverPaymentMethodAvailabilityEnabled.isEnabled) {
+            !availability.linkEnabled
+        } else {
+            elementsSession.disableLinkSignup && !elementsSession.linkSignUpOptInFeatureEnabled
+        }
+        if (disableSignup) {
             add(LinkSignupDisabledReason.DisabledInElementsSession)
         }
 
