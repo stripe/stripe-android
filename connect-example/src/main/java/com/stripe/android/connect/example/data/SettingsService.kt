@@ -40,6 +40,14 @@ class SettingsService @Inject constructor(@ApplicationContext context: Context) 
         sharedPreferences.edit { putString(SERVER_BASE_URL_KEY, value) }
     }
 
+    fun getRequireStripeUserAuthentication(): Boolean {
+        return sharedPreferences.getBoolean(REQUIRE_STRIPE_USER_AUTHENTICATION_KEY, false)
+    }
+
+    fun setRequireStripeUserAuthentication(value: Boolean) {
+        sharedPreferences.edit { putBoolean(REQUIRE_STRIPE_USER_AUTHENTICATION_KEY, value) }
+    }
+
     fun getAppearanceId(): AppearanceInfo.AppearanceId? {
         val appearanceId = sharedPreferences.getString(APPEARANCE_ID_KEY, null) ?: return null
         return AppearanceInfo.AppearanceId.entries.firstOrNull { it.name == appearanceId }
@@ -273,6 +281,7 @@ class SettingsService @Inject constructor(@ApplicationContext context: Context) 
     companion object {
         // Keys
         private const val SERVER_BASE_URL_KEY = "ServerBaseURL"
+        private const val REQUIRE_STRIPE_USER_AUTHENTICATION_KEY = "RequireStripeUserAuthentication"
         private const val APPEARANCE_ID_KEY = "AppearanceId"
         private const val SELECTED_MERCHANT_KEY = "SelectedMerchant"
         private const val PRESENTATION_IS_MODAL = "PresentationIsModal"

@@ -15,6 +15,7 @@ import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.RadioButton
+import androidx.compose.material.Switch
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +46,7 @@ fun SettingsView(
     var serverUrlDidChange = rememberSaveable { false }
 
     LaunchedEffect(state.serverUrl) { serverUrlDidChange = true } // track if the serverURL ever changes
+    val initialRequireStripeUserAuthentication = rememberSaveable { state.requireStripeUserAuthentication }
     ConnectExampleScaffold(
         title = stringResource(R.string.settings),
         navigationIcon = {
@@ -60,9 +62,11 @@ fun SettingsView(
                 modifier = Modifier.testTag("save_button"),
                 enabled = state.saveEnabled,
                 onClick = {
+                    val requireStripeUserAuthenticationDidChange =
+                        state.requireStripeUserAuthentication != initialRequireStripeUserAuthentication
                     viewModel.saveSettings()
                     onDismiss()
-                    if (serverUrlDidChange) onReloadRequested() // reload if the serverURL changed
+                    if (serverUrlDidChange || requireStripeUserAuthenticationDidChange) onReloadRequested()
                 },
             ) {
                 Icon(
@@ -88,6 +92,12 @@ fun SettingsView(
                 ComponentSettings(
                     openOnboardingSettings = openOnboardingSettings,
                     openPaymentsSettings = openPaymentsSettings
+                )
+            }
+            item {
+                RequireStripeUserAuthenticationSetting(
+                    isChecked = state.requireStripeUserAuthentication,
+                    onCheckedChange = viewModel::onRequireStripeUserAuthenticationChanged,
                 )
             }
             item {
@@ -214,5 +224,31 @@ private fun ApiServerSettings(
         onClick = resetServerUrlClicked,
     ) {
         Text(stringResource(R.string.reset_to_default))
+    }
+}
+
+@Composable
+private fun RequireStripeUserAuthenticationSetting(
+    isChecked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!isChecked) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = stringResource(R.string.require_stripe_user_authentication))
+            Text(
+                text = stringResource(R.string.require_stripe_user_authentication_description),
+                style = MaterialTheme.typography.caption,
+            )
+        }
+        Switch(
+            checked = isChecked,
+            onCheckedChange = null, // onCheckedChange handled by row
+        )
     }
 }
