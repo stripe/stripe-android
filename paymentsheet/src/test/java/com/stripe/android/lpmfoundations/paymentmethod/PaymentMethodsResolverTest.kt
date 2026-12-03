@@ -62,7 +62,10 @@ internal class PaymentMethodsResolverTest {
     ).copy(mobileSession = session)
 
     private fun sessionWithMethods(vararg codes: String) = MobileSession.Session(
-        paymentMethodAvailability = MobileSession.PaymentMethodAvailability(codes.toList(), linkEnabled = true),
+        paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
+            paymentMethods = codes.map { MobileSession.PaymentMethodEntry(type = it, display = null) },
+            linkEnabled = true,
+        ),
         logMessages = null,
     )
 }

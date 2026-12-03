@@ -1,5 +1,8 @@
 package com.stripe.android.paymentsheet.repositories
 
+import android.content.Context
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
@@ -49,6 +52,19 @@ internal class ElementsSessionMobileSessionRequestTest {
         assertThat(header.getJSONObject("environment").getBoolean("device_supports_native_link")).isTrue()
         assertThat(request.headers["Authorization"]).isEqualTo("Bearer ${DEFAULT_API_CONFIG.publishableKey}")
         assertThat(request.params).doesNotContainKey("mobile_session")
+    }
+
+    @Test
+    fun `config header uses the first locale from the loader context`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val configuration = Configuration().apply {
+            setLocales(LocaleList.forLanguageTags("fr-CA,en-US"))
+        }
+
+        runScenario(context = context.createConfigurationContext(configuration)) {
+            val header = JSONObject(requireNotNull(request.headers[MobileSession.CONFIG_HEADER_NAME]))
+            assertThat(header.getJSONObject("environment").getString("display_language")).isEqualTo("fr-CA")
+        }
     }
 
     @Test
@@ -117,7 +133,7 @@ internal class ElementsSessionMobileSessionRequestTest {
 
         runScenario(configuration = configuration, response = responseWithMobileSession()) {
             assertThat(request.headers).containsKey(MobileSession.CONFIG_HEADER_NAME)
-            assertThat(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethodTypes)
+            assertThat(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethods?.map { it.type })
                 .containsExactly("klarna", "card").inOrder()
             assertThat(elementsSession.mobileSession?.paymentMethodAvailability?.linkEnabled).isTrue()
         }
@@ -184,6 +200,7 @@ internal class ElementsSessionMobileSessionRequestTest {
             PaymentElementLoader.InitializationMode.PaymentIntent("pi_123_secret_123"),
         response: JSONObject = ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON,
         fullSdkUnavailable: Boolean = false,
+        context: Context = ApplicationProvider.getApplicationContext(),
         block: suspend Scenario.() -> Unit,
     ) = runTest {
         financialConnectionsFlag.setEnabled(fullSdkUnavailable)
@@ -198,7 +215,7 @@ internal class ElementsSessionMobileSessionRequestTest {
             errorReporter = errorReporter,
         )
         val elementsSession = if (configuration != null) {
-            ElementsSessionLoader(repository)(
+            ElementsSessionLoader(repository, context)(
                 initializationMode = initializationMode,
                 configuration = configuration,
                 savedPaymentMethodSelection = null,
@@ -247,7 +264,7 @@ internal class ElementsSessionMobileSessionRequestTest {
                     """
                     {
                       "payment_method_availability": {
-                        "payment_method_types": ["klarna", "card"],
+                        "payment_methods": [{"type": "klarna"}, {"type": "card"}],
                         "link_enabled": true
                       }
                     }

@@ -184,7 +184,10 @@ class PaymentSelectionTest {
             externalPaymentMethodSpecs = listOf(external),
             displayableCustomPaymentMethods = listOf(custom),
             mobileSession = MobileSession.Session(
-                paymentMethodAvailability = MobileSession.PaymentMethodAvailability(listOf(code), linkEnabled = false),
+                paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
+                    paymentMethods = listOf(MobileSession.PaymentMethodEntry(type = code, display = null)),
+                    linkEnabled = false,
+                ),
                 logMessages = null,
             ),
         )

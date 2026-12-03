@@ -72,7 +72,10 @@ internal class ServerPaymentMethodsResolverTest {
         )
         return ServerPaymentMethodsResolver(
             metadata = metadata,
-            availability = MobileSession.PaymentMethodAvailability(codes.toList(), linkEnabled = true),
+            availability = MobileSession.PaymentMethodAvailability(
+                paymentMethods = codes.map { MobileSession.PaymentMethodEntry(type = it, display = null) },
+                linkEnabled = true,
+            ),
         )
     }
 }

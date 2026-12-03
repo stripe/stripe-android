@@ -1,5 +1,8 @@
 package com.stripe.android.paymentsheet.state
 
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
@@ -9,8 +12,13 @@ import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.model.SavedSelection
 import com.stripe.android.utils.FakeElementsSessionRepository
 import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import kotlin.test.Test
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [32], qualifiers = "en-rUS")
 internal class ElementsSessionLoaderTest {
 
     @Test
@@ -61,6 +69,35 @@ internal class ElementsSessionLoaderTest {
             .isEqualTo("pm_123")
     }
 
+    @Test
+    fun `remote mobile session uses the app locale`() = runScenario {
+        val previousLocales = AppCompatDelegate.getApplicationLocales()
+        try {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fr-CA"))
+            assertThat(loadRemoteDisplayLanguage()).isEqualTo("fr-CA")
+        } finally {
+            AppCompatDelegate.setApplicationLocales(previousLocales)
+        }
+    }
+
+    @Test
+    fun `remote mobile session uses the context locale when no app locale is set`() = runScenario {
+        assertThat(AppCompatDelegate.getApplicationLocales().isEmpty).isTrue()
+        assertThat(loadRemoteDisplayLanguage()).isEqualTo("en-US")
+    }
+
+    private suspend fun Scenario.loadRemoteDisplayLanguage(): String? {
+        loader(
+            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
+                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
+            ),
+            configuration = DEFAULT_CONFIG.copy(useRemoteMobileSession = true),
+            savedPaymentMethodSelection = null,
+            apiConfiguration = DEFAULT_API_CONFIG,
+        )
+        return elementsSessionRepository.lastParams?.mobileSessionConfig?.environment?.displayLanguage
+    }
+
     private data class Scenario(
         val loader: ElementsSessionLoader,
         val elementsSessionRepository: FakeElementsSessionRepository,
@@ -76,6 +113,7 @@ internal class ElementsSessionLoaderTest {
         )
         val loader = ElementsSessionLoader(
             elementsSessionRepository = elementsSessionRepository,
+            context = ApplicationProvider.getApplicationContext(),
         )
         Scenario(
             loader = loader,

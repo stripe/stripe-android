@@ -19,7 +19,7 @@ class ElementsSessionMobileSessionJsonParserTest {
         val mobileSession = requireNotNull(elementsSession.mobileSession)
         val availability = requireNotNull(mobileSession.paymentMethodAvailability)
 
-        assertThat(availability.paymentMethodTypes).containsExactly("klarna", "card").inOrder()
+        assertThat(availability.paymentMethods.map { it.type }).containsExactly("klarna", "card").inOrder()
         assertThat(availability.linkEnabled).isTrue()
         assertThat(mobileSession.logMessages).containsExactly("First message", "Second message").inOrder()
     }
@@ -63,20 +63,20 @@ class ElementsSessionMobileSessionJsonParserTest {
     ) {
         val availability = requireNotNull(elementsSession.mobileSession?.paymentMethodAvailability)
 
-        assertThat(availability.paymentMethodTypes).containsExactly("klarna", "card").inOrder()
+        assertThat(availability.paymentMethods.map { it.type }).containsExactly("klarna", "card").inOrder()
         assertThat(availability.linkEnabled).isTrue()
     }
 
     @Test
     fun `malformed availability reports an error without failing elements session parsing`() = runScenario(
         mobileSession = JSONObject(MOBILE_SESSION_JSON).apply {
-            getJSONObject("payment_method_availability").put("payment_method_types", "card")
+            getJSONObject("payment_method_availability").put("payment_methods", "card")
         },
     ) {
         val exception = assertDecodeFailure()
 
         assertThat(exception.cause).isInstanceOf(SerializationException::class.java)
-        assertThat(exception).hasMessageThat().contains("$.payment_method_availability.payment_method_types")
+        assertThat(exception).hasMessageThat().contains("$.payment_method_availability.payment_methods")
     }
 
     @Test
@@ -158,7 +158,7 @@ class ElementsSessionMobileSessionJsonParserTest {
         const val MOBILE_SESSION_JSON = """
             {
               "payment_method_availability": {
-                "payment_method_types": ["klarna", "card"],
+                "payment_methods": [{"type": "klarna"}, {"type": "card"}],
                 "link_enabled": true
               },
               "log_messages": ["First message", "Second message"]

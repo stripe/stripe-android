@@ -9,7 +9,8 @@ internal class ServerPaymentMethodsResolver(
     metadata: PaymentMethodMetadata,
     availability: MobileSession.PaymentMethodAvailability,
 ) : PaymentMethodsResolver {
-    override val supportedMethods = availability.paymentMethodTypes.mapNotNull { identifier ->
+    override val supportedMethods = availability.paymentMethods.mapNotNull { entry ->
+        val identifier = entry.type
         val resolvedPaymentMethod = metadata.additionalPaymentMethodForCode(identifier)
         if (resolvedPaymentMethod != null) return@mapNotNull resolvedPaymentMethod
 
