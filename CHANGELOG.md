@@ -45,6 +45,7 @@ NEXT_VERSION_BUMP: MINOR
 ### Crypto Onramp
 * [Added] Added `googlePayCardBrandAcceptance` and `linkCardBrandAcceptance` to `OnrampConfiguration` to configure accepted card brands independently for Google Pay and Link.
 * [FIXED] Fixed stale customer and checkout state persisting or being restored by in-flight operations after logging out.
+* [Added] Public KYC collection APIs to collect outstanding requirements and receive submission results.
 
 ### Financial Connections
 * [CHANGED] Updated Link-branded Financial Connections flows, including Instant Debits, to the new Link design system.
