@@ -259,7 +259,7 @@ internal class CheckoutPaymentElementAnalyticsTest {
             )
             networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
                 operation = "update_billing_address",
-                invocationSource = "express_checkout_element",
+                invocationSource = "payment_element",
             )
             networkRule.checkoutFetch(responseFactory = ::billingTaxUpdateResponse)
             networkRule.checkoutUpdate(bodyPart("tax_region", ""), responseFactory = ::billingTaxCheckoutInitResponse)

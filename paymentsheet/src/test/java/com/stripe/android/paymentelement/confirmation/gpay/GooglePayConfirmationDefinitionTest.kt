@@ -184,6 +184,23 @@ class GooglePayConfirmationDefinitionTest {
     }
 
     @Test
+    fun `launch passes the confirmation attempt's attribution to the wallet callback`() = runTest {
+        val callback = FakeGooglePayConfirmationCallback()
+        val definition = createGooglePayConfirmationDefinition(onPaymentDataChangedCallback = callback)
+
+        definition.launch(
+            launcher = mock(),
+            arguments = EmptyConfirmationLauncherArgs,
+            confirmationOption = GOOGLE_PAY_CONFIRMATION_OPTION,
+            confirmationArgs = CONFIRMATION_PARAMETERS,
+        )
+
+        assertThat(callback.onLaunchCalls.awaitItem())
+            .isEqualTo(CONFIRMATION_PARAMETERS.paymentMethodMetadata.clientAttributionMetadata)
+        callback.ensureAllEventsConsumed()
+    }
+
+    @Test
     fun `'toResult' passes the callback amount to the next confirmation step`() = runTest {
         val callback = FakeGooglePayConfirmationCallback(expectedAmount = 5499L)
         val definition = createGooglePayConfirmationDefinition(onPaymentDataChangedCallback = callback)

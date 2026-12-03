@@ -7,9 +7,11 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.GooglePayJsonFactory
+import com.stripe.android.checkout.analytics.CheckoutAnalyticsEvent.InvocationSource
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataError
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdate
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateResponse
+import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
@@ -33,6 +35,28 @@ import java.util.UUID
 internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
     @get:Rule
     val coroutineTestRule = CoroutineTestRule()
+
+    @Test
+    fun `a Payment Element launch replaces the previous Express Checkout attribution`() = runScenario {
+        callback.onLaunch(attributionMetadata(isExpressCheckoutElement = true))
+        callback.onLaunch(attributionMetadata(isExpressCheckoutElement = false))
+
+        assertPaymentMethodUpdateSource(InvocationSource.PaymentElement)
+    }
+
+    @Suppress("RestrictedApi")
+    @Test
+    fun `Express Checkout wallet updates keep their attribution after recreation`() {
+        val savedStateHandle = SavedStateHandle()
+        runScenario(savedStateHandle = savedStateHandle) {
+            callback.onLaunch(attributionMetadata(isExpressCheckoutElement = true))
+        }
+        val restoredState = SavedStateHandle.createHandle(savedStateHandle.savedStateProvider().saveState(), null)
+
+        runScenario(savedStateHandle = restoredState) {
+            assertPaymentMethodUpdateSource(InvocationSource.ExpressCheckoutElement)
+        }
+    }
 
     @Test
     fun `onComplete returns null before a total is shown`() = runAmountScenario {
@@ -635,6 +659,11 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
         val providedState: CheckoutElementsControllerState?,
         val providedUpdateResult: Result<CheckoutSessionResponse>,
     ) {
+        suspend fun assertPaymentMethodUpdateSource(expected: InvocationSource) {
+            changePaymentMethod()
+            assertThat(taxRegionUpdater.updateServerStateIfNeededCalls.awaitItem().invocationSource).isEqualTo(expected)
+        }
+
         suspend fun showTotal(amount: Long) {
             mapper.response = GooglePayPaymentDataUpdateResponse(
                 newTransactionInfo = transactionInfo(amount),
@@ -683,6 +712,7 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
                 val call = UpdateServerStateIfNeededCall(
                     checkoutSessionResponse = invocation.component1(),
                     addressSource = invocation.component2(),
+                    invocationSource = invocation.component3(),
                     address = invocation.component4(),
                 )
                 updateServerStateIfNeededCalls.add(call)
@@ -698,11 +728,22 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
         data class UpdateServerStateIfNeededCall(
             val checkoutSessionResponse: CheckoutSessionResponse,
             val addressSource: CheckoutSessionResponse.TaxAddressSource,
+            val invocationSource: InvocationSource,
             val address: CheckoutElementsController.Address.State,
         )
     }
 
     private companion object {
+        fun attributionMetadata(isExpressCheckoutElement: Boolean) = ClientAttributionMetadata.CheckoutSession(
+            elementsSessionConfigId = null,
+            paymentMethodSelectionFlow = null,
+            checkoutSessionId = "cs_test",
+            checkoutConfigId = null,
+            configuredElements = listOf("mobile-payment-element", "mobile-express-checkout-element"),
+            isExpressCheckoutElement = isExpressCheckoutElement,
+            stripeSdkVersion = "test",
+        )
+
         fun transactionInfo(amount: Long) = GooglePayJsonFactory.TransactionInfo(
             currencyCode = "USD",
             totalPriceStatus = GooglePayJsonFactory.TransactionInfo.TotalPriceStatus.Estimated,

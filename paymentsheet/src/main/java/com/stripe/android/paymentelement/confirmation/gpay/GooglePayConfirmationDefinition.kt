@@ -93,7 +93,9 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
     ) {
         val config = confirmationOption.config
         val intent = confirmationArgs.intent
+        val clientAttributionMetadata = confirmationArgs.paymentMethodMetadata.clientAttributionMetadata
 
+        onPaymentDataChangedCallback?.onLaunch(clientAttributionMetadata)
         launcher.present(
             currencyCode = intent.asPaymentIntent()?.currency
                 ?: config.merchantCurrencyCode.orEmpty(),
@@ -104,7 +106,7 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
             config = config.toGooglePayLauncherConfig(confirmationArgs),
             cardBrandFilter = config.cardBrandFilter,
             cardFundingFilter = config.cardFundingFilter,
-            clientAttributionMetadata = confirmationArgs.paymentMethodMetadata.clientAttributionMetadata,
+            clientAttributionMetadata = clientAttributionMetadata,
             transactionId = intent.id,
             label = config.customLabel,
             isElements = true,

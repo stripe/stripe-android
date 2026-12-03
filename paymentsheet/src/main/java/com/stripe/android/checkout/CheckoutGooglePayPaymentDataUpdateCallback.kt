@@ -7,6 +7,7 @@ import com.stripe.android.common.exception.stripeErrorMessage
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataError
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdate
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateResponse
+import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.paymentelement.confirmation.gpay.GooglePayConfirmationCallback
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.R
@@ -25,6 +26,21 @@ internal class CheckoutGooglePayPaymentDataUpdateCallback @Inject constructor(
     private val errorReporter: ErrorReporter,
     private val savedStateHandle: SavedStateHandle,
 ) : GooglePayConfirmationCallback {
+    private val invocationSource = savedStateHandle.getMutableStateFlow(
+        INVOCATION_SOURCE_KEY,
+        InvocationSource.PaymentElement,
+    )
+
+    override fun onLaunch(clientAttributionMetadata: ClientAttributionMetadata) {
+        invocationSource.value = if (
+            clientAttributionMetadata is ClientAttributionMetadata.CheckoutSession &&
+            clientAttributionMetadata.isExpressCheckoutElement
+        ) {
+            InvocationSource.ExpressCheckoutElement
+        } else {
+            InvocationSource.PaymentElement
+        }
+    }
 
     override fun onComplete(): Long? {
         return savedStateHandle[EXPECTED_AMOUNT]
@@ -110,7 +126,7 @@ internal class CheckoutGooglePayPaymentDataUpdateCallback @Inject constructor(
             response = taxRegionUpdater.updateServerStateIfNeeded(
                 checkoutSessionResponse = response,
                 addressSource = addressSource,
-                invocationSource = InvocationSource.ExpressCheckoutElement,
+                invocationSource = invocationSource.value,
                 address = address,
             ).getOrElse { error ->
                 return addressUpdateErrorResponse(addressSource, error)
@@ -184,6 +200,7 @@ internal class CheckoutGooglePayPaymentDataUpdateCallback @Inject constructor(
     }
 
     private companion object {
+        const val INVOCATION_SOURCE_KEY = "CheckoutGooglePayPaymentDataUpdateCallback_invocationSource"
         const val EXPECTED_AMOUNT = "CheckoutGooglePayPaymentDataUpdateCallback_expectedAmount"
         const val FIELD_UNEXPECTED_TRIGGER_TYPE = "unexpected_trigger_type"
         const val VALUE_SHIPPING_OPTION_TRIGGER = "shipping_option"
