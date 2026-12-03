@@ -270,7 +270,15 @@ internal class DefaultCreateLinkStateTest {
             linkSettings = linkSettings(disableLinkSignup = disableLinkSignup),
             mobileSession = MobileSession.Session(
                 paymentMethodAvailability = serverLinkEnabled?.let { enabled ->
-                    MobileSession.PaymentMethodAvailability(paymentMethodTypes = listOf("card"), linkEnabled = enabled)
+                    MobileSession.PaymentMethodAvailability(
+                        paymentMethods = listOf(
+                            MobileSession.PaymentMethodEntry(
+                                type = "card",
+                                display = null
+                            )
+                        ),
+                        linkEnabled = enabled
+                    )
                 },
                 logMessages = null,
             ),
