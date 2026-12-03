@@ -1,0 +1,11 @@
+ownership:
+  project: crypto_onramp
+  additional_reviewers:
+    - username: jeanregisser
+    - username: silas
+    - username: xuhui
+    - username: yiman
+    - project: mobile_sdks_android
+      auto_assign: false
+change_notifications:
+  slack: false
