@@ -7,10 +7,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.stripe.android.common.nfcscan.ui.NFC_CLOSE_BUTTON_TEST_TAG
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
 import com.stripe.android.networktesting.NetworkRule
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.testing.PaymentConfigurationTestRule
 import com.stripe.android.testing.createComposeCleanupRule
 import org.junit.Rule
@@ -29,7 +29,7 @@ internal class NfcScanningActivityAnalyticsTest {
     private val composeRule = createEmptyComposeRule()
     private val composeCleanupRule = createComposeCleanupRule()
     private val networkRule = NetworkRule(
-        hostsToTrack = listOf(ApiRequest.API_HOST, AnalyticsRequest.HOST),
+        hostsToTrack = listOf(ApiRequest.API_HOST).withAnalyticHosts(),
         validationTimeout = 5.seconds,
     )
 

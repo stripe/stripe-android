@@ -12,7 +12,6 @@ import com.stripe.android.checkouttesting.checkoutConfirm
 import com.stripe.android.checkouttesting.checkoutFetch
 import com.stripe.android.checkouttesting.checkoutUpdate
 import com.stripe.android.core.exception.APIException
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdate
@@ -25,6 +24,7 @@ import com.stripe.android.networktesting.RequestMatchers.hasQueryParam
 import com.stripe.android.networktesting.RequestMatchers.not
 import com.stripe.android.networktesting.TestApiKeys
 import com.stripe.android.networktesting.testBodyFromFile
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentelement.EmbeddedContentPage
 import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -44,7 +44,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(CheckoutSessionPreview::class)
 internal class CheckoutPaymentElementAnalyticsTest {
     private val networkRule = NetworkRule(
-        hostsToTrack = listOf(ApiRequest.API_HOST, AnalyticsRequest.HOST),
+        hostsToTrack = listOf(ApiRequest.API_HOST).withAnalyticHosts(),
         validationTimeout = 5.seconds,
     )
 

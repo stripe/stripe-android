@@ -6,9 +6,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentsheet.utils.ApiConfigurationTestType
 import com.stripe.android.paymentsheet.utils.ApiConfigurationTestTypeProvider
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
 import com.stripe.android.networktesting.NetworkRule
@@ -35,7 +35,7 @@ internal class CustomPaymentMethodsAnalyticsTest(
 ) {
     private val networkRule = NetworkRule(
         defaultMatcher = apiConfigurationTestType.defaultMatcher,
-        hostsToTrack = listOf(ApiRequest.API_HOST, AnalyticsRequest.HOST),
+        hostsToTrack = listOf(ApiRequest.API_HOST).withAnalyticHosts(),
         validationTimeout = 5.seconds, // Analytics requests happen async.
     )
     private val applicationContext = ApplicationProvider.getApplicationContext<Context>()

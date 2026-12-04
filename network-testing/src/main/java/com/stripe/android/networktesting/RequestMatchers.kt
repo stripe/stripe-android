@@ -65,6 +65,9 @@ object RequestMatchers {
                     request.headers[AUTHORIZATION_HEADER] == null &&
                         request.queryParams[PUBLISHABLE_KEY_QUERY] == publishableKey
                 }
+                ANALYTICS_V2_HOST -> {
+                    request.headers[AUTHORIZATION_HEADER] == null
+                }
                 else -> true
             }
         }
@@ -136,7 +139,27 @@ object RequestMatchers {
     }
 
     fun analyticsPayloadField(key: String, value: String): RequestMatcher {
-        return query(key, value)
+        val queryMatcher = query(key, value)
+        val bodyMatcher = bodyPart(key, value)
+        return ToStringRequestMatcher("analyticsPayloadField($key, $value)") { request ->
+            if (request.isAnalyticsV2Request()) {
+                bodyMatcher.matches(request)
+            } else {
+                queryMatcher.matches(request)
+            }
+        }
+    }
+
+    fun analyticsEventName(eventName: String): RequestMatcher {
+        val legacyMatcher = query(ANALYTICS_EVENT_FIELD, eventName)
+        val v2Matcher = bodyPart(ANALYTICS_V2_EVENT_FIELD, eventName)
+        return ToStringRequestMatcher("analyticsEventName($eventName)") { request ->
+            if (request.isAnalyticsV2Request()) {
+                v2Matcher.matches(request)
+            } else {
+                legacyMatcher.matches(request)
+            }
+        }
     }
 
     fun method(method: String): RequestMatcher {
@@ -189,6 +212,10 @@ object RequestMatchers {
         return CompositeRequestMatcher(matchers.toList())
     }
 
+    private fun TestRecordedRequest.isAnalyticsV2Request(): Boolean {
+        return headers[ORIGINAL_HOST_HEADER] == ANALYTICS_V2_HOST
+    }
+
     private fun TestRecordedRequest.requiresEphemeralKey(): Boolean {
         val pathWithoutQuery = path.substringBefore('?')
         return when {
@@ -207,6 +234,9 @@ object RequestMatchers {
     private const val STRIPE_ACCOUNT_HEADER = "Stripe-Account"
     private const val API_HOST = "api.stripe.com"
     private const val ANALYTICS_HOST = "q.stripe.com"
+    private const val ANALYTICS_V2_HOST = "r.stripe.com"
+    private const val ANALYTICS_EVENT_FIELD = "event"
+    private const val ANALYTICS_V2_EVENT_FIELD = "event_name"
     private const val PUBLISHABLE_KEY_QUERY = "publishable_key"
     private const val PAYMENT_METHODS_PATH = "/v1/payment_methods"
     private const val ELEMENTS_PAYMENT_METHODS_PATH = "/v1/elements/payment_methods/"

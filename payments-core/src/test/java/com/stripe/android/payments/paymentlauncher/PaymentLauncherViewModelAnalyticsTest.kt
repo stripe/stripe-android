@@ -12,7 +12,6 @@ import com.stripe.android.analytics.FakeDurationProvider
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.APIConnectionException
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
@@ -27,6 +26,7 @@ import com.stripe.android.networktesting.RequestMatcher
 import com.stripe.android.networktesting.RequestMatchers.analyticsPayloadField
 import com.stripe.android.networktesting.RequestMatchers.host
 import com.stripe.android.networktesting.RequestMatchers.method
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.payments.Clock
 import com.stripe.android.payments.DefaultReturnUrl
 import com.stripe.android.payments.PaymentFlowResult
@@ -63,7 +63,7 @@ class PaymentLauncherViewModelAnalyticsTest {
 
     @get:Rule
     val networkRule = NetworkRule(
-        hostsToTrack = listOf(AnalyticsRequest.HOST),
+        hostsToTrack = emptyList<String>().withAnalyticHosts(),
         validationTimeout = 5.seconds,
     )
 

@@ -335,6 +335,79 @@ class RequestMatchersTest {
     }
 
     @Test
+    fun `stripeApiKey matches analytics v2 request without authorization`() {
+        val request = analyticsV2Request("event_name" to "elements.experiment_exposure")
+
+        assertThat(RequestMatchers.stripeApiKey().matches(request)).isTrue()
+    }
+
+    @Test
+    fun `stripeApiKey rejects authorization header for analytics v2 request`() {
+        val request = analyticsV2Request(
+            "event_name" to "elements.experiment_exposure",
+            headers = mapOf("Authorization" to "Bearer ${TestApiKeys.PUBLISHABLE}"),
+        )
+
+        assertThat(RequestMatchers.stripeApiKey().matches(request)).isFalse()
+    }
+
+    @Test
+    fun `analyticsPayloadField matches query params for legacy analytics request`() {
+        val request = legacyAnalyticsRequest("event" to "mc_load_started", "arb_id" to "id_123")
+
+        assertThat(RequestMatchers.analyticsPayloadField("arb_id", "id_123").matches(request)).isTrue()
+        assertThat(RequestMatchers.analyticsPayloadField("arb_id", "id_456").matches(request)).isFalse()
+    }
+
+    @Test
+    fun `analyticsPayloadField matches body params for analytics v2 request`() {
+        val request = analyticsV2Request(
+            "event_name" to "elements.experiment_exposure",
+            "dimensions-integration_type" to "mpe_android",
+        )
+
+        assertThat(
+            RequestMatchers.analyticsPayloadField("dimensions-integration_type", "mpe_android").matches(request)
+        ).isTrue()
+        assertThat(
+            RequestMatchers.analyticsPayloadField("dimensions-integration_type", "other").matches(request)
+        ).isFalse()
+    }
+
+    @Test
+    fun `analyticsPayloadField ignores query params for analytics v2 request`() {
+        val request = analyticsV2Request(
+            "event_name" to "elements.experiment_exposure",
+            path = "/0?arb_id=id_123",
+        )
+
+        assertThat(RequestMatchers.analyticsPayloadField("arb_id", "id_123").matches(request)).isFalse()
+    }
+
+    @Test
+    fun `analyticsEventName matches event field for legacy analytics request`() {
+        val request = legacyAnalyticsRequest("event" to "mc_load_started")
+
+        assertThat(RequestMatchers.analyticsEventName("mc_load_started").matches(request)).isTrue()
+        assertThat(RequestMatchers.analyticsEventName("mc_load_succeeded").matches(request)).isFalse()
+    }
+
+    @Test
+    fun `analyticsEventName matches event_name field for analytics v2 request`() {
+        val request = analyticsV2Request("event_name" to "elements.experiment_exposure")
+
+        assertThat(RequestMatchers.analyticsEventName("elements.experiment_exposure").matches(request)).isTrue()
+        assertThat(RequestMatchers.analyticsEventName("mc_load_started").matches(request)).isFalse()
+    }
+
+    @Test
+    fun `analyticsEventName does not match event field for analytics v2 request`() {
+        val request = analyticsV2Request("event" to "elements.experiment_exposure")
+
+        assertThat(RequestMatchers.analyticsEventName("elements.experiment_exposure").matches(request)).isFalse()
+    }
+
+    @Test
     fun `bodyPart matches plain args and pre-encoded args`() {
         val request = postWithFormBody("billing_details[email]" to "foo@bar.com")
 
@@ -473,6 +546,35 @@ class RequestMatchersTest {
                 .path(path)
                 .method("POST")
                 .formBody(*params)
+                .build()
+        )
+    }
+
+    private fun legacyAnalyticsRequest(vararg params: Pair<String, String>): TestRecordedRequest {
+        val queryString = (params.toList() + ("publishable_key" to TestApiKeys.PUBLISHABLE))
+            .joinToString("&") { (key, value) ->
+                "${java.net.URLEncoder.encode(key, "UTF-8")}=${java.net.URLEncoder.encode(value, "UTF-8")}"
+            }
+        return createRequest(
+            path = "/?$queryString",
+            headers = mapOf("original-host" to "q.stripe.com"),
+        )
+    }
+
+    private fun analyticsV2Request(
+        vararg params: Pair<String, String>,
+        path: String = "/0",
+        headers: Map<String, String> = emptyMap(),
+    ): TestRecordedRequest {
+        return TestRecordedRequest(
+            MockRecordedRequestBuilder()
+                .path(path)
+                .method("POST")
+                .formBody(*params)
+                .apply {
+                    (mapOf("original-host" to "r.stripe.com") + headers)
+                        .forEach { (name, value) -> header(name, value) }
+                }
                 .build()
         )
     }
