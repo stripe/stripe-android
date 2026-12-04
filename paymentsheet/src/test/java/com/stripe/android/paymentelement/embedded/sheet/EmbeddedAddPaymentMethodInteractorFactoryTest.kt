@@ -63,10 +63,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
     fun `initial code seeds from the current new selection`() = runScenario(
         initialSelection = PaymentSelection.New.GenericPaymentMethod(
             label = "Cash App Pay".resolvableString,
-            iconResource = 0,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = null,
             paymentMethodCreateParams = PaymentMethodCreateParams.createCashAppPay(),
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
         ),

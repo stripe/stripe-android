@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
+import com.stripe.android.core.images.image
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded
 import com.stripe.android.screenshottesting.FontSize
 import com.stripe.android.screenshottesting.PaparazziRule
@@ -67,8 +68,8 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 isEnabled = true,
                 isExpanded = false,
                 isSelected = false,
-                iconRes = R.drawable.stripe_ic_paymentsheet_pm_klarna,
-                iconUrl = null,
+                icon = R.drawable.stripe_ic_paymentsheet_pm_klarna.image,
+                placeholder = null,
                 imageLoader = Mockito.mock(),
                 title = "Klarna",
                 subtitle = "Buy now or pay later with Klarna.",
@@ -87,8 +88,8 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 isEnabled = true,
                 isExpanded = false,
                 isSelected = false,
-                iconRes = R.drawable.stripe_ic_paymentsheet_pm_klarna,
-                iconUrl = null,
+                icon = R.drawable.stripe_ic_paymentsheet_pm_klarna.image,
+                placeholder = null,
                 imageLoader = Mockito.mock(),
                 title = "Klarna",
                 subtitle = "A very long subtitle, that you should read all of and you should Buy now or pay later" +
@@ -108,8 +109,8 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 isEnabled = true,
                 isExpanded = false,
                 isSelected = true,
-                iconRes = R.drawable.stripe_ic_paymentsheet_pm_card,
-                iconUrl = null,
+                icon = R.drawable.stripe_ic_paymentsheet_pm_card.image,
+                placeholder = null,
                 imageLoader = Mockito.mock(),
                 title = "Card",
                 subtitle = "Mastercard **** 4444",
@@ -133,8 +134,8 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 isEnabled = state.isEnabled,
                 isExpanded = false,
                 isSelected = state.isSelected,
-                iconRes = state.iconRes,
-                iconUrl = null,
+                icon = state.iconRes.image,
+                placeholder = null,
                 imageLoader = Mockito.mock(),
                 title = state.title,
                 subtitle = null,

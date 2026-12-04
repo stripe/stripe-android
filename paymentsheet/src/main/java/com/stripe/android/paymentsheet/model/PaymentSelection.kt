@@ -1,13 +1,16 @@
 package com.stripe.android.paymentsheet.model
 
 import android.content.res.Resources
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.ShapeDrawable
 import android.os.Parcelable
-import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.drawable.toDrawable
+import com.stripe.android.core.exception.StripeException
+import com.stripe.android.core.images.IdentifierImage
+import com.stripe.android.core.images.Image
+import com.stripe.android.core.images.UrlImage
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.orEmpty
 import com.stripe.android.core.strings.resolvableString
@@ -28,6 +31,7 @@ import com.stripe.android.model.PaymentMethod.Type.USBankAccount
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodExtraParams
 import com.stripe.android.model.PaymentMethodOptionsParams
+import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.BankFormScreenState
@@ -48,6 +52,8 @@ internal sealed class PaymentSelection : Parcelable {
 
     var hasAcknowledgedSepaMandate: Boolean = false
 
+    abstract val icons: PaymentMethodIcons?
+
     abstract val requiresConfirmation: Boolean
 
     abstract fun mandateText(
@@ -57,6 +63,8 @@ internal sealed class PaymentSelection : Parcelable {
 
     @Parcelize
     data object GooglePay : PaymentSelection() {
+        override val icons: PaymentMethodIcons
+            get() = PaymentMethodIcons(R.drawable.stripe_google_pay_mark)
 
         override val requiresConfirmation: Boolean
             get() = false
@@ -76,6 +84,8 @@ internal sealed class PaymentSelection : Parcelable {
         val selectedPayment: LinkPaymentMethod? = null,
         val shippingAddress: ConsumerShippingAddress? = null,
     ) : PaymentSelection() {
+        override val icons: PaymentMethodIcons
+            get() = PaymentMethodIcons(getLinkIconArrow())
 
         override val requiresConfirmation: Boolean
             get() = false
@@ -111,11 +121,7 @@ internal sealed class PaymentSelection : Parcelable {
         val type: String,
         val billingDetails: PaymentMethod.BillingDetails?,
         val label: ResolvableString,
-        // In practice, we don't have an iconResource for external payment methods.
-        @DrawableRes val iconResource: Int,
-        // In practice, we always have a lightThemeIconUrl for external payment methods.
-        val lightThemeIconUrl: String?,
-        val darkThemeIconUrl: String?,
+        override val icons: PaymentMethodIcons?,
     ) : PaymentSelection() {
         override val requiresConfirmation: Boolean
             get() = false
@@ -133,8 +139,7 @@ internal sealed class PaymentSelection : Parcelable {
         val id: String,
         val billingDetails: PaymentMethod.BillingDetails?,
         val label: ResolvableString,
-        val lightThemeIconUrl: String?,
-        val darkThemeIconUrl: String?,
+        override val icons: PaymentMethodIcons?,
     ) : PaymentSelection() {
         override val requiresConfirmation: Boolean
             get() = false
@@ -153,6 +158,9 @@ internal sealed class PaymentSelection : Parcelable {
         val paymentMethodOptionsParams: PaymentMethodOptionsParams? = null,
         val linkInput: UserInput? = null,
     ) : PaymentSelection() {
+        override val icons: PaymentMethodIcons
+            get() = PaymentMethodIcons(getSavedIcon(this))
+
         val showMandateAbovePrimaryButton: Boolean
             get() {
                 return paymentMethod.type == PaymentMethod.Type.SepaDebit
@@ -220,6 +228,9 @@ internal sealed class PaymentSelection : Parcelable {
             override val paymentMethodExtraParams: PaymentMethodExtraParams? = null,
             val linkInput: UserInput? = null,
         ) : New() {
+            override val icons: PaymentMethodIcons
+                get() = PaymentMethodIcons(brand.getCardBrandIcon())
+
             @IgnoredOnParcel
             val last4: String = paymentMethodCreateParams.cardLast4().orEmpty()
         }
@@ -227,7 +238,7 @@ internal sealed class PaymentSelection : Parcelable {
         @Parcelize
         data class USBankAccount(
             val label: String,
-            @DrawableRes val iconResource: Int,
+            override val icons: PaymentMethodIcons?,
             val input: Input,
             val screenState: BankFormScreenState,
             val instantDebits: InstantDebitsInfo?,
@@ -263,10 +274,7 @@ internal sealed class PaymentSelection : Parcelable {
         @Parcelize
         data class GenericPaymentMethod(
             val label: ResolvableString,
-            @DrawableRes val iconResource: Int,
-            @DrawableRes val iconResourceNight: Int?,
-            val lightThemeIconUrl: String?,
-            val darkThemeIconUrl: String?,
+            override val icons: PaymentMethodIcons?,
             override val paymentMethodCreateParams: PaymentMethodCreateParams,
             override val customerRequestedSave: CustomerRequestedSave,
             override val paymentMethodOptionsParams: PaymentMethodOptionsParams? = null,
@@ -277,44 +285,29 @@ internal sealed class PaymentSelection : Parcelable {
     class IconLoader @Inject constructor(
         private val resources: Resources,
         private val imageLoader: StripeImageLoader,
+        private val errorReporter: ErrorReporter,
     ) {
         suspend fun load(
-            @DrawableRes drawableResourceId: Int,
-            @DrawableRes drawableResourceIdNight: Int?,
-            lightThemeIconUrl: String?,
-            darkThemeIconUrl: String?,
+            icons: PaymentMethodIcons?,
             useDarkThemeIcon: Boolean,
         ): Drawable {
-            fun loadResource(): Drawable {
-                @Suppress("DEPRECATION")
-                return runCatching {
-                    ResourcesCompat.getDrawable(
-                        resources,
-                        if (useDarkThemeIcon) {
-                            drawableResourceIdNight ?: drawableResourceId
-                        } else {
-                            drawableResourceId
-                        },
-                        null
-                    )
-                }.getOrNull() ?: emptyDrawable
-            }
+            if (icons == null) return emptyDrawable
+            val image = icons.image(useDarkThemeIcon)
+            return loadImage(image) ?: icons.placeholder(useDarkThemeIcon)
+                ?.let { loadImage(it) }
+                ?: emptyDrawable
+        }
 
-            suspend fun loadIcon(url: String): Drawable {
-                return imageLoader.load(url).getOrNull()?.let {
-                    BitmapDrawable(resources, it)
-                } ?: loadResource()
-            }
-
-            // If the payment option has an icon URL, we prefer it.
-            // Some payment options don't have an icon URL, and are loaded locally via resource.
-            return if (useDarkThemeIcon && darkThemeIconUrl != null) {
-                loadIcon(darkThemeIconUrl)
-            } else if (lightThemeIconUrl != null) {
-                loadIcon(lightThemeIconUrl)
-            } else {
-                loadResource()
-            }
+        private suspend fun loadImage(image: Image): Drawable? = when (image) {
+            is IdentifierImage -> runCatching {
+                ResourcesCompat.getDrawable(resources, image.id, null)
+            }.onFailure { error ->
+                errorReporter.report(
+                    errorEvent = ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_ICON_RESOURCE_LOAD_FAILURE,
+                    stripeException = StripeException.create(error),
+                )
+            }.getOrNull()
+            is UrlImage -> imageLoader.load(image.url).getOrNull()?.toDrawable(resources)
         }
 
         companion object {
@@ -363,30 +356,6 @@ internal val PaymentSelection.isSaved: Boolean
         else -> false
     }
 
-internal val PaymentSelection.drawableResourceId: Int
-    get() = when (this) {
-        is PaymentSelection.ExternalPaymentMethod -> iconResource
-        is PaymentSelection.CustomPaymentMethod -> 0
-        PaymentSelection.GooglePay -> R.drawable.stripe_google_pay_mark
-        is PaymentSelection.Link -> getLinkIconArrow()
-        is PaymentSelection.New.Card -> brand.getCardBrandIcon()
-        is PaymentSelection.New.GenericPaymentMethod -> iconResource
-        is PaymentSelection.New.USBankAccount -> iconResource
-        is PaymentSelection.Saved -> getSavedIcon(this)
-    }
-
-internal val PaymentSelection.drawableResourceIdNight: Int
-    get() = when (this) {
-        is PaymentSelection.ExternalPaymentMethod -> iconResource
-        is PaymentSelection.CustomPaymentMethod -> 0
-        PaymentSelection.GooglePay -> R.drawable.stripe_google_pay_mark
-        is PaymentSelection.Link -> getLinkIconArrow()
-        is PaymentSelection.New.Card -> brand.getCardBrandIcon()
-        is PaymentSelection.New.GenericPaymentMethod -> iconResourceNight ?: iconResource
-        is PaymentSelection.New.USBankAccount -> iconResource
-        is PaymentSelection.Saved -> getSavedIcon(this)
-    }
-
 private fun getSavedIcon(selection: PaymentSelection.Saved): Int {
     if (selection.paymentMethod.isLinkCardBrand) {
         return getLinkIconArrow()
@@ -398,30 +367,6 @@ private fun getSavedIcon(selection: PaymentSelection.Saved): Int {
         forPaymentOption = true,
     )
 }
-
-internal val PaymentSelection.lightThemeIconUrl: String?
-    get() = when (this) {
-        is PaymentSelection.ExternalPaymentMethod -> lightThemeIconUrl
-        is PaymentSelection.CustomPaymentMethod -> lightThemeIconUrl
-        PaymentSelection.GooglePay -> null
-        is PaymentSelection.Link -> null
-        is PaymentSelection.New.Card -> null
-        is PaymentSelection.New.GenericPaymentMethod -> lightThemeIconUrl
-        is PaymentSelection.New.USBankAccount -> null
-        is PaymentSelection.Saved -> null
-    }
-
-internal val PaymentSelection.darkThemeIconUrl: String?
-    get() = when (this) {
-        is PaymentSelection.ExternalPaymentMethod -> darkThemeIconUrl
-        is PaymentSelection.CustomPaymentMethod -> darkThemeIconUrl
-        PaymentSelection.GooglePay -> null
-        is PaymentSelection.Link -> null
-        is PaymentSelection.New.Card -> null
-        is PaymentSelection.New.GenericPaymentMethod -> darkThemeIconUrl
-        is PaymentSelection.New.USBankAccount -> null
-        is PaymentSelection.Saved -> null
-    }
 
 internal fun PaymentSelection.label(linkBrand: LinkBrand?): ResolvableString =
     when (this) {

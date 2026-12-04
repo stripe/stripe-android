@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.stripe.android.core.images.Image
 import com.stripe.android.uicore.image.StripeImageLoader
 import com.stripe.android.uicore.stripeColors
 
@@ -24,8 +25,8 @@ private object PaymentMethodUISpacing {
 @Composable
 internal fun NewPaymentMethodTab(
     minViewWidth: Dp,
-    iconRes: Int,
-    iconUrl: String?,
+    icon: Image,
+    placeholder: Image?,
     imageLoader: StripeImageLoader,
     title: String,
     isSelected: Boolean,
@@ -54,8 +55,8 @@ internal fun NewPaymentMethodTab(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             PaymentMethodIcon(
-                iconRes = iconRes,
-                iconUrl = iconUrl,
+                icon = icon,
+                placeholder = placeholder,
                 imageLoader = imageLoader,
                 iconRequiresTinting = iconRequiresTinting,
                 contentAlignment = Alignment.CenterStart,

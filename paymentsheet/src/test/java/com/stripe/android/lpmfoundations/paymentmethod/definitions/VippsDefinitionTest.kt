@@ -1,6 +1,7 @@
 package com.stripe.android.lpmfoundations.paymentmethod.definitions
 
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
@@ -28,8 +29,8 @@ class VippsDefinitionTest {
         assertThat(PaymentMethodsResolver.create(metadata).supportedTypes).containsExactly("card", "vipps").inOrder()
         val vipps = requireNotNull(PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("vipps"))
         assertThat(vipps.displayName).isEqualTo(R.string.stripe_paymentsheet_payment_method_vipps.resolvableString)
-        assertThat(vipps.iconResource).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_vipps_day)
-        assertThat(vipps.iconResourceNight).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_vipps_night)
+        assertThat(vipps.icons.light).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_vipps_day.image)
+        assertThat(vipps.icons.dark).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_vipps_night.image)
         assertThat(PaymentMethodsResolver.create(metadata).supportedSavedTypes).doesNotContain(PaymentMethod.Type.Vipps)
     }
 

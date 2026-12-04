@@ -22,6 +22,7 @@ import com.stripe.android.model.StripeIntent
 import com.stripe.android.paymentelement.WalletButtonsPreview
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.state.PaymentSheetState
@@ -57,10 +58,7 @@ class PaymentSelectionUpdaterTest {
     fun `Can use existing payment selection if it's still supported`() {
         val existingSelection = PaymentSelection.New.GenericPaymentMethod(
             label = "Klarna".resolvableString,
-            iconResource = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_klarna,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_klarna),
             paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.PAYPAL,
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
         )
@@ -263,10 +261,7 @@ class PaymentSelectionUpdaterTest {
     fun `PaymentSelection is reset when payment method requires mandate after updating intent`() {
         val existingSelection = PaymentSelection.New.GenericPaymentMethod(
             label = "paypal".resolvableString,
-            iconResource = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_paypal_day,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_paypal_day),
             paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.P24,
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest
         )
@@ -294,10 +289,7 @@ class PaymentSelectionUpdaterTest {
     fun `PaymentSelection is preserved when payment method no longer requires mandate after updating intent`() {
         val existingSelection = PaymentSelection.New.GenericPaymentMethod(
             label = "paypal".resolvableString,
-            iconResource = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_paypal_day,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_paypal_day),
             paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.PAYPAL.copy(
                 requiresMandate = true
             ),
@@ -327,10 +319,7 @@ class PaymentSelectionUpdaterTest {
     fun `PaymentSelection is preserved when payment method still requires mandate after updating intent`() {
         val existingSelection = PaymentSelection.New.GenericPaymentMethod(
             label = "paypal".resolvableString,
-            iconResource = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_paypal_day,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_paypal_day),
             paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.PAYPAL.copy(
                 requiresMandate = true
             ),

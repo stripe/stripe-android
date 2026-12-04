@@ -1,37 +1,30 @@
 package com.stripe.android.lpmfoundations
 
-import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import com.stripe.android.core.images.Image
 import com.stripe.android.core.strings.ResolvableString
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.ui.IconHelper
 import com.stripe.android.uicore.IconStyle
 
+@Stable
 internal data class FormHeaderInformation(
     val displayName: ResolvableString,
     val shouldShowIcon: Boolean,
-    @DrawableRes private val iconResource: Int,
-    @DrawableRes private val iconResourceNight: Int?,
-    val lightThemeIconUrl: String?,
-    val darkThemeIconUrl: String?,
+    private val icons: PaymentMethodIcons,
     val iconRequiresTinting: Boolean,
     val promoBadge: String?,
-    private val outlinedIconResource: Int? = null,
+    private val outlinedIcon: Image? = null,
 ) {
-    fun icon(style: IconStyle) = when (style) {
-        IconStyle.Filled -> iconResource
-        IconStyle.Outlined -> outlinedIconResource ?: iconResource
-    }
+    fun icon(style: IconStyle, isDark: Boolean) = IconHelper.icon(icons, outlinedIcon, style, isDark)
 
     @Composable
     fun icon() = IconHelper.icon(
-        iconRes = iconResource,
-        iconResNight = iconResourceNight,
-        outlinedIconResource = outlinedIconResource
+        icons = icons,
+        outlinedIcon = outlinedIcon
     )
 
     @Composable
-    fun iconUrl() = IconHelper.iconUrl(
-        lightThemeIconUrl = lightThemeIconUrl,
-        darkThemeIconUrl = darkThemeIconUrl
-    )
+    fun placeholder() = icons.placeholder(IconHelper.isDark())
 }

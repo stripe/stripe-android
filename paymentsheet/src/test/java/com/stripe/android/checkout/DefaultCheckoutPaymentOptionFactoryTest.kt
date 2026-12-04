@@ -25,8 +25,10 @@ import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.SetupIntentFixtures
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FakeStripeImageLoader
 import com.stripe.android.testing.createComposeCleanupRule
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -360,6 +362,7 @@ internal class DefaultCheckoutPaymentOptionFactoryTest {
                 iconLoader = PaymentSelection.IconLoader(
                     resources = context.resources,
                     imageLoader = imageLoader,
+                    errorReporter = FakeErrorReporter(),
                 ),
                 cardArtDrawableLoader = { selection ->
                     if (cardArt != null) {
@@ -442,8 +445,7 @@ internal class DefaultCheckoutPaymentOptionFactoryTest {
             id = "cpm_123",
             billingDetails = null,
             label = "Custom".resolvableString,
-            lightThemeIconUrl = LIGHT_ICON_URL,
-            darkThemeIconUrl = DARK_ICON_URL,
+            icons = PaymentMethodIcons(light = LIGHT_ICON_URL, dark = DARK_ICON_URL),
         )
     }
 }

@@ -35,8 +35,6 @@ internal object AffirmDefinition : PaymentMethodDefinition {
 private object AffirmUiDefinitionFactory : UiDefinitionFactory.Simple() {
     override fun createSupportedPaymentMethod(metadata: PaymentMethodMetadata) = SupportedPaymentMethod(
         code = PaymentMethod.Type.Affirm.code,
-        lightThemeIconUrl = null,
-        darkThemeIconUrl = null,
         displayNameResource = UiCoreR.string.stripe_paymentsheet_payment_method_affirm,
         iconResource = UiCoreR.drawable.stripe_ic_paymentsheet_pm_affirm,
         iconResourceNight = null,

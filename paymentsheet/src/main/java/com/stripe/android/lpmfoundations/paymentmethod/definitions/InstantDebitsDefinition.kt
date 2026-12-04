@@ -43,8 +43,6 @@ private object InstantDebitsUiDefinitionFactory : UiDefinitionFactory.Custom {
             iconResourceNight = null,
             outlinedIconResource = R.drawable.stripe_ic_paymentsheet_pm_bank_outlined,
             iconRequiresTinting = true,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
         )
     }
 

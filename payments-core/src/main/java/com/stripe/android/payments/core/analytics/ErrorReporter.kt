@@ -278,6 +278,9 @@ interface ErrorReporter : FraudDetectionErrorReporter {
         PAYMENT_SHEET_AUTHENTICATORS_NOT_FOUND(
             partialEventName = "paymentsheet.authenticators.not_found"
         ),
+        PAYMENT_SHEET_ICON_RESOURCE_LOAD_FAILURE(
+            partialEventName = "paymentsheet.icon_resource.load_failure"
+        ),
         PAYMENT_SHEET_LOADER_ELEMENTS_SESSION_CUSTOMER_NOT_FOUND(
             partialEventName = "paymentsheet.loader.elements_session.customer.not_found"
         ),

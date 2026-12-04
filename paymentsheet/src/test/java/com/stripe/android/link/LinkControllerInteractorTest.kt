@@ -28,6 +28,7 @@ import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.utils.LinkTestUtils
 import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FakeLogger
 import com.stripe.android.utils.FakeActivityResultLauncher
 import com.stripe.android.utils.FakeLinkComponent
@@ -1247,6 +1248,7 @@ class LinkControllerInteractorTest {
             linkComponentFactoryProvider = linkComponentFactoryProvider,
             coroutineScope = coroutineScope,
             savedStateHandle = savedStateHandle,
+            errorReporter = FakeErrorReporter(),
         )
     }
 

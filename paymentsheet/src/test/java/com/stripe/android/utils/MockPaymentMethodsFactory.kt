@@ -2,6 +2,7 @@ package com.stripe.android.utils
 
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.SupportedPaymentMethod
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.ui.core.R
 
 internal object MockPaymentMethodsFactory {
@@ -43,8 +44,6 @@ internal object MockPaymentMethodsFactory {
             displayNameResource = displayNameResource,
             iconResource = iconResource,
             iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
             iconRequiresTinting = iconRequiresTinting,
         )
     }
@@ -58,10 +57,7 @@ internal object MockPaymentMethodsFactory {
         return SupportedPaymentMethod(
             code = code,
             displayName = displayName.resolvableString,
-            iconResource = iconResource,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(iconResource),
             iconRequiresTinting = iconRequiresTinting,
         )
     }

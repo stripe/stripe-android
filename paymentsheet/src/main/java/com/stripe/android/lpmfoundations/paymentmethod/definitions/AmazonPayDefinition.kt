@@ -32,8 +32,6 @@ internal object AmazonPayDefinition : PaymentMethodDefinition {
 private object AmazonPayUiDefinitionFactory : UiDefinitionFactory.Simple() {
     override fun createSupportedPaymentMethod(metadata: PaymentMethodMetadata) = SupportedPaymentMethod(
         code = PaymentMethod.Type.AmazonPay.code,
-        lightThemeIconUrl = null,
-        darkThemeIconUrl = null,
         displayNameResource = R.string.stripe_paymentsheet_payment_method_amazon_pay,
         iconResource = R.drawable.stripe_ic_paymentsheet_pm_amazon_pay,
         iconResourceNight = null,

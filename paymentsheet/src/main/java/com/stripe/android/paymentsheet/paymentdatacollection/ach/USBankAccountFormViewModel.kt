@@ -39,6 +39,7 @@ import com.stripe.android.paymentsheet.PaymentSheet.BillingDetailsCollectionConf
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.paymentsheet.addresselement.toIdentifierMap
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.getSetupFutureUseValue
@@ -761,7 +762,7 @@ internal class USBankAccountFormViewModel @Inject internal constructor(
 
         return PaymentSelection.New.USBankAccount(
             label = labelResource ?: "••••",
-            iconResource = TransformToBankIcon(bankName),
+            icons = PaymentMethodIcons(TransformToBankIcon(bankName)),
             paymentMethodCreateParams = paymentMethodCreateParams,
             paymentMethodOptionsParams = paymentMethodOptionsParams,
             customerRequestedSave = customerRequestedSave,

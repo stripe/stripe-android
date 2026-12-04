@@ -6,8 +6,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.images.Image
+import com.stripe.android.core.images.image
 import com.stripe.android.paymentelement.AppearanceAPIAdditionsPreview
 import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.parseAppearance
 import com.stripe.android.paymentsheet.toPaymentElementThemeValues
 import com.stripe.android.testing.CoroutineTestRule
@@ -70,8 +73,8 @@ internal class PaymentElementThemeTest {
         assertThat(textFieldInsets).isEqualTo(FormInsets(start = 5f, top = 6f, end = 7f, bottom = 8f))
         assertThat(iconStyle).isEqualTo(IconStyle.Outlined)
         assertThat(verticalModeRowPadding).isEqualTo(9f)
-        assertThat(iconUrl).isEqualTo(DARK_ICON_URL)
-        assertThat(iconRes).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_night)
+        assertThat(urlIcon).isEqualTo(DARK_ICON_URL.image)
+        assertThat(drawableIcon).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_night.image)
     }
 
     @Test
@@ -85,8 +88,8 @@ internal class PaymentElementThemeTest {
         assertThat(contextIsDark).isFalse()
         assertThat(colors.materialColors.primary).isEqualTo(LIGHT_PRIMARY)
         assertThat(primaryButtonStyle.colorsLight.background).isEqualTo(LIGHT_BUTTON)
-        assertThat(iconUrl).isEqualTo(LIGHT_ICON_URL)
-        assertThat(iconRes).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_day)
+        assertThat(urlIcon).isEqualTo(LIGHT_ICON_URL.image)
+        assertThat(drawableIcon).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_day.image)
     }
 
     @Test
@@ -97,8 +100,8 @@ internal class PaymentElementThemeTest {
         colorsDark = LIGHT_COMPONENT_DARK_COLORS,
     ) {
         assertThat(isDark).isTrue()
-        assertThat(iconUrl).isEqualTo(DARK_ICON_URL)
-        assertThat(iconRes).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_night)
+        assertThat(urlIcon).isEqualTo(DARK_ICON_URL.image)
+        assertThat(drawableIcon).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_night.image)
     }
 
     @Test
@@ -109,8 +112,8 @@ internal class PaymentElementThemeTest {
         colorsDark = DEFAULT_DARK_COLORS,
     ) {
         assertThat(isDark).isFalse()
-        assertThat(iconUrl).isEqualTo(LIGHT_ICON_URL)
-        assertThat(iconRes).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_day)
+        assertThat(urlIcon).isEqualTo(LIGHT_ICON_URL.image)
+        assertThat(drawableIcon).isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_paypal_day.image)
     }
 
     @Test
@@ -180,14 +183,19 @@ internal class PaymentElementThemeTest {
                     textFieldInsets = LocalTextFieldInsets.current,
                     iconStyle = LocalIconStyle.current,
                     verticalModeRowPadding = MaterialTheme.stripeVerticalModeRowPadding,
-                    iconUrl = IconHelper.iconUrl(
-                        lightThemeIconUrl = LIGHT_ICON_URL,
-                        darkThemeIconUrl = DARK_ICON_URL,
+                    urlIcon = IconHelper.icon(
+                        icons = PaymentMethodIcons(
+                            light = LIGHT_ICON_URL,
+                            dark = DARK_ICON_URL,
+                        ),
+                        outlinedIcon = null,
                     ),
-                    iconRes = IconHelper.icon(
-                        iconRes = R.drawable.stripe_ic_paymentsheet_pm_paypal_day,
-                        iconResNight = R.drawable.stripe_ic_paymentsheet_pm_paypal_night,
-                        outlinedIconResource = null,
+                    drawableIcon = IconHelper.icon(
+                        icons = PaymentMethodIcons(
+                            light = R.drawable.stripe_ic_paymentsheet_pm_paypal_day,
+                            dark = R.drawable.stripe_ic_paymentsheet_pm_paypal_night,
+                        ),
+                        outlinedIcon = null,
                     ),
                 )
             }
@@ -257,8 +265,8 @@ internal class PaymentElementThemeTest {
         val textFieldInsets: FormInsets,
         val iconStyle: IconStyle,
         val verticalModeRowPadding: Float,
-        val iconUrl: String?,
-        val iconRes: Int,
+        val urlIcon: Image,
+        val drawableIcon: Image,
     )
 
     private companion object {

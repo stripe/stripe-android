@@ -623,6 +623,10 @@ class CustomerSheet internal constructor(
                 lifecycleOwner = lifecycleOwner,
                 integration = integration,
             )
+            val errorReporter = ErrorReporter.createFallbackInstance(
+                context = application,
+                productUsage = setOf("CustomerSheet"),
+            )
 
             return CustomerSheet(
                 application = application,
@@ -635,16 +639,14 @@ class CustomerSheet internal constructor(
                         iconLoader = PaymentSelection.IconLoader(
                             resources = application.resources,
                             imageLoader = DefaultStripeImageLoader(application),
+                            errorReporter = errorReporter,
                         ),
                         cardArtDrawableLoader = DefaultPaymentOptionCardArtDrawableLoader(
                             paymentOptionCardArtProvider = DefaultPaymentOptionCardArtProvider(
                                 imageOptimizer = StripeCdnImageOptimizer,
                             ),
                             imageLoader = DefaultStripeImageLoader(application),
-                            errorReporter = ErrorReporter.createFallbackInstance(
-                                context = application,
-                                productUsage = setOf("CustomerSheet"),
-                            ),
+                            errorReporter = errorReporter,
                             context = application,
                         ),
                         context = application,

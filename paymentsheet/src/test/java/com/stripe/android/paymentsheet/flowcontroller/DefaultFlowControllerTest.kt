@@ -87,6 +87,7 @@ import com.stripe.android.paymentsheet.featuredinstitutions.FakeFeaturedInstitut
 import com.stripe.android.paymentsheet.model.DefaultPaymentOptionFactory
 import com.stripe.android.paymentsheet.model.ErrorPaymentOptionResource
 import com.stripe.android.paymentsheet.model.FakePaymentOptionFactory
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentOption
 import com.stripe.android.paymentsheet.model.PaymentOptionFactory
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -2497,6 +2498,7 @@ internal class DefaultFlowControllerTest {
             iconLoader = PaymentSelection.IconLoader(
                 resources = context.resources,
                 imageLoader = DefaultStripeImageLoader(context),
+                errorReporter = errorReporter,
             ),
             cardArtDrawableLoader = { null },
             context = context,
@@ -2557,8 +2559,7 @@ internal class DefaultFlowControllerTest {
     private fun createBacsPaymentSelection(): PaymentSelection.New.GenericPaymentMethod {
         return PaymentSelection.New.GenericPaymentMethod(
             label = "Test".resolvableString,
-            iconResource = 0,
-            iconResourceNight = null,
+            icons = null,
             paymentMethodCreateParams = PaymentMethodCreateParams.create(
                 bacsDebit = PaymentMethodCreateParams.BacsDebit(
                     accountNumber = BACS_ACCOUNT_NUMBER,
@@ -2570,8 +2571,6 @@ internal class DefaultFlowControllerTest {
                 )
             ),
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
         )
     }
 
@@ -2582,21 +2581,16 @@ internal class DefaultFlowControllerTest {
             PaymentSelection.CustomerRequestedSave.NoRequest
         )
         private val GENERIC_PAYMENT_SELECTION = PaymentSelection.New.GenericPaymentMethod(
-            iconResource = R.drawable.stripe_ic_paymentsheet_card_visa_ref,
-            iconResourceNight = null,
+            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_card_visa_ref),
             label = "Bancontact".resolvableString,
             paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.BANCONTACT,
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
         )
         private val EXTERNAL_PAYMENT_SELECTION = PaymentSelection.ExternalPaymentMethod(
             type = "paypal",
             billingDetails = null,
-            iconResource = 0,
+            icons = null,
             label = "Paypal".resolvableString,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
         )
 
         private val SAVE_NEW_CARD_SELECTION = PaymentSelection.New.Card(

@@ -93,6 +93,7 @@ import com.stripe.android.paymentsheet.cvcrecollection.FakeCvcRecollectionHandle
 import com.stripe.android.paymentsheet.featuredinstitutions.FakeFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.forms.FormFieldValues
 import com.stripe.android.paymentsheet.model.GooglePayButtonType
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.PaymentSheetViewState
 import com.stripe.android.paymentsheet.model.PaymentSheetViewState.UserErrorMessage
@@ -1428,13 +1429,10 @@ internal class PaymentSheetViewModelTest {
 
         viewModel.updateSelection(
             PaymentSelection.New.GenericPaymentMethod(
-                iconResource = 0,
-                iconResourceNight = null,
+                icons = null,
                 label = "".resolvableString,
                 paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.US_BANK_ACCOUNT,
                 customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null,
             )
         )
 
@@ -1894,9 +1892,7 @@ internal class PaymentSheetViewModelTest {
                 type = "external_fawry",
                 billingDetails = null,
                 label = "Fawry".resolvableString,
-                iconResource = 0,
-                lightThemeIconUrl = "some_url",
-                darkThemeIconUrl = null,
+                icons = PaymentMethodIcons("some_url"),
             )
             assertThat(awaitItem()).isNull()
             viewModel.updateSelection(newSelection)
@@ -1918,8 +1914,7 @@ internal class PaymentSheetViewModelTest {
                 id = "cpmt_1",
                 billingDetails = null,
                 label = "BufoPay".resolvableString,
-                lightThemeIconUrl = "some_url",
-                darkThemeIconUrl = "some_url",
+                icons = PaymentMethodIcons(light = "some_url", dark = "some_url"),
             )
             assertThat(awaitItem()).isNull()
             viewModel.updateSelection(newSelection)
@@ -2404,7 +2399,7 @@ internal class PaymentSheetViewModelTest {
         // Mock the filled out US Bank Account form by updating the selection
         val usBankAccount = PaymentSelection.New.USBankAccount(
             label = "Test",
-            iconResource = 0,
+            icons = null,
             paymentMethodCreateParams = PaymentMethodCreateParams(
                 code = PaymentMethod.Type.USBankAccount.code,
                 requiresMandate = false,
@@ -3836,8 +3831,7 @@ internal class PaymentSheetViewModelTest {
     private fun createBacsPaymentSelection(): PaymentSelection.New.GenericPaymentMethod {
         return PaymentSelection.New.GenericPaymentMethod(
             label = "Test".resolvableString,
-            iconResource = 0,
-            iconResourceNight = null,
+            icons = null,
             paymentMethodCreateParams = PaymentMethodCreateParams.create(
                 bacsDebit = PaymentMethodCreateParams.BacsDebit(
                     accountNumber = BACS_ACCOUNT_NUMBER,
@@ -3849,8 +3843,6 @@ internal class PaymentSheetViewModelTest {
                 )
             ),
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
         )
     }
 

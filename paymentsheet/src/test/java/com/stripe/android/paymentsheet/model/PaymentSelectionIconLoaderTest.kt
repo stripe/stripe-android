@@ -1,6 +1,7 @@
 package com.stripe.android.paymentsheet.model
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -8,16 +9,21 @@ import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.VectorDrawable
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.images.image
 import com.stripe.android.isInstanceOf
+import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FakeStripeImageLoader
+import com.stripe.android.uicore.image.StripeImageLoader
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import kotlin.test.assertFailsWith
 
 @RunWith(RobolectricTestRunner::class)
 internal class PaymentSelectionIconLoaderTest {
@@ -28,136 +34,184 @@ internal class PaymentSelectionIconLoaderTest {
     private val simpleBitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
     private val darkBitmap = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
     private val testDispatcher = StandardTestDispatcher()
+    private val errorReporter = FakeErrorReporter()
 
     @Test
     fun loadPaymentOptionWithIconUrl_usesIconFromUrl() = runScenario(
-        iconUrl = workingUrl,
-        iconRes = R.drawable.stripe_ic_paymentsheet_link_ref,
-    ) {
+        icons = PaymentMethodIcons(
+            light = workingUrl,
+            placeholder = R.drawable.stripe_ic_paymentsheet_link_ref,
+        ),
+        expectedUrls = listOf(workingUrl),
+    ) { drawable ->
         assertThat(drawable.current).isInstanceOf<BitmapDrawable>()
         assertThat((drawable.current as BitmapDrawable).bitmap).isEqualTo(simpleBitmap)
     }
 
     @Test
     fun loadPaymentOptionWithIconUrl_failsToLoad_usesIconFromRes() = runScenario(
-        iconUrl = brokenUrl,
-        iconRes = R.drawable.stripe_ic_paymentsheet_link_ref,
-    ) {
+        icons = PaymentMethodIcons(
+            light = brokenUrl,
+            placeholder = R.drawable.stripe_ic_paymentsheet_link_ref,
+        ),
+        expectedUrls = listOf(brokenUrl),
+    ) { drawable ->
         assertThat(drawable.current).isInstanceOf<VectorDrawable>()
     }
 
     @Test
     fun loadPaymentOptionWithIconUrl_failsToLoad_missingIconRes_usesEmptyDrawable() = runScenario(
-        iconUrl = brokenUrl,
-        iconRes = null,
-    ) {
+        icons = PaymentMethodIcons(brokenUrl),
+        expectedUrls = listOf(brokenUrl),
+    ) { drawable ->
         assertThat(drawable.current).isInstanceOf<ShapeDrawable>()
         assertThat(drawable.current).isEqualTo(PaymentSelection.IconLoader.emptyDrawable)
     }
 
     @Test
+    fun failedDarkUrlWithoutPlaceholderDoesNotUseLightDrawable() = runScenario(
+        icons = PaymentMethodIcons(
+            light = R.drawable.stripe_ic_paymentsheet_card_unknown_day.image,
+            dark = brokenUrl.image,
+        ),
+        useDarkThemeIcon = true,
+        expectedUrls = listOf(brokenUrl),
+    ) { drawable ->
+        assertThat(drawable).isSameInstanceAs(PaymentSelection.IconLoader.emptyDrawable)
+    }
+
+    @Test
+    fun failedDarkUrlUsesLightPlaceholderWhenNoNightPlaceholderIsSet() = runScenario(
+        icons = PaymentMethodIcons(
+            light = workingUrl,
+            dark = brokenUrl,
+            placeholder = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
+        ),
+        useDarkThemeIcon = true,
+        expectedUrls = listOf(brokenUrl),
+    ) { drawable ->
+        assertThat(shadowOf(drawable.current).createdFromResId)
+            .isEqualTo(R.drawable.stripe_ic_paymentsheet_card_unknown_day)
+    }
+
+    @Test
+    fun missingDrawableReportsResourceFailureAndUsesExplicitPlaceholder() = runScenario(
+        icons = PaymentMethodIcons(light = -1, placeholder = R.drawable.stripe_ic_paymentsheet_link_ref),
+    ) { drawable ->
+        val report = errorReporter.awaitCall()
+        assertThat(report.errorEvent)
+            .isEqualTo(ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_ICON_RESOURCE_LOAD_FAILURE)
+        assertThat(report.stripeException?.cause).isInstanceOf<Resources.NotFoundException>()
+        assertThat(shadowOf(drawable.current).createdFromResId).isEqualTo(R.drawable.stripe_ic_paymentsheet_link_ref)
+    }
+
+    @Test
+    fun cancelledUrlLoadPropagatesWithoutTryingPlaceholder() = runTest(testDispatcher) {
+        val fake = FakeStripeImageLoader()
+        val cancellation = CancellationException("Cancelled during image load")
+        val imageLoader = object : StripeImageLoader by fake {
+            override suspend fun load(url: String): Result<Bitmap?> {
+                fake.load(url)
+                throw cancellation
+            }
+        }
+        val loader = createIconLoader(imageLoader)
+        val icons = PaymentMethodIcons(light = brokenUrl.image, placeholder = workingUrl.image)
+
+        val thrown = assertFailsWith<CancellationException> { loader.load(icons, useDarkThemeIcon = false) }
+
+        assertThat(thrown).isSameInstanceAs(cancellation)
+        assertThat(fake.awaitLoadCall().url).isEqualTo(brokenUrl)
+        fake.ensureAllEventsConsumed()
+        errorReporter.ensureAllEventsConsumed()
+    }
+
+    @Test
     fun loadPaymentOptionWithoutIconUrl_usesIconFromRes() = runScenario(
-        iconUrl = null,
-        iconRes = R.drawable.stripe_ic_paymentsheet_link_ref,
-    ) {
+        icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_ref),
+    ) { drawable ->
         assertThat(drawable.current).isInstanceOf<VectorDrawable>()
     }
 
     @Test
     fun loadPaymentOptionWithoutIconUrl_missingIconRes_usesEmptyDrawable() = runScenario(
-        iconUrl = null,
-        iconRes = null,
-    ) {
+        icons = null,
+    ) { drawable ->
         assertThat(drawable.current).isInstanceOf<ShapeDrawable>()
         assertThat(drawable.current).isEqualTo(PaymentSelection.IconLoader.emptyDrawable)
     }
 
     @Test
-    fun loadPaymentOptionWithIconUrl_explicitDark_usesDarkIconFromUrl() = runExplicitScenario(
-        iconUrl = workingUrl,
-        darkIconUrl = darkUrl,
-        iconRes = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
-        iconResNight = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
+    fun loadPaymentOptionWithIconUrl_explicitDark_usesDarkIconFromUrl() = runScenario(
+        icons = PaymentMethodIcons(
+            light = workingUrl,
+            dark = darkUrl,
+            placeholder = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
+            placeholderNight = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
+        ),
         useDarkThemeIcon = true,
-    ) {
+        expectedUrls = listOf(darkUrl),
+    ) { drawable ->
         assertThat(drawable.current).isInstanceOf<BitmapDrawable>()
         assertThat((drawable.current as BitmapDrawable).bitmap).isEqualTo(darkBitmap)
-        assertThat(loadedUrl).isEqualTo(darkUrl)
     }
 
     @Test
-    fun loadPaymentOptionWithIconUrl_explicitLight_usesLightIconFromUrl() = runExplicitScenario(
-        iconUrl = workingUrl,
-        darkIconUrl = darkUrl,
-        iconRes = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
-        iconResNight = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
-        useDarkThemeIcon = false,
-    ) {
+    fun loadPaymentOptionWithIconUrl_explicitLight_usesLightIconFromUrl() = runScenario(
+        icons = PaymentMethodIcons(
+            light = workingUrl,
+            dark = darkUrl,
+            placeholder = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
+            placeholderNight = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
+        ),
+        expectedUrls = listOf(workingUrl),
+    ) { drawable ->
         assertThat(drawable.current).isInstanceOf<BitmapDrawable>()
         assertThat((drawable.current as BitmapDrawable).bitmap).isEqualTo(simpleBitmap)
-        assertThat(loadedUrl).isEqualTo(workingUrl)
     }
 
     @Test
-    fun loadPaymentOptionWithoutIconUrl_explicitDark_usesNightResource() = runExplicitScenario(
-        iconUrl = null,
-        darkIconUrl = null,
-        iconRes = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
-        iconResNight = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
+    fun loadPaymentOptionWithoutIconUrl_explicitDark_usesNightResource() = runScenario(
+        icons = PaymentMethodIcons(
+            light = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
+            dark = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
+        ),
         useDarkThemeIcon = true,
-    ) {
+    ) { drawable ->
         assertThat(shadowOf(drawable.current).createdFromResId)
             .isEqualTo(R.drawable.stripe_ic_paymentsheet_card_unknown_night)
     }
 
     @Test
-    fun loadPaymentOptionWithoutIconUrl_explicitLight_usesDayResource() = runExplicitScenario(
-        iconUrl = null,
-        darkIconUrl = null,
-        iconRes = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
-        iconResNight = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
-        useDarkThemeIcon = false,
-    ) {
+    fun loadPaymentOptionWithoutIconUrl_explicitLight_usesDayResource() = runScenario(
+        icons = PaymentMethodIcons(
+            light = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
+            dark = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
+        ),
+    ) { drawable ->
         assertThat(shadowOf(drawable.current).createdFromResId)
             .isEqualTo(R.drawable.stripe_ic_paymentsheet_card_unknown_day)
     }
 
-    private fun runScenario(
-        iconUrl: String?,
-        iconRes: Int?,
-        block: Scenario.() -> Unit,
-    ) = runScenario(
-        iconUrl = iconUrl,
-        darkIconUrl = null,
-        iconRes = iconRes,
-        iconResNight = null,
-        useDarkThemeIcon = false,
-        block = block,
-    )
-
-    private fun runExplicitScenario(
-        iconUrl: String?,
-        darkIconUrl: String?,
-        iconRes: Int?,
-        iconResNight: Int?,
-        useDarkThemeIcon: Boolean,
-        block: Scenario.() -> Unit,
-    ) = runScenario(
-        iconUrl = iconUrl,
-        darkIconUrl = darkIconUrl,
-        iconRes = iconRes,
-        iconResNight = iconResNight,
-        useDarkThemeIcon = useDarkThemeIcon,
-        block = block,
-    )
+    @Test
+    fun darkUrlFallsBackToDarkUrlPlaceholder() = runScenario(
+        icons = PaymentMethodIcons(
+            light = workingUrl.image,
+            dark = brokenUrl.image,
+            placeholder = workingUrl.image,
+            placeholderNight = darkUrl.image,
+        ),
+        useDarkThemeIcon = true,
+        expectedUrls = listOf(brokenUrl, darkUrl),
+    ) { drawable ->
+        assertThat((drawable as BitmapDrawable).bitmap).isEqualTo(darkBitmap)
+    }
 
     private fun runScenario(
-        iconUrl: String?,
-        darkIconUrl: String?,
-        iconRes: Int?,
-        iconResNight: Int?,
-        useDarkThemeIcon: Boolean,
-        block: Scenario.() -> Unit,
+        icons: PaymentMethodIcons?,
+        useDarkThemeIcon: Boolean = false,
+        expectedUrls: List<String> = emptyList(),
+        block: suspend (Drawable) -> Unit,
     ) = runTest(testDispatcher) {
         val imageLoader = FakeStripeImageLoader(
             loadResultByUrl = mapOf(
@@ -166,27 +220,16 @@ internal class PaymentSelectionIconLoaderTest {
                 brokenUrl to Result.failure(Throwable()),
             ),
         )
-        val iconLoader = PaymentSelection.IconLoader(
-            resources = ApplicationProvider.getApplicationContext<Context>().resources,
-            imageLoader = imageLoader,
-        )
-        val drawable = iconLoader.load(
-            drawableResourceId = iconRes ?: 0,
-            drawableResourceIdNight = iconResNight,
-            lightThemeIconUrl = iconUrl,
-            darkThemeIconUrl = darkIconUrl,
-            useDarkThemeIcon = useDarkThemeIcon,
-        )
-        advanceUntilIdle()
-
-        val expectedUrl = if (useDarkThemeIcon && darkIconUrl != null) darkIconUrl else iconUrl
-        val loadedUrl = expectedUrl?.let { imageLoader.awaitLoadCall().url }
-        Scenario(drawable = drawable, loadedUrl = loadedUrl).apply { block() }
+        val iconLoader = createIconLoader(imageLoader)
+        block(iconLoader.load(icons, useDarkThemeIcon))
+        expectedUrls.forEach { assertThat(imageLoader.awaitLoadCall().url).isEqualTo(it) }
         imageLoader.ensureAllEventsConsumed()
+        errorReporter.ensureAllEventsConsumed()
     }
 
-    private class Scenario(
-        val drawable: Drawable,
-        val loadedUrl: String?,
+    private fun createIconLoader(imageLoader: StripeImageLoader) = PaymentSelection.IconLoader(
+        resources = ApplicationProvider.getApplicationContext<Context>().resources,
+        imageLoader = imageLoader,
+        errorReporter = errorReporter,
     )
 }

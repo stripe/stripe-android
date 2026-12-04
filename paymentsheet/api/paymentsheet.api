@@ -3295,6 +3295,12 @@ public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$Defau
 	public final fun getLambda$-2033318068$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentMethodIconKt {
+	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentMethodIconKt;
+	public fun <init> ()V
+	public final fun getLambda$1904634165$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentSheetScreenKt {
 	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentSheetScreenKt;
 	public fun <init> ()V

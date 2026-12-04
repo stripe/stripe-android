@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider.getApplicationContext
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.images.image
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.ui.inline.InlineSignupViewState
 import com.stripe.android.link.ui.inline.LinkSignupMode
@@ -235,9 +236,8 @@ internal class AddPaymentMethodTest {
         assertThat(externalPaymentSelection.type)
             .isEqualTo(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC.type)
         assertThat(externalPaymentSelection.label.resolve(context)).isEqualTo(paypalSpec.label)
-        assertThat(externalPaymentSelection.lightThemeIconUrl).isEqualTo(paypalSpec.lightImageUrl)
-        assertThat(externalPaymentSelection.darkThemeIconUrl).isEqualTo(paypalSpec.darkImageUrl)
-        assertThat(externalPaymentSelection.iconResource).isEqualTo(0)
+        assertThat(externalPaymentSelection.icons?.light).isEqualTo(paypalSpec.lightImageUrl.image)
+        assertThat(externalPaymentSelection.icons?.dark).isEqualTo(paypalSpec.darkImageUrl?.image)
         assertThat(externalPaymentSelection.billingDetails?.name).isEqualTo(name)
         assertThat(externalPaymentSelection.billingDetails?.address?.line1).isEqualTo(addressLine1)
     }
@@ -273,8 +273,8 @@ internal class AddPaymentMethodTest {
 
         assertThat(customPaymentSelection.id).isEqualTo(PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD.id)
         assertThat(customPaymentSelection.label.resolve(context)).isEqualTo(paypalCpm.displayName)
-        assertThat(customPaymentSelection.lightThemeIconUrl).isEqualTo(paypalCpm.logoUrl)
-        assertThat(customPaymentSelection.darkThemeIconUrl).isEqualTo(paypalCpm.logoUrl)
+        assertThat(customPaymentSelection.icons?.light).isEqualTo(paypalCpm.logoUrl.image)
+        assertThat(customPaymentSelection.icons?.dark).isEqualTo(paypalCpm.logoUrl.image)
         assertThat(customPaymentSelection.billingDetails?.name).isEqualTo(name)
         assertThat(customPaymentSelection.billingDetails?.address?.line1).isEqualTo(addressLine1)
     }
@@ -297,9 +297,7 @@ internal class AddPaymentMethodTest {
         assertThat(klarnaPaymentSelection.paymentMethodCreateParams.typeCode).isEqualTo(klarnaPaymentMethod.code)
         assertThat(klarnaPaymentSelection.label.resolve(context))
             .isEqualTo(klarnaPaymentMethod.displayName.resolve(context))
-        assertThat(klarnaPaymentSelection.lightThemeIconUrl).isEqualTo(klarnaPaymentMethod.lightThemeIconUrl)
-        assertThat(klarnaPaymentSelection.darkThemeIconUrl).isEqualTo(klarnaPaymentMethod.darkThemeIconUrl)
-        assertThat(klarnaPaymentSelection.iconResource).isEqualTo(klarnaPaymentMethod.iconResource)
+        assertThat(klarnaPaymentSelection.icons).isEqualTo(klarnaPaymentMethod.icons)
         assertThat(getNameFromParams(klarnaPaymentSelection.paymentMethodCreateParams)).isEqualTo(name)
     }
 

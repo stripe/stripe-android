@@ -1,6 +1,7 @@
 package com.stripe.android.paymentsheet.model
 
 import android.content.Context
+import com.stripe.android.core.images.IdentifierImage
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.PaymentOptionCardArtDrawableLoader
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -27,9 +28,7 @@ internal class DefaultPaymentOptionFactory @Inject constructor(
         linkBrand: LinkBrand?,
         appearance: PaymentSheet.Appearance,
     ): PaymentOption {
-        val drawableResourceId = selection.drawableResourceId
-        val lightThemeIconUrl = selection.lightThemeIconUrl
-        val darkThemeIconUrl = selection.darkThemeIconUrl
+        val icons = selection.icons
         val paymentOptionResource = DefaultPaymentOptionResource(
             appearance = appearance,
             loader = { packet ->
@@ -38,17 +37,16 @@ internal class DefaultPaymentOptionFactory @Inject constructor(
                     context = context,
                 )
                 cardArtDrawableLoader.load(selection) ?: iconLoader.load(
-                    drawableResourceId = drawableResourceId,
-                    drawableResourceIdNight = drawableResourceId,
-                    lightThemeIconUrl = lightThemeIconUrl,
-                    darkThemeIconUrl = darkThemeIconUrl,
+                    icons = icons,
                     useDarkThemeIcon = useDarkThemeIcon,
                 )
             }
         )
 
         return PaymentOption(
-            drawableResourceId = drawableResourceId,
+            drawableResourceId = (icons?.light as? IdentifierImage)?.id
+                ?: (icons?.placeholder as? IdentifierImage)?.id
+                ?: 0,
             label = selection.label(linkBrand).resolve(context),
             paymentMethodType = selection.paymentMethodType,
             _labels = PaymentOptionLabelsFactory.create(context, selection, linkBrand),

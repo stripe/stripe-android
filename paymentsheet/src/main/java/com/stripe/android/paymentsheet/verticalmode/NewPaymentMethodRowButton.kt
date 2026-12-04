@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.stripe.android.core.images.Image
 import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
@@ -32,8 +33,8 @@ internal fun NewPaymentMethodRowButton(
     NewPaymentMethodRowButton(
         isEnabled = isEnabled,
         isSelected = isSelected,
-        iconRes = displayablePaymentMethod.icon(),
-        iconUrl = displayablePaymentMethod.iconUrl(),
+        icon = displayablePaymentMethod.icon(),
+        placeholder = displayablePaymentMethod.placeholder(),
         imageLoader = imageLoader,
         title = displayablePaymentMethod.displayName.resolve(),
         subtitle = displayablePaymentMethod.subtitle?.resolve(),
@@ -55,8 +56,8 @@ internal fun NewPaymentMethodRowButton(
 internal fun NewPaymentMethodRowButton(
     isEnabled: Boolean,
     isSelected: Boolean,
-    iconRes: Int,
-    iconUrl: String?,
+    icon: Image,
+    placeholder: Image?,
     imageLoader: StripeImageLoader,
     title: String,
     subtitle: String?,
@@ -76,8 +77,8 @@ internal fun NewPaymentMethodRowButton(
         shouldShowDefaultBadge = false,
         iconContent = {
             PaymentMethodIcon(
-                iconRes = iconRes,
-                iconUrl = iconUrl,
+                icon = icon,
+                placeholder = placeholder,
                 imageLoader = imageLoader,
                 iconRequiresTinting = iconRequiresTinting,
                 modifier = Modifier

@@ -90,8 +90,8 @@ internal fun NewPaymentMethodTabLayoutUI(
                         TEST_TAG_LIST + item.code
                     ),
                     minViewWidth = viewWidth,
-                    iconRes = item.icon(),
-                    iconUrl = item.iconUrl(),
+                    icon = item.icon(),
+                    placeholder = item.placeholder(),
                     imageLoader = imageLoader,
                     title = item.displayName.resolve(),
                     isSelected = index == selectedIndex,

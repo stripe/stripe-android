@@ -7,6 +7,7 @@ import com.stripe.android.model.PaymentMethodFixtures.CARD_PAYMENT_METHOD
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.DefaultPaymentOptionFactory
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FakeStripeImageLoader
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +70,7 @@ internal class DefaultPaymentOptionSelectionFactoryTest {
                 iconLoader = PaymentSelection.IconLoader(
                     resources = context.resources,
                     imageLoader = imageLoader,
+                    errorReporter = FakeErrorReporter(),
                 ),
                 cardArtDrawableLoader = { null },
                 context = context,

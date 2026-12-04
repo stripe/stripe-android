@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.common.configuration.ConfigurationDefaults
 import com.stripe.android.common.model.asCommonConfiguration
+import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.core.version.StripeSdkVersion
@@ -35,6 +36,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.paymentsheet.model.MobileSession
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
@@ -541,10 +543,10 @@ internal class PaymentMethodMetadataTest {
         assertThat(headerInformation.displayName)
             .isEqualTo(R.string.stripe_paymentsheet_payment_method_bancontact.resolvableString)
         assertThat(headerInformation.shouldShowIcon).isTrue()
-        assertThat(headerInformation.icon(IconStyle.Filled))
-            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact)
-        assertThat(headerInformation.icon(IconStyle.Outlined))
-            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact)
+        assertThat(headerInformation.icon(IconStyle.Filled, isDark = false))
+            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact.image)
+        assertThat(headerInformation.icon(IconStyle.Outlined, isDark = false))
+            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact.image)
     }
 
     @Test
@@ -557,10 +559,9 @@ internal class PaymentMethodMetadataTest {
         )!!
         assertThat(headerInformation.displayName).isEqualTo(paypalSpec.label.resolvableString)
         assertThat(headerInformation.shouldShowIcon).isTrue()
-        assertThat(headerInformation.icon(IconStyle.Filled)).isEqualTo(0)
-        assertThat(headerInformation.icon(IconStyle.Outlined)).isEqualTo(0)
-        assertThat(headerInformation.lightThemeIconUrl).isEqualTo(paypalSpec.lightImageUrl)
-        assertThat(headerInformation.darkThemeIconUrl).isEqualTo(paypalSpec.darkImageUrl)
+        assertThat(headerInformation.icon(IconStyle.Filled, isDark = false)).isEqualTo(paypalSpec.lightImageUrl.image)
+        assertThat(headerInformation.icon(IconStyle.Outlined, isDark = true))
+            .isEqualTo(paypalSpec.lightImageUrl.image)
         assertThat(headerInformation.iconRequiresTinting).isFalse()
     }
 
@@ -640,10 +641,7 @@ internal class PaymentMethodMetadataTest {
         val expectedSupportedPaymentMethod = SupportedPaymentMethod(
             code = "external_paypal",
             displayName = "PayPal".resolvableString,
-            lightThemeIconUrl = "example_url",
-            darkThemeIconUrl = null,
-            iconResource = 0,
-            iconResourceNight = 0,
+            icons = PaymentMethodIcons("example_url"),
             iconRequiresTinting = false,
         )
 
@@ -701,10 +699,9 @@ internal class PaymentMethodMetadataTest {
         )!!
         assertThat(headerInformation.displayName).isEqualTo(paypalCpm.displayName.resolvableString)
         assertThat(headerInformation.shouldShowIcon).isTrue()
-        assertThat(headerInformation.icon(IconStyle.Filled)).isEqualTo(0)
-        assertThat(headerInformation.icon(IconStyle.Outlined)).isEqualTo(0)
-        assertThat(headerInformation.lightThemeIconUrl).isEqualTo(paypalCpm.logoUrl)
-        assertThat(headerInformation.darkThemeIconUrl).isEqualTo(paypalCpm.logoUrl)
+        assertThat(headerInformation.icon(IconStyle.Filled, isDark = false)).isEqualTo(paypalCpm.logoUrl.image)
+        assertThat(headerInformation.icon(IconStyle.Outlined, isDark = true))
+            .isEqualTo(paypalCpm.logoUrl.image)
         assertThat(headerInformation.iconRequiresTinting).isFalse()
     }
 
@@ -791,10 +788,10 @@ internal class PaymentMethodMetadataTest {
             code = "cpmt_paypal",
             subtitle = "Pay now with PayPal".resolvableString,
             displayName = "PayPal".resolvableString,
-            lightThemeIconUrl = "example_url",
-            darkThemeIconUrl = "example_url",
-            iconResource = 0,
-            iconResourceNight = 0,
+            icons = PaymentMethodIcons(
+                light = "example_url",
+                dark = "example_url",
+            ),
             iconRequiresTinting = false,
         )
 

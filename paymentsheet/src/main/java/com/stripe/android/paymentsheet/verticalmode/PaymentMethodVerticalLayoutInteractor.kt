@@ -24,6 +24,7 @@ import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
 import com.stripe.android.paymentsheet.forms.FormArgumentsFactory
 import com.stripe.android.paymentsheet.forms.FormFieldValues
 import com.stripe.android.paymentsheet.isModifiable
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.mandateTextFromPaymentMethodMetadata
@@ -460,10 +461,7 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         return DisplayablePaymentMethod(
             code = "google_pay",
             displayName = PaymentsCoreR.string.stripe_google_pay.resolvableString,
-            iconResource = PaymentsCoreR.drawable.stripe_google_pay_mark,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(PaymentsCoreR.drawable.stripe_google_pay_mark),
             iconRequiresTinting = false,
             isExpanded = false,
             subtitle = null,
@@ -483,10 +481,7 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         return DisplayablePaymentMethod(
             code = PaymentMethod.Type.Link.code,
             displayName = link.linkBrand.brandName().resolvableString,
-            iconResource = R.drawable.stripe_ic_paymentsheet_link_arrow,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow),
             iconRequiresTinting = false,
             isExpanded = false,
             subtitle = subtitle,

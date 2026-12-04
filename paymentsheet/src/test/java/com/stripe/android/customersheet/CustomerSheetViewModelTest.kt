@@ -3579,7 +3579,7 @@ class CustomerSheetViewModelTest : CustomerSheetTestHelper {
     private fun mockUSBankAccountPaymentSelection(): PaymentSelection.New.USBankAccount {
         return PaymentSelection.New.USBankAccount(
             label = "Test",
-            iconResource = 0,
+            icons = null,
             paymentMethodCreateParams = mock(),
             customerRequestedSave = mock(),
             input = PaymentSelection.New.USBankAccount.Input(

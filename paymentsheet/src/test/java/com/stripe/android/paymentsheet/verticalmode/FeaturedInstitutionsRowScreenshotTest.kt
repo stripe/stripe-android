@@ -19,6 +19,7 @@ import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded.RowStyle
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionIcon
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.screenshottesting.PaparazziRule
 import com.stripe.android.screenshottesting.SystemAppearance
 import com.stripe.android.ui.core.R
@@ -158,10 +159,7 @@ internal class FeaturedInstitutionsRowScreenshotTest {
         return DisplayablePaymentMethod(
             code = "link",
             displayName = R.string.stripe_paymentsheet_payment_method_instant_debits.resolvableString,
-            iconResource = R.drawable.stripe_ic_paymentsheet_pm_bank,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_bank),
             iconRequiresTinting = true,
             featuredInstitutions = featuredInstitutions(),
             isExpanded = false,

@@ -3,6 +3,8 @@ package com.stripe.android.lpmfoundations
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import com.stripe.android.core.images.Image
+import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodDefinition
@@ -11,6 +13,7 @@ import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.paymentsheet.ui.IconHelper
 import com.stripe.android.paymentsheet.verticalmode.DisplayablePaymentMethod
@@ -24,20 +27,13 @@ internal data class SupportedPaymentMethod(
     val syntheticCode: String = code,
     /** This describes the name that appears under the selector. */
     val displayName: ResolvableString,
-    /** This describes the image in the LPM selector.  These can be found internally [here](https://www.figma.com/file/2b9r3CJbyeVAmKi1VHV2h9/Mobile-Payment-Element?node-id=1128%3A0) */
-    @DrawableRes val iconResource: Int,
-    /** This describes the image in the LPM selector when the theme is dark. */
-    @DrawableRes val iconResourceNight: Int?,
-    /** An optional light theme icon url if it's supported. */
-    val lightThemeIconUrl: String?,
-    /** An optional dark theme icon url if it's supported. */
-    val darkThemeIconUrl: String?,
+    val icons: PaymentMethodIcons,
     /** Indicates if the lpm icon in the selector requires tinting. */
     val iconRequiresTinting: Boolean,
     /** The subtitle, or marketing copy for an LPM. */
     val subtitle: ResolvableString? = null,
     /** This describes the outlined version in the LPM selector. */
-    @DrawableRes val outlinedIconResource: Int? = null,
+    val outlinedIcon: Image? = null,
 ) {
     constructor(
         paymentMethodDefinition: PaymentMethodDefinition,
@@ -49,11 +45,9 @@ internal data class SupportedPaymentMethod(
         @DrawableRes outlinedIconResource: Int? = null,
     ) : this(
         code = paymentMethodDefinition.type.code,
-        displayName = displayNameResource.resolvableString,
+        displayNameResource = displayNameResource,
         iconResource = iconResource,
         iconResourceNight = iconResourceNight,
-        lightThemeIconUrl = null,
-        darkThemeIconUrl = null,
         iconRequiresTinting = iconRequiresTinting,
         subtitle = subtitle,
         outlinedIconResource = outlinedIconResource,
@@ -66,21 +60,16 @@ internal data class SupportedPaymentMethod(
         @DrawableRes iconResource: Int,
         @DrawableRes iconResourceNight: Int?,
         iconRequiresTinting: Boolean = false,
-        lightThemeIconUrl: String?,
-        darkThemeIconUrl: String?,
         subtitle: ResolvableString? = null,
         @DrawableRes outlinedIconResource: Int? = null,
     ) : this(
         code = code,
         syntheticCode = syntheticCode,
         displayName = displayNameResource.resolvableString,
-        iconResource = iconResource,
-        iconResourceNight = iconResourceNight,
-        lightThemeIconUrl = lightThemeIconUrl,
-        darkThemeIconUrl = darkThemeIconUrl,
+        icons = PaymentMethodIcons(light = iconResource, dark = iconResourceNight),
         iconRequiresTinting = iconRequiresTinting,
         subtitle = subtitle,
-        outlinedIconResource = outlinedIconResource,
+        outlinedIcon = outlinedIconResource?.image,
     )
 
     fun asFormHeaderInformation(
@@ -89,11 +78,8 @@ internal data class SupportedPaymentMethod(
         return FormHeaderInformation(
             displayName = displayName,
             shouldShowIcon = true,
-            iconResource = iconResource,
-            iconResourceNight = iconResourceNight,
-            outlinedIconResource = outlinedIconResource,
-            lightThemeIconUrl = lightThemeIconUrl,
-            darkThemeIconUrl = darkThemeIconUrl,
+            icons = icons,
+            outlinedIcon = outlinedIcon,
             iconRequiresTinting = iconRequiresTinting,
             promoBadge = incentive?.displayText,
         )
@@ -121,11 +107,8 @@ internal data class SupportedPaymentMethod(
             code = code,
             syntheticCode = syntheticCode,
             displayName = displayName,
-            iconResource = iconResource,
-            iconResourceNight = iconResourceNight,
-            outlinedIconResource = outlinedIconResource,
-            lightThemeIconUrl = lightThemeIconUrl,
-            darkThemeIconUrl = darkThemeIconUrl,
+            icons = icons,
+            outlinedIcon = outlinedIcon,
             iconRequiresTinting = iconRequiresTinting,
             subtitle = subtitle,
             promoBadge = incentive?.displayText,
@@ -137,16 +120,8 @@ internal data class SupportedPaymentMethod(
     }
 
     @Composable
-    @DrawableRes
-    fun icon() = IconHelper.icon(
-        iconRes = iconResource,
-        iconResNight = iconResourceNight,
-        outlinedIconResource = outlinedIconResource
-    )
+    fun icon() = IconHelper.icon(icons, outlinedIcon)
 
     @Composable
-    fun iconUrl() = IconHelper.iconUrl(
-        lightThemeIconUrl = lightThemeIconUrl,
-        darkThemeIconUrl = darkThemeIconUrl
-    )
+    fun placeholder() = icons.placeholder(IconHelper.isDark())
 }

@@ -139,25 +139,19 @@ internal fun FormFieldValues.transformToPaymentSelection(
             type = paymentMethod.code,
             billingDetails = params.billingDetails,
             label = paymentMethod.displayName,
-            iconResource = paymentMethod.iconResource,
-            lightThemeIconUrl = paymentMethod.lightThemeIconUrl,
-            darkThemeIconUrl = paymentMethod.darkThemeIconUrl,
+            icons = paymentMethod.icons,
         )
     } else if (paymentMethodMetadata.isCustomPaymentMethod(paymentMethod.code)) {
         PaymentSelection.CustomPaymentMethod(
             id = paymentMethod.code,
             billingDetails = params.billingDetails,
             label = paymentMethod.displayName,
-            lightThemeIconUrl = paymentMethod.lightThemeIconUrl,
-            darkThemeIconUrl = paymentMethod.darkThemeIconUrl,
+            icons = paymentMethod.icons,
         )
     } else {
         PaymentSelection.New.GenericPaymentMethod(
             label = paymentMethod.displayName,
-            iconResource = paymentMethod.iconResource,
-            iconResourceNight = paymentMethod.iconResourceNight,
-            lightThemeIconUrl = paymentMethod.lightThemeIconUrl,
-            darkThemeIconUrl = paymentMethod.darkThemeIconUrl,
+            icons = paymentMethod.icons,
             paymentMethodCreateParams = params,
             paymentMethodOptionsParams = options,
             paymentMethodExtraParams = extras,

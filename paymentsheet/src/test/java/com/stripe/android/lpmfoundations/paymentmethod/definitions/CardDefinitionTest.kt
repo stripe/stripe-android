@@ -8,6 +8,7 @@ import com.stripe.android.common.nfcscan.NfcScanningAvailability
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddCardDetailsAction
 import com.stripe.android.common.taptoadd.TapToAddHelper
+import com.stripe.android.core.images.image
 import com.stripe.android.core.model.CountryUtils
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
@@ -742,10 +743,10 @@ class CardDefinitionTest {
             metadata = metadata,
         )
 
-        assertThat(supportedPaymentMethod.iconResource)
-            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card)
-        assertThat(supportedPaymentMethod.outlinedIconResource)
-            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card_outlined)
+        assertThat(supportedPaymentMethod.icons.light)
+            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card.image)
+        assertThat(supportedPaymentMethod.outlinedIcon)
+            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card_outlined.image)
         assertThat(supportedPaymentMethod.subtitle).isNull()
     }
 
@@ -756,10 +757,10 @@ class CardDefinitionTest {
             metadata = metadata,
         )
 
-        assertThat(supportedPaymentMethod.iconResource)
-            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card_with_tap)
-        assertThat(supportedPaymentMethod.outlinedIconResource)
-            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card_with_tap)
+        assertThat(supportedPaymentMethod.icons.light)
+            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card_with_tap.image)
+        assertThat(supportedPaymentMethod.outlinedIcon)
+            .isEqualTo(PaymentsUiCoreR.drawable.stripe_ic_paymentsheet_pm_card_with_tap.image)
         assertThat(supportedPaymentMethod.subtitle)
             .isEqualTo(PaymentsUiCoreR.string.stripe_card_with_tap_or_enter_manually.resolvableString)
     }

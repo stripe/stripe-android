@@ -6,6 +6,7 @@ import com.stripe.android.lpmfoundations.SupportedPaymentMethod
 import com.stripe.android.lpmfoundations.paymentmethod.DisplayableCustomPaymentMethod
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.ui.core.elements.StaticTextElement
 import com.stripe.android.uicore.elements.FormFieldId
 
@@ -19,10 +20,10 @@ internal class CustomPaymentMethodUiDefinitionFactory(
             code = displayableCustomPaymentMethod.id,
             displayName = displayableCustomPaymentMethod.displayName.resolvableString,
             subtitle = displayableCustomPaymentMethod.subtitle,
-            lightThemeIconUrl = displayableCustomPaymentMethod.logoUrl,
-            darkThemeIconUrl = displayableCustomPaymentMethod.logoUrl,
-            iconResource = 0,
-            iconResourceNight = 0,
+            icons = PaymentMethodIcons(
+                light = displayableCustomPaymentMethod.logoUrl,
+                dark = displayableCustomPaymentMethod.logoUrl,
+            ),
             iconRequiresTinting = false,
         )
     }

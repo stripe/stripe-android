@@ -495,7 +495,7 @@ class USBankAccountFormViewModelTest {
                 formArgs = defaultArgs.formArgs.copy(billingDetails = null),
                 savedPaymentMethod = PaymentSelection.New.USBankAccount(
                     label = "Test",
-                    iconResource = 0,
+                    icons = null,
                     paymentMethodCreateParams = mock(),
                     customerRequestedSave = mock(),
                     input = input,
@@ -540,7 +540,7 @@ class USBankAccountFormViewModelTest {
                 ),
                 savedPaymentMethod = PaymentSelection.New.USBankAccount(
                     label = "Test",
-                    iconResource = 0,
+                    icons = null,
                     paymentMethodCreateParams = mock(),
                     customerRequestedSave = mock(),
                     input = input,
@@ -622,7 +622,7 @@ class USBankAccountFormViewModelTest {
                 defaultArgs.copy(
                     savedPaymentMethod = PaymentSelection.New.USBankAccount(
                         label = "Test",
-                        iconResource = 0,
+                        icons = null,
                         paymentMethodCreateParams = mock(),
                         customerRequestedSave = mock(),
                         input = PaymentSelection.New.USBankAccount.Input(

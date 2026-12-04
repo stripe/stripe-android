@@ -31,9 +31,11 @@ import com.stripe.android.model.ConsumerPaymentDetails
 import com.stripe.android.model.EmailSource
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.parsers.PaymentMethodJsonParser
+import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.paymentlauncher.InternalPaymentResult
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.TransformToBankIcon
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.transformBankIconCodeToBankIcon
@@ -68,6 +70,7 @@ internal class LinkControllerInteractor @Inject constructor(
     private val linkComponentFactoryProvider: Provider<LinkComponent.Factory>,
     @ViewModelScope private val coroutineScope: CoroutineScope,
     private val savedStateHandle: SavedStateHandle,
+    errorReporter: ErrorReporter,
 ) {
 
     private var configuration: LinkController.Configuration.State? = null
@@ -133,7 +136,11 @@ internal class LinkControllerInteractor @Inject constructor(
     internal enum class PresentationType { PaymentMethods, Full }
 
     private val cachedIconLoader by lazy {
-        PaymentSelection.IconLoader(application.resources, DefaultStripeImageLoader(application))
+        PaymentSelection.IconLoader(
+            resources = application.resources,
+            imageLoader = DefaultStripeImageLoader(application),
+            errorReporter = errorReporter,
+        )
     }
 
     private val _confirmSetupIntentResultFlow =
@@ -848,10 +855,7 @@ internal fun PaymentMethodPreviewDetails.toPreview(
     return LinkController.PaymentMethodPreview(
         imageLoader = {
             iconLoader.load(
-                drawableResourceId = drawableResourceId,
-                drawableResourceIdNight = null,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null,
+                icons = PaymentMethodIcons(drawableResourceId),
                 useDarkThemeIcon = isDarkTheme,
             )
         },
@@ -892,10 +896,7 @@ internal fun ConsumerPaymentDetails.PaymentDetails.toPreview(
     return LinkController.PaymentMethodPreview(
         imageLoader = {
             iconLoader.load(
-                drawableResourceId = drawableResourceId,
-                drawableResourceIdNight = null,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null,
+                icons = PaymentMethodIcons(drawableResourceId),
                 useDarkThemeIcon = isDarkTheme,
             )
         },

@@ -2,6 +2,7 @@ package com.stripe.android.paymentsheet.verticalmode
 
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.FormHeaderInformation
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.screenshottesting.PaparazziRule
 import com.stripe.android.ui.core.R
 import org.junit.Rule
@@ -19,10 +20,7 @@ internal class VerticalModeFormHeaderUITest {
                 formHeaderInformation = FormHeaderInformation(
                     displayName = "Cash App Pay".resolvableString,
                     shouldShowIcon = true,
-                    iconResource = R.drawable.stripe_ic_paymentsheet_pm_cash_app_pay,
-                    iconResourceNight = null,
-                    lightThemeIconUrl = null,
-                    darkThemeIconUrl = null,
+                    icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_cash_app_pay),
                     iconRequiresTinting = false,
                     promoBadge = null,
                 )
@@ -38,10 +36,7 @@ internal class VerticalModeFormHeaderUITest {
                 formHeaderInformation = FormHeaderInformation(
                     displayName = "Add new card".resolvableString,
                     shouldShowIcon = false,
-                    iconResource = 0,
-                    iconResourceNight = null,
-                    lightThemeIconUrl = null,
-                    darkThemeIconUrl = null,
+                    icons = PaymentMethodIcons(0),
                     iconRequiresTinting = false,
                     promoBadge = null,
                 )
@@ -57,10 +52,7 @@ internal class VerticalModeFormHeaderUITest {
                 formHeaderInformation = FormHeaderInformation(
                     displayName = "Bank".resolvableString,
                     shouldShowIcon = true,
-                    iconResource = R.drawable.stripe_ic_paymentsheet_pm_bank,
-                    iconResourceNight = null,
-                    lightThemeIconUrl = null,
-                    darkThemeIconUrl = null,
+                    icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_bank),
                     iconRequiresTinting = false,
                     promoBadge = "$5",
                 )

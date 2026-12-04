@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.common.configuration.ConfigurationDefaults
+import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.ui.inline.SignUpConsentAction
 import com.stripe.android.link.ui.inline.UserInput
@@ -22,6 +23,7 @@ import com.stripe.android.paymentsheet.PaymentOptionCardArtDrawableLoader
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FakeStripeImageLoader
 import com.stripe.android.testing.createComposeCleanupRule
 import com.stripe.android.uicore.StripeTheme
@@ -60,6 +62,35 @@ class DefaultPaymentOptionFactoryTest {
         assertThat(paymentOption.label).isEqualTo("Google Pay")
         assertThat(paymentOption.paymentMethodType).isEqualTo("google_pay")
         assertThat(paymentOption.billingDetails).isNull()
+    }
+
+    @Test
+    fun `drawableResourceId returns the light drawable placeholder for a URL icon`() {
+        val selection = PaymentMethodFixtures.GENERIC_PAYMENT_SELECTION.copy(
+            icons = PaymentMethodIcons(
+                light = LIGHT_ICON_URL,
+                placeholder = R.drawable.stripe_ic_paymentsheet_card_unknown_day,
+                placeholderNight = R.drawable.stripe_ic_paymentsheet_card_unknown_night,
+            ),
+        )
+
+        val option = createFactory().create(selection, linkBrand = null, appearance = ConfigurationDefaults.appearance)
+
+        assertThat(option.drawableResourceId).isEqualTo(R.drawable.stripe_ic_paymentsheet_card_unknown_day)
+    }
+
+    @Test
+    fun `drawableResourceId returns zero when only the dark icon is a drawable`() {
+        val selection = PaymentMethodFixtures.GENERIC_PAYMENT_SELECTION.copy(
+            icons = PaymentMethodIcons(
+                light = LIGHT_ICON_URL.image,
+                dark = R.drawable.stripe_ic_paymentsheet_card_unknown_night.image,
+            ),
+        )
+
+        val option = createFactory().create(selection, linkBrand = null, appearance = ConfigurationDefaults.appearance)
+
+        assertThat(option.drawableResourceId).isEqualTo(0)
     }
 
     @Test
@@ -171,15 +202,12 @@ class DefaultPaymentOptionFactoryTest {
         val factory = createFactory()
         val paymentOption = factory.create(
             PaymentSelection.New.GenericPaymentMethod(
-                iconResource = R.drawable.stripe_ic_paymentsheet_card_unknown_ref,
-                iconResourceNight = null,
+                icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_card_unknown_ref),
                 label = "Test Payment Method".resolvableString,
                 paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.PAYPAL.copy(
                     billingDetails = PAYMENT_METHOD_BILLING_DETAILS
                 ),
                 customerRequestedSave = PaymentSelection.CustomerRequestedSave.RequestReuse,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null
             ),
             null,
             appearance = ConfigurationDefaults.appearance,
@@ -220,8 +248,7 @@ class DefaultPaymentOptionFactoryTest {
                 id = "cpm_123",
                 billingDetails = PAYMENT_METHOD_BILLING_DETAILS,
                 label = "CPM".resolvableString,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null,
+                icons = null,
             ),
             null,
             appearance = ConfigurationDefaults.appearance,
@@ -238,9 +265,7 @@ class DefaultPaymentOptionFactoryTest {
                 type = "external_paypal",
                 billingDetails = PAYMENT_METHOD_BILLING_DETAILS,
                 label = "Paypal".resolvableString,
-                iconResource = 0,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null,
+                icons = null,
             ),
             null,
             appearance = ConfigurationDefaults.appearance,
@@ -433,6 +458,7 @@ class DefaultPaymentOptionFactoryTest {
             iconLoader = PaymentSelection.IconLoader(
                 resources = context.resources,
                 imageLoader = imageLoader,
+                errorReporter = FakeErrorReporter(),
             ),
             cardArtDrawableLoader = { null },
             context = context,
@@ -441,8 +467,7 @@ class DefaultPaymentOptionFactoryTest {
             id = "cpm_123",
             billingDetails = null,
             label = "CPM".resolvableString,
-            lightThemeIconUrl = LIGHT_ICON_URL,
-            darkThemeIconUrl = DARK_ICON_URL,
+            icons = PaymentMethodIcons(light = LIGHT_ICON_URL, dark = DARK_ICON_URL),
         )
 
         val paymentOption = factory.create(
@@ -472,6 +497,7 @@ class DefaultPaymentOptionFactoryTest {
             iconLoader = PaymentSelection.IconLoader(
                 resources = context.resources,
                 imageLoader = DefaultStripeImageLoader(context),
+                errorReporter = FakeErrorReporter(),
             ),
             cardArtDrawableLoader = cardArtDrawableLoader,
             context = context,

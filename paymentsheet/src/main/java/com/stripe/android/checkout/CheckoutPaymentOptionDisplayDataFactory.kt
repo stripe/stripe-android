@@ -13,10 +13,6 @@ import com.stripe.android.paymentsheet.model.DefaultPaymentOptionResource
 import com.stripe.android.paymentsheet.model.PaymentOptionLabelsFactory
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.billingDetails
-import com.stripe.android.paymentsheet.model.darkThemeIconUrl
-import com.stripe.android.paymentsheet.model.drawableResourceId
-import com.stripe.android.paymentsheet.model.drawableResourceIdNight
-import com.stripe.android.paymentsheet.model.lightThemeIconUrl
 import com.stripe.android.paymentsheet.model.mandateTextFromPaymentMethodMetadata
 import com.stripe.android.paymentsheet.model.paymentMethodType
 import com.stripe.android.paymentsheet.model.shouldUseDarkThemeIcon
@@ -79,10 +75,7 @@ internal class DefaultCheckoutPaymentOptionDisplayDataFactory @Inject constructo
                     context = context,
                 )
                 cardArtDrawableLoader.load(selection) ?: iconLoader.load(
-                    drawableResourceId = selection.drawableResourceId,
-                    drawableResourceIdNight = selection.drawableResourceIdNight,
-                    lightThemeIconUrl = selection.lightThemeIconUrl,
-                    darkThemeIconUrl = selection.darkThemeIconUrl,
+                    icons = selection.icons,
                     useDarkThemeIcon = useDarkThemeIcon,
                 )
             },
