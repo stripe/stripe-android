@@ -174,6 +174,7 @@ internal class VerificationViewModel @Inject constructor(
             code = code,
             type = VerificationType.SMS,
             consentGranted = didSeeConsentSection.takeIf { it },
+            analyticsSurface = null,
         ).fold(
             onSuccess = { account ->
                 updateViewState { it.copy(isProcessing = false) }
@@ -277,6 +278,7 @@ internal class VerificationViewModel @Inject constructor(
                 type = VerificationType.SMS,
                 accountPhoneNumber = null,
                 isResend = isResend,
+                analyticsSurface = null,
             )
             val error = result.exceptionOrNull()
 
@@ -333,7 +335,7 @@ internal class VerificationViewModel @Inject constructor(
             it.resend()
             return
         }
-        linkEventsReporter.on2FAResendCode(verificationType = "SMS")
+        linkEventsReporter.on2FAResendCode(verificationType = "SMS", surface = null)
         updateViewState { it.copy(isSendingNewCode = true) }
         startVerification(isResend = true)
     }
@@ -371,7 +373,7 @@ internal class VerificationViewModel @Inject constructor(
             return
         }
         onDismissClicked()
-        linkEventsReporter.on2FACancel()
+        linkEventsReporter.on2FACancel(surface = null)
     }
 
     fun onChangeEmailButtonClicked() {

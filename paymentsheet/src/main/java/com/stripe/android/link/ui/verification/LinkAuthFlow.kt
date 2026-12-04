@@ -4,6 +4,7 @@ import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.account.LinkAccountManager
+import com.stripe.android.link.analytics.LinkAuthSurface
 import com.stripe.android.link.analytics.LinkEventsReporter
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.utils.errorMessage
@@ -70,6 +71,11 @@ internal class LinkAuthFlow(
     private val _state = MutableStateFlow(buildState())
     val state: StateFlow<LinkAuthFlowState> = _state.asStateFlow()
 
+    /**
+     * Logged with the 2FA events of this attempt. Null for flows that don't report where verification happens.
+     */
+    var analyticsSurface: LinkAuthSurface? = null
+
     private val account: LinkAccount?
         get() = linkAccountManager.linkAccountInfo.value.account
 
@@ -85,7 +91,7 @@ internal class LinkAuthFlow(
 
     fun cancel(switchAccount: Boolean) {
         if (finished) return
-        linkEventsReporter.on2FACancel()
+        linkEventsReporter.on2FACancel(surface = analyticsSurface)
         finish(if (switchAccount) LinkAuthFlowResult.SwitchAccount else LinkAuthFlowResult.Canceled)
     }
 
@@ -114,7 +120,9 @@ internal class LinkAuthFlow(
 
     fun resend() {
         if (!canResend()) return
-        challenge?.type?.let { linkEventsReporter.on2FAResendCode(verificationType = it.value) }
+        challenge?.type?.let {
+            linkEventsReporter.on2FAResendCode(verificationType = it.value, surface = analyticsSurface)
+        }
         sendCode(isResend = true)
     }
 
@@ -130,12 +138,15 @@ internal class LinkAuthFlow(
     fun confirm(code: String) {
         if (!canSubmitCode()) return
         val challenge = challenge ?: return
+        // Captured so a replay after session recovery reports where this code was entered.
+        val surface = analyticsSurface
         request(
             operation = {
                 linkAccountManager.confirmVerification(
                     code = code,
                     type = challenge.type,
                     consentGranted = consentGranted(),
+                    analyticsSurface = surface,
                 )
             },
         ) { result ->
@@ -258,12 +269,15 @@ internal class LinkAuthFlow(
         val previousScreen = screen
         errorMessage = null
         isResending = isResend
+        // Captured so a replay after session recovery reports the surface that asked for this code.
+        val surface = analyticsSurface
         request(
             operation = {
                 linkAccountManager.startVerification(
                     type = challenge.type,
                     accountPhoneNumber = challenge.phoneNumber,
                     isResend = isResend,
+                    analyticsSurface = surface,
                 )
             },
         ) { result ->

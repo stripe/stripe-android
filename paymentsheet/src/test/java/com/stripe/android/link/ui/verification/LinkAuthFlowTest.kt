@@ -11,6 +11,7 @@ import com.stripe.android.link.account.FakeLinkAccountManager
 import com.stripe.android.link.account.FakeLinkAccountManager.ConfirmVerificationCall
 import com.stripe.android.link.account.FakeLinkAccountManager.StartVerificationCall
 import com.stripe.android.link.analytics.FakeLinkEventsReporter
+import com.stripe.android.link.analytics.LinkAuthSurface
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.ui.verification.LinkAuthFlowState.Screen
 import com.stripe.android.model.ConsumerSession.AuthenticationLevel
@@ -326,7 +327,7 @@ internal class LinkAuthFlowTest {
 
         flow.resend()
 
-        assertThat(eventsReporter.resendCalls.awaitItem()).isEqualTo(VerificationType.EMAIL.value)
+        assertThat(eventsReporter.resendCalls.awaitItem().verificationType).isEqualTo(VerificationType.EMAIL.value)
         assertThat(accountManager.awaitStartVerificationCall()).isEqualTo(emailStart(isResend = true))
         assertThat(flow.state.value.resendSecondsRemaining).isEqualTo(10)
         assertThat(flow.state.value.canResend).isFalse()
@@ -351,7 +352,7 @@ internal class LinkAuthFlowTest {
 
         flow.resend()
 
-        assertThat(eventsReporter.resendCalls.awaitItem()).isEqualTo(VerificationType.SMS.value)
+        assertThat(eventsReporter.resendCalls.awaitItem().verificationType).isEqualTo(VerificationType.SMS.value)
         assertThat(accountManager.awaitStartVerificationCall()).isEqualTo(smsStart(isResend = true))
         val state = flow.state.value
         assertThat(state.errorMessage).isEqualTo("Nope".resolvableString)
@@ -464,6 +465,61 @@ internal class LinkAuthFlowTest {
     }
 
     @Test
+    fun `replayed confirm keeps the analytics surface it started with`() = runScenario {
+        flow.analyticsSurface = LinkAuthSurface.EmbeddedDialog
+        flow.start()
+        accountManager.awaitStartVerificationCall()
+        val defaultConfirm = accountManager.confirmVerificationResultProvider
+        var attempts = 0
+        accountManager.confirmVerificationResultProvider = { call ->
+            attempts += 1
+            if (attempts == 1) {
+                // The host switches surfaces while the session is being recovered.
+                flow.analyticsSurface = LinkAuthSurface.EmbeddedInline
+                Result.failure(stripeException(code = "consumer_session_expired", message = "Expired"))
+            } else {
+                defaultConfirm(call)
+            }
+        }
+        accountManager.recoverSessionResult = Result.success(accountState.spec.toLinkAccount())
+
+        flow.confirm(CODE)
+
+        assertThat(accountManager.awaitConfirmVerificationCall().analyticsSurface)
+            .isEqualTo(LinkAuthSurface.EmbeddedDialog)
+        accountManager.awaitRecoverSessionCall()
+        assertThat(accountManager.awaitConfirmVerificationCall().analyticsSurface)
+            .isEqualTo(LinkAuthSurface.EmbeddedDialog)
+        assertThat(results.awaitItem()).isEqualTo(LinkAuthFlowResult.Completed)
+    }
+
+    @Test
+    fun `replayed code send keeps the analytics surface it started with`() = runScenario {
+        flow.analyticsSurface = LinkAuthSurface.EmbeddedDialog
+        val defaultStart = accountManager.startVerificationResultProvider
+        var attempts = 0
+        accountManager.startVerificationResultProvider = { call ->
+            attempts += 1
+            if (attempts == 1) {
+                // The host switches surfaces while the session is being recovered.
+                flow.analyticsSurface = LinkAuthSurface.EmbeddedInline
+                Result.failure(stripeException(code = "consumer_session_expired", message = "Expired"))
+            } else {
+                defaultStart(call)
+            }
+        }
+        accountManager.recoverSessionResult = Result.success(accountState.spec.toLinkAccount())
+
+        flow.start()
+
+        assertThat(accountManager.awaitStartVerificationCall().analyticsSurface)
+            .isEqualTo(LinkAuthSurface.EmbeddedDialog)
+        accountManager.awaitRecoverSessionCall()
+        assertThat(accountManager.awaitStartVerificationCall().analyticsSurface)
+            .isEqualTo(LinkAuthSurface.EmbeddedDialog)
+    }
+
+    @Test
     fun `replayed request failure is handled like a normal response`() = runScenario {
         flow.start()
         accountManager.awaitStartVerificationCall()
@@ -523,6 +579,44 @@ internal class LinkAuthFlowTest {
 
         eventsReporter.cancelCalls.awaitItem()
         assertThat(results.awaitItem()).isEqualTo(LinkAuthFlowResult.SwitchAccount)
+    }
+
+    @Test
+    fun `analytics surface is not reported by default`() = runScenario {
+        flow.start()
+
+        assertThat(accountManager.awaitStartVerificationCall().analyticsSurface).isNull()
+    }
+
+    @Test
+    fun `analytics surface is reported with every 2FA request and event`() = runScenario {
+        flow.analyticsSurface = LinkAuthSurface.EmbeddedInline
+        flow.start()
+        assertThat(accountManager.awaitStartVerificationCall().analyticsSurface)
+            .isEqualTo(LinkAuthSurface.EmbeddedInline)
+
+        flow.analyticsSurface = LinkAuthSurface.EmbeddedDialog
+        flow.resend()
+        assertThat(eventsReporter.resendCalls.awaitItem()).isEqualTo(
+            AuthFlowEventsReporter.ResendCall(
+                verificationType = VerificationType.SMS.value,
+                surface = LinkAuthSurface.EmbeddedDialog,
+            )
+        )
+        assertThat(accountManager.awaitStartVerificationCall().analyticsSurface)
+            .isEqualTo(LinkAuthSurface.EmbeddedDialog)
+
+        accountManager.confirmVerificationResultProvider = {
+            Result.failure(stripeException(code = "consumer_verification_code_invalid", message = "Bad code"))
+        }
+        flow.confirm(CODE)
+        assertThat(accountManager.awaitConfirmVerificationCall().analyticsSurface)
+            .isEqualTo(LinkAuthSurface.EmbeddedDialog)
+
+        flow.analyticsSurface = LinkAuthSurface.EmbeddedInline
+        flow.cancel(switchAccount = false)
+        assertThat(eventsReporter.cancelCalls.awaitItem()).isEqualTo(LinkAuthSurface.EmbeddedInline)
+        assertThat(results.awaitItem()).isEqualTo(LinkAuthFlowResult.Canceled)
     }
 
     private fun runScenario(
@@ -608,21 +702,26 @@ internal class LinkAuthFlowTest {
     }
 
     private class AuthFlowEventsReporter : FakeLinkEventsReporter() {
-        val cancelCalls = Turbine<Unit>()
-        val resendCalls = Turbine<String>()
+        val cancelCalls = Turbine<LinkAuthSurface?>()
+        val resendCalls = Turbine<ResendCall>()
 
-        override fun on2FACancel() {
-            cancelCalls.add(Unit)
+        override fun on2FACancel(surface: LinkAuthSurface?) {
+            cancelCalls.add(surface)
         }
 
-        override fun on2FAResendCode(verificationType: String) {
-            resendCalls.add(verificationType)
+        override fun on2FAResendCode(verificationType: String, surface: LinkAuthSurface?) {
+            resendCalls.add(ResendCall(verificationType, surface))
         }
 
         fun ensureAllEventsConsumed() {
             cancelCalls.ensureAllEventsConsumed()
             resendCalls.ensureAllEventsConsumed()
         }
+
+        data class ResendCall(
+            val verificationType: String,
+            val surface: LinkAuthSurface?,
+        )
     }
 
     private companion object {
