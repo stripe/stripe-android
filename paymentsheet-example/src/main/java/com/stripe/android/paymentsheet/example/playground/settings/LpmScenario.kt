@@ -142,7 +142,13 @@ internal data class LpmScenario(
             LpmScenario(PaymentMethod.Type.Scalapay, "Scalapay", Merchant.IT, Currency.EUR, LARGE_AMOUNT),
             LpmScenario(PaymentMethod.Type.SepaDebit, "SEPA Debit", Merchant.US, Currency.EUR),
             LpmScenario(PaymentMethod.Type.Sequra, "seQura", Merchant.ES, Currency.EUR, LARGE_AMOUNT),
-            LpmScenario(PaymentMethod.Type.ShopeePay, "ShopeePay", Merchant.US, Currency.IDR, VERY_LARGE_AMOUNT),
+            LpmScenario(
+                PaymentMethod.Type.ShopeePay,
+                "ShopeePay / SPayLater",
+                Merchant.US,
+                Currency.IDR,
+                VERY_LARGE_AMOUNT
+            ),
             // The merchant is gated into Stripe balance, and its returning customer is a v2 Account's backing Customer
             // with a financial account funded in GBP.
             LpmScenario(
