@@ -45,6 +45,11 @@ internal class PrimaryButtonScreenshotTest {
     }
 
     @Test
+    fun testUpdatingState() {
+        snapshot(PrimaryButtonState.Updating, label = "Pay $10.99")
+    }
+
+    @Test
     fun testLinkAppearance() {
         paparazziRule.snapshot {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -65,11 +70,11 @@ internal class PrimaryButtonScreenshotTest {
         }
     }
 
-    private fun snapshot(state: PrimaryButtonState) {
+    private fun snapshot(state: PrimaryButtonState, label: String = "Join Link") {
         paparazziRule.snapshot {
             DefaultLinkTheme {
                 PrimaryButton(
-                    label = "Join Link",
+                    label = label,
                     state = state,
                     onButtonClick = {}
                 )

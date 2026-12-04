@@ -1483,6 +1483,7 @@ public final class com/stripe/android/link/ui/ComposableSingletons$PrimaryButton
 	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$PrimaryButtonKt;
 	public fun <init> ()V
 	public final fun getLambda$1725442810$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$936997220$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class com/stripe/android/link/ui/ComposableSingletons$SecondaryButtonKt {

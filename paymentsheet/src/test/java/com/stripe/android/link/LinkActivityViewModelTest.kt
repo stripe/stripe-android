@@ -1,3 +1,5 @@
+@file:OptIn(com.stripe.android.checkout.CheckoutSessionPreview::class)
+
 package com.stripe.android.link
 
 import android.app.Application
@@ -21,6 +23,7 @@ import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.strings.resolvableString
+import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkAccountUpdate.Value.UpdateReason.LoggedOut
 import com.stripe.android.link.account.FakeLinkAccountManager
 import com.stripe.android.link.account.LinkAccountHolder
@@ -39,6 +42,7 @@ import com.stripe.android.link.ui.wallet.AddPaymentMethodOptions
 import com.stripe.android.link.utils.TestNavigationManager
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.model.Address
 import com.stripe.android.model.ConsumerSessionRefresh
 import com.stripe.android.model.LinkAuthIntent
 import com.stripe.android.model.PaymentIntentFixtures
@@ -47,6 +51,7 @@ import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.paymentsheet.utils.ViewModelStoreTestRule
 import com.stripe.android.testing.CoroutineTestRule
@@ -54,8 +59,10 @@ import com.stripe.android.testing.DummyActivityResultCaller
 import com.stripe.android.uicore.navigation.NavBackStackEntryUpdate
 import com.stripe.android.uicore.navigation.NavigationManager
 import com.stripe.android.uicore.navigation.PopUpToBehavior
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -800,6 +807,33 @@ internal class LinkActivityViewModelTest {
     }
 
     @Test
+    fun `dismissal waits for in-flight total updates`() = runTest {
+        val updateResult = CompletableDeferred<Result<CheckoutSessionResponse>>()
+        val linkTotalUpdater = LinkTotalUpdaterFactory.create(
+            initialCheckoutSessionResponse = CheckoutSessionResponseFactory.create(
+                automaticTaxEnabled = true,
+                taxAddressSource = CheckoutSessionResponse.TaxAddressSource.BILLING,
+            ),
+            updateTaxRegion = { _, _ -> updateResult.await() },
+        )
+        val viewModel = createViewModel(linkTotalUpdater = linkTotalUpdater)
+        backgroundScope.launch {
+            linkTotalUpdater.sync(billingAddress = Address(country = "US"), showsProgress = true)
+        }
+        runCurrent()
+
+        viewModel.result.test {
+            viewModel.onDismissVerificationClicked()
+
+            expectNoEvents()
+
+            updateResult.complete(Result.success(CheckoutSessionResponseFactory.create()))
+
+            assertThat(awaitItem()).isInstanceOf<LinkActivityResult.Canceled>()
+        }
+    }
+
+    @Test
     fun `logout action should dismiss screen`() = runTest {
         val linkAccountManager = FakeLinkAccountManager()
         val viewModel = createViewModel(
@@ -1267,6 +1301,7 @@ internal class LinkActivityViewModelTest {
         launchWeb: (LinkConfiguration, PaymentMethodMetadata) -> Unit = { _, _ -> },
         linkConfiguration: LinkConfiguration = TestFactory.LINK_CONFIGURATION,
         addPaymentMethodOptionsFactory: AddPaymentMethodOptions.Factory = mock(),
+        linkTotalUpdater: LinkTotalUpdater = LinkTotalUpdaterFactory.disabled(),
     ): LinkActivityViewModel {
         return LinkActivityViewModel(
             linkAccountManager = linkAccountManager,
@@ -1283,6 +1318,7 @@ internal class LinkActivityViewModelTest {
             linkLaunchMode = linkLaunchMode,
             linkConfirmationHandlerFactory = { linkConfirmationHandler },
             addPaymentMethodOptionsFactory = addPaymentMethodOptionsFactory,
+            linkTotalUpdater = linkTotalUpdater,
         ).apply {
             this.launchWebFlow = launchWeb
         }.also { viewModelStoreRule.track(it) }

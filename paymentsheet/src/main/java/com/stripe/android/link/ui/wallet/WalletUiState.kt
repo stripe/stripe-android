@@ -43,6 +43,7 @@ internal data class WalletUiState(
     val billingDetailsCollectionConfiguration: PaymentSheet.BillingDetailsCollectionConfiguration,
     val linkBrand: LinkBrand,
     val isValidating: Boolean = false,
+    val isUpdatingTotal: Boolean = false,
 ) {
 
     val selectedItem: ConsumerPaymentDetails.PaymentDetails?
@@ -90,6 +91,10 @@ internal data class WalletUiState(
                 isProcessing -> {
                     PrimaryButtonState.Processing
                 }
+                isUpdatingTotal -> {
+                    // Keep showing the current total with a spinner until it reflects the selected billing address.
+                    PrimaryButtonState.Updating
+                }
                 disableButton -> {
                     PrimaryButtonState.Disabled
                 }
@@ -126,8 +131,13 @@ internal data class WalletUiState(
         }
     }
 
+    /**
+     * @param isConfirming Whether a confirmation is in progress. Confirming can update the payment details, e.g. to
+     * fill in missing billing details, which must not end the processing state while the payment is confirmed.
+     */
     fun updateWithResponse(
         response: List<LinkPaymentMethod.ConsumerPaymentDetails>,
+        isConfirming: Boolean,
     ): WalletUiState {
         val paymentDetails = response.map { it.details }
 
@@ -141,7 +151,7 @@ internal data class WalletUiState(
 
         return copy(
             paymentDetailsList = paymentDetails,
-            isProcessing = false,
+            isProcessing = isConfirming,
             userSetIsExpanded = expanded,
             cardBeingUpdated = null
         )

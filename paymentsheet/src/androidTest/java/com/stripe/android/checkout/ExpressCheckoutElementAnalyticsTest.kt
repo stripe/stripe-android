@@ -91,7 +91,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
 
             // Confirmation reloads Link state for both PE and ECE.
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickLinkButton()
         }
@@ -114,7 +114,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
 
             // Confirmation reloads Link state for both PE and ECE.
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickGooglePayButton()
         }
@@ -134,7 +134,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
 
             // Confirmation reloads Link state for both PE and ECE.
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickGooglePayButton()
         }
@@ -241,7 +241,6 @@ internal class ExpressCheckoutElementAnalyticsTest {
     @Test
     fun testGooglePayConfirmsWithExpectedAmountForBillingAutomaticTax() {
         runExpressCheckoutElementAnalyticsTest(
-            linkEnabled = false,
             initialCheckoutSessionResponseFactory =
                 CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
         ) {
@@ -268,7 +267,6 @@ internal class ExpressCheckoutElementAnalyticsTest {
     @Test
     fun testGooglePayFailsWhenConfirmRejectsExpectedAmount() {
         runExpressCheckoutElementAnalyticsTest(
-            linkEnabled = false,
             initialCheckoutSessionResponseFactory =
                 CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
         ) {
@@ -298,6 +296,9 @@ internal class ExpressCheckoutElementAnalyticsTest {
                 analyticsPayloadField("error_code", EXPECTED_AMOUNT_MISMATCH_CODE),
             )
 
+            // Confirmation reloads Link state for both PE and ECE.
+            enqueueLoadingRequests()
+
             page.clickGooglePayButton()
         }
 
@@ -307,7 +308,6 @@ internal class ExpressCheckoutElementAnalyticsTest {
     @Test
     fun testGooglePayPaymentMethodCallbackReportsBillingTaxUpdate() {
         runExpressCheckoutElementAnalyticsTest(
-            linkEnabled = false,
             initialCheckoutSessionResponseFactory =
                 CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
         ) {
@@ -427,7 +427,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
             validateConfirmationStarted(selectedLpm = "google_pay")
             validateConfirmationCanceled(selectedLpm = "google_pay")
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickGooglePayButton()
         }
@@ -444,12 +444,11 @@ internal class ExpressCheckoutElementAnalyticsTest {
     )
 
     private fun runExpressCheckoutElementAnalyticsTest(
-        linkEnabled: Boolean = true,
         initialCheckoutSessionResponseFactory: (MockResponse) -> Unit = CheckoutInitResponseFactory::create,
         block: suspend ExpressCheckoutElementScenario.() -> Unit,
     ) {
         networkRule.validateCheckoutInitStartedAndSucceeded()
-        enqueueLoadingRequests(linkEnabled = linkEnabled)
+        enqueueLoadingRequests()
         networkRule.validateAnalyticsRequest(
             eventName = "elements.express_checkout_element.init",
             productUsage = setOf("checkout_elements"),
@@ -466,13 +465,11 @@ internal class ExpressCheckoutElementAnalyticsTest {
         }
     }
 
-    private fun enqueueLoadingRequests(linkEnabled: Boolean) {
-        if (linkEnabled) {
-            // PE and ECE each load Link state.
-            repeat(2) {
-                networkRule.enqueueConsumerSessionLookup()
-                validateLinkAccountLookupAnalyticsRequest()
-            }
+    private fun enqueueLoadingRequests() {
+        // PE and ECE each load Link state.
+        repeat(2) {
+            networkRule.enqueueConsumerSessionLookup()
+            validateLinkAccountLookupAnalyticsRequest()
         }
     }
 

@@ -21,6 +21,7 @@ import com.stripe.android.link.LinkLaunchMode
 import com.stripe.android.link.LinkPaymentMethod
 import com.stripe.android.link.LinkScreen
 import com.stripe.android.link.LinkScreen.UpdateCard.BillingDetailsUpdateFlow
+import com.stripe.android.link.LinkTotalUpdater
 import com.stripe.android.link.account.LinkAccountManager
 import com.stripe.android.link.account.linkAccountUpdate
 import com.stripe.android.link.confirmation.CompleteLinkFlow
@@ -29,8 +30,10 @@ import com.stripe.android.link.effectiveLinkBrand
 import com.stripe.android.link.injection.NativeLinkComponent
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.model.supportedPaymentMethodTypes
+import com.stripe.android.link.toAddress
 import com.stripe.android.link.ui.completePaymentButtonLabel
 import com.stripe.android.link.utils.supports
+import com.stripe.android.link.utils.withEffectiveBillingDetails
 import com.stripe.android.link.withDismissalDisabled
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.ClientAttributionMetadata
@@ -43,6 +46,7 @@ import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.state.hasSufficientBillingDetailsForAutomaticTax
 import com.stripe.android.ui.core.FieldValuesToParamsMapConverter
 import com.stripe.android.ui.core.elements.CardDetailsUtil.createExpiryDateFormFieldValues
 import com.stripe.android.ui.core.elements.CvcController
@@ -50,11 +54,16 @@ import com.stripe.android.uicore.elements.DateConfig
 import com.stripe.android.uicore.elements.SimpleTextFieldController
 import com.stripe.android.uicore.navigation.NavigationManager
 import com.stripe.android.uicore.utils.mapAsStateFlow
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -69,6 +78,8 @@ internal class WalletViewModel(
     private val navigationManager: NavigationManager,
     private val linkLaunchMode: LinkLaunchMode,
     private val dismissalCoordinator: LinkDismissalCoordinator,
+    private val linkTotalUpdater: LinkTotalUpdater,
+    private val requiresBillingAddressForAutomaticTax: Boolean,
     private val navigateAndClearStack: (route: LinkScreen) -> Unit,
     private val dismissWithResult: (LinkActivityResult) -> Unit
 ) : ViewModel() {
@@ -91,7 +102,11 @@ internal class WalletViewModel(
             hasCompleted = false,
             // initially expand the wallet if a payment method is preselected.
             userSetIsExpanded = linkLaunchMode.selectedItemId != null,
-            primaryButtonLabel = completePaymentButtonLabel(configuration.stripeIntent, linkLaunchMode),
+            primaryButtonLabel = completePaymentButtonLabel(
+                stripeIntent = configuration.stripeIntent,
+                linkLaunchMode = linkLaunchMode,
+                amount = linkTotalUpdater.state.value.amount,
+            ),
             secondaryButtonLabel = configuration.stripeIntent.secondaryButtonLabel(linkLaunchMode),
             addPaymentMethodOptions = addPaymentMethodOptions.values,
             paymentSelectionHint = paymentSelectionHint,
@@ -126,6 +141,8 @@ internal class WalletViewModel(
 
     val uiState: StateFlow<WalletUiState> = _uiState.asStateFlow()
 
+    private var confirmationJob: Job? = null
+
     val allowLogOut: Boolean = configuration.allowLogOut
 
     val expiryDateController = SimpleTextFieldController(
@@ -159,7 +176,10 @@ internal class WalletViewModel(
                     .filter { paymentMethodFilters?.any { filter -> filter(it.details) } != false }
                     .toList()
                 val currentState = _uiState.updateAndGet {
-                    it.updateWithResponse(filteredPaymentDetails)
+                    it.updateWithResponse(
+                        response = filteredPaymentDetails,
+                        isConfirming = confirmationJob?.isActive == true,
+                    )
                 }
                 if (filteredPaymentDetails.isEmpty()) {
                     when (addPaymentMethodOptions.default) {
@@ -177,6 +197,29 @@ internal class WalletViewModel(
                     }
                 }
             }
+        }
+
+        viewModelScope.launch {
+            linkTotalUpdater.state.collect { totalState ->
+                _uiState.update {
+                    it.copy(
+                        primaryButtonLabel = completePaymentButtonLabel(
+                            stripeIntent = configuration.stripeIntent,
+                            linkLaunchMode = linkLaunchMode,
+                            amount = totalState.amount,
+                        ),
+                        isUpdatingTotal = totalState.isUpdating,
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            uiState
+                .mapNotNull { it.selectedItem }
+                .map { it.billingAddress }
+                .distinctUntilChanged()
+                .collect(::syncTotalForSelectedPaymentMethod)
         }
 
         viewModelScope.launch {
@@ -228,6 +271,29 @@ internal class WalletViewModel(
         )
     }
 
+    /**
+     * Restores the total for the selected payment method when the wallet is shown again, e.g. after the customer
+     * backed out of a form that updated the total for a different billing address.
+     */
+    fun onShown() {
+        val selectedItem = _uiState.value.selectedItem ?: return
+        syncTotalForSelectedPaymentMethod(selectedItem.billingAddress)
+    }
+
+    /**
+     * Updates the displayed total for the selected payment method's billing address, if the total depends on it.
+     */
+    private fun syncTotalForSelectedPaymentMethod(billingAddress: ConsumerPaymentDetails.BillingAddress?) {
+        if (_uiState.value.isProcessing) return
+        viewModelScope.launch {
+            linkTotalUpdater.sync(billingAddress = billingAddress?.toAddress(), showsProgress = true)
+                .onFailure { error ->
+                    logger.error("WalletViewModel: Failed to update the total", error)
+                    _uiState.update { it.copy(errorMessage = error.stripeErrorMessage()) }
+                }
+        }
+    }
+
     fun onItemSelected(item: ConsumerPaymentDetails.PaymentDetails) {
         if (item != uiState.value.selectedItem) {
             expiryDateController.onRawValueChange("")
@@ -256,12 +322,15 @@ internal class WalletViewModel(
         val card = paymentDetail as? ConsumerPaymentDetails.Card
         val isExpired = card?.isExpired == true
 
-        viewModelScope.launch {
+        // Record the job before it starts, since confirming can reload the payment details before launch returns.
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             when {
                 isExpired -> handleExpiredCard(paymentDetail)
                 else -> performPaymentConfirmation(paymentDetail)
             }
         }
+        confirmationJob = job
+        job.start()
     }
 
     fun handleDisabledButtonClick() {
@@ -311,14 +380,32 @@ internal class WalletViewModel(
 
     private suspend fun performPaymentConfirmation(
         selectedPaymentDetails: ConsumerPaymentDetails.PaymentDetails,
+        canFillInBillingDetails: Boolean = true,
     ) {
         // Check if billing details are missing before proceeding with payment
-        val shouldCollectMissingBillingDetails = selectedPaymentDetails.supports(
+        val isMissingRequestedBillingDetails = selectedPaymentDetails.supports(
             billingDetailsConfig = configuration.billingDetailsCollectionConfiguration,
             linkAccount = linkAccount
         ).not() && _uiState.value.collectMissingBillingDetailsForExistingPaymentMethods
+        // Tax can't be calculated without these, so recollect them regardless of the merchant's setting.
+        val isMissingAutomaticTaxBillingDetails = !selectedPaymentDetails.satisfiesAutomaticTaxRequirements()
+        val shouldCollectMissingBillingDetails = isMissingRequestedBillingDetails || isMissingAutomaticTaxBillingDetails
 
         if (shouldCollectMissingBillingDetails) {
+            val prefilledPaymentDetails = selectedPaymentDetails.withEffectiveBillingDetails(
+                configuration = configuration,
+                linkAccount = linkAccount,
+            )
+            val canConfirmWithPrefilledPaymentDetails = canFillInBillingDetails &&
+                prefilledPaymentDetails != selectedPaymentDetails &&
+                prefilledPaymentDetails.hasRequiredBillingDetails()
+            if (canConfirmWithPrefilledPaymentDetails) {
+                // The billing details we have, e.g. the merchant's defaults, fill in all the missing fields. Update the
+                // payment details with them and confirm without asking the customer.
+                updateBillingDetailsThenConfirm(prefilledPaymentDetails)
+                return
+            }
+
             setProcessingState(false)
             val cvc = cvcController.formFieldValue.value.takeIf { it.isComplete }?.value
             val billingDetailsUpdateFlow = BillingDetailsUpdateFlow(cvc = cvc)
@@ -362,6 +449,42 @@ internal class WalletViewModel(
                 dismissWithResult(result.linkActivityResult)
             }
         }
+    }
+
+    private fun ConsumerPaymentDetails.PaymentDetails.hasRequiredBillingDetails(): Boolean {
+        return supports(
+            billingDetailsConfig = configuration.billingDetailsCollectionConfiguration,
+            linkAccount = linkAccount,
+        ) && satisfiesAutomaticTaxRequirements()
+    }
+
+    private fun ConsumerPaymentDetails.PaymentDetails.satisfiesAutomaticTaxRequirements(): Boolean {
+        return !requiresBillingAddressForAutomaticTax ||
+            billingAddress?.toAddress().hasSufficientBillingDetailsForAutomaticTax()
+    }
+
+    private suspend fun updateBillingDetailsThenConfirm(paymentDetails: ConsumerPaymentDetails.PaymentDetails) {
+        val billingDetails = PaymentMethod.BillingDetails(
+            address = paymentDetails.billingAddress?.toAddress(),
+            email = paymentDetails.billingEmailAddress,
+            name = paymentDetails.billingAddress?.name,
+        )
+        dismissalCoordinator.withDismissalDisabled {
+            val updateParams = ConsumerPaymentDetailsUpdateParams(
+                id = paymentDetails.id,
+                isDefault = paymentDetails.isDefault,
+                cardPaymentMethodCreateParamsMap = mapOf("billing_details" to billingDetails.toParamMap()),
+                clientAttributionMetadataParams = configuration.clientAttributionMetadata.toParamMap(),
+            )
+            linkAccountManager.updatePaymentDetails(updateParams)
+        }.fold(
+            onSuccess = { result ->
+                val updatedPaymentDetails = result.paymentDetails.single { it.id == paymentDetails.id }
+                // Ask the customer if the updated payment details still miss something.
+                performPaymentConfirmation(updatedPaymentDetails, canFillInBillingDetails = false)
+            },
+            onFailure = { error -> handleUpdateError(error) }
+        )
     }
 
     fun onPayAnotherWayClicked() {
@@ -620,6 +743,9 @@ internal class WalletViewModel(
                         navigationManager = parentComponent.navigationManager,
                         dismissalCoordinator = parentComponent.dismissalCoordinator,
                         linkAccount = linkAccount,
+                        linkTotalUpdater = parentComponent.linkTotalUpdater,
+                        requiresBillingAddressForAutomaticTax =
+                            parentComponent.paymentMethodMetadata.requiresBillingAddressForAutomaticTax,
                         navigateAndClearStack = navigateAndClearStack,
                         linkLaunchMode = parentComponent.linkLaunchMode,
                         dismissWithResult = dismissWithResult

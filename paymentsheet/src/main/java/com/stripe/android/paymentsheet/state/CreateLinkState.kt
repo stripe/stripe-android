@@ -133,17 +133,35 @@ internal class DefaultCreateLinkState @Inject constructor(
             add(LinkDisabledReason.LinkConfiguration)
         }
 
-        val useWebLink = !linkGateFactory.create(elementsSession).useNativeLink
+        if (!linkGateFactory.create(elementsSession).useNativeLink) {
+            addAll(
+                getWebLinkDisabledReasons(
+                    elementsSession = elementsSession,
+                    configuration = configuration,
+                    initializationMode = initializationMode,
+                )
+            )
+        }
+    }
+
+    /**
+     * Reasons that only disable web Link, because native Link supports these features.
+     */
+    private fun getWebLinkDisabledReasons(
+        elementsSession: ElementsSession,
+        configuration: CommonConfiguration,
+        initializationMode: PaymentElementLoader.InitializationMode,
+    ): List<LinkDisabledReason> = buildList {
         val isCardBrandFilteringRequired =
             elementsSession.linkPassthroughModeEnabled &&
                 configuration.cardBrandAcceptance != PaymentSheet.CardBrandAcceptance.All
-        if (isCardBrandFilteringRequired && useWebLink) {
+        if (isCardBrandFilteringRequired) {
             // CBF isn't currently supported in the web flow.
             add(LinkDisabledReason.CardBrandFiltering)
         }
 
         val collectsExtraBillingDetails = configuration.billingDetailsCollectionConfiguration.collectsAnything
-        if (collectsExtraBillingDetails && useWebLink) {
+        if (collectsExtraBillingDetails) {
             // Extra billing details collection isn't currently supported in the web flow.
             add(LinkDisabledReason.BillingDetailsCollection)
         }
@@ -152,14 +170,13 @@ internal class DefaultCreateLinkState @Inject constructor(
             initializationMode is PaymentElementLoader.InitializationMode.CheckoutSession &&
                 initializationMode.checkoutSessionResponse.customerEmail == null &&
                 configuration.defaultBillingDetails?.email == null
-        if (requiresCheckoutSessionEmail && useWebLink && elementsSession.linkPassthroughModeEnabled) {
+        if (requiresCheckoutSessionEmail && elementsSession.linkPassthroughModeEnabled) {
             add(LinkDisabledReason.CheckoutSessionsRequiresEmail)
         }
 
         when (initializationMode.walletsDisabledReason()) {
-            WalletsDisabledReason.AutomaticTaxBillingAddress -> {
-                add(LinkDisabledReason.AutomaticTaxBillingAddress)
-            }
+            // Native Link can update its total when the billing address changes, but web Link can't.
+            WalletsDisabledReason.AutomaticTaxBillingAddress -> add(LinkDisabledReason.AutomaticTaxBillingAddress)
             null -> Unit
         }
     }

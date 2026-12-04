@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.Button
@@ -125,6 +126,12 @@ private fun PrimaryContent(
             strokeWidth = 4.dp,
             filledColor = LinkTheme.colors.onButtonPrimary,
         )
+        // Keep showing the label, e.g. the current total, with a spinner in place of the end icon.
+        PrimaryButtonState.Updating -> PrimaryLabelRow(
+            label = label,
+            start = { PrimaryButtonIcon(iconStart) },
+            end = { PrimaryButtonEndSpinner() },
+        )
         PrimaryButtonState.Completed -> Icon(
             painter = painterResource(id = R.drawable.stripe_link_complete),
             contentDescription = null,
@@ -135,18 +142,52 @@ private fun PrimaryContent(
                 },
             tint = LinkTheme.colors.onButtonPrimary
         )
-        else -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PrimaryButtonIcon(iconStart)
-            Text(
-                text = label,
-                modifier = Modifier.weight(1f),
-                color = LinkTheme.colors.onButtonPrimary
-                    .copy(alpha = LocalContentAlpha.current),
-                textAlign = TextAlign.Center,
-                style = LinkTheme.typography.bodyEmphasized,
-            )
-            PrimaryButtonIcon(iconEnd)
-        }
+        PrimaryButtonState.Enabled,
+        PrimaryButtonState.Disabled -> PrimaryLabelRow(
+            label = label,
+            start = { PrimaryButtonIcon(iconStart) },
+            end = { PrimaryButtonIcon(iconEnd) },
+        )
+    }
+}
+
+@Composable
+private fun PrimaryLabelRow(
+    label: String,
+    start: @Composable () -> Unit,
+    end: @Composable () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        start()
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            color = LinkTheme.colors.onButtonPrimary
+                .copy(alpha = LocalContentAlpha.current),
+            textAlign = TextAlign.Center,
+            style = LinkTheme.typography.bodyEmphasized,
+        )
+        end()
+    }
+}
+
+@Composable
+private fun PrimaryButtonEndSpinner() {
+    // Take up the icon slot's size so the label stays centered, and let the spinner overflow it.
+    Box(
+        modifier = Modifier
+            .width(PrimaryButtonIconWidth)
+            .height(PrimaryButtonIconHeight),
+        contentAlignment = Alignment.Center
+    ) {
+        LinkSpinner(
+            modifier = Modifier
+                .requiredSize(PrimaryButtonEndSpinnerSize)
+                .semantics { testTag = ProgressIndicatorTestTag },
+            backgroundColor = LinkTheme.colors.onButtonPrimary.copy(alpha = 0.2f),
+            strokeWidth = 3.dp,
+            filledColor = LinkTheme.colors.onButtonPrimary,
+        )
     }
 }
 
@@ -201,18 +242,27 @@ enum class PrimaryButtonState(val isBlocking: Boolean) {
     Enabled(false),
     Disabled(false),
     Processing(true),
-    Completed(true)
+    Completed(true),
+
+    /**
+     * Shows a spinner without blocking other UI elements, e.g. while the total is updated for a new billing address.
+     */
+    Updating(false),
 }
 
+/**
+ * @param amount The total to show instead of the intent's amount, e.g. after it was updated for the billing address.
+ */
 internal fun completePaymentButtonLabel(
     stripeIntent: StripeIntent,
     linkLaunchMode: LinkLaunchMode,
+    amount: Long?,
 ): ResolvableString = when (linkLaunchMode) {
     is LinkLaunchMode.Full,
     is LinkLaunchMode.Confirmation -> when (stripeIntent) {
         is PaymentIntent -> {
             Amount(
-                requireNotNull(stripeIntent.amount),
+                amount ?: requireNotNull(stripeIntent.amount),
                 requireNotNull(stripeIntent.currency)
             ).buildPayButtonLabel()
         }
@@ -232,6 +282,7 @@ private val PrimaryButtonSheen = Brush.verticalGradient(
 
 private val PrimaryButtonIconWidth = 13.dp
 private val PrimaryButtonIconHeight = 16.dp
+private val PrimaryButtonEndSpinnerSize = 18.dp
 internal const val ProgressIndicatorTestTag = "CircularProgressIndicator"
 internal const val CompletedIconTestTag = "CompletedIcon"
 internal const val PrimaryButtonTag = "PrimaryButtonTag"

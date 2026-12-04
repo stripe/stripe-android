@@ -97,6 +97,10 @@ internal fun WalletScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(Unit) {
+        viewModel.onShown()
+    }
+
     val financialConnectionsSheetLauncher =
         rememberFinancialConnectionsSheetInternal(
             state.addBankAccountOption?.financialConnectionsAvailability,

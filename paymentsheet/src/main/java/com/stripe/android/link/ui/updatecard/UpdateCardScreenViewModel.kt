@@ -17,6 +17,7 @@ import com.stripe.android.link.LinkDismissalCoordinator
 import com.stripe.android.link.LinkLaunchMode
 import com.stripe.android.link.LinkPaymentMethod
 import com.stripe.android.link.LinkScreen.UpdateCard.BillingDetailsUpdateFlow
+import com.stripe.android.link.LinkTotalUpdater
 import com.stripe.android.link.account.LinkAccountManager
 import com.stripe.android.link.confirmation.CompleteLinkFlow
 import com.stripe.android.link.confirmation.CompleteLinkFlow.Result
@@ -54,6 +55,8 @@ internal class UpdateCardScreenViewModel @Inject constructor(
     private val configuration: LinkConfiguration,
     private val linkLaunchMode: LinkLaunchMode,
     private val completeLinkFlow: CompleteLinkFlow,
+    private val linkTotalUpdater: LinkTotalUpdater,
+    private val requiresBillingAddressForAutomaticTax: Boolean,
     private val dismissWithResult: (LinkActivityResult) -> Unit,
     paymentDetailsId: String,
     billingDetailsUpdateFlow: BillingDetailsUpdateFlow?,
@@ -63,7 +66,7 @@ internal class UpdateCardScreenViewModel @Inject constructor(
         UpdateCardScreenState(
             paymentDetailsId = paymentDetailsId,
             billingDetailsUpdateFlow = billingDetailsUpdateFlow,
-            primaryButtonLabel = primaryButtonLabel(billingDetailsUpdateFlow)
+            primaryButtonLabel = primaryButtonLabel(billingDetailsUpdateFlow, linkTotalUpdater.state.value.amount)
         )
     )
 
@@ -89,6 +92,15 @@ internal class UpdateCardScreenViewModel @Inject constructor(
         }.onFailure {
             logger.error("Failed to render payment update screen", it)
             navigationManager.tryNavigateBack()
+        }
+
+        viewModelScope.launch {
+            // The total may change when confirming with the updated billing address.
+            linkTotalUpdater.state.collect { totalState ->
+                _state.update {
+                    it.copy(primaryButtonLabel = primaryButtonLabel(it.billingDetailsUpdateFlow, totalState.amount))
+                }
+            }
         }
     }
 
@@ -197,9 +209,10 @@ internal class UpdateCardScreenViewModel @Inject constructor(
                 phone = defaultConfiguration.phone.takeIf {
                     state.value.isBillingDetailsUpdateFlow
                 } ?: PaymentSheet.BillingDetailsCollectionConfiguration.CollectionMode.Never,
-                // Should always allow updating ZIP/postal code at minimum
+                // Should always allow updating ZIP/postal code at minimum, and the fields tax is calculated from
+                // when it depends on the billing address.
                 address = if (
-                    paymentDetails.type == PaymentMethod.Type.Card.code &&
+                    (paymentDetails.type == PaymentMethod.Type.Card.code || requiresBillingAddressForAutomaticTax) &&
                     defaultConfiguration.address ==
                     PaymentSheet.BillingDetailsCollectionConfiguration.AddressCollectionMode.Never
                 ) {
@@ -226,7 +239,8 @@ internal class UpdateCardScreenViewModel @Inject constructor(
             // We prefill in the billing details update flow, so the form might
             // already be complete on first render. The user can submit without modifying.
             requiresModification = state.value.isBillingDetailsUpdateFlow.not(),
-            requiresBillingAddressForAutomaticTax = false,
+            // Collect only the fields tax requires for the selected country, in addition to the configured ones.
+            requiresBillingAddressForAutomaticTax = requiresBillingAddressForAutomaticTax,
             autocompleteAddressInteractorFactory = null,
         )
     }
@@ -241,10 +255,11 @@ internal class UpdateCardScreenViewModel @Inject constructor(
     }
 
     private fun primaryButtonLabel(
-        billingDetailsUpdateFlow: BillingDetailsUpdateFlow?
+        billingDetailsUpdateFlow: BillingDetailsUpdateFlow?,
+        amount: Long?,
     ): ResolvableString = if (billingDetailsUpdateFlow != null) {
         // In billing details update flow, payment details are updated and then confirmed,
-        completePaymentButtonLabel(configuration.stripeIntent, linkLaunchMode)
+        completePaymentButtonLabel(configuration.stripeIntent, linkLaunchMode, amount)
     } else {
         // In regular update flow, we just update the card details
         R.string.stripe_link_update_card_confirm_cta.resolvableString
@@ -274,6 +289,9 @@ internal class UpdateCardScreenViewModel @Inject constructor(
                             dismissalCoordinator = parentComponent.dismissalCoordinator,
                             linkLaunchMode = parentComponent.linkLaunchMode,
                         ),
+                        linkTotalUpdater = parentComponent.linkTotalUpdater,
+                        requiresBillingAddressForAutomaticTax =
+                            parentComponent.paymentMethodMetadata.requiresBillingAddressForAutomaticTax,
                         dismissWithResult = dismissWithResult,
                         paymentDetailsId = paymentDetailsId,
                         billingDetailsUpdateFlow = billingDetailsUpdateFlow,

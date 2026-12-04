@@ -387,6 +387,10 @@ internal class ExpressCheckoutElementTest {
 
     @Test
     fun testGooglePayConfirmsWithExpectedAmountForBillingAutomaticTax() {
+        repeat(2) {
+            networkRule.enqueueConsumerSessionLookup()
+        }
+
         runExpressCheckoutElementScenario(
             networkRule = networkRule,
             initialCheckoutSessionResponseFactory =
@@ -413,6 +417,10 @@ internal class ExpressCheckoutElementTest {
 
     @Test
     fun testGooglePayFailsWhenConfirmRejectsExpectedAmount() {
+        repeat(2) {
+            networkRule.enqueueConsumerSessionLookup()
+        }
+
         runExpressCheckoutElementScenario(
             networkRule = networkRule,
             initialCheckoutSessionResponseFactory =
@@ -433,6 +441,9 @@ internal class ExpressCheckoutElementTest {
                 bodyPart("expected_amount", "5099"),
                 responseFactory = ::expectedAmountMismatchResponse,
             )
+            repeat(2) {
+                networkRule.enqueueConsumerSessionLookup()
+            }
             networkRule.checkoutFetch(
                 responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
             )
