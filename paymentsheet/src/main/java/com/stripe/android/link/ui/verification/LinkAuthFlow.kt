@@ -67,9 +67,22 @@ internal class LinkAuthFlow(
     private var isResending = false
     private var errorMessage: ResolvableString? = null
     private var inputRevision = 0
+    private var invalidCodeRevision = 0
 
     private val _state = MutableStateFlow(buildState())
     val state: StateFlow<LinkAuthFlowState> = _state.asStateFlow()
+
+    /**
+     * Whether [start] was called, i.e. whether this flow may have sent a code.
+     */
+    val hasStarted: Boolean
+        get() = didStart
+
+    /**
+     * Whether the attempt ended, either through [onFinish] or [invalidate].
+     */
+    val isFinished: Boolean
+        get() = finished
 
     /**
      * Logged with the 2FA events of this attempt. Null for flows that don't report where verification happens.
@@ -93,6 +106,14 @@ internal class LinkAuthFlow(
         if (finished) return
         linkEventsReporter.on2FACancel(surface = analyticsSurface)
         finish(if (switchAccount) LinkAuthFlowResult.SwitchAccount else LinkAuthFlowResult.Canceled)
+    }
+
+    /**
+     * Ends the attempt without logging a cancellation or calling [onFinish], e.g. when its account was replaced.
+     * Responses to requests in flight are ignored.
+     */
+    fun invalidate() {
+        end()
     }
 
     fun goBack() {
@@ -160,6 +181,7 @@ internal class LinkAuthFlow(
                 },
                 onFailure = { error ->
                     resetInput()
+                    invalidCodeRevision += 1
                     errorMessage = error.errorMessage
                     when (error.stripeErrorCode) {
                         ERROR_VERIFICATION_EXPIRED, ERROR_VERIFICATION_NOT_FOUND -> {
@@ -343,7 +365,16 @@ internal class LinkAuthFlow(
     }
 
     private fun finish(result: LinkAuthFlowResult) {
-        if (finished) return
+        if (end()) {
+            onFinish(result)
+        }
+    }
+
+    /**
+     * @return whether this call ended the attempt.
+     */
+    private fun end(): Boolean {
+        if (finished) return false
         finished = true
         generation += 1
         isLoading = false
@@ -352,7 +383,7 @@ internal class LinkAuthFlow(
         previousChallenges.clear()
         cooldownJob?.cancel()
         publish()
-        onFinish(result)
+        return true
     }
 
     private fun request(
@@ -436,6 +467,8 @@ internal class LinkAuthFlow(
         isResending = isResending && isLoading,
         errorMessage = errorMessage,
         inputRevision = inputRevision,
+        invalidCodeRevision = invalidCodeRevision,
+        isCodeSent = challenge?.isStarted == true,
         canGoBack = canGoBack(),
         canSubmitCode = canSubmitCode(),
         canResend = canResend(),
@@ -487,7 +520,18 @@ internal data class LinkAuthFlowState(
     val isLoading: Boolean,
     val isResending: Boolean,
     val errorMessage: ResolvableString?,
+    /**
+     * Changes whenever the code field should be cleared, e.g. after a new code was sent or a code was rejected.
+     */
     val inputRevision: Int,
+    /**
+     * Changes whenever confirming a submitted code failed, e.g. because it was wrong.
+     */
+    val invalidCodeRevision: Int,
+    /**
+     * Whether a code was sent for the current challenge, so one can be entered.
+     */
+    val isCodeSent: Boolean,
     val canGoBack: Boolean,
     val canSubmitCode: Boolean,
     val canResend: Boolean,

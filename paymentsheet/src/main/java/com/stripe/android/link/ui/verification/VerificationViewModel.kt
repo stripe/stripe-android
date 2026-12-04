@@ -220,24 +220,7 @@ internal class VerificationViewModel @Inject constructor(
         if (isNewInput) {
             otpElement.controller.reset()
         }
-        updateViewState {
-            it.copy(
-                isProcessing = state.isLoading && !state.isResending,
-                isSendingNewCode = state.isResending,
-                errorMessage = state.errorMessage,
-                requestFocus = it.requestFocus || (isNewInput && state.screen == LinkAuthFlowState.Screen.Otp),
-                authFlow = VerificationViewState.AuthFlowViewState(
-                    screen = state.screen,
-                    recipient = state.recipient,
-                    canGoBack = state.canGoBack,
-                    codeEntryEnabled = state.canSubmitCode,
-                    canSendToEmail = state.canSendToEmail,
-                    canResend = state.canResend,
-                    resendSecondsRemaining = state.resendSecondsRemaining,
-                    phoneNumberLastTwoDigits = state.phoneNumberLastTwoDigits,
-                ),
-            )
-        }
+        updateViewState { it.withAuthFlowState(state, isNewInput) }
     }
 
     private fun onAuthFlowFinished(result: LinkAuthFlowResult) {

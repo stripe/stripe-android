@@ -31,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@Suppress("LargeClass")
 internal class LinkAuthFlowTest {
 
     @Test
@@ -579,6 +580,110 @@ internal class LinkAuthFlowTest {
 
         eventsReporter.cancelCalls.awaitItem()
         assertThat(results.awaitItem()).isEqualTo(LinkAuthFlowResult.SwitchAccount)
+    }
+
+    @Test
+    fun `hasStarted is false until start`() = runScenario {
+        assertThat(flow.hasStarted).isFalse()
+
+        flow.start()
+
+        assertThat(flow.hasStarted).isTrue()
+        accountManager.awaitStartVerificationCall()
+    }
+
+    @Test
+    fun `isCodeSent becomes true once the code is sent`() = runScenario {
+        assertThat(flow.state.value.isCodeSent).isFalse()
+
+        flow.start()
+
+        accountManager.awaitStartVerificationCall()
+        assertThat(flow.state.value.isCodeSent).isTrue()
+    }
+
+    @Test
+    fun `isCodeSent stays false when the first code can't be sent`() = runScenario {
+        accountManager.startVerificationResultProvider = {
+            Result.failure(stripeException(code = "rate_limit", message = "Too many requests"))
+        }
+
+        flow.start()
+
+        accountManager.awaitStartVerificationCall()
+        assertThat(flow.state.value.screen).isEqualTo(Screen.Otp)
+        assertThat(flow.state.value.isCodeSent).isFalse()
+        assertThat(flow.state.value.isLoading).isFalse()
+    }
+
+    @Test
+    fun `invalidate ends the attempt without logging a cancel or finishing`() = runScenario {
+        flow.start()
+        accountManager.awaitStartVerificationCall()
+
+        flow.invalidate()
+
+        assertThat(flow.isFinished).isTrue()
+        assertThat(flow.state.value.canSubmitCode).isFalse()
+        eventsReporter.cancelCalls.expectNoEvents()
+        results.expectNoEvents()
+    }
+
+    @Test
+    fun `invalidate ignores the response to a request in flight`() = runScenario {
+        flow.start()
+        accountManager.awaitStartVerificationCall()
+        val response = CompletableDeferred<Result<LinkAccount>>()
+        accountManager.confirmVerificationResultProvider = { response.await() }
+        flow.confirm(CODE)
+        accountManager.awaitConfirmVerificationCall()
+
+        flow.invalidate()
+        response.complete(Result.success(accountState.spec.copy(current = MINIMUM_REACHED).toLinkAccount()))
+
+        assertThat(flow.isFinished).isTrue()
+        assertThat(flow.state.value.isLoading).isFalse()
+        results.expectNoEvents()
+    }
+
+    @Test
+    fun `cancel after invalidate does nothing`() = runScenario {
+        flow.invalidate()
+
+        flow.cancel(switchAccount = false)
+
+        eventsReporter.cancelCalls.expectNoEvents()
+        results.expectNoEvents()
+    }
+
+    @Test
+    fun `rejected code changes the invalid code revision`() = runScenario {
+        flow.start()
+        accountManager.awaitStartVerificationCall()
+        val invalidCodeRevision = flow.state.value.invalidCodeRevision
+        accountManager.confirmVerificationResultProvider = {
+            Result.failure(stripeException(code = "consumer_verification_code_invalid", message = "Bad code"))
+        }
+
+        flow.confirm(CODE)
+
+        accountManager.awaitConfirmVerificationCall()
+        assertThat(flow.state.value.invalidCodeRevision).isEqualTo(invalidCodeRevision + 1)
+    }
+
+    @Test
+    fun `resend keeps the invalid code revision`() = runScenario {
+        flow.start()
+        accountManager.awaitStartVerificationCall()
+        val invalidCodeRevision = flow.state.value.invalidCodeRevision
+        val inputRevision = flow.state.value.inputRevision
+
+        flow.resend()
+
+        eventsReporter.resendCalls.awaitItem()
+        accountManager.awaitStartVerificationCall()
+        assertThat(flow.state.value.inputRevision).isGreaterThan(inputRevision)
+        assertThat(flow.state.value.invalidCodeRevision).isEqualTo(invalidCodeRevision)
     }
 
     @Test
