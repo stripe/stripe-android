@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -29,7 +30,10 @@ class SSDOcrTest {
 
     @Before
     fun initializeTfLite() {
-        Tasks.await(TfLite.initialize(appContext))
+        // Bounded because Google Play services can restart while this initialization is in flight
+        // (seen in CI right after boot, when it applies downloaded module updates). The pending
+        // task then never completes, so fail here instead of hanging the whole run.
+        Tasks.await(TfLite.initialize(appContext), 60, TimeUnit.SECONDS)
     }
 
     /**
