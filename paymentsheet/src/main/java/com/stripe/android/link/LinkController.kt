@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.os.Parcelable
 import androidx.activity.ComponentActivity
+import androidx.annotation.CheckResult
 import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
@@ -63,6 +64,7 @@ class LinkController @Inject internal constructor(
      * @param configuration The [Configuration] to use for Link operations.
      * @return The result of the configuration.
      */
+    @CheckResult
     @LinkControllerPreview
     suspend fun configure(configuration: Configuration): Result<Unit> {
         return interactor.configure(configuration)

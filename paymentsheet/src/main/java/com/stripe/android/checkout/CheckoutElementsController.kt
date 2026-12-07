@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.ComponentActivity
+import androidx.annotation.CheckResult
 import androidx.annotation.MainThread
 import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
@@ -139,6 +140,7 @@ class CheckoutElementsController @Inject internal constructor(
      * @param clientSecret The client secret of the Checkout Session to load.
      * @param configuration Options controlling how the checkout is configured and displayed.
      */
+    @CheckResult
     suspend fun configure(
         clientSecret: String,
         configuration: Configuration = Configuration(),

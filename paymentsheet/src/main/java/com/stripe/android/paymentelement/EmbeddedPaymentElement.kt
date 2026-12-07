@@ -5,6 +5,7 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.result.ActivityResultCaller
+import androidx.annotation.CheckResult
 import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,6 +79,7 @@ class EmbeddedPaymentElement @Inject internal constructor(
      * This ensures the appropriate payment methods are displayed, collect the right fields, etc.
      * - Note: Upon completion, [paymentOption] may become null if it's no longer available.
      */
+    @CheckResult
     suspend fun configure(
         intentConfiguration: PaymentSheet.IntentConfiguration,
         configuration: Configuration,
