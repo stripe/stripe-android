@@ -9,6 +9,7 @@ import com.stripe.android.paymentsheet.example.playground.settings.MerchantSetti
 import com.stripe.android.paymentsheet.example.playground.settings.Currency
 import com.stripe.android.paymentsheet.example.playground.settings.CurrencySettingsDefinition
 import com.stripe.android.test.core.TestParameters
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -21,6 +22,7 @@ internal class TestSatispay : BasePlaygroundTest() {
         settings[CurrencySettingsDefinition] = Currency.EUR
     }
 
+    @Ignore("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5201)")
     @Test
     fun testSatispay() {
         testDriver.confirmNewOrGuestComplete(
@@ -28,6 +30,7 @@ internal class TestSatispay : BasePlaygroundTest() {
         )
     }
 
+    @Ignore("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5202)")
     @Test
     fun testSatispayWithSfu() {
         testDriver.confirmNewOrGuestComplete(
@@ -37,6 +40,7 @@ internal class TestSatispay : BasePlaygroundTest() {
         )
     }
 
+    @Ignore("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5203)")
     @Test
     fun testSatispayWithSetupIntent() {
         testDriver.confirmNewOrGuestComplete(
