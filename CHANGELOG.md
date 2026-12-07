@@ -12,6 +12,7 @@ NEXT_VERSION_BUMP: MINOR
 * [ADDED] `allowedPaymentMethodTypes` and `excludedPaymentMethodTypes` to `CustomerSheet.IntentConfiguration.Builder`.
 * [FIXED] Fixed an issue where clearing a field prefilled from `defaultBillingDetails` still attached the default value, and kept the payment button enabled for required fields, when `billingDetailsCollectionConfiguration.attachDefaultsToPaymentMethod` is `true`.
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
+* [FIXED] Fixed an issue where `PaymentSheet.FlowController` could keep a previous customer's Link sign-in and Link payment option when it was configured after `PaymentSheet.resetCustomer()` was called or for a different customer.
 
 ## 24.0.0 - 2026-11-30
 

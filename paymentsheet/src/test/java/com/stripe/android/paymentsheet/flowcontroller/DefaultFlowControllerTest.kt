@@ -31,6 +31,8 @@ import com.stripe.android.link.LinkPaymentMethodSelectionLauncher
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.TestFactory.CONSUMER_SESSION
 import com.stripe.android.link.TestFactory.VERIFICATION_STARTED_SESSION
+import com.stripe.android.link.account.CustomerResetGeneration
+import com.stripe.android.link.account.FakeLinkAccountManager
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.link.gate.FakeLinkGate
 import com.stripe.android.link.model.LinkAccount
@@ -99,6 +101,8 @@ import com.stripe.android.paymentsheet.utils.ViewModelStoreTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.image.DefaultStripeImageLoader
+import com.stripe.android.utils.FakeLinkComponent
+import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentElementLoader
 import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.PaymentElementCallbackTestRule
@@ -628,9 +632,10 @@ internal class DefaultFlowControllerTest {
                 )
             )
         )
-        linkAccountHolder.set(LinkAccountUpdate.Value(verifiedLinkAccount))
-
         flowController.configureExpectingSuccess()
+
+        // Accounts found while configuring are written after FlowController binds its Link state to the customer.
+        linkAccountHolder.set(LinkAccountUpdate.Value(verifiedLinkAccount))
 
         flowController.presentPaymentOptions()
 
@@ -671,10 +676,10 @@ internal class DefaultFlowControllerTest {
             )
         )
 
+        flowController.configureExpectingSuccess()
+
         // Set the account holder with VerificationStarted status
         linkAccountHolder.set(LinkAccountUpdate.Value(verificationStartedAccount))
-
-        flowController.configureExpectingSuccess()
 
         // First call to present payment options
         flowController.presentPaymentOptions()
@@ -2400,6 +2405,339 @@ internal class DefaultFlowControllerTest {
         }
     }
 
+    @Test
+    fun `identical configure after resetCustomer reloads and doesn't reuse the Link account`() = runTest {
+        val loadCalls = Turbine<PaymentElementLoader.InitializationMode>()
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(loadCalls = loadCalls),
+            linkHandler = createLinkHandler(linkAccountManager),
+        )
+        flowController.configureWithLinkAccount(FIRST_CUSTOMER_CONFIG)
+        loadCalls.awaitItem()
+
+        PaymentSheet.resetCustomer(context)
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(loadCalls.awaitItem()).isNotNull()
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isNull()
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        linkAccountManager.expectNoLogoutCalls()
+        loadCalls.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `configure after resetCustomer doesn't carry over the Link selection`() = runTest {
+        val viewModel = createViewModel()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(paymentSelection = null),
+            viewModel = viewModel,
+            paymentSelectionUpdater = KEEP_PREVIOUS_SELECTION_UPDATER,
+        )
+        flowController.configureWithLinkAccount(FIRST_CUSTOMER_CONFIG)
+        viewModel.paymentSelection = LINK_SELECTION
+
+        PaymentSheet.resetCustomer(context)
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(viewModel.paymentSelection).isNull()
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isNull()
+    }
+
+    @Test
+    fun `identical configure for the same customer keeps Link state without reloading`() = runTest {
+        val viewModel = createViewModel()
+        val loadCalls = Turbine<PaymentElementLoader.InitializationMode>()
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(loadCalls = loadCalls),
+            viewModel = viewModel,
+            linkHandler = createLinkHandler(linkAccountManager),
+        )
+        flowController.configureWithLinkAccount(FIRST_CUSTOMER_CONFIG)
+        loadCalls.awaitItem()
+
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        loadCalls.expectNoEvents()
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isEqualTo(TestFactory.LINK_ACCOUNT)
+        assertThat(viewModel.paymentSelection).isEqualTo(LINK_SELECTION)
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `reloading for the same customer keeps Link state`() = runTest {
+        val viewModel = createViewModel()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(paymentSelection = null),
+            viewModel = viewModel,
+            paymentSelectionUpdater = KEEP_PREVIOUS_SELECTION_UPDATER,
+        )
+        flowController.configureWithLinkAccount(FIRST_CUSTOMER_CONFIG)
+        viewModel.paymentSelection = LINK_SELECTION
+
+        flowController.configureExpectingSuccess(
+            clientSecret = OTHER_CLIENT_SECRET,
+            configuration = FIRST_CUSTOMER_CONFIG,
+        )
+
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isEqualTo(TestFactory.LINK_ACCOUNT)
+        assertThat(viewModel.paymentSelection).isEqualTo(LINK_SELECTION)
+    }
+
+    @Test
+    fun `configuring a different customer discards Link state without logging out remotely`() = runTest {
+        val viewModel = createViewModel()
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(paymentSelection = null),
+            viewModel = viewModel,
+            linkHandler = createLinkHandler(linkAccountManager),
+            paymentSelectionUpdater = KEEP_PREVIOUS_SELECTION_UPDATER,
+        )
+        flowController.configureWithLinkAccount(FIRST_CUSTOMER_CONFIG)
+        viewModel.paymentSelection = LINK_SELECTION
+
+        flowController.configureExpectingSuccess(configuration = SECOND_CUSTOMER_CONFIG)
+
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isNull()
+        assertThat(viewModel.paymentSelection).isNull()
+        assertThat(linkAccountHolder.scope?.customerId).isEqualTo(SECOND_CUSTOMER_ID)
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `reloading as a guest doesn't reuse Link state based on missing customer identities`() = runTest {
+        val viewModel = createViewModel()
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(paymentSelection = null),
+            viewModel = viewModel,
+            linkHandler = createLinkHandler(linkAccountManager),
+            paymentSelectionUpdater = KEEP_PREVIOUS_SELECTION_UPDATER,
+        )
+        flowController.configureWithLinkAccount(PaymentSheetFixtures.CONFIG_MINIMUM)
+        viewModel.paymentSelection = LINK_SELECTION
+
+        flowController.configureExpectingSuccess(
+            clientSecret = OTHER_CLIENT_SECRET,
+            configuration = PaymentSheetFixtures.CONFIG_MINIMUM,
+        )
+
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isNull()
+        assertThat(viewModel.paymentSelection).isNull()
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `restored Link state is kept for the same customer when no reset happened`() = runTest {
+        val savedStateHandle = SavedStateHandle()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            linkAccountHolder = LinkAccountHolder(savedStateHandle),
+        )
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+        LinkAccountHolder(savedStateHandle).set(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT))
+
+        val restoredHolder = LinkAccountHolder(savedStateHandle.restored())
+        val linkAccountManager = FakeLinkAccountManager()
+        val recreatedFlowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            linkHandler = createLinkHandler(linkAccountManager),
+            linkAccountHolder = restoredHolder,
+        )
+        recreatedFlowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(restoredHolder.linkAccountInfo.value.account).isEqualTo(TestFactory.LINK_ACCOUNT)
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `restored Link state from before a reset is discarded and never logged out remotely`() = runTest {
+        val savedStateHandle = SavedStateHandle()
+        val holder = LinkAccountHolder(savedStateHandle)
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            linkAccountHolder = holder,
+        )
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+        holder.set(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT))
+
+        PaymentSheet.resetCustomer(context)
+        val restoredHolder = LinkAccountHolder(savedStateHandle.restored())
+        val linkAccountManager = FakeLinkAccountManager()
+        val recreatedFlowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            linkHandler = createLinkHandler(linkAccountManager),
+            linkAccountHolder = restoredHolder,
+        )
+        recreatedFlowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(restoredHolder.linkAccountInfo.value.account).isNull()
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `untagged Link state is discarded on configure and never logged out remotely`() = runTest {
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            linkHandler = createLinkHandler(linkAccountManager),
+        )
+        // Simulates state saved before Link state was bound to a customer.
+        linkAccountHolder.set(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT))
+
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isNull()
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `resetCustomer invalidates every FlowController and logs out each live session`() = runTest {
+        val linkAccountManager = FakeLinkAccountManager()
+        val linkHandler = createLinkHandler(linkAccountManager)
+        val firstHolder = LinkAccountHolder(SavedStateHandle())
+        val secondHolder = LinkAccountHolder(SavedStateHandle())
+        val firstFlowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            viewModel = createViewModel(),
+            linkHandler = linkHandler,
+            linkAccountHolder = firstHolder,
+        )
+        val secondFlowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            viewModel = createViewModel(),
+            linkHandler = linkHandler,
+            linkAccountHolder = secondHolder,
+        )
+        firstFlowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+        firstHolder.set(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT))
+        secondFlowController.configureExpectingSuccess(configuration = SECOND_CUSTOMER_CONFIG)
+        secondHolder.set(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT_WITH_PK))
+
+        PaymentSheet.resetCustomer(context)
+        firstFlowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+        secondFlowController.configureExpectingSuccess(configuration = SECOND_CUSTOMER_CONFIG)
+
+        assertThat(firstHolder.linkAccountInfo.value.account).isNull()
+        assertThat(secondHolder.linkAccountInfo.value.account).isNull()
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT_WITH_PK)
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `failed remote logout doesn't affect local invalidation`() = runTest {
+        val viewModel = createViewModel()
+        val linkAccountManager = FakeLinkAccountManager().apply {
+            logOutResult = Result.failure(APIConnectionException())
+        }
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            viewModel = viewModel,
+            linkHandler = createLinkHandler(linkAccountManager),
+        )
+        flowController.configureWithLinkAccount(FIRST_CUSTOMER_CONFIG)
+
+        PaymentSheet.resetCustomer(context)
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isNull()
+        assertThat(viewModel.state).isNotNull()
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `resetCustomer without a Link session doesn't log out remotely`() = runTest {
+        val viewModel = createViewModel()
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            viewModel = viewModel,
+            linkHandler = createLinkHandler(linkAccountManager),
+        )
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        PaymentSheet.resetCustomer(context)
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(viewModel.state).isNotNull()
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `resetCustomer before FlowController is configured is a no-op`() = runTest {
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            linkHandler = createLinkHandler(linkAccountManager),
+        )
+
+        PaymentSheet.resetCustomer(context)
+
+        assertThat(flowController.getPaymentOption()).isNull()
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `repeated resetCustomer calls log out a session only once`() = runTest {
+        val linkAccountManager = FakeLinkAccountManager()
+        val flowController = createFlowController(
+            paymentElementLoader = createLinkLoader(),
+            linkHandler = createLinkHandler(linkAccountManager),
+        )
+        flowController.configureWithLinkAccount(FIRST_CUSTOMER_CONFIG)
+
+        PaymentSheet.resetCustomer(context)
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        PaymentSheet.resetCustomer(context)
+        PaymentSheet.resetCustomer(context)
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+        flowController.configureExpectingSuccess(configuration = FIRST_CUSTOMER_CONFIG)
+
+        assertThat(linkAccountHolder.linkAccountInfo.value.account).isNull()
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    private suspend fun PaymentSheet.FlowController.configureWithLinkAccount(
+        configuration: PaymentSheet.Configuration,
+    ) {
+        configureExpectingSuccess(configuration = configuration)
+        linkAccountHolder.set(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT))
+    }
+
+    private fun createLinkLoader(
+        paymentSelection: PaymentSelection? = LINK_SELECTION,
+        loadCalls: Turbine<PaymentElementLoader.InitializationMode>? = null,
+    ): FakePaymentElementLoader {
+        return FakePaymentElementLoader(
+            customer = CUSTOMER_WITH_PAYMENT_METHODS,
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
+            paymentSelection = paymentSelection,
+            linkState = LINK_STATE,
+            initializationModeRecorder = loadCalls,
+        )
+    }
+
+    private fun createLinkHandler(linkAccountManager: FakeLinkAccountManager): LinkHandler {
+        return LinkHandler(
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(
+                component = FakeLinkComponent(linkAccountManager = linkAccountManager),
+            ),
+        )
+    }
+
+    /**
+     * Simulates restoring saved state after process death.
+     */
+    private fun SavedStateHandle.restored(): SavedStateHandle {
+        return SavedStateHandle(keys().associateWith { key -> get<Any?>(key) })
+    }
+
     private fun confirmationTest(
         consumeBootstrap: Boolean = true,
         block: suspend FakeFlowControllerConfirmationHandler.Scenario.(scope: TestScope) -> Unit,
@@ -2503,7 +2841,9 @@ internal class DefaultFlowControllerTest {
             cardArtDrawableLoader = { null },
             context = context,
         ),
+        linkAccountHolder: LinkAccountHolder = this.linkAccountHolder,
     ): DefaultFlowController {
+        val resolvedLinkHandler = linkHandler ?: mock()
         return DefaultFlowController(
             viewModelScope = testScope,
             lifecycleOwner = lifecycleOwner,
@@ -2522,10 +2862,13 @@ internal class DefaultFlowControllerTest {
                 viewModel = viewModel,
                 paymentSelectionUpdater = paymentSelectionUpdater,
                 confirmationHandler = confirmationHandler ?: FakeFlowControllerConfirmationHandler(),
+                linkAccountHolder = linkAccountHolder,
+                linkHandler = resolvedLinkHandler,
+                customerResetGeneration = CustomerResetGeneration(context),
             ),
             errorReporter = errorReporter,
             initializedViaCompose = false,
-            linkHandler = linkHandler ?: mock(),
+            linkHandler = resolvedLinkHandler,
             paymentElementCallbackIdentifier = FLOW_CONTROLLER_CALLBACK_TEST_IDENTIFIER,
             linkAccountHolder = linkAccountHolder,
             flowControllerLinkLauncher = flowControllerLinkPaymentLauncher,
@@ -2619,6 +2962,37 @@ internal class DefaultFlowControllerTest {
                 url = "https://www.test.com"
             )
         )
+
+        private const val FIRST_CUSTOMER_ID = "cus_first"
+        private const val SECOND_CUSTOMER_ID = "cus_second"
+        private const val OTHER_CLIENT_SECRET = "pi_other_secret_other"
+
+        private val FIRST_CUSTOMER_CONFIG = PaymentSheetFixtures.CONFIG_CUSTOMER.newBuilder()
+            .customer(PaymentSheet.CustomerConfiguration(id = FIRST_CUSTOMER_ID, ephemeralKeySecret = "ek_first"))
+            .build()
+        private val SECOND_CUSTOMER_CONFIG = PaymentSheetFixtures.CONFIG_CUSTOMER.newBuilder()
+            .customer(PaymentSheet.CustomerConfiguration(id = SECOND_CUSTOMER_ID, ephemeralKeySecret = "ek_second"))
+            .build()
+
+        private val CUSTOMER_WITH_PAYMENT_METHODS = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = PAYMENT_METHODS,
+        )
+        private val LINK_STATE = LinkState(
+            configuration = TestFactory.LINK_CONFIGURATION,
+            loginState = LinkState.LoginState.LoggedIn,
+            signupMode = null,
+        )
+        private val LINK_SELECTION = PaymentSelection.Link(
+            brand = LinkBrand.Link,
+            selectedPayment = LinkPaymentMethod.ConsumerPaymentDetails(
+                details = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
+                collectedCvc = null,
+                billingPhone = null,
+            ),
+        )
+        private val KEEP_PREVIOUS_SELECTION_UPDATER = PaymentSelectionUpdater { selection, _, newState, _, _ ->
+            selection ?: newState.paymentSelection
+        }
 
         private const val ENABLE_LOGGING = false
         private val PRODUCT_USAGE = setOf("TestProductUsage")

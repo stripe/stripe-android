@@ -399,6 +399,10 @@ internal open class FakeLinkAccountManager(
         return logoutCall.awaitItem()
     }
 
+    fun expectNoLogoutCalls() {
+        logoutCall.expectNoEvents()
+    }
+
     fun ensureAllEventsConsumed() {
         createPaymentDetailsFromPaymentMethodTurbine.ensureAllEventsConsumed()
         lookupByAuthIntentTurbine.ensureAllEventsConsumed()

@@ -33,6 +33,7 @@ import com.stripe.android.core.reactnative.UnregisterSignal
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
+import com.stripe.android.link.account.CustomerResetGeneration
 import com.stripe.android.link.account.DefaultLinkStore
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.CardFunding
@@ -4986,6 +4987,8 @@ class PaymentSheet internal constructor(
          */
         fun resetCustomer(context: Context) {
             DefaultLinkStore(context).clear()
+            // Makes customer-scoped state cached by existing FlowController instances stale.
+            CustomerResetGeneration(context).advance()
         }
     }
 }
