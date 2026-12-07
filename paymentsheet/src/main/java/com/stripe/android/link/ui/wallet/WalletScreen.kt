@@ -791,7 +791,7 @@ private fun LinkMandate(text: String, linkBrand: LinkBrand) {
             .fillMaxWidth()
             .padding(top = 12.dp),
         urlSpanStyle = SpanStyle(
-            color = LinkTheme.colors.textBrand,
+            color = LinkTheme.colors.accent,
         )
     )
 }
