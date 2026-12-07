@@ -392,9 +392,15 @@ internal class DefaultPaymentElementLoader @Inject constructor(
 
         val savedSelection = async {
             retrieveSavedSelection(
-                configuration = configuration,
+                // Checkout's customer comes from the session, not configuration.customer. Use the
+                // same customer key as ConfirmationSaver when restoring the last-used selection.
+                customerId = when (initializationMode) {
+                    is PaymentElementLoader.InitializationMode.CheckoutSession ->
+                        initializationMode.checkoutSessionResponse.customer?.id
+                    else -> configuration.customer?.id
+                },
                 isGooglePayReady = isGooglePayReady,
-                elementsSession = elementsSession
+                isLinkAvailable = elementsSession.isLinkEnabled,
             )
         }
 
@@ -837,18 +843,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             )
     }
 
-    private suspend fun retrieveSavedSelection(
-        configuration: CommonConfiguration,
-        isGooglePayReady: Boolean,
-        elementsSession: ElementsSession
-    ): SavedSelection {
-        return retrieveSavedSelection(
-            configuration = configuration,
-            isGooglePayReady = isGooglePayReady,
-            isLinkAvailable = elementsSession.isLinkEnabled,
-        )
-    }
-
     private suspend fun retrieveSavedPaymentMethodSelection(
         configuration: CommonConfiguration,
     ): SavedSelection.PaymentMethod? {
@@ -862,7 +856,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
                  * if they are ready and can safely set them to `false`.
                  */
                 retrieveSavedSelection(
-                    configuration = configuration,
+                    customerId = configuration.customer.id,
                     isGooglePayReady = false,
                     isLinkAvailable = false,
                 ) as? SavedSelection.PaymentMethod
@@ -873,15 +867,14 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     }
 
     private suspend fun retrieveSavedSelection(
-        configuration: CommonConfiguration,
+        customerId: String?,
         isGooglePayReady: Boolean,
         isLinkAvailable: Boolean,
     ): SavedSelection {
         return durationProvider.measureDuration(
             DurationProvider.Key.PaymentSheetLoadRetrieveSavedPaymentMethodSelection
         ) {
-            val customerConfiguration = configuration.customer
-            val prefsRepository = prefsRepositoryFactory.create(customerConfiguration?.id)
+            val prefsRepository = prefsRepositoryFactory.create(customerId)
 
             prefsRepository.getSavedSelection(
                 isGooglePayAvailable = isGooglePayReady,

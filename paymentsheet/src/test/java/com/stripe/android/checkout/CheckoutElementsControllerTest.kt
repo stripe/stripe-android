@@ -27,6 +27,9 @@ import com.stripe.android.elements.ece.ExpressButtonType
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.PaymentIntent
+import com.stripe.android.model.PaymentIntentFixtures
+import com.stripe.android.model.PaymentMethod
+import com.stripe.android.model.PaymentMethodCreateParamsFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.RequestMatchers.bodyPart
@@ -37,6 +40,8 @@ import com.stripe.android.networktesting.RequestMatchers.path
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
+import com.stripe.android.paymentelement.confirmation.ConfirmationSaver
+import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.DefaultPrefsRepository
@@ -341,6 +346,81 @@ internal class CheckoutElementsControllerTest {
             assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
 
             assertThat(committedSavedPaymentMethodId).isEqualTo("pm_second_card")
+        }
+    }
+
+    @Test
+    fun `configure preselects the newly saved card instead of the previous Link preference`() {
+        val prefsFactory = DefaultPrefsRepository.Factory(applicationContext, EmptyCoroutineContext)
+        val customerId = "cus_saved_customer"
+        prefsFactory.create(customerId).setSavedSelection(SavedSelection.Link)
+        prefsFactory.create(null).setSavedSelection(SavedSelection.Link)
+
+        runConfigureScenario(
+            initModifier = combine(::linkEnabledWithoutCustomerEmail, savedCustomerWithBillingAddress()),
+        ) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(committedState?.paymentSelection).isInstanceOf(PaymentSelection.Link::class.java)
+        }
+
+        val savedCardJson = savedCardPaymentMethodJson().apply {
+            put("id", "pm_visa_5556")
+            put("customer", customerId)
+            getJSONObject("card").put("last4", "5556")
+        }
+        val savedCard = requireNotNull(PaymentMethod.fromJson(savedCardJson))
+        ConfirmationSaver(prefsFactory).save(
+            stripeIntent = PaymentIntentFixtures.PI_SUCCEEDED.copy(paymentMethod = savedCard),
+            confirmationOption = PaymentMethodConfirmationOption.New(
+                createParams = PaymentMethodCreateParamsFixtures.DEFAULT_CARD,
+                optionsParams = null,
+                extraParams = null,
+                shouldSave = true,
+            ),
+            alwaysSave = false,
+        )
+
+        runConfigureScenario(
+            initModifier = combine(
+                ::linkEnabledWithoutCustomerEmail,
+                { json ->
+                    json.getJSONObject("saved_payment_method_options").put("payment_method_save", "enabled")
+                    json.put("customer", savedCustomerJson(paymentMethod = savedCardJson))
+                },
+            ),
+        ) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            val selection = committedState?.paymentSelection as? PaymentSelection.Saved
+            assertThat(selection?.paymentMethod?.id).isEqualTo(savedCard.id)
+            assertThat(selection?.paymentMethod?.card?.last4).isEqualTo("5556")
+            assertThat(
+                prefsFactory.create(null).getSavedSelection(isGooglePayAvailable = false, isLinkAvailable = true)
+            ).isEqualTo(SavedSelection.Link)
+        }
+    }
+
+    @Test
+    fun `configure does not use another customer's payment preference`() {
+        val prefsFactory = DefaultPrefsRepository.Factory(applicationContext, EmptyCoroutineContext)
+        prefsFactory.create("cus_other_customer").setSavedSelection(SavedSelection.Link)
+        prefsFactory.create(null).setSavedSelection(SavedSelection.Link)
+
+        runConfigureScenario(
+            initModifier = combine(::linkEnabledWithoutCustomerEmail, savedCustomerWithBillingAddress()),
+        ) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(committedSavedPaymentMethodId).isEqualTo("pm_saved_card")
+        }
+    }
+
+    @Test
+    fun `configure without a customer uses the guest payment preference`() {
+        DefaultPrefsRepository(applicationContext, null, EmptyCoroutineContext)
+            .setSavedSelection(SavedSelection.Link)
+
+        runConfigureScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(committedState?.paymentSelection).isInstanceOf(PaymentSelection.Link::class.java)
         }
     }
 
@@ -2342,11 +2422,10 @@ internal class CheckoutElementsControllerTest {
         json.put("customer", savedCustomerJson())
     }
 
-    // Checkout has no customer configuration, so the loader reads the guest saved selection.
     private fun persistSavedSelection(paymentMethodId: String) {
         DefaultPrefsRepository(
             context = applicationContext,
-            customerId = null,
+            customerId = "cus_saved_customer",
             workContext = EmptyCoroutineContext,
         ).setSavedSelection(SavedSelection.PaymentMethod(paymentMethodId))
     }
