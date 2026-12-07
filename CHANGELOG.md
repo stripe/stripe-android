@@ -7,6 +7,7 @@ NEXT_VERSION_BUMP: MINOR
 * [FIXED] Fixed confirmation failures in the Google Pay sheet which could occur when automatic tax was enabled
 
 ### PaymentSheet
+* [FIXED] Address dropdowns for state, province, and country now support Android autofill services that look for text fields.
 * [ADDED] `allowedPaymentMethodTypes` and `excludedPaymentMethodTypes` to `CustomerSheet.IntentConfiguration.Builder`.
 * [FIXED] Fixed an issue where clearing a field prefilled from `defaultBillingDetails` still attached the default value, and kept the payment button enabled for required fields, when `billingDetailsCollectionConfiguration.attachDefaultsToPaymentMethod` is `true`.
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
