@@ -203,6 +203,72 @@ internal class CheckoutElementsControllerTest {
     }
 
     @Test
+    fun `configure with a new secret clears the previous session while loading`() = runConfigureScenario {
+        assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        val previousSession = requireNotNull(controller.session.value)
+        val releaseResponse = CountDownLatch(1)
+        val newSessionId = "cs_test_new"
+        networkRule.checkoutInit(sessionId = newSessionId) { response ->
+            check(releaseResponse.await(10, TimeUnit.SECONDS)) {
+                "Timed out waiting to release the configure response."
+            }
+            successResponseFactory { it.put("id", newSessionId) }.invoke(response)
+        }
+
+        coroutineScope {
+            controller.session.test {
+                assertThat(awaitItem()).isEqualTo(previousSession)
+
+                val configure = async {
+                    controller.configure("${newSessionId}_secret_example", configurationWithPaymentElement())
+                }
+                try {
+                    assertThat(awaitItem()).isNull()
+                    assertThat(committedState).isNull()
+                    assertThat(configure.isCompleted).isFalse()
+
+                    releaseResponse.countDown()
+                    assertThat(configure.await())
+                        .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+                    assertThat(awaitItem()?.id).isEqualTo(newSessionId)
+                } finally {
+                    releaseResponse.countDown()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `configure with a new secret leaves the previous session cleared on failure`() = runConfigureScenario {
+        assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(controller.session.value).isNotNull()
+        assertThat(committedState).isNotNull()
+        networkRule.checkoutInit { response ->
+            response.setResponseCode(400)
+            response.setBody("""{"error":{"message":"Invalid session"}}""")
+        }
+
+        val reconfigureResult = controller.configure("${DEFAULT_CHECKOUT_SESSION_ID}_secret_new")
+
+        assertThat(reconfigureResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(controller.session.value).isNull()
+        assertThat(committedState).isNull()
+    }
+
+    @Test
+    fun `configure with a malformed secret preserves the previous session`() = runConfigureScenario {
+        assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        val previousSession = requireNotNull(controller.session.value)
+        val previousState = requireNotNull(committedState)
+
+        val reconfigureResult = controller.configure("cs_test_malformed")
+
+        assertThat(reconfigureResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(controller.session.value).isEqualTo(previousSession)
+        assertThat(committedState).isEqualTo(previousState)
+    }
+
+    @Test
     fun `configure sends adaptive_pricing allowed false by default`() = runConfigureScenario(
         networkSetup = {
             networkRule.checkoutInit(
@@ -690,14 +756,20 @@ internal class CheckoutElementsControllerTest {
                 response.setBody("""{"error":{"message":"Invalid tax region"}}""")
             }
 
-            val reconfigureResult = controller.configure(
-                DEFAULT_CLIENT_SECRET,
-                configurationWithDefaultShippingAddress(),
-            )
+            controller.session.test {
+                assertThat(awaitItem()).isEqualTo(beforeSession)
 
-            assertThat(reconfigureResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
-            assertThat(controller.session.value).isEqualTo(beforeSession)
-            assertThat(committedState).isEqualTo(beforeState)
+                val reconfigureResult = controller.configure(
+                    DEFAULT_CLIENT_SECRET,
+                    configurationWithDefaultShippingAddress(),
+                )
+
+                assertThat(reconfigureResult)
+                    .isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+                assertThat(controller.session.value).isEqualTo(beforeSession)
+                assertThat(committedState).isEqualTo(beforeState)
+                expectNoEvents()
+            }
         }
 
     @Test

@@ -133,7 +133,8 @@ class CheckoutElementsController @Inject internal constructor(
 
     /**
      * Loads the Checkout Session identified by [clientSecret] and prepares the
-     * payment UI, populating [session] on success.
+     * payment UI, populating [session] on success. Loading a different client secret clears the
+     * previous session before loading begins, including if the new configuration fails.
      *
      * Returns [OperationResult.Failed] immediately if [destroy] has been called.
      *
@@ -162,6 +163,9 @@ class CheckoutElementsController @Inject internal constructor(
         }
         val configurationState = configuration.build()
         operationCoordinator.runConfigure(configurationState) {
+            if (stateHolder.state?.checkoutSessionResponse?.clientSecret != parsedClientSecret) {
+                checkoutStateLoader.clear()
+            }
             checkoutSessionRepository.init(
                 clientSecret = parsedClientSecret,
                 adaptivePricingAllowed = configurationState.currencySelectorElementConfiguration != null,
