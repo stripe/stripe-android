@@ -9,6 +9,8 @@ import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.VectorDrawable
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.images.ScaledImage
+import com.stripe.android.core.images.UrlImage
 import com.stripe.android.core.images.image
 import com.stripe.android.isInstanceOf
 import com.stripe.android.payments.core.analytics.ErrorReporter
@@ -118,7 +120,7 @@ internal class PaymentSelectionIconLoaderTest {
         val loader = createIconLoader(imageLoader)
         val icons = PaymentMethodIcons(light = brokenUrl.image, placeholder = workingUrl.image)
 
-        val thrown = assertFailsWith<CancellationException> { loader.load(icons, useDarkThemeIcon = false) }
+        val thrown = assertFailsWith<CancellationException> { loader.load(icons, useDarkThemeIcon = false, scale = 1) }
 
         assertThat(thrown).isSameInstanceAs(cancellation)
         assertThat(fake.awaitLoadCall().url).isEqualTo(brokenUrl)
@@ -207,9 +209,39 @@ internal class PaymentSelectionIconLoaderTest {
         assertThat((drawable as BitmapDrawable).bitmap).isEqualTo(darkBitmap)
     }
 
+    @Test
+    fun loadsScaledIconAtRequestedScale() = runScenario(
+        icons = PaymentMethodIcons(
+            light = ScaledImage(
+                first = ScaledImage.Item(UrlImage(brokenUrl), scale = 1),
+                additional = listOf(ScaledImage.Item(UrlImage(workingUrl), scale = 3)),
+            ),
+        ),
+        scale = 3,
+        expectedUrls = listOf(workingUrl),
+    ) { drawable ->
+        assertThat((drawable as BitmapDrawable).bitmap).isEqualTo(simpleBitmap)
+    }
+
+    @Test
+    fun failedIconLoadsScaledPlaceholderAtRequestedScale() = runScenario(
+        icons = PaymentMethodIcons(
+            light = brokenUrl.image,
+            placeholder = ScaledImage(
+                first = ScaledImage.Item(UrlImage(darkUrl), scale = 4),
+                additional = listOf(ScaledImage.Item(UrlImage(workingUrl), scale = 2)),
+            ),
+        ),
+        scale = 2,
+        expectedUrls = listOf(brokenUrl, workingUrl),
+    ) { drawable ->
+        assertThat((drawable as BitmapDrawable).bitmap).isEqualTo(simpleBitmap)
+    }
+
     private fun runScenario(
         icons: PaymentMethodIcons?,
         useDarkThemeIcon: Boolean = false,
+        scale: Int = 1,
         expectedUrls: List<String> = emptyList(),
         block: suspend (Drawable) -> Unit,
     ) = runTest(testDispatcher) {
@@ -221,7 +253,7 @@ internal class PaymentSelectionIconLoaderTest {
             ),
         )
         val iconLoader = createIconLoader(imageLoader)
-        block(iconLoader.load(icons, useDarkThemeIcon))
+        block(iconLoader.load(icons, useDarkThemeIcon, scale))
         expectedUrls.forEach { assertThat(imageLoader.awaitLoadCall().url).isEqualTo(it) }
         imageLoader.ensureAllEventsConsumed()
         errorReporter.ensureAllEventsConsumed()

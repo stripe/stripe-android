@@ -9,7 +9,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.Density
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
@@ -35,6 +37,44 @@ internal class PaymentOptionResourceTest {
 
     @get:Rule
     val coroutineTestRule = CoroutineTestRule(UnconfinedTestDispatcher())
+
+    @Test
+    fun `load requests the highest available scale`() = runTest {
+        val scales = Turbine<Int>()
+        val resource = DefaultPaymentOptionResource(PaymentSheet.Appearance()) { packet ->
+            scales.add(packet.scale)
+            ColorDrawable()
+        }
+
+        resource.load(isSystemDarkTheme = null)
+
+        assertThat(scales.awaitItem()).isEqualTo(Int.MAX_VALUE)
+        scales.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `rememberPainter uses the current density for the initial load`() = runTest {
+        val scales = recordPainterScales { Density(3.25f) }
+
+        assertThat(scales.awaitItem()).isEqualTo(4)
+        scales.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `rememberPainter reloads only when density changes`() = runTest {
+        val density = mutableStateOf(Density(1f))
+        val scales = recordPainterScales { density.value }
+        scales.skipItems(1)
+
+        composeRule.runOnIdle { density.value = Density(1f, fontScale = 1.5f) }
+        composeRule.waitForIdle()
+        scales.expectNoEvents()
+
+        composeRule.runOnIdle { density.value = Density(3f, fontScale = 1.5f) }
+        composeRule.waitForIdle()
+        assertThat(scales.awaitItem()).isEqualTo(3)
+        scales.ensureAllEventsConsumed()
+    }
 
     @Test
     fun `rememberPainter uses new drawable when resource changes`() = runTest {
@@ -112,6 +152,21 @@ internal class PaymentOptionResourceTest {
         setSystemDarkTheme(true)
 
         loadCalls.expectNoEvents()
+    }
+
+    private fun recordPainterScales(density: () -> Density): Turbine<Int> {
+        val scales = Turbine<Int>()
+        val resource = DefaultPaymentOptionResource(PaymentSheet.Appearance()) { packet ->
+            scales.add(packet.scale)
+            ColorDrawable()
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides density()) {
+                resource.rememberPainter()
+            }
+        }
+        composeRule.waitForIdle()
+        return scales
     }
 
     private fun runScenario(

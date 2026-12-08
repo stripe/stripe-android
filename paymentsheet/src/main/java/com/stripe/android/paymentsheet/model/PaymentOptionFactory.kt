@@ -39,6 +39,7 @@ internal class DefaultPaymentOptionFactory @Inject constructor(
                 cardArtDrawableLoader.load(selection) ?: iconLoader.load(
                     icons = icons,
                     useDarkThemeIcon = useDarkThemeIcon,
+                    scale = packet.scale
                 )
             }
         )

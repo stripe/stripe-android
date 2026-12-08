@@ -77,6 +77,7 @@ internal class DefaultCheckoutPaymentOptionDisplayDataFactory @Inject constructo
                 cardArtDrawableLoader.load(selection) ?: iconLoader.load(
                     icons = selection.icons,
                     useDarkThemeIcon = useDarkThemeIcon,
+                    scale = packet.scale
                 )
             },
             label = labels.label,

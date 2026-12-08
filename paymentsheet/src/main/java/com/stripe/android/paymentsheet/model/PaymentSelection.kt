@@ -10,6 +10,7 @@ import androidx.core.graphics.drawable.toDrawable
 import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.images.IdentifierImage
 import com.stripe.android.core.images.Image
+import com.stripe.android.core.images.ScaledImage
 import com.stripe.android.core.images.UrlImage
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.orEmpty
@@ -290,24 +291,49 @@ internal sealed class PaymentSelection : Parcelable {
         suspend fun load(
             icons: PaymentMethodIcons?,
             useDarkThemeIcon: Boolean,
+            scale: Int
         ): Drawable {
             if (icons == null) return emptyDrawable
             val image = icons.image(useDarkThemeIcon)
-            return loadImage(image) ?: icons.placeholder(useDarkThemeIcon)
-                ?.let { loadImage(it) }
+            return loadImage(image, scale) ?: icons.placeholder(useDarkThemeIcon)
+                ?.let { loadImage(it, scale) }
                 ?: emptyDrawable
         }
 
-        private suspend fun loadImage(image: Image): Drawable? = when (image) {
-            is IdentifierImage -> runCatching {
-                ResourcesCompat.getDrawable(resources, image.id, null)
-            }.onFailure { error ->
-                errorReporter.report(
-                    errorEvent = ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_ICON_RESOURCE_LOAD_FAILURE,
-                    stripeException = StripeException.create(error),
-                )
-            }.getOrNull()
-            is UrlImage -> imageLoader.load(image.url).getOrNull()?.toDrawable(resources)
+        private suspend fun loadImage(
+            image: Image,
+            scale: Int
+        ): Drawable? {
+            return when (image) {
+                is IdentifierImage -> {
+                    loadImageHelper(image)
+                }
+                is UrlImage -> {
+                    loadImageHelper(image)
+                }
+                is ScaledImage -> {
+                    loadImageHelper(image.withScale(scale))
+                }
+            }
+        }
+
+        private suspend fun loadImageHelper(image: Image): Drawable? {
+            return when (image) {
+                is IdentifierImage -> {
+                    runCatching {
+                        ResourcesCompat.getDrawable(resources, image.id, null)
+                    }.onFailure { error ->
+                        errorReporter.report(
+                            errorEvent = ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_ICON_RESOURCE_LOAD_FAILURE,
+                            stripeException = StripeException.create(error),
+                        )
+                    }.getOrNull()
+                }
+                is UrlImage -> {
+                    imageLoader.load(image.url).getOrNull()?.toDrawable(resources)
+                }
+                is ScaledImage -> null
+            }
         }
 
         companion object {

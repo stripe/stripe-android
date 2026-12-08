@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.Painter
 import com.stripe.android.common.ui.DelegateDrawable
 import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.utils.imageScale
 import com.stripe.android.uicore.image.rememberDrawablePainter
 
 @Stable
@@ -24,7 +25,7 @@ internal class DefaultPaymentOptionResource(
     private val loader: suspend (AppearancePacket) -> Drawable,
 ) : PaymentOptionResource {
     override suspend fun load(isSystemDarkTheme: Boolean?): Drawable {
-        return loader(AppearancePacket(appearance, isSystemDarkTheme))
+        return load(isSystemDarkTheme, scale = Int.MAX_VALUE)
     }
 
     @Composable
@@ -37,16 +38,22 @@ internal class DefaultPaymentOptionResource(
     private fun rememberPaymentOptionDrawable(): Drawable {
         val isSystemDarkTheme = isSystemInDarkTheme()
         val useDarkThemeIcon = appearance.shouldUseDarkThemeIcon(isSystemDarkTheme)
-        return remember(this, useDarkThemeIcon) {
+        val scale = imageScale()
+        return remember(this, useDarkThemeIcon, scale) {
             DelegateDrawable {
-                load(isSystemDarkTheme)
+                load(isSystemDarkTheme, scale)
             }
         }
+    }
+
+    private suspend fun load(isSystemDarkTheme: Boolean?, scale: Int): Drawable {
+        return loader(AppearancePacket(appearance, isSystemDarkTheme, scale))
     }
 
     data class AppearancePacket(
         val appearance: PaymentSheet.Appearance,
         val isSystemDarkTheme: Boolean?,
+        val scale: Int
     )
 }
 

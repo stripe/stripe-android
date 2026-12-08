@@ -857,6 +857,7 @@ internal fun PaymentMethodPreviewDetails.toPreview(
             iconLoader.load(
                 icons = PaymentMethodIcons(drawableResourceId),
                 useDarkThemeIcon = isDarkTheme,
+                scale = Int.MAX_VALUE,
             )
         },
         label = label,
@@ -898,6 +899,7 @@ internal fun ConsumerPaymentDetails.PaymentDetails.toPreview(
             iconLoader.load(
                 icons = PaymentMethodIcons(drawableResourceId),
                 useDarkThemeIcon = isDarkTheme,
+                scale = Int.MAX_VALUE,
             )
         },
         label = label,
