@@ -3,7 +3,6 @@ package com.stripe.android.paymentsheet.addresselement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
 import com.stripe.android.networktesting.NetworkRule
@@ -16,6 +15,7 @@ import com.stripe.android.networktesting.RequestMatchers.method
 import com.stripe.android.networktesting.RequestMatchers.not
 import com.stripe.android.networktesting.RequestMatchers.path
 import com.stripe.android.networktesting.TestApiKeys
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.validateAnalyticsRequest
@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(AndroidJUnit4::class)
 internal class AddressElementAnalyticsTest {
     private val networkRule = NetworkRule(
-        hostsToTrack = listOf(ApiRequest.API_HOST, AnalyticsRequest.HOST),
+        hostsToTrack = listOf(ApiRequest.API_HOST).withAnalyticHosts(),
         validationTimeout = 5.seconds,
     )
 

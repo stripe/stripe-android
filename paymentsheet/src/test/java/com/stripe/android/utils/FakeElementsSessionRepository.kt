@@ -35,6 +35,7 @@ internal class FakeElementsSessionRepository(
         val userOverrideCountry: String?,
         val linkDisallowedFundingSourceCreation: Set<String>,
         val apiConfiguration: ApiConfiguration.State,
+        val mobileSessionConfig: MobileSession.Config?,
     )
 
     var lastParams: Params? = null
@@ -59,12 +60,14 @@ internal class FakeElementsSessionRepository(
             userOverrideCountry = countryOverride,
             linkDisallowedFundingSourceCreation = linkDisallowedFundingSourceCreation,
             apiConfiguration = apiConfiguration,
+            mobileSessionConfig = mobileSessionConfig,
         )
         return if (error != null) {
             Result.failure(error)
         } else {
             Result.success(
                 ElementsSession(
+                    mobileSession = null,
                     linkSettings = linkSettings,
                     stripeIntent = stripeIntent,
                     merchantCountry = null,

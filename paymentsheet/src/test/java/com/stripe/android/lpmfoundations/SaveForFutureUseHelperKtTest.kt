@@ -1,15 +1,32 @@
 package com.stripe.android.lpmfoundations
 
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.SetupIntentFixtures
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import kotlin.test.Test
 
 class SaveForFutureUseHelperKtTest {
+    @Test
+    fun `checkout guest cannot change save preference when offer disabled`() {
+        val metadata = checkoutGuestMetadata(saveEnabled = false)
+
+        assertThat(isSaveForFutureUseValueChangeable(PaymentMethod.Type.Card.code, metadata)).isFalse()
+    }
+
+    @Test
+    fun `checkout guest cannot change save preference when offer absent`() {
+        val metadata = checkoutGuestMetadata(saveEnabled = null)
+
+        assertThat(isSaveForFutureUseValueChangeable(PaymentMethod.Type.Card.code, metadata)).isFalse()
+    }
+
     @Test
     fun `isSaveForFutureUseValueChangeable returns false for SI if behavior is Legacy`() {
         val isSaveForFutureUseValueChangeable = isSaveForFutureUseValueChangeable(
@@ -157,4 +174,16 @@ class SaveForFutureUseHelperKtTest {
 
         assertThat(isSaveForFutureUseValueChangeable).isTrue()
     }
+
+    private fun checkoutGuestMetadata(saveEnabled: Boolean?) = PaymentMethodMetadataFactory.create(
+        integrationMetadata = IntegrationMetadata.CheckoutSession(
+            collectedEmail = null,
+            instancesKey = "test_key",
+            checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                savedPaymentMethodsOfferSave = saveEnabled?.let {
+                    CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = it)
+                },
+            ),
+        ),
+    )
 }

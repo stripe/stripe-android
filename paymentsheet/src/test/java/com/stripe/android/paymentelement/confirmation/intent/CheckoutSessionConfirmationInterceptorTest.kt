@@ -7,23 +7,17 @@ import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.challenge.passive.PassiveChallengeActivityContract
 import com.stripe.android.challenge.passive.PassiveChallengeActivityResult
 import com.stripe.android.checkout.CheckoutSessionPreview
-import com.stripe.android.checkout.CheckoutSessionTaxRegionUpdater
 import com.stripe.android.checkout.analytics.FakeCheckoutAnalyticsReporter
-import com.stripe.android.checkout.analytics.LocalOperation
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutConfirm
-import com.stripe.android.checkouttesting.checkoutUpdate
-import com.stripe.android.core.exception.LocalStripeException
+import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.isInstanceOf
-import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.lpmfoundations.paymentmethod.create
 import com.stripe.android.model.Address
 import com.stripe.android.model.AndroidVerificationObject
@@ -53,7 +47,6 @@ import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeIsEligibleForConfirmationChallenge
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.confirmation.challenge.PassiveChallengeConfirmationDefinition
-import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionRepository
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
@@ -483,70 +476,44 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
-    fun `intercept with saved payment method fails when updating the billing tax region fails`() = runScenario(
+    fun `intercept confirms billing automatic tax with the wallet approved amount`() = runScenario(
         checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
     ) {
-        networkRule.checkoutUpdate { response ->
-            response.setResponseCode(400)
-            response.setBody("""{"error":{"message":"Invalid billing address"}}""")
+        networkRule.checkoutConfirm(bodyPart("expected_amount", "5499")) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
         }
 
-        val result = interceptSavedPm()
+        val result = interceptSavedPm(expectedAmountOverride = 5499L)
 
-        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Fail<IntentConfirmationDefinition.Args>>()
-        val failAction = result as ConfirmationDefinition.Action.Fail
-        assertThat(failAction.cause.message).contains("Invalid billing address")
-        assertThat(failAction.errorType).isEqualTo(ConfirmationHandler.Result.Failed.ErrorType.Transaction())
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
     }
 
     @Test
-    fun `intercept with saved payment method fails when updating the billing tax region changes the total`() =
-        runScenario(
-            checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
-        ) {
-            networkRule.checkoutUpdate { response ->
-                response.testBodyFromFile("checkout-session-confirm.json") { json ->
-                    json.getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("one_time_price").getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("amount_details")
-                        .put("total", 5399)
+    fun `intercept propagates confirmation rejection of the wallet approved amount`() = runScenario(
+        checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
+    ) {
+        networkRule.checkoutConfirm(bodyPart("expected_amount", "5499")) { response ->
+            response.setResponseCode(400)
+            response.setBody(
+                """
+                {
+                  "error": {
+                    "type": "invalid_request_error",
+                    "code": "checkout_expected_amount_does_not_match_amount_due",
+                    "param": "expected_amount",
+                    "message": "The expected amount does not match the amount due."
+                  }
                 }
-            }
-
-            val result = interceptSavedPm()
-
-            assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Fail<IntentConfirmationDefinition.Args>>()
-            val failAction = result as ConfirmationDefinition.Action.Fail
-            assertThat(failAction.cause).isInstanceOf<LocalStripeException>()
-            assertThat(failAction.cause.message)
-                .isEqualTo(applicationContext.getString(R.string.stripe_something_went_wrong))
-            val error = failAction.cause as LocalStripeException
-            assertThat(error.analyticsValue()).isEqualTo("checkoutSessionTotalChanged")
-            assertThat(error.stripeError?.code).isEqualTo("checkout_session_total_changed")
-            assertThat(failAction.errorType).isEqualTo(ConfirmationHandler.Result.Failed.ErrorType.Transaction())
+                """.trimIndent()
+            )
         }
 
-    @Test
-    fun `intercept with saved payment method confirms when billing tax update keeps total unchanged`() =
-        runScenario(
-            checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
-        ) {
-            networkRule.checkoutUpdate(
-                bodyPart("tax_region[country]", "US"),
-                bodyPart("tax_region[line1]", "1234 Main Street"),
-                bodyPart("tax_region[postal_code]", "94111"),
-            ) { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
-            networkRule.checkoutConfirm { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
+        val result = interceptSavedPm(expectedAmountOverride = 5499L)
 
-            val result = interceptSavedPm()
-
-            assertThat(result)
-                .isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
-        }
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Fail<IntentConfirmationDefinition.Args>>()
+        val error = (result as ConfirmationDefinition.Action.Fail).cause as APIException
+        assertThat(error.stripeError?.code).isEqualTo("checkout_expected_amount_does_not_match_amount_due")
+    }
 
     @Test
     fun `intercept with new payment method skips billing tax region update`() = runScenario(
@@ -695,37 +662,40 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
-    fun `intercept with new payment method passes shouldSave true when save is enabled and checkbox checked`() =
-        runScenario(
-            customerMetadata = SAVE_ENABLED_CUSTOMER_METADATA,
-        ) {
-            networkRule.checkoutConfirm(
-                bodyPart("collected_information[save_payment_method]", "true"),
-            ) { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
-
-            interceptNewPm(shouldSave = true)
+    fun `intercept with new payment method passes save preference when session is eligible`(
+        @TestParameter customerExists: Boolean,
+        @TestParameter shouldSave: Boolean,
+    ) = runScenario(
+        checkoutSessionResponse = checkoutSessionWithSaveEnabled(customerExists),
+    ) {
+        networkRule.checkoutConfirm(
+            bodyPart("collected_information[save_payment_method]", shouldSave.toString()),
+        ) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
         }
 
-    @Test
-    fun `intercept with new payment method passes shouldSave false when save is enabled and checkbox unchecked`() =
-        runScenario(
-            customerMetadata = SAVE_ENABLED_CUSTOMER_METADATA,
-        ) {
-            networkRule.checkoutConfirm(
-                bodyPart("collected_information[save_payment_method]", "false"),
-            ) { response ->
-                response.testBodyFromFile("checkout-session-confirm.json")
-            }
+        val result = interceptNewPm(shouldSave = shouldSave) as ConfirmationDefinition.Action.Complete
 
-            interceptNewPm(shouldSave = false)
-        }
+        assertThat(result.metadata[CheckoutSessionResponseKey]?.customer?.id).isEqualTo("cus_checkout123")
+    }
 
     @Test
     fun `intercept with new payment method omits savePaymentMethod when save is disabled`() = runScenario(
-        customerMetadata = SAVE_DISABLED_CUSTOMER_METADATA,
+        checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+            savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = false),
+        ),
     ) {
+        networkRule.checkoutConfirm(
+            not(hasBodyPart("collected_information[save_payment_method]")),
+        ) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
+        }
+
+        interceptNewPm(shouldSave = true)
+    }
+
+    @Test
+    fun `intercept with new payment method omits savePaymentMethod for guest without a save offer`() = runScenario {
         networkRule.checkoutConfirm(
             not(hasBodyPart("collected_information[save_payment_method]")),
         ) { response ->
@@ -736,14 +706,77 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
-    fun `intercept with new payment method omits savePaymentMethod for guest`() = runScenario {
+    fun `Link inline signup preserves merchant save choice when confirming an existing payment method`(
+        @TestParameter shouldSave: Boolean,
+        @TestParameter saveEnabled: Boolean,
+        @TestParameter setup: Boolean,
+        @TestParameter customerExists: Boolean,
+    ) = runScenario(
+        checkoutSessionResponse = checkoutSessionWithSaveEnabled(customerExists).copy(
+            savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = saveEnabled),
+        ),
+    ) {
+        val saveMatcher = if (saveEnabled && !setup) {
+            bodyPart("collected_information[save_payment_method]", shouldSave.toString())
+        } else {
+            not(hasBodyPart("collected_information[save_payment_method]"))
+        }
+        networkRule.checkoutConfirm(
+            bodyPart("payment_method", SAVED_PM_OPTION.paymentMethod.id),
+            doesNotContainBodyPartsWithPrefix("payment_method_data"),
+            saveMatcher,
+        ) { response ->
+            response.testBodyFromFile(
+                if (setup) "checkout-session-confirm-setup.json" else "checkout-session-confirm.json"
+            )
+        }
+
+        val result = interceptor.intercept(
+            intent = if (setup) SetupIntentFactory.create() else PaymentIntentFactory.create(),
+            confirmationOption = SAVED_PM_OPTION.copy(
+                originatedFromWallet = true,
+                newPMTransformedForConfirmation = true,
+                shouldSave = shouldSave,
+            ),
+            shippingValues = null,
+        )
+
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
+    }
+
+    @Test
+    fun `existing payment method omits merchant saving when no save choice was collected`(
+        @TestParameter transformed: Boolean,
+    ) = runScenario(checkoutSessionResponse = checkoutSessionWithSaveEnabled(customerExists = true)) {
         networkRule.checkoutConfirm(
             not(hasBodyPart("collected_information[save_payment_method]")),
         ) { response ->
             response.testBodyFromFile("checkout-session-confirm.json")
         }
 
-        interceptNewPm()
+        interceptor.intercept(
+            intent = PaymentIntentFactory.create(),
+            confirmationOption = SAVED_PM_OPTION.copy(newPMTransformedForConfirmation = transformed),
+            shippingValues = null,
+        )
+    }
+
+    @Test
+    fun `guest Link inline signup omits merchant saving`() = runScenario {
+        networkRule.checkoutConfirm(
+            not(hasBodyPart("collected_information[save_payment_method]")),
+        ) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
+        }
+
+        interceptor.intercept(
+            intent = PaymentIntentFactory.create(),
+            confirmationOption = SAVED_PM_OPTION.copy(
+                newPMTransformedForConfirmation = true,
+                shouldSave = true,
+            ),
+            shippingValues = null,
+        )
     }
 
     @Test
@@ -760,8 +793,8 @@ class CheckoutSessionConfirmationInterceptorTest {
     }
 
     @Test
-    fun `intercept with saved payment method passes expectedAmount from checkout session`() = runScenario(
-        checkoutSessionResponse = CheckoutSessionResponseFactory.create(amount = 5099L),
+    fun `saved payment method confirms directly with the expected amount when billing determines tax`() = runScenario(
+        checkoutSessionResponse = AUTOMATIC_TAX_RESPONSE,
     ) {
         networkRule.checkoutConfirm(
             bodyPart("expected_amount", "5099"),
@@ -770,6 +803,19 @@ class CheckoutSessionConfirmationInterceptorTest {
         }
 
         interceptSavedPm(intent = PaymentIntentFactory.create(amount = 1000L))
+    }
+
+    @Test
+    fun `intercept with saved payment method preserves a zero expected amount override`() = runScenario(
+        checkoutSessionResponse = CheckoutSessionResponseFactory.create(amount = 5099L),
+    ) {
+        networkRule.checkoutConfirm(bodyPart("expected_amount", "0")) { response ->
+            response.testBodyFromFile("checkout-session-confirm.json")
+        }
+
+        val result = interceptSavedPm(expectedAmountOverride = 0L)
+
+        assertThat(result).isInstanceOf<ConfirmationDefinition.Action.Complete<IntentConfirmationDefinition.Args>>()
     }
 
     @Test
@@ -826,8 +872,10 @@ class CheckoutSessionConfirmationInterceptorTest {
 
     @Test
     fun `intercept passes zero expectedAmount and omits saving for setup intent`() = runScenario(
-        checkoutSessionResponse = CheckoutSessionResponseFactory.create(amount = 0L),
-        customerMetadata = SAVE_ENABLED_CUSTOMER_METADATA,
+        checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+            amount = 0L,
+            savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+        ),
     ) {
         networkRule.checkoutConfirm(
             bodyPart("expected_amount", "0"),
@@ -850,17 +898,6 @@ class CheckoutSessionConfirmationInterceptorTest {
         }
 
         interceptSavedPm(intent = SetupIntentFactory.create())
-    }
-
-    @Test
-    fun `intercept with saved payment method passes null for savePaymentMethod`() = runScenario {
-        networkRule.checkoutConfirm(
-            not(hasBodyPart("collected_information[save_payment_method]")),
-        ) { response ->
-            response.testBodyFromFile("checkout-session-confirm.json")
-        }
-
-        interceptSavedPm()
     }
 
     @Test
@@ -1149,18 +1186,16 @@ class CheckoutSessionConfirmationInterceptorTest {
     )
 
     private fun runScenario(
-        customerMetadata: CustomerMetadata? = null,
         collectedEmail: String? = null,
         checkoutSessionResponse: CheckoutSessionResponse = CheckoutSessionResponseFactory.create(),
         isExpressCheckoutElement: Boolean = false,
         block: suspend Scenario.() -> Unit,
     ) {
-        val analyticsReporter = FakeCheckoutAnalyticsReporter()
         val checkoutSessionRepository = CheckoutSessionRepository(
             elementsSessionClientParams = CheckoutStripeRepositoryFactory.clientParams(),
             fraudDetectionDataRepository = FakeFraudDetectionDataRepository.create(),
             stripeNetworkClient = DefaultStripeNetworkClient(),
-            analyticsReporter = analyticsReporter,
+            analyticsReporter = FakeCheckoutAnalyticsReporter(),
             apiRequestOptionsProvider = {
                 ApiRequest.Options(
                     apiKey = DEFAULT_API_CONFIG.publishableKey,
@@ -1175,7 +1210,6 @@ class CheckoutSessionConfirmationInterceptorTest {
                 instancesKey = "test_key",
                 checkoutSessionResponse = checkoutSessionResponse,
             ),
-            customerMetadata = customerMetadata,
             clientAttributionMetadata = ClientAttributionMetadata.create(
                 elementsSessionConfigId = "test_session_id",
                 initializationMode = PaymentElementLoader.InitializationMode.CheckoutSession(
@@ -1189,12 +1223,6 @@ class CheckoutSessionConfirmationInterceptorTest {
             ) as ClientAttributionMetadata.CheckoutSession,
             context = applicationContext,
             checkoutSessionRepository = checkoutSessionRepository,
-            checkoutSessionTaxRegionUpdater = CheckoutSessionTaxRegionUpdater(
-                checkoutSessionRepository,
-                localOperationFactory = LocalOperation.Factory { operation, params ->
-                    LocalOperation(operation, params, analyticsReporter)
-                },
-            ),
         )
 
         runTest {
@@ -1255,11 +1283,13 @@ class CheckoutSessionConfirmationInterceptorTest {
             intent: StripeIntent = PaymentIntentFactory.create(),
             shippingInformation: ShippingInformation? = null,
             shippingValues: ConfirmPaymentIntentParams.Shipping? = null,
+            expectedAmountOverride: Long? = null,
         ): ConfirmationDefinition.Action<IntentConfirmationDefinition.Args> =
             interceptor.intercept(
                 intent = intent,
                 confirmationOption = SAVED_PM_OPTION.copy(
                     shippingInformation = shippingInformation,
+                    expectedAmountOverride = expectedAmountOverride,
                 ),
                 shippingValues = shippingValues,
             )
@@ -1336,12 +1366,20 @@ class CheckoutSessionConfirmationInterceptorTest {
             name = "Option Shipping",
         )
 
-        val SAVE_ENABLED_CUSTOMER_METADATA = PaymentMethodMetadataFixtures.DEFAULT_CUSTOMER_METADATA.copy(
-            saveConsent = PaymentMethodSaveConsentBehavior.Enabled,
-        )
-
-        val SAVE_DISABLED_CUSTOMER_METADATA = PaymentMethodMetadataFixtures.DEFAULT_CUSTOMER_METADATA.copy(
-            saveConsent = PaymentMethodSaveConsentBehavior.Disabled(overrideAllowRedisplay = null),
-        )
+        fun checkoutSessionWithSaveEnabled(customerExists: Boolean): CheckoutSessionResponse {
+            return CheckoutSessionResponseFactory.create(
+                customer = if (customerExists) {
+                    CheckoutSessionResponse.Customer(
+                        id = "cus_123",
+                        email = null,
+                        paymentMethods = emptyList(),
+                        canDetachPaymentMethod = false,
+                    )
+                } else {
+                    null
+                },
+                savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+            )
+        }
     }
 }

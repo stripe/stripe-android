@@ -5,7 +5,6 @@ import androidx.test.espresso.Espresso
 import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
@@ -20,6 +19,7 @@ import com.stripe.android.networktesting.TestApiKeys
 import com.stripe.android.networktesting.createConfirmationToken
 import com.stripe.android.networktesting.elementsSession
 import com.stripe.android.networktesting.testBodyFromFile
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentsheet.CreateIntentResult
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.clientAttributionMetadataParamsForDeferredIntent
@@ -46,7 +46,7 @@ internal class EmbeddedPaymentElementAnalyticsTest(
 ) {
     private val networkRule = NetworkRule(
         defaultMatcher = apiConfigurationTestType.defaultMatcher,
-        hostsToTrack = listOf(ApiRequest.API_HOST, AnalyticsRequest.HOST),
+        hostsToTrack = listOf(ApiRequest.API_HOST).withAnalyticHosts(),
         validationTimeout = 5.seconds, // Analytics requests happen async.
     )
     private val analyticEventRule = AnalyticEventRule()

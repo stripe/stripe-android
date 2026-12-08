@@ -10,6 +10,7 @@ import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.SupportedPaymentMethodFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethod
@@ -745,7 +746,9 @@ internal class EmbeddedNavigatorTest {
     fun `Form navigation header follows interactor state`() = runTest {
         val metadata = PaymentMethodMetadataFactory.create()
         val initialHeader = requireNotNull(
-            metadata.formHeaderInformationForCode("card", customerHasSavedPaymentMethods = false)
+            PaymentMethodUIResolver(metadata).formHeaderInformationForCode(
+                "card", customerHasSavedPaymentMethods = false
+            )
         )
         val state = MutableStateFlow(
             VerticalModeFormInteractor.State(

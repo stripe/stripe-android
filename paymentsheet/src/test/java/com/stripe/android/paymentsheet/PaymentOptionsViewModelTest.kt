@@ -788,13 +788,10 @@ internal class PaymentOptionsViewModelTest {
             // Simulate user filling out a different payment method, but not confirming it
             viewModel.updateSelection(
                 PaymentSelection.New.GenericPaymentMethod(
-                    iconResource = 0,
-                    iconResourceNight = null,
+                    icons = null,
                     label = "".resolvableString,
                     paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.US_BANK_ACCOUNT,
                     customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
-                    lightThemeIconUrl = null,
-                    darkThemeIconUrl = null,
                 )
             )
 

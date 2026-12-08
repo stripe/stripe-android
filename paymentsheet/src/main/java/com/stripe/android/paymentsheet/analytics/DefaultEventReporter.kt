@@ -10,6 +10,7 @@ import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.defaultAnalyticsParams
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.LinkMode
@@ -19,6 +20,7 @@ import com.stripe.android.paymentelement.AnalyticEvent
 import com.stripe.android.paymentelement.AnalyticEventCallback
 import com.stripe.android.paymentelement.ExperimentalAnalyticEventCallbackApi
 import com.stripe.android.paymentelement.confirmation.intent.DeferredIntentConfirmationType
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineAuthEvent
 import com.stripe.android.paymentsheet.analytics.PaymentSheetEvent.BankAccountCollectorFinished
 import com.stripe.android.paymentsheet.analytics.PaymentSheetEvent.BankAccountCollectorStarted
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -76,7 +78,8 @@ internal class DefaultEventReporter @Inject internal constructor(
             event = PaymentSheetEvent.LoadSucceeded(
                 paymentSelection = paymentSelection,
                 duration = duration,
-                orderedLpms = paymentMethodMetadata.sortedSupportedPaymentMethods().map { it.code },
+                orderedLpms = PaymentMethodUIResolver(paymentMethodMetadata)
+                    .sortedSupportedPaymentMethods().map { it.code },
                 hasCardArt = paymentMethodMetadata.cardArts.isNotEmpty(),
                 loadTimings = buildLoadTimings(),
             ),
@@ -409,6 +412,10 @@ internal class DefaultEventReporter @Inject internal constructor(
             ),
             paymentMethodMetadata = paymentMethodMetadata ?: paymentMethodMetadataProvider.get(),
         )
+    }
+
+    override fun onEmbeddedLinkInlineAuthEvent(event: EmbeddedLinkInlineAuthEvent) {
+        fireEvent(PaymentSheetEvent.EmbeddedLinkInlineAuth(event))
     }
 
     override fun onSetAsDefaultPaymentMethodFailed(

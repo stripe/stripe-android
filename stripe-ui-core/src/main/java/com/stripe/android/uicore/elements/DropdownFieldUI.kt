@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.autofill.FillableData
+import androidx.compose.ui.autofill.createFromText
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -39,10 +41,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.semantics.contentType
-import androidx.compose.ui.semantics.onAutofillText
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.fillableData
+import androidx.compose.ui.semantics.onFillData
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setText
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,6 +59,7 @@ import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.uicore.LocalTextFieldInsets
 import com.stripe.android.uicore.R
 import com.stripe.android.uicore.elements.compat.CompatTextField
+import com.stripe.android.uicore.elements.compat.errorSemanticsWithDefault
 import com.stripe.android.uicore.strings.resolve
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.utils.collectAsState
@@ -103,13 +112,11 @@ fun DropDown(
         items.count() == 1 && controller.disableDropdownWithSingleElement
 
     val shouldEnable = enabled && !shouldDisableDropdownWithSingleItem
+    val autofillType = controller.autofillType.takeIf { shouldEnable }
 
     var expanded by remember { mutableStateOf(false) }
     val error by controller.validationMessage.collectAsState()
-    val selectedItemIndex by controller.selectedIndex.collectAsState()
-    val selectedItemLabel = remember(selectedItemIndex) {
-        controller.getSelectedItemLabel(selectedIndex)
-    }
+    val selectedItemLabel = remember(controller, selectedIndex) { controller.getSelectedItemLabel(selectedIndex) }
 
     val currentTextColor = if (shouldEnable) {
         MaterialTheme.stripeColors.onComponent
@@ -122,23 +129,11 @@ fun DropDown(
             .wrapContentSize(Alignment.TopStart)
             .background(MaterialTheme.stripeColors.component)
             .then(modifier)
-            .then(
-                controller.autofillType?.let { autofillType ->
-                    Modifier.semantics {
-                        contentType = autofillType
-                        contentDataType = ContentDataType.Text
-                        onAutofillText { text ->
-                            controller.onAutofillValue(text.text)
-                            true
-                        }
-                    }
-                } ?: Modifier
-            )
     ) {
         // Click handling happens on the box, so that it is a single accessible item
         Box(
             modifier = Modifier
-                .focusProperties { canFocus = false }
+                .focusProperties { canFocus = autofillType != null }
                 .clickable(
                     enabled = shouldEnable,
                     onClickLabel = stringResource(R.string.stripe_change),
@@ -155,6 +150,7 @@ fun DropDown(
                         it
                     }
                 }
+                .dropdownAutofill(autofillType, selectedItemLabel, controller::onAutofillValue)
                 .testTag("DropDown:${if (controller.tinyMode) "tiny" else "normal"}")
         ) {
             if (controller.tinyMode) {
@@ -167,6 +163,7 @@ fun DropDown(
             } else {
                 LargeDropdownLabel(
                     label = label,
+                    autofillOnParent = autofillType != null,
                     isError = error != null,
                     selectedItemLabel = selectedItemLabel,
                     currentTextColor = currentTextColor,
@@ -215,9 +212,31 @@ fun DropDown(
     }
 }
 
+private fun Modifier.dropdownAutofill(type: ContentType?, value: String, onFill: (String) -> Unit): Modifier {
+    if (type == null) return this
+
+    return semantics {
+        contentType = type
+        contentDataType = ContentDataType.Text
+        editableText = AnnotatedString(value)
+        FillableData.createFromText(value)?.let { fillableData = it }
+        // Compose exports controls with SetText as EditText in the Android autofill structure.
+        setText {
+            onFill(it.text)
+            true
+        }
+        onFillData { data ->
+            val text = data.textValue ?: return@onFillData false
+            onFill(text.toString())
+            true
+        }
+    }
+}
+
 @Composable
 private fun LargeDropdownLabel(
     label: ResolvableString,
+    autofillOnParent: Boolean,
     isError: Boolean,
     selectedItemLabel: String?,
     currentTextColor: Color,
@@ -225,6 +244,7 @@ private fun LargeDropdownLabel(
     showChevron: Boolean,
 ) {
     val textFieldInsets = LocalTextFieldInsets.current
+    val labelText = label.resolve()
 
     CompatTextField(
         value = TextFieldValue(selectedItemLabel ?: ""),
@@ -233,7 +253,7 @@ private fun LargeDropdownLabel(
         errorMessage = null,
         isError = isError,
         label = {
-            FormLabel(label.resolve())
+            FormLabel(labelText)
         },
         trailingIcon = if (!shouldDisableDropdownWithSingleItem && showChevron) {
             {
@@ -261,7 +281,16 @@ private fun LargeDropdownLabel(
             textColor = currentTextColor,
             disabledTextColor = currentTextColor,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(
+            if (autofillOnParent) {
+                // The disabled field only draws the label; don't expose a second autofill target.
+                Modifier.errorSemanticsWithDefault(isError, null).clearAndSetSemantics {
+                    text = AnnotatedString(labelText)
+                }
+            } else {
+                Modifier
+            }
+        ),
     )
 }
 

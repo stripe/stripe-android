@@ -1,7 +1,12 @@
 package com.stripe.android.paymentsheet.flowcontroller
 
 import com.stripe.android.core.injection.UIContext
+import com.stripe.android.link.account.CustomerResetGeneration
+import com.stripe.android.link.account.LinkAccountHolder
+import com.stripe.android.link.account.LinkAccountScope
+import com.stripe.android.paymentsheet.LinkHandler
 import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.parseAppearance
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.paymentsheet.state.PaymentSheetState
@@ -21,11 +26,21 @@ internal class FlowControllerConfigurationHandler @Inject constructor(
     private val viewModel: FlowControllerViewModel,
     private val paymentSelectionUpdater: PaymentSelectionUpdater,
     private val confirmationHandler: FlowControllerConfirmationHandler,
+    private val linkAccountHolder: LinkAccountHolder,
+    private val linkHandler: LinkHandler,
+    private val customerResetGeneration: CustomerResetGeneration,
 ) {
 
     private val job: AtomicReference<Job?> = AtomicReference(null)
 
     private var didLastConfigurationFail: Boolean = false
+
+    /**
+     * Set when Link state is discarded so configure calls reload, even with an unchanged request, until a load is
+     * committed.
+     */
+    @Volatile
+    private var requiresReload: Boolean = false
 
     val isConfigured: Boolean
         get() {
@@ -69,13 +84,20 @@ internal class FlowControllerConfigurationHandler @Inject constructor(
 
         configuration.appearance.parseAppearance()
 
+        val resetGeneration = customerResetGeneration.current()
+
+        // Never answer a configure call, even an unchanged one, from Link state cached before a reset.
+        discardLinkStateIfCustomerReset(resetGeneration)
+
         val configureRequest = ConfigureRequest(initializationMode, configuration)
-        val canSkip = viewModel.previousConfigureRequest == configureRequest
+        val canSkip = !requiresReload && viewModel.previousConfigureRequest == configureRequest
 
         if (canSkip) {
             onConfigured()
             return
         }
+
+        bindLinkStateToCustomer(resetGeneration = resetGeneration, customerId = configuration.customer?.id)
 
         viewModel.resetSession()
 
@@ -91,6 +113,7 @@ internal class FlowControllerConfigurationHandler @Inject constructor(
                 if (state.validationError != null) {
                     onConfigured(state.validationError)
                 } else {
+                    requiresReload = false
                     viewModel.previousConfigureRequest = configureRequest
                     onInitSuccess(PaymentSheetState.Full(state), configuration)
                     onConfigured()
@@ -100,6 +123,68 @@ internal class FlowControllerConfigurationHandler @Inject constructor(
                 onConfigured(error = error)
             }
         )
+    }
+
+    /**
+     * Discards held Link state if it was cached before the last `PaymentSheet.resetCustomer` call, and logs out of it
+     * remotely on a best-effort basis.
+     */
+    private fun discardLinkStateIfCustomerReset(resetGeneration: String) {
+        val scope = linkAccountHolder.scope
+
+        if (scope?.resetGeneration == resetGeneration) {
+            return
+        }
+
+        val newScope = LinkAccountScope(
+            resetGeneration = resetGeneration,
+            customerId = viewModel.state?.config?.customer?.id,
+        )
+
+        if (scope == null && linkAccountHolder.linkAccountInfo.value.account == null) {
+            // Nothing was ever bound or held, so only tag future writes.
+            linkAccountHolder.rebind(newScope)
+            return
+        }
+
+        discardLinkState(newScope = newScope, logOutRemotely = true)
+    }
+
+    /**
+     * Keeps held Link state only when it belongs to the same identified customer in the same reset generation.
+     */
+    private fun bindLinkStateToCustomer(resetGeneration: String, customerId: String?) {
+        val scope = linkAccountHolder.scope
+        if (scope?.isSameCustomer(resetGeneration = resetGeneration, customerId = customerId) == true) {
+            return
+        }
+
+        // A routine customer change never logs out remotely. Only an explicit reset does.
+        discardLinkState(
+            newScope = LinkAccountScope(resetGeneration = resetGeneration, customerId = customerId),
+            logOutRemotely = false,
+        )
+    }
+
+    private fun discardLinkState(
+        newScope: LinkAccountScope,
+        logOutRemotely: Boolean,
+    ) {
+        // Capture the configuration the account was loaded with before the next load replaces it.
+        val linkConfiguration = viewModel.state?.linkConfiguration
+        val discardedAccount = linkAccountHolder.rebind(newScope)
+
+        requiresReload = true
+
+        if (viewModel.paymentSelection is PaymentSelection.Link) {
+            // The load that follows picks the selection for the current customer.
+            viewModel.paymentSelection = null
+        }
+
+        // Local state is already discarded, so the remote logout is never awaited.
+        if (logOutRemotely && discardedAccount != null && linkConfiguration != null) {
+            linkHandler.logOutDiscardedAccount(configuration = linkConfiguration, linkAccount = discardedAccount)
+        }
     }
 
     private suspend fun onInitSuccess(

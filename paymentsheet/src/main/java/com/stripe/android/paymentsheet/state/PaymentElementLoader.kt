@@ -28,6 +28,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.AnalyticsMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.create
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailableLink
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailablePaymentMethods
@@ -386,15 +387,20 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         val isGooglePayReady = isGooglePayReady(
             configuration = configuration,
             elementsSession = elementsSession,
-            initializationMode = initializationMode,
             isGooglePaySupportedByConfiguration = isGooglePaySupportedByConfiguration,
         )
 
         val savedSelection = async {
             retrieveSavedSelection(
-                configuration = configuration,
+                // Checkout's customer comes from the session, not configuration.customer. Use the
+                // same customer key as ConfirmationSaver when restoring the last-used selection.
+                customerId = when (initializationMode) {
+                    is PaymentElementLoader.InitializationMode.CheckoutSession ->
+                        initializationMode.checkoutSessionResponse.customer?.id
+                    else -> configuration.customer?.id
+                },
                 isGooglePayReady = isGooglePayReady,
-                elementsSession = elementsSession
+                isLinkAvailable = elementsSession.isLinkEnabled,
             )
         }
 
@@ -722,18 +728,8 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     internal suspend fun isGooglePayReady(
         configuration: CommonConfiguration,
         elementsSession: ElementsSession,
-        initializationMode: PaymentElementLoader.InitializationMode,
         isGooglePaySupportedByConfiguration: Deferred<Boolean>,
     ): Boolean {
-        val shouldDisableForAutomaticTaxBilling =
-            (initializationMode as? PaymentElementLoader.InitializationMode.CheckoutSession)
-            ?.checkoutSessionResponse
-            ?.let { checkoutSessionResponse ->
-                checkoutSessionResponse.automaticTaxEnabled &&
-                    checkoutSessionResponse.taxAddressSource == CheckoutSessionResponse.TaxAddressSource.BILLING &&
-                    configuration.defaultBillingDetails == null
-            } == true
-
         if (!elementsSession.isGooglePayEnabled) {
             userFacingLogger.logWarningWithoutPii(
                 "Google Pay is not enabled for this session."
@@ -742,12 +738,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             userFacingLogger.logWarningWithoutPii(
                 "GooglePayConfiguration is not set."
             )
-        } else if (shouldDisableForAutomaticTaxBilling) {
-            userFacingLogger.logWarningWithoutPii(
-                "Google Pay is disabled because automatic tax is configured to use the billing address and no " +
-                    "default billing address was provided."
-            )
-            return false
         } else if (!isGooglePaySupportedByConfiguration.await()) {
             @Suppress("MaxLineLength")
             userFacingLogger.logWarningWithoutPii(
@@ -853,18 +843,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             )
     }
 
-    private suspend fun retrieveSavedSelection(
-        configuration: CommonConfiguration,
-        isGooglePayReady: Boolean,
-        elementsSession: ElementsSession
-    ): SavedSelection {
-        return retrieveSavedSelection(
-            configuration = configuration,
-            isGooglePayReady = isGooglePayReady,
-            isLinkAvailable = elementsSession.isLinkEnabled,
-        )
-    }
-
     private suspend fun retrieveSavedPaymentMethodSelection(
         configuration: CommonConfiguration,
     ): SavedSelection.PaymentMethod? {
@@ -878,7 +856,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
                  * if they are ready and can safely set them to `false`.
                  */
                 retrieveSavedSelection(
-                    configuration = configuration,
+                    customerId = configuration.customer.id,
                     isGooglePayReady = false,
                     isLinkAvailable = false,
                 ) as? SavedSelection.PaymentMethod
@@ -889,15 +867,14 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     }
 
     private suspend fun retrieveSavedSelection(
-        configuration: CommonConfiguration,
+        customerId: String?,
         isGooglePayReady: Boolean,
         isLinkAvailable: Boolean,
     ): SavedSelection {
         return durationProvider.measureDuration(
             DurationProvider.Key.PaymentSheetLoadRetrieveSavedPaymentMethodSelection
         ) {
-            val customerConfiguration = configuration.customer
-            val prefsRepository = prefsRepositoryFactory.create(customerConfiguration?.id)
+            val prefsRepository = prefsRepositoryFactory.create(customerId)
 
             prefsRepository.getSavedSelection(
                 isGooglePayAvailable = isGooglePayReady,
@@ -944,7 +921,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     private fun supportsIntent(
         metadata: PaymentMethodMetadata,
     ): Boolean {
-        return metadata.supportedPaymentMethodTypes().isNotEmpty()
+        return PaymentMethodsResolver.create(metadata).supportedTypes.isNotEmpty()
     }
 
     private fun reportSuccessfulLoad(

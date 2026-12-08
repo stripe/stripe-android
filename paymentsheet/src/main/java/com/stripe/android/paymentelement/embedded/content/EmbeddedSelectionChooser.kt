@@ -144,7 +144,7 @@ internal class DefaultEmbeddedSelectionChooser @Inject constructor(
             linkInlineHandler = LinkInlineHandler.create(),
         )
         val newFormElements = newFormDefinitionFactory.formElementsForCode(previousSelection.paymentMethodType)
-        val newFormType = paymentMethodMetadata.formTypeForCode(previousSelection.paymentMethodType) { newFormElements }
+        val newFormType = newFormDefinitionFactory.formTypeForCode(previousSelection.paymentMethodType)
         if (newFormType != FormHelper.FormType.UserInteractionRequired) {
             return true
         }

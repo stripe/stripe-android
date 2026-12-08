@@ -12,6 +12,7 @@ internal class GooglePayConfigurationMapperTest {
     fun `default owned config maps to PaymentSheet defaults`() {
         val mapped = GooglePayConfiguration().build().asPaymentSheet(
             merchantCountry = "US",
+            currencyCode = "usd",
             liveMode = false,
             isDebugBuild = false,
         )
@@ -30,6 +31,7 @@ internal class GooglePayConfigurationMapperTest {
             .build()
             .asPaymentSheet(
                 merchantCountry = "CA",
+                currencyCode = "cad",
                 liveMode = true,
                 isDebugBuild = false,
             )
@@ -47,6 +49,7 @@ internal class GooglePayConfigurationMapperTest {
     fun `live mode maps to test environment in debug builds`() {
         val mapped = GooglePayConfiguration().build().asPaymentSheet(
             merchantCountry = "US",
+            currencyCode = "usd",
             liveMode = true,
             isDebugBuild = true,
         )
@@ -62,6 +65,7 @@ internal class GooglePayConfigurationMapperTest {
                 .build()
                 .asPaymentSheet(
                     merchantCountry = "US",
+                    currencyCode = "usd",
                     liveMode = false,
                     isDebugBuild = false,
                 )

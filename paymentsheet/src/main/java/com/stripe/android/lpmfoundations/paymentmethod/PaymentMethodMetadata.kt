@@ -6,17 +6,10 @@ import com.stripe.android.CardFundingFilter
 import com.stripe.android.common.configuration.ConfigurationDefaults
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.ApiConfiguration
-import com.stripe.android.core.strings.ResolvableString
-import com.stripe.android.core.strings.orEmpty
 import com.stripe.android.core.utils.FeatureFlags.disableNfcScanning
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.customersheet.CustomerSheet
 import com.stripe.android.link.model.LinkAccount
-import com.stripe.android.lpmfoundations.FormHeaderInformation
-import com.stripe.android.lpmfoundations.SupportedPaymentMethod
-import com.stripe.android.lpmfoundations.paymentmethod.definitions.CustomPaymentMethodUiDefinitionFactory
-import com.stripe.android.lpmfoundations.paymentmethod.definitions.ExternalPaymentMethodUiDefinitionFactory
-import com.stripe.android.lpmfoundations.paymentmethod.definitions.LinkCardBrandDefinition
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.ElementsSession.Flag.ELEMENTS_MOBILE_FORCE_SETUP_FUTURE_USE_BEHAVIOR_AND_NEW_MANDATE_TEXT
@@ -31,9 +24,9 @@ import com.stripe.android.model.StripeIntent
 import com.stripe.android.paymentelement.confirmation.utils.sellerBusinessName
 import com.stripe.android.payments.financialconnections.FinancialConnectionsAvailability
 import com.stripe.android.payments.financialconnections.GetFinancialConnectionsAvailability
-import com.stripe.android.paymentsheet.FormHelper
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
+import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.toPaymentMethodIncentive
@@ -45,7 +38,6 @@ import com.stripe.android.paymentsheet.stripebalance.StripeBalanceFinancialAccou
 import com.stripe.android.ui.core.Amount
 import com.stripe.android.ui.core.cbc.CardBrandChoiceEligibility
 import com.stripe.android.ui.core.elements.ExternalPaymentMethodSpec
-import com.stripe.android.uicore.elements.FormElement
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 
@@ -101,26 +93,18 @@ internal data class PaymentMethodMetadata(
     val disableSsdOcrCardScan: Boolean,
     val cardArts: List<PaymentMethod.Card.CardArt>,
     val shouldUseAutocompleteProxyEndpoints: Boolean,
-    private val paymentMethodLayout: PaymentSheet.PaymentMethodLayout,
+    val paymentMethodLayout: PaymentSheet.PaymentMethodLayout,
     val apiConfiguration: ApiConfiguration.State,
     /** The buyer's financial accounts, or `null` if Stripe balance isn't offered. */
     val stripeBalanceFinancialAccounts: StripeBalanceFinancialAccounts?,
+    val mobileSession: MobileSession.Session?,
 ) : Parcelable {
+
+    val saveConsent: PaymentMethodSaveConsentBehavior?
+        get() = checkoutSessionResponse?.saveConsent ?: customerMetadata?.saveConsent
 
     val requiresBillingAddressForAutomaticTax: Boolean
         get() = checkoutSessionResponse?.collectsTaxFromBillingAddress == true
-
-    fun paymentMethodOrientation(): PaymentMethodOrientation {
-        return when (paymentMethodLayout) {
-            PaymentSheet.PaymentMethodLayout.Horizontal -> PaymentMethodOrientation.Horizontal
-            PaymentSheet.PaymentMethodLayout.Vertical -> PaymentMethodOrientation.Vertical
-            PaymentSheet.PaymentMethodLayout.Automatic -> if (supportedPaymentMethodTypes().size > 2) {
-                PaymentMethodOrientation.Vertical
-            } else {
-                PaymentMethodOrientation.Horizontal
-            }
-        }
-    }
 
     @IgnoredOnParcel
     val linkState: LinkState? =
@@ -169,135 +153,6 @@ internal data class PaymentMethodMetadata(
         return PaymentMethodRegistry.definitionsByCode[paymentMethodCode]?.requiresMandate(this) ?: false
     }
 
-    fun supportedPaymentMethodTypes(): List<String> {
-        return supportedPaymentMethodDefinitions().map { paymentMethodDefinition ->
-            paymentMethodDefinition.type.code
-        }.plus(externalPaymentMethodTypes()).plus(customPaymentMethodIds()).run {
-            if (paymentMethodOrder.isEmpty()) {
-                // Optimization to early out if we don't have a client side order.
-                this
-            } else {
-                val orderedPaymentMethodTypes = orderedPaymentMethodTypes().mapOrderToIndex()
-                sortedBy { code ->
-                    orderedPaymentMethodTypes[code]
-                }
-            }
-        }
-    }
-
-    fun supportedSavedPaymentMethodTypes(): List<PaymentMethod.Type> {
-        val supportedTypes = supportedPaymentMethodDefinitions().filter { paymentMethodDefinition ->
-            paymentMethodDefinition.supportedAsSavedPaymentMethod
-        }.map {
-            it.type
-        }
-
-        return if (allowsLinkInSavedPaymentMethods) {
-            supportedTypes + listOf(PaymentMethod.Type.Link)
-        } else {
-            supportedTypes
-        }
-    }
-
-    fun supportedPaymentMethodForCode(
-        code: String,
-    ): SupportedPaymentMethod? {
-        return if (isExternalPaymentMethod(code)) {
-            getUiDefinitionFactoryForExternalPaymentMethod(code)
-                ?.createSupportedPaymentMethod(metadata = this)
-        } else if (isCustomPaymentMethod(code)) {
-            getUiDefinitionFactoryForCustomPaymentMethod(code)
-                ?.createSupportedPaymentMethod(metadata = this)
-        } else {
-            val definition = supportedPaymentMethodDefinitions().firstOrNull { it.type.code == code } ?: return null
-            definition.uiDefinitionFactory(this).createSupportedPaymentMethod(this)
-        }
-    }
-
-    fun displayNameForCode(
-        code: String?,
-    ): ResolvableString {
-        return code?.let { supportedPaymentMethodForCode(code) }?.displayName.orEmpty()
-    }
-
-    fun sortedSupportedPaymentMethods(): List<SupportedPaymentMethod> {
-        return supportedPaymentMethodTypes().mapNotNull { supportedPaymentMethodForCode(it) }
-    }
-
-    private fun orderedPaymentMethodTypes(): List<String> {
-        val originalOrderedTypes = stripeIntent.paymentMethodTypes
-            .plus(externalPaymentMethodTypes())
-            .plus(customPaymentMethodIds())
-            .toMutableList()
-        val result = mutableListOf<String>()
-        // 1. Add each PM in paymentMethodOrder first
-        for (pm in paymentMethodOrder) {
-            // Ignore the PM if it's not in originalOrderedTypes
-            if (originalOrderedTypes.contains(pm)) {
-                result += pm
-                // 2. Remove each PM we add from originalOrderedTypes.
-                originalOrderedTypes.remove(pm)
-            }
-        }
-        // 3. Append the remaining PMs in originalOrderedTypes
-        result.addAll(originalOrderedTypes)
-        return result
-    }
-
-    private fun List<String>.mapOrderToIndex(): Map<String, Int> {
-        return mapIndexed { index, s ->
-            s to index
-        }.toMap()
-    }
-
-    private fun externalPaymentMethodTypes(): List<String> {
-        return externalPaymentMethodSpecs.map { it.type }
-    }
-
-    private fun customPaymentMethodIds(): List<String> {
-        return displayableCustomPaymentMethods.map { it.id }
-    }
-
-    fun isExternalPaymentMethod(code: String): Boolean {
-        return externalPaymentMethodTypes().contains(code)
-    }
-
-    fun isCustomPaymentMethod(code: String): Boolean {
-        return customPaymentMethodIds().contains(code)
-    }
-
-    private fun getUiDefinitionFactoryForCustomPaymentMethod(code: String): UiDefinitionFactory.Simple? {
-        val displayableCustomPaymentMethodForCode = displayableCustomPaymentMethods.firstOrNull {
-            it.id == code
-        } ?: return null
-
-        return CustomPaymentMethodUiDefinitionFactory(displayableCustomPaymentMethodForCode)
-    }
-
-    private fun getUiDefinitionFactoryForExternalPaymentMethod(code: String): UiDefinitionFactory.Simple? {
-        val externalPaymentMethodSpecForCode = externalPaymentMethodSpecs.firstOrNull { it.type == code } ?: return null
-        return ExternalPaymentMethodUiDefinitionFactory(externalPaymentMethodSpecForCode)
-    }
-
-    private fun supportedPaymentMethodDefinitions(): List<PaymentMethodDefinition> {
-        val supportedPaymentMethodTypes = stripeIntent.paymentMethodTypes.mapNotNull {
-            PaymentMethodRegistry.definitionsByCode[it]
-        }.filter {
-            it.isSupported(this)
-        }
-
-        val syntheticPaymentMethodTypes = listOf(LinkCardBrandDefinition).filter {
-            it.isSupported(this)
-        }
-
-        val paymentMethodTypes = supportedPaymentMethodTypes + syntheticPaymentMethodTypes
-
-        return paymentMethodTypes.filterNot {
-            stripeIntent.isLiveMode &&
-                stripeIntent.unactivatedPaymentMethods.contains(it.type.code)
-        }
-    }
-
     fun amount(): Amount? {
         if (stripeIntent is PaymentIntent) {
             return Amount(
@@ -308,78 +163,21 @@ internal data class PaymentMethodMetadata(
         return null
     }
 
-    fun formHeaderInformationForCode(
-        code: String,
-        customerHasSavedPaymentMethods: Boolean,
-    ): FormHeaderInformation? {
-        return if (isExternalPaymentMethod(code)) {
-            getUiDefinitionFactoryForExternalPaymentMethod(code)?.createFormHeaderInformation(
-                metadata = this,
-                customerHasSavedPaymentMethods = customerHasSavedPaymentMethods,
-                incentive = null,
-            )
-        } else if (isCustomPaymentMethod(code)) {
-            getUiDefinitionFactoryForCustomPaymentMethod(code)?.createFormHeaderInformation(
-                metadata = this,
-                customerHasSavedPaymentMethods = customerHasSavedPaymentMethods,
-                incentive = null,
-            )
-        } else {
-            val definition = supportedPaymentMethodDefinitions().firstOrNull { it.type.code == code } ?: return null
+    fun isExternalPaymentMethod(code: String): Boolean = externalPaymentMethodSpecs.any { it.type == code }
 
-            definition.uiDefinitionFactory(this).createFormHeaderInformation(
-                metadata = this,
-                customerHasSavedPaymentMethods = customerHasSavedPaymentMethods,
-                incentive = paymentMethodIncentive,
-            )
-        }
-    }
+    fun isCustomPaymentMethod(code: String): Boolean = displayableCustomPaymentMethods.any { it.id == code }
 
-    fun formTypeForCode(
-        code: PaymentMethodCode,
-        formElementsProvider: () -> List<FormElement>,
-    ): FormHelper.FormType {
-        val factory = when {
-            isExternalPaymentMethod(code) -> getUiDefinitionFactoryForExternalPaymentMethod(code)
-            isCustomPaymentMethod(code) -> getUiDefinitionFactoryForCustomPaymentMethod(code)
-            else -> PaymentMethodRegistry.definitionsByCode[code]?.uiDefinitionFactory(this)
-        }
-        return factory?.formType(formElementsProvider) ?: FormHelper.FormType.Empty
-    }
-
-    fun formElementsForCode(
-        code: String,
-        uiDefinitionFactoryArgumentsFactory: UiDefinitionFactory.Arguments.Factory,
-    ): List<FormElement>? {
-        return if (isExternalPaymentMethod(code)) {
-            getUiDefinitionFactoryForExternalPaymentMethod(code)?.createFormElements(
-                metadata = this,
-                arguments = uiDefinitionFactoryArgumentsFactory.create(this, requiresMandate = false)
-            )
-        } else if (isCustomPaymentMethod(code)) {
-            getUiDefinitionFactoryForCustomPaymentMethod(code)?.createFormElements(
-                metadata = this,
-                arguments = uiDefinitionFactoryArgumentsFactory.create(this, requiresMandate = false)
-            )
-        } else {
-            val definition = supportedPaymentMethodDefinitions().firstOrNull { it.type.code == code } ?: return null
-
-            definition.uiDefinitionFactory(this).createFormElements(
-                metadata = this,
-                arguments = uiDefinitionFactoryArgumentsFactory.create(
-                    metadata = this,
-                    requiresMandate = definition.requiresMandate(this),
-                ),
-            )
-        }
-    }
+    internal fun additionalPaymentMethodForCode(code: String): ResolvedPaymentMethod? =
+        externalPaymentMethodSpecs.firstOrNull { it.type == code }?.let(ResolvedPaymentMethod::External)
+            ?: displayableCustomPaymentMethods.firstOrNull { it.id == code }
+                ?.let(ResolvedPaymentMethod::Custom)
 
     fun allowRedisplay(
         customerRequestedSave: PaymentSelection.CustomerRequestedSave,
         code: PaymentMethodCode
     ): PaymentMethod.AllowRedisplay {
         val isSettingUp = hasIntentToSetup(code) || forceSetupFutureUseBehaviorAndNewMandate
-        return customerMetadata?.saveConsent?.allowRedisplay(
+        return saveConsent?.allowRedisplay(
             isSetupIntent = isSettingUp,
             customerRequestedSave = customerRequestedSave,
         ) ?: PaymentMethod.AllowRedisplay.UNSPECIFIED
@@ -467,6 +265,7 @@ internal data class PaymentMethodMetadata(
                 paymentMethodLayout = paymentMethodLayout,
                 apiConfiguration = apiConfiguration,
                 stripeBalanceFinancialAccounts = stripeBalanceFinancialAccounts,
+                mobileSession = elementsSession.mobileSession,
             )
         }
 
@@ -541,6 +340,7 @@ internal data class PaymentMethodMetadata(
                 apiConfiguration = apiConfiguration,
                 // CustomerSheet doesn't offer Stripe balance
                 stripeBalanceFinancialAccounts = null,
+                mobileSession = elementsSession.mobileSession,
             )
         }
     }

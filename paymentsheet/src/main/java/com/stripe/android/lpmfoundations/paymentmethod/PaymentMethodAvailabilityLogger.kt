@@ -6,7 +6,7 @@ internal fun logUnavailablePaymentMethods(
     metadata: PaymentMethodMetadata,
     logger: UserFacingLogger,
 ) {
-    val supportedTypes = metadata.supportedPaymentMethodTypes()
+    val supportedTypes = PaymentMethodsResolver.create(metadata).supportedTypes
     // Wallet availability is determined separately from the payment method registry.
     metadata.stripeIntent.paymentMethodTypes.distinct().filterNot { code ->
         code in supportedTypes || WalletType.entries.any { it.code == code }

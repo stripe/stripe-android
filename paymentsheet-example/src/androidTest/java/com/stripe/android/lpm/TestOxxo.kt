@@ -13,6 +13,7 @@ import com.stripe.android.paymentsheet.example.playground.settings.DefaultBillin
 import com.stripe.android.paymentsheet.example.playground.settings.DelayedPaymentMethodsSettingsDefinition
 import com.stripe.android.test.core.AuthorizeAction
 import com.stripe.android.test.core.TestParameters
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -29,6 +30,7 @@ internal class TestOxxo : BasePlaygroundTest() {
         settings[DefaultBillingAddressSettingsDefinition] = DefaultBillingAddress.Off
     }
 
+    @Ignore("Disabled: MX test key was deleted after the playground key leak (MOBILESDK-5205)")
     @Test
     fun testOxxo() {
         testDriver.confirmNewOrGuestComplete(

@@ -24,6 +24,7 @@ import com.stripe.android.model.SetupIntent
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.model.parsers.ElementsSessionJsonParser
 import com.stripe.android.networking.StripeRepository
+import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
@@ -53,6 +54,7 @@ internal class RealElementsSessionRepository @Inject constructor(
     private val stripeRepository: StripeRepository,
     @IOContext private val workContext: CoroutineContext,
     private val clientParams: ElementsSessionClientParams,
+    private val errorReporter: ErrorReporter,
 ) : ElementsSessionRepository {
     private val apiRequestFactory = ApiRequest.Factory(
         appInfo = Stripe.appInfo,
@@ -86,10 +88,11 @@ internal class RealElementsSessionRepository @Inject constructor(
             clientParams = clientParams,
             countryOverride = countryOverride,
             linkDisallowedFundingSourceCreation = linkDisallowedFundingSourceCreation,
+            mobileSessionConfig = mobileSessionConfig,
         )
 
         val requestOptions = apiConfiguration.toRequestOptions(idempotencyKey = null)
-        val elementsSession = retrieveElementsSession(params, requestOptions, mobileSessionConfig)
+        val elementsSession = retrieveElementsSession(params, requestOptions)
 
         return elementsSession.getResultOrElse { elementsSessionFailure ->
             if (shouldFallback(elementsSession)) {
@@ -103,7 +106,6 @@ internal class RealElementsSessionRepository @Inject constructor(
     private suspend fun retrieveElementsSession(
         params: ElementsSessionParams,
         options: ApiRequest.Options,
-        mobileSessionConfig: MobileSession.Config?,
     ): Result<ElementsSession> {
         val requestParams = buildMap {
             this["type"] = params.type
@@ -128,6 +130,7 @@ internal class RealElementsSessionRepository @Inject constructor(
             mapOf("expand" to it)
         }.orEmpty()
 
+        val mobileSessionConfig = params.mobileSessionConfig
         return executeRequestWithResultParser(
             stripeErrorJsonParser = stripeErrorJsonParser,
             stripeNetworkClient = stripeNetworkClient,
@@ -144,6 +147,8 @@ internal class RealElementsSessionRepository @Inject constructor(
             responseJsonParser = ElementsSessionJsonParser(
                 params = params,
                 isLiveMode = options.apiKeyIsLiveMode,
+                errorReporter = errorReporter,
+                useRemoteMobileSession = mobileSessionConfig != null,
             ),
         )
     }
@@ -225,6 +230,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
     clientParams: ElementsSessionClientParams,
     countryOverride: String?,
     linkDisallowedFundingSourceCreation: Set<String>,
+    mobileSessionConfig: MobileSession.Config?,
 ): ElementsSessionParams {
     val customerSessionClientSecret = customer?.customerSessionClientSecret
     val legacyCustomerEphemeralKey = customer?.legacyCustomerEphemeralKey
@@ -248,6 +254,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
                 appId = clientParams.mobileAppId,
                 countryOverride = countryOverride,
                 link = linkParams,
+                mobileSessionConfig = mobileSessionConfig,
             )
         }
 
@@ -264,6 +271,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
                 appId = clientParams.mobileAppId,
                 countryOverride = countryOverride,
                 link = linkParams,
+                mobileSessionConfig = mobileSessionConfig,
             )
         }
 
@@ -281,6 +289,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
                 appId = clientParams.mobileAppId,
                 countryOverride = countryOverride,
                 link = linkParams,
+                mobileSessionConfig = mobileSessionConfig,
             )
         }
 
@@ -303,6 +312,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
                 appId = clientParams.mobileAppId,
                 countryOverride = countryOverride,
                 link = linkParams,
+                mobileSessionConfig = mobileSessionConfig,
             )
         }
 
@@ -325,6 +335,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
                 appId = clientParams.mobileAppId,
                 countryOverride = countryOverride,
                 link = linkParams,
+                mobileSessionConfig = mobileSessionConfig,
             )
         }
 

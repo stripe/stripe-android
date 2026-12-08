@@ -3,6 +3,7 @@ package com.stripe.android.paymentsheet.state
 import android.os.Parcelable
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.payments.core.analytics.ErrorReporter
@@ -36,7 +37,7 @@ internal class CreateCustomerState @Inject constructor(
                 checkoutInit.checkoutSessionResponse.customer?.let {
                     createForCheckoutSession(
                         customer = it,
-                        supportedSavedPaymentMethodTypes = metadata.supportedSavedPaymentMethodTypes(),
+                        supportedSavedPaymentMethodTypes = PaymentMethodsResolver.create(metadata).supportedSavedTypes,
                     )
                 }
             }
@@ -44,7 +45,7 @@ internal class CreateCustomerState @Inject constructor(
                 elementsSession.customer?.let { customer ->
                     createForCustomerSession(
                         customer = customer,
-                        supportedSavedPaymentMethodTypes = metadata.supportedSavedPaymentMethodTypes(),
+                        supportedSavedPaymentMethodTypes = PaymentMethodsResolver.create(metadata).supportedSavedTypes,
                     )
                 }
             }
@@ -119,7 +120,7 @@ internal class CreateCustomerState @Inject constructor(
             return emptyList()
         }
 
-        val paymentMethodTypes = metadata.supportedSavedPaymentMethodTypes()
+        val paymentMethodTypes = PaymentMethodsResolver.create(metadata).supportedSavedTypes
 
         val paymentMethods = prefetchedPaymentMethods.await().getOrThrow()
 

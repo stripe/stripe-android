@@ -76,6 +76,13 @@ class CheckoutPlaygroundScenariosTest {
     }
 
     @Test
+    fun `automatic billing tax scenario enables invoice creation`() {
+        val snapshot = snapshotFor("automatic_tax_automatic_billing")
+
+        assertThat(snapshot[CheckoutPlaygroundDefinitions.session.invoiceCreation]).isTrue()
+    }
+
+    @Test
     fun `required billing tax scenario explicitly updates customer address`() {
         val snapshot = snapshotFor("automatic_tax_required_billing")
 

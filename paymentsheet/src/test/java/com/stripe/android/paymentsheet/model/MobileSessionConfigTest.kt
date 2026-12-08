@@ -9,12 +9,15 @@ import org.junit.Test
 internal class MobileSessionConfigTest {
     @Test
     fun `default configuration encodes explicit Android capabilities and collection defaults`() {
-        val config = DEFAULT_CONFIGURATION.toMobileSessionConfig(hasFinancialConnectionsSdk = false)
+        val config = DEFAULT_CONFIGURATION.toMobileSessionConfig(
+            hasFinancialConnectionsSdk = false,
+            displayLanguage = "fr-CA",
+        )
         val json = JSONObject(MobileSession.encode(config))
         val paymentElement = json.getJSONObject("payment_element_config")
         val billingCollection = paymentElement.getJSONObject("billing_details_collection")
 
-        assertThat(json.getString("spec_hash")).isEqualTo("f718567f")
+        assertThat(json.getString("spec_hash")).isEqualTo("4911b901")
         assertThat(paymentElement.getBoolean("allows_delayed_payment_methods")).isFalse()
         assertThat(paymentElement.getBoolean("has_return_url")).isTrue()
         assertThat(paymentElement.getJSONObject("default_billing_details").getBoolean("email")).isFalse()
@@ -29,6 +32,7 @@ internal class MobileSessionConfigTest {
         assertThat(paymentElement.getJSONArray("payment_method_order").length()).isEqualTo(0)
         assertThat(json.getJSONObject("environment").getBoolean("has_financial_connections_sdk")).isFalse()
         assertThat(json.getJSONObject("environment").getBoolean("device_supports_native_link")).isTrue()
+        assertThat(json.getJSONObject("environment").getString("display_language")).isEqualTo("fr-CA")
     }
 
     @Test
@@ -49,7 +53,7 @@ internal class MobileSessionConfigTest {
             ),
             paymentMethodOrder = listOf("card", "external_paypal", "cpmt_custom"),
         )
-        val config = configuration.toMobileSessionConfig(hasFinancialConnectionsSdk = true)
+        val config = configuration.toMobileSessionConfig(hasFinancialConnectionsSdk = true, displayLanguage = "en-US")
         val header = MobileSession.encode(config)
         val paymentElement = config.paymentElementConfig
 
@@ -74,7 +78,7 @@ internal class MobileSessionConfigTest {
     fun `blank default email is absent`() {
         val config = DEFAULT_CONFIGURATION.copy(
             defaultBillingDetails = PaymentSheet.BillingDetails(email = " \t\n "),
-        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false)
+        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false, displayLanguage = "fr-CA")
 
         assertThat(config.paymentElementConfig.defaultBillingDetails.email).isFalse()
     }
@@ -86,7 +90,7 @@ internal class MobileSessionConfigTest {
             billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(
                 address = PaymentSheet.BillingDetailsCollectionConfiguration.AddressCollectionMode.Never,
             ),
-        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false)
+        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false, displayLanguage = "fr-CA")
 
         assertThat(config.paymentElementConfig.link.displayMode).isEqualTo(MobileSession.LinkDisplay.NEVER)
         assertThat(config.paymentElementConfig.billingDetailsCollection.address)
@@ -99,7 +103,7 @@ internal class MobileSessionConfigTest {
             cardBrandAcceptance = PaymentSheet.CardBrandAcceptance.allowed(
                 PaymentSheet.CardBrandAcceptance.BrandCategory.entries,
             ),
-        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false)
+        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false, displayLanguage = "fr-CA")
 
         assertThat(config.paymentElementConfig.cardBrandAcceptance.filter)
             .isEqualTo(MobileSession.CardBrandFilter.ALLOWED)
@@ -115,7 +119,7 @@ internal class MobileSessionConfigTest {
     fun `header escapes Unicode payment method names and preserves their order`() {
         val config = DEFAULT_CONFIGURATION.copy(
             paymentMethodOrder = listOf("café", "😀"),
-        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false)
+        ).toMobileSessionConfig(hasFinancialConnectionsSdk = false, displayLanguage = "fr-CA")
 
         val header = MobileSession.encode(config)
 

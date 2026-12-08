@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stripe.android.BasePlaygroundTest
 import com.stripe.android.paymentsheet.example.playground.settings.CheckoutMode
 import com.stripe.android.paymentsheet.example.playground.settings.Merchant
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -40,6 +41,7 @@ internal class TestGooglePay : BasePlaygroundTest() {
     }
 
     @Test
+    @Ignore("Disabled: MX test key was deleted after the playground key leak (MOBILESDK-5205)")
     fun testMexico() {
         testDriver.confirmWithGooglePay(Merchant.MX)
     }

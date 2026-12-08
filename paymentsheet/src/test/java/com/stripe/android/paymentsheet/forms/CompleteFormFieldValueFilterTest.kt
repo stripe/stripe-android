@@ -171,4 +171,78 @@ class CompleteFormFieldValueFilterTest {
             )
         }
     }
+
+    @Test
+    fun `Verify default does not replace a cleared visible required field`() = runTest {
+        val formFieldValueFilter = CompleteFormFieldValueFilter(
+            fieldFlow,
+            hiddenIdentifersFlow,
+            userRequestedReuse = MutableStateFlow(PaymentSelection.CustomerRequestedSave.NoRequest),
+            defaultValues = mapOf(
+                FormFieldId.Line1 to "123 Main Street",
+            ),
+        )
+
+        fieldFlow.value = mapOf(
+            FormFieldId.Country to FormFieldEntry("US", true),
+            FormFieldId.Line1 to FormFieldEntry("", isComplete = false),
+        )
+
+        formFieldValueFilter.filterFlow().test {
+            assertThat(awaitItem()).isNull()
+        }
+    }
+
+    @Test
+    fun `Verify default does not replace a cleared visible optional field`() = runTest {
+        val formFieldValueFilter = CompleteFormFieldValueFilter(
+            fieldFlow,
+            hiddenIdentifersFlow,
+            userRequestedReuse = MutableStateFlow(PaymentSelection.CustomerRequestedSave.NoRequest),
+            defaultValues = mapOf(
+                FormFieldId.Line2 to "Apt 4",
+            ),
+        )
+
+        fieldFlow.value = mapOf(
+            FormFieldId.Country to FormFieldEntry("US", true),
+            FormFieldId.Line2 to FormFieldEntry("", isComplete = true),
+        )
+
+        formFieldValueFilter.filterFlow().test {
+            assertThat(awaitItem()?.fieldValuePairs).containsExactlyEntriesIn(
+                mapOf(
+                    FormFieldId.Country to FormFieldEntry("US", true),
+                    FormFieldId.Line2 to FormFieldEntry("", true),
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `Verify default is applied to a hidden field`() = runTest {
+        val formFieldValueFilter = CompleteFormFieldValueFilter(
+            fieldFlow,
+            hiddenIdentifersFlow,
+            userRequestedReuse = MutableStateFlow(PaymentSelection.CustomerRequestedSave.NoRequest),
+            defaultValues = mapOf(
+                FormFieldId.Line1 to "123 Main Street",
+            ),
+        )
+
+        fieldFlow.value = mapOf(
+            FormFieldId.Country to FormFieldEntry("US", true),
+            FormFieldId.Line1 to FormFieldEntry("", isComplete = false),
+        )
+        hiddenIdentifersFlow.value = setOf(FormFieldId.Line1)
+
+        formFieldValueFilter.filterFlow().test {
+            assertThat(awaitItem()?.fieldValuePairs).containsExactlyEntriesIn(
+                mapOf(
+                    FormFieldId.Country to FormFieldEntry("US", true),
+                    FormFieldId.Line1 to FormFieldEntry("123 Main Street", true),
+                )
+            )
+        }
+    }
 }

@@ -9,13 +9,12 @@ import com.stripe.android.cards.DefaultCardAccountRangeRepositoryFactory;
 import com.stripe.android.core.ApiConfiguration;
 import com.stripe.android.core.AppInfo;
 import com.stripe.android.core.exception.AuthenticationException;
-import com.stripe.android.core.exception.InvalidRequestException;
 import com.stripe.android.core.exception.StripeException;
 import com.stripe.android.core.frauddetection.FraudDetectionDataRepository;
 import com.stripe.android.core.model.StripeFile;
 import com.stripe.android.core.model.StripeFileParams;
 import com.stripe.android.core.model.StripeFilePurpose;
-import com.stripe.android.core.networking.AnalyticsRequest;
+import com.stripe.android.core.networking.LegacyAnalyticsRequest;
 import com.stripe.android.core.networking.AnalyticsRequestExecutor;
 import com.stripe.android.core.networking.DefaultStripeNetworkClient;
 import com.stripe.android.core.version.StripeSdkVersion;
@@ -112,7 +111,7 @@ public class StripeTest {
     private ApiResultCallback<PossibleBrands> possibleBrands;
 
     @Captor
-    private ArgumentCaptor<AnalyticsRequest> analyticsRequestArgumentCaptor;
+    private ArgumentCaptor<LegacyAnalyticsRequest> analyticsRequestArgumentCaptor;
     @Captor
     private ArgumentCaptor<Token> tokenArgumentCaptor;
     @Captor
@@ -613,8 +612,8 @@ public class StripeTest {
 
         verify(analyticsRequestExecutor)
                 .executeAsync(analyticsRequestArgumentCaptor.capture());
-        final AnalyticsRequest analyticsRequest = analyticsRequestArgumentCaptor.getValue();
-        assertTrue(analyticsRequest.getUrl().startsWith(AnalyticsRequest.HOST));
+        final LegacyAnalyticsRequest analyticsRequest = analyticsRequestArgumentCaptor.getValue();
+        assertTrue(analyticsRequest.getUrl().startsWith(LegacyAnalyticsRequest.HOST));
         assertThat(
                 Objects.requireNonNull(analyticsRequest.getParams())
                         .get(PaymentAnalyticsRequestFactory.FIELD_SOURCE_TYPE)
@@ -646,8 +645,8 @@ public class StripeTest {
         verify(analyticsRequestExecutor)
                 .executeAsync(analyticsRequestArgumentCaptor.capture());
 
-        final AnalyticsRequest analyticsRequest = analyticsRequestArgumentCaptor.getValue();
-        assertTrue(analyticsRequest.getUrl().startsWith(AnalyticsRequest.HOST));
+        final LegacyAnalyticsRequest analyticsRequest = analyticsRequestArgumentCaptor.getValue();
+        assertTrue(analyticsRequest.getUrl().startsWith(LegacyAnalyticsRequest.HOST));
 
         assertThat(
                 Objects.requireNonNull(analyticsRequest.getParams())
@@ -676,8 +675,8 @@ public class StripeTest {
 
         verify(analyticsRequestExecutor)
                 .executeAsync(analyticsRequestArgumentCaptor.capture());
-        final AnalyticsRequest analyticsRequest = analyticsRequestArgumentCaptor.getValue();
-        assertTrue(analyticsRequest.getUrl().startsWith(AnalyticsRequest.HOST));
+        final LegacyAnalyticsRequest analyticsRequest = analyticsRequestArgumentCaptor.getValue();
+        assertTrue(analyticsRequest.getUrl().startsWith(LegacyAnalyticsRequest.HOST));
         assertThat(
                 Objects.requireNonNull(analyticsRequest.getParams())
                         .get(PaymentAnalyticsRequestFactory.FIELD_SOURCE_TYPE)

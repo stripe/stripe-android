@@ -2,6 +2,7 @@ package com.stripe.android.model
 
 import com.stripe.android.core.model.StripeModel
 import com.stripe.android.model.PaymentMethod.Type.Link
+import com.stripe.android.paymentsheet.model.MobileSession
 import kotlinx.parcelize.Parcelize
 import java.util.UUID
 
@@ -27,6 +28,7 @@ internal data class ElementsSession(
     val elementsSessionConfigId: String?,
     val accountId: String?,
     val merchantId: String?,
+    val mobileSession: MobileSession.Session?,
 ) : StripeModel {
 
     val linkBrand: LinkBrand
@@ -286,6 +288,7 @@ internal data class ElementsSession(
         OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS("ocs_mobile_payment_method_messaging_promotions"),
         OCS_MOBILE_REMOVE_PRIMARY_BUTTON_PADLOCK("ocs_mobile_remove_primary_button_padlock"),
         OCS_MOBILE_PRESELECT_LINK("ocs_mobile_preselect_link"),
+        OCS_MOBILE_EMBEDDED_LINK_INLINE_OTP("ocs_mobile_embedded_link_inline_otp"),
         CONNECTIONS_FC_LITE_VS_NATIVE("connections_fc_lite_vs_native"),
         CONNECTIONS_FC_LITE_VS_NATIVE_AA("connections_fc_lite_vs_native_aa"),
     }
@@ -315,6 +318,7 @@ internal data class ElementsSession(
                 elementsSessionConfigId = null,
                 accountId = null,
                 merchantId = null,
+                mobileSession = null,
             )
         }
     }

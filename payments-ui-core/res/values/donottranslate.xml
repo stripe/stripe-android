@@ -53,7 +53,7 @@
 
     <string name="stripe_paymentsheet_payment_method_gopay">GoPay</string>
     <string name="stripe_paymentsheet_payment_method_momo">MoMo</string>
-    <string name="stripe_paymentsheet_payment_method_shopeepay">ShopeePay</string>
+    <string name="stripe_paymentsheet_payment_method_shopeepay">ShopeePay / SPayLater</string>
     <string name="stripe_paymentsheet_payment_method_qris">QRIS</string>
     <string name="stripe_paymentsheet_payment_method_mondu">Mondu</string>
     <string name="stripe_paymentsheet_payment_method_stripe_balance">Stripe balance</string>

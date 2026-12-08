@@ -34,6 +34,8 @@ internal fun enqueueSuccessfulGooglePayPayment(
     paymentMethod: PaymentMethod,
     shippingInformation: ShippingInformation? = null,
     paymentDataUpdate: GooglePayPaymentDataUpdate? = null,
+    paymentDataUpdates: List<GooglePayPaymentDataUpdate> = listOfNotNull(paymentDataUpdate),
+    expectedCallbackTotals: List<Long>? = null,
 ) {
     enqueueGooglePayPaymentResult(
         GooglePayPaymentMethodLauncher.Result.Completed(
@@ -41,6 +43,26 @@ internal fun enqueueSuccessfulGooglePayPayment(
             shippingInformation = shippingInformation,
         ),
         paymentDataUpdate = paymentDataUpdate,
+        paymentDataUpdates = paymentDataUpdates,
+        expectedCallbackTotals = expectedCallbackTotals,
+    )
+}
+
+internal const val EXPECTED_AMOUNT_MISMATCH_CODE = "checkout_expected_amount_does_not_match_amount_due"
+
+internal fun expectedAmountMismatchResponse(response: MockResponse) {
+    response.setResponseCode(400)
+    response.setBody(
+        """
+        {
+          "error": {
+            "type": "invalid_request_error",
+            "code": "$EXPECTED_AMOUNT_MISMATCH_CODE",
+            "param": "expected_amount",
+            "message": "The expected amount does not match the amount due."
+          }
+        }
+        """.trimIndent()
     )
 }
 
@@ -100,6 +122,8 @@ private fun enqueueGooglePayPaymentResult(
     result: GooglePayPaymentMethodLauncher.Result,
     paymentDataUpdate: GooglePayPaymentDataUpdate?,
     expectedPaymentDataUpdateError: GooglePayPaymentDataError? = null,
+    paymentDataUpdates: List<GooglePayPaymentDataUpdate> = listOfNotNull(paymentDataUpdate),
+    expectedCallbackTotals: List<Long>? = null,
 ) {
     val activityResult = Instrumentation.ActivityResult(
         Activity.RESULT_OK,
@@ -109,11 +133,14 @@ private fun enqueueGooglePayPaymentResult(
         ),
     )
     intending(hasComponent(GOOGLE_PAY_ACTIVITY_NAME)).respondWithFunction { intent ->
-        paymentDataUpdate?.let { update ->
+        paymentDataUpdates.forEachIndexed { index, update ->
             val response = runBlocking {
                 googlePayPaymentDataUpdateCallback(intent).onPaymentDataChanged(update)
             }
             assertThat(response.error).isEqualTo(expectedPaymentDataUpdateError)
+            expectedCallbackTotals?.let { totals ->
+                assertThat(response.newTransactionInfo?.totalPrice).isEqualTo(totals[index])
+            }
         }
         activityResult
     }

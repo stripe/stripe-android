@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.ComponentActivity
+import androidx.annotation.CheckResult
 import androidx.annotation.MainThread
 import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
@@ -29,7 +30,9 @@ import com.stripe.android.elements.ExpressCheckoutElement
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.elements.ShippingAddressElement
 import com.stripe.android.elements.ece.ExpressButtonType
+import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.DefaultLinkStore
+import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
 import com.stripe.android.payments.core.analytics.ErrorReporter
@@ -80,6 +83,7 @@ class CheckoutElementsController @Inject internal constructor(
     private val checkoutSessionTaxRegionUpdater: CheckoutSessionTaxRegionUpdater,
     private val errorReporter: ErrorReporter,
     private val checkoutStateLoader: CheckoutStateLoader,
+    private val linkAccountHolder: LinkAccountHolder,
     private val stateHolder: CheckoutElementsControllerStateHolder,
     private val sheetStateHolder: SheetStateHolder,
     private val operationCoordinator: CheckoutOperationCoordinator,
@@ -129,13 +133,15 @@ class CheckoutElementsController @Inject internal constructor(
 
     /**
      * Loads the Checkout Session identified by [clientSecret] and prepares the
-     * payment UI, populating [session] on success.
+     * payment UI, populating [session] on success. Loading a different client secret clears the
+     * previous session before loading begins, including if the new configuration fails.
      *
      * Returns [OperationResult.Failed] immediately if [destroy] has been called.
      *
      * @param clientSecret The client secret of the Checkout Session to load.
      * @param configuration Options controlling how the checkout is configured and displayed.
      */
+    @CheckResult
     suspend fun configure(
         clientSecret: String,
         configuration: Configuration = Configuration(),
@@ -157,6 +163,9 @@ class CheckoutElementsController @Inject internal constructor(
         }
         val configurationState = configuration.build()
         operationCoordinator.runConfigure(configurationState) {
+            if (stateHolder.state?.checkoutSessionResponse?.clientSecret != parsedClientSecret) {
+                checkoutStateLoader.clear()
+            }
             checkoutSessionRepository.init(
                 clientSecret = parsedClientSecret,
                 adaptivePricingAllowed = configurationState.currencySelectorElementConfiguration != null,
@@ -167,14 +176,7 @@ class CheckoutElementsController @Inject internal constructor(
                     checkoutSessionResponse = response,
                 )
                 val addressSource = response.taxAddressSource
-                val taxAddress = when (addressSource) {
-                    CheckoutSessionResponse.TaxAddressSource.SHIPPING ->
-                        initialLoad.state.collectedDetails.shippingAddress
-                    CheckoutSessionResponse.TaxAddressSource.BILLING ->
-                        initialLoad.state.paymentSelection?.billingDetails?.address?.toCheckoutAddress()
-                            ?: configurationState.defaults.billingDetails?.address
-                    null -> null
-                }
+                val taxAddress = initialLoad.state.taxRegionAddress()
                 if (taxAddress != null && addressSource != null && response.automaticTaxEnabled) {
                     val updatedResponse = checkoutSessionTaxRegionUpdater.updateServerStateIfNeeded(
                         checkoutSessionResponse = response,
@@ -300,6 +302,10 @@ class CheckoutElementsController @Inject internal constructor(
                             "customer_email or a Customer with an email."
                     )
                 )
+            }
+            if (trimmedEmail != collectedDetails.email) {
+                // Reload must look up the new email instead of reusing the previous Link account.
+                linkAccountHolder.set(LinkAccountUpdate.Value(account = null))
             }
             kotlin.Result.success(checkoutSessionResponse).also {
                 localOperationFactory.create(
@@ -429,7 +435,7 @@ class CheckoutElementsController @Inject internal constructor(
      * applied) and handed to [checkoutStateLoader] to reload the payment element and atomically
      * commit the new state.
      *
-     * Returns [kotlin.Result.failure] if the session hasn't been configured yet or a payment flow is
+     * Returns [kotlin.Result.failure] if the session hasn't been configured yet, has completed, or a payment flow is
      * currently presented.
      */
     private suspend fun withCheckoutState(
@@ -450,6 +456,9 @@ class CheckoutElementsController @Inject internal constructor(
                 // Re-read the latest committed state inside the lock so serialized mutations
                 // build on each other's results rather than a stale snapshot.
                 val state = requireNotNull(stateHolder.state)
+                check(state.checkoutSessionResponse.status != CheckoutSessionResponse.Status.COMPLETE) {
+                    "Cannot mutate checkout session after it has completed."
+                }
                 val response = state.block().getOrThrow()
                 val newState = state
                     .copy(checkoutSessionResponse = response)

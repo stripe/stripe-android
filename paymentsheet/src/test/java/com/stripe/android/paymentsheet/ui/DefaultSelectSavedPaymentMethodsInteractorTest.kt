@@ -488,7 +488,7 @@ class DefaultSelectSavedPaymentMethodsInteractorTest {
     private fun newPaymentSelection(): PaymentSelection.New {
         return PaymentSelection.New.USBankAccount(
             label = "Test",
-            iconResource = 0,
+            icons = null,
             paymentMethodCreateParams = mock(),
             customerRequestedSave = mock(),
             input = PaymentSelection.New.USBankAccount.Input(

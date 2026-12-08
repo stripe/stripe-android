@@ -118,6 +118,9 @@ interface ErrorReporter : FraudDetectionErrorReporter {
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     enum class ExpectedErrorEvent(override val eventName: String) : ErrorEvent {
+        MOBILE_SESSION_DECODE_FAILED(
+            eventName = "mc_mobile_session_decode_failed"
+        ),
         AUTH_WEB_VIEW_FAILURE(
             eventName = "payments.auth_web_view.failure"
         ),
@@ -274,6 +277,9 @@ interface ErrorReporter : FraudDetectionErrorReporter {
         ),
         PAYMENT_SHEET_AUTHENTICATORS_NOT_FOUND(
             partialEventName = "paymentsheet.authenticators.not_found"
+        ),
+        PAYMENT_SHEET_ICON_RESOURCE_LOAD_FAILURE(
+            partialEventName = "paymentsheet.icon_resource.load_failure"
         ),
         PAYMENT_SHEET_LOADER_ELEMENTS_SESSION_CUSTOMER_NOT_FOUND(
             partialEventName = "paymentsheet.loader.elements_session.customer.not_found"

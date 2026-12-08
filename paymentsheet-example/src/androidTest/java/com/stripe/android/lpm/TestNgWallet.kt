@@ -10,6 +10,7 @@ import com.stripe.android.paymentsheet.example.playground.settings.Merchant
 import com.stripe.android.paymentsheet.example.playground.settings.MerchantSettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.SupportedPaymentMethodsSettingsDefinition
 import com.stripe.android.test.core.TestParameters
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -27,6 +28,7 @@ internal class TestNgWallet : BasePlaygroundTest() {
         ).joinToString(",")
     }
 
+    @Ignore("Disabled: NG_WALLET test key was deleted after the playground key leak (MOBILESDK-5211)")
     @Test
     fun testNgWallet() {
         testDriver.confirmNewOrGuestComplete(

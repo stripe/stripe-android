@@ -3,6 +3,7 @@ package com.stripe.android.common.analytics.experiment
 import com.stripe.android.common.di.MOBILE_SESSION_ID
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.ElementsSession.ExperimentAssignment.CONNECTIONS_FC_LITE_VS_NATIVE
 import com.stripe.android.model.ElementsSession.ExperimentAssignment.CONNECTIONS_FC_LITE_VS_NATIVE_AA
@@ -37,7 +38,8 @@ internal class DefaultLogFcLiteExperiment internal constructor(
 
     override fun invoke(elementsSession: ElementsSession, paymentMethodMetadata: PaymentMethodMetadata) {
         val experimentsData = elementsSession.experimentsData ?: return
-        val availableLpms = paymentMethodMetadata.sortedSupportedPaymentMethods().map { it.code }.joinToString(",")
+        val availableLpms = PaymentMethodUIResolver(paymentMethodMetadata)
+            .sortedSupportedPaymentMethods().joinToString(",") { it.code }
 
         listOf(CONNECTIONS_FC_LITE_VS_NATIVE, CONNECTIONS_FC_LITE_VS_NATIVE_AA).forEach { assignment ->
             val group = experimentsData.experimentAssignments[assignment] ?: return@forEach

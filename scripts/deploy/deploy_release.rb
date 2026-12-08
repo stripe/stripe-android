@@ -2,6 +2,7 @@
 
 require_relative 'permissions_check'
 require_relative 'publish_to_sonatype'
+require_relative 'public_release_steps'
 require_relative 'release_cli'
 require_relative 'release_tag_steps'
 require_relative 'update_pay_server_docs'
@@ -17,6 +18,7 @@ def prepare_deploy_release_resume(step_index)
 
     checkout_release_source
     verify_release_tag_matches_release_source if step_index > 4 && !@skip_release_tag
+    fetch_public_release if step_index > 7 && @deploy_branch == PUBLIC_RELEASE_BRANCH && !@is_dry_run
 end
 
 parse_release_options!(flow_name: 'deploy release', version_required: true)
@@ -28,6 +30,9 @@ steps = [
     method(:create_release_tag),
     method(:publish_to_sonatype),
     method(:update_pay_server_docs),
+    method(:sync_to_public_github),
+    method(:create_public_release_tag),
+    method(:create_public_github_release),
 ]
 
 @deploy_release_succeeded = false

@@ -47,10 +47,7 @@ internal class EmbeddedFormHelperFactoryTest {
         selectionHolder.setSelection(
             PaymentSelection.New.GenericPaymentMethod(
                 label = "Klarna".resolvableString,
-                iconResource = 0,
-                iconResourceNight = null,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null,
+                icons = null,
                 paymentMethodCreateParams = PaymentMethodCreateParams.createKlarna(
                     billingDetails = PaymentMethod.BillingDetails(email = "example@email.com"),
                 ),

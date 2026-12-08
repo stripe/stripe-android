@@ -17,8 +17,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.FormHeaderInformation
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_HEADER_PROMO_BADGE
 import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_HEADER_TITLE
 import com.stripe.android.testing.createComposeCleanupRule
@@ -190,10 +192,7 @@ class PaymentSheetTopBarTest {
     private fun cashAppFormHeaderInformation() = FormHeaderInformation(
         displayName = "Cash App Pay".resolvableString,
         shouldShowIcon = true,
-        iconResource = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_cash_app_pay,
-        iconResourceNight = null,
-        lightThemeIconUrl = null,
-        darkThemeIconUrl = null,
+        icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_cash_app_pay),
         iconRequiresTinting = false,
         promoBadge = null,
     )
@@ -201,13 +200,10 @@ class PaymentSheetTopBarTest {
     private fun instantDebitsFormHeaderInformation() = FormHeaderInformation(
         displayName = StripeUiCoreR.string.stripe_paymentsheet_payment_method_instant_debits.resolvableString,
         shouldShowIcon = true,
-        iconResource = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_bank,
-        iconResourceNight = null,
-        lightThemeIconUrl = null,
-        darkThemeIconUrl = null,
+        icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_bank),
         iconRequiresTinting = true,
         promoBadge = "$5",
-        outlinedIconResource = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_bank_outlined,
+        outlinedIcon = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_bank_outlined.image,
     )
 
     private fun mockState(

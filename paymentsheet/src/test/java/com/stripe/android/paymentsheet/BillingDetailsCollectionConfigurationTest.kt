@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher.BillingAddressConfig.Format
 import com.stripe.android.paymentsheet.PaymentSheet.BillingDetailsCollectionConfiguration.AddressCollectionMode.Full
+import com.stripe.android.paymentsheet.PaymentSheet.BillingDetailsCollectionConfiguration.AddressCollectionMode.Never
 import com.stripe.android.paymentsheet.PaymentSheet.BillingDetailsCollectionConfiguration.CollectionMode.Always
 import org.junit.Test
 
@@ -14,6 +15,40 @@ class BillingDetailsCollectionConfigurationTest {
         val collectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration()
 
         val billingAddressConfig = collectionConfiguration.toBillingAddressConfig()
+
+        assertThat(billingAddressConfig).isEqualTo(
+            GooglePayPaymentMethodLauncher.BillingAddressConfig(
+                isRequired = false,
+                format = Format.Min,
+                isPhoneNumberRequired = false,
+            )
+        )
+    }
+
+    @Test
+    fun `Requires full Google Pay billing address for automatic tax with automatic collection`() {
+        val collectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration()
+
+        val billingAddressConfig = collectionConfiguration.toBillingAddressConfig(
+            requiresBillingAddressForAutomaticTax = true,
+        )
+
+        assertThat(billingAddressConfig).isEqualTo(
+            GooglePayPaymentMethodLauncher.BillingAddressConfig(
+                isRequired = true,
+                format = Format.Full,
+                isPhoneNumberRequired = false,
+            )
+        )
+    }
+
+    @Test
+    fun `Automatic tax preserves Never Google Pay billing address collection`() {
+        val collectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(address = Never)
+
+        val billingAddressConfig = collectionConfiguration.toBillingAddressConfig(
+            requiresBillingAddressForAutomaticTax = true,
+        )
 
         assertThat(billingAddressConfig).isEqualTo(
             GooglePayPaymentMethodLauncher.BillingAddressConfig(

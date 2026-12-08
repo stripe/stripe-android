@@ -1,6 +1,7 @@
 package com.stripe.android.paymentelement.embedded.content
 
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.paymentsheet.LinkHandler
 import com.stripe.android.paymentsheet.model.GooglePayButtonType
@@ -30,7 +31,7 @@ internal class DefaultEmbeddedWalletsHelper @Inject constructor(
                 isGooglePayReady = paymentMethodMetadata.isGooglePayReady == true,
                 apiConfiguration = paymentMethodMetadata.apiConfiguration,
                 buttonsEnabled = true,
-                paymentMethodTypes = paymentMethodMetadata.supportedPaymentMethodTypes(),
+                paymentMethodTypes = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes,
                 googlePayLauncherConfig = null, // This isn't used for embedded.
                 googlePayButtonType = GooglePayButtonType.Pay, // The actual google pay button isn't shown for embedded.
                 onGooglePayPressed = { throw IllegalStateException("Not possible.") },

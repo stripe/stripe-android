@@ -188,7 +188,7 @@ sealed class RequestHeadersFactory {
     }
 
     /**
-     * Factory for [AnalyticsRequest].
+     * Factory for [LegacyAnalyticsRequest].
      */
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     data object Analytics : RequestHeadersFactory() {

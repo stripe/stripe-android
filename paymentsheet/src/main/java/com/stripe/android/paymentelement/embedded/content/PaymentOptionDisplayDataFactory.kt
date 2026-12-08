@@ -4,17 +4,14 @@ import android.content.Context
 import androidx.compose.ui.text.AnnotatedString
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentsheet.PaymentOptionCardArtDrawableLoader
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.DefaultPaymentOptionResource
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.billingDetails
-import com.stripe.android.paymentsheet.model.darkThemeIconUrl
-import com.stripe.android.paymentsheet.model.drawableResourceId
-import com.stripe.android.paymentsheet.model.drawableResourceIdNight
 import com.stripe.android.paymentsheet.model.label
-import com.stripe.android.paymentsheet.model.lightThemeIconUrl
 import com.stripe.android.paymentsheet.model.mandateTextFromPaymentMethodMetadata
 import com.stripe.android.paymentsheet.model.paymentMethodType
 import com.stripe.android.paymentsheet.model.shippingDetails
@@ -39,7 +36,7 @@ internal class PaymentOptionDisplayDataFactory @Inject constructor(
 
         val mandate = when (selection) {
             is PaymentSelection.New -> {
-                paymentMethodMetadata.formElementsForCode(
+                PaymentMethodUIResolver(paymentMethodMetadata).formElementsForCode(
                     code = selection.paymentMethodType,
                     uiDefinitionFactoryArgumentsFactory = NullUiDefinitionFactoryHelper.nullEmbeddedUiDefinitionFactory
                 )?.firstNotNullOfOrNull { it.mandateText }
@@ -65,10 +62,7 @@ internal class PaymentOptionDisplayDataFactory @Inject constructor(
                     context = context,
                 )
                 cardArtDrawableLoader.load(selection) ?: iconLoader.load(
-                    drawableResourceId = selection.drawableResourceId,
-                    drawableResourceIdNight = selection.drawableResourceIdNight,
-                    lightThemeIconUrl = selection.lightThemeIconUrl,
-                    darkThemeIconUrl = selection.darkThemeIconUrl,
+                    icons = selection.icons,
                     useDarkThemeIcon = useDarkThemeIcon,
                 )
             },

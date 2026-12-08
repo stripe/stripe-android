@@ -3,6 +3,7 @@ package com.stripe.android.link.ui.paymentmethod
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.link.ui.paymentmenthod.withCardPaymentMethod
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.SetupIntentFixtures
 import org.junit.Test
@@ -19,12 +20,12 @@ internal class NativeLinkFormHelperFactoryTest {
                 paymentMethodTypes = listOf("link"),
             ),
         )
-        assertThat(metadata.supportedPaymentMethodForCode("card")).isNull()
+        assertThat(PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("card")).isNull()
 
         val linkMetadata = metadata.withCardPaymentMethod()
 
         assertThat(linkMetadata.stripeIntent.paymentMethodTypes).containsExactly("link", "card").inOrder()
-        assertThat(linkMetadata.supportedPaymentMethodForCode("card")).isNotNull()
+        assertThat(PaymentMethodUIResolver(linkMetadata).supportedPaymentMethodForCode("card")).isNotNull()
     }
 
     @Test
@@ -34,12 +35,12 @@ internal class NativeLinkFormHelperFactoryTest {
                 paymentMethodTypes = listOf("link"),
             ),
         )
-        assertThat(metadata.supportedPaymentMethodForCode("card")).isNull()
+        assertThat(PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("card")).isNull()
 
         val linkMetadata = metadata.withCardPaymentMethod()
 
         assertThat(linkMetadata.stripeIntent.paymentMethodTypes).containsExactly("link", "card").inOrder()
-        assertThat(linkMetadata.supportedPaymentMethodForCode("card")).isNotNull()
+        assertThat(PaymentMethodUIResolver(linkMetadata).supportedPaymentMethodForCode("card")).isNotNull()
     }
 
     @Test

@@ -1,9 +1,15 @@
 package com.stripe.android.uicore.elements
 
-import androidx.compose.ui.Modifier
+import android.util.SparseArray
+import android.view.View
+import android.view.ViewStructure
+import android.view.autofill.AutofillValue
+import android.widget.EditText
 import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.autofill.FillableData
+import androidx.compose.ui.autofill.createFromText
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -14,13 +20,19 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.AnnotatedString
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.testing.createComposeCleanupRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 
@@ -97,7 +109,7 @@ class DropdownFieldUITest {
 
         runScenario(controller) {
             assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentType))
-            assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnAutofillText))
+            assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnFillData))
         }
     }
 
@@ -121,18 +133,56 @@ class DropdownFieldUITest {
     }
 
     @Test
-    fun `state autofill retains its region hint and canonical value`() {
-        val controller = DropdownFieldController(
-            AdministrativeAreaConfig(AdministrativeAreaConfig.Country.US()),
-            initialValue = "AL",
-        )
+    fun `Android can autofill the state picker as an enabled text field`() {
+        val controller = DropdownFieldController(AdministrativeAreaConfig(AdministrativeAreaConfig.Country.US()))
+        val field = mock<ViewStructure>()
+        val root = mock<ViewStructure> { on { newChild(0) } doReturn field }
+        lateinit var view: View
+        composeTestRule.setContent {
+            view = LocalView.current
+            DropDown(controller = controller, enabled = true)
+        }
+
+        composeTestRule.runOnIdle {
+            view.onProvideAutofillVirtualStructure(root, 0)
+            verify(root).addChildCount(1)
+            verify(field).setAutofillHints(arrayOf("addressRegion"))
+            verify(field).setAutofillType(View.AUTOFILL_TYPE_TEXT)
+            verify(field).setClassName(EditText::class.java.name)
+            verify(field, never()).setEnabled(false)
+            val virtualId = argumentCaptor<Int>()
+            verify(field).setAutofillId(any(), virtualId.capture())
+
+            val values = SparseArray<AutofillValue>()
+            values.put(virtualId.firstValue, AutofillValue.forText("OH"))
+            view.autofill(values)
+        }
+
+        composeTestRule.onNodeWithText("Ohio").assertIsDisplayed()
+        assertThat(controller.rawFieldValue.value).isEqualTo("OH")
+    }
+
+    @Test
+    fun `tapping the autofillable state field still opens the picker`() {
+        val controller = DropdownFieldController(AdministrativeAreaConfig(AdministrativeAreaConfig.Country.US()))
 
         runScenario(controller) {
-            assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentType, ContentType.AddressRegion))
-            autofill("WASHINGTON")
+            composeTestRule.onNodeWithText("State").performClick()
+            composeTestRule.onNodeWithText("Alaska").performClick()
 
-            assertThat(controller.rawFieldValue.value).isEqualTo("WA")
-            composeTestRule.onNodeWithText("Washington").assertIsDisplayed()
+            assertThat(controller.rawFieldValue.value).isEqualTo("AK")
+        }
+    }
+
+    @Test
+    fun `disabled state picker does not offer region autofill`() {
+        val controller = DropdownFieldController(AdministrativeAreaConfig(AdministrativeAreaConfig.Country.US()))
+
+        runScenario(controller, enabled = false) {
+            composeTestRule.onAllNodes(
+                SemanticsMatcher.expectValue(SemanticsProperties.ContentType, ContentType.AddressRegion),
+                useUnmergedTree = true,
+            ).assertCountEquals(0)
         }
     }
 
@@ -149,16 +199,19 @@ class DropdownFieldUITest {
         return controller
     }
 
-    private fun runScenario(controller: DropdownFieldController, block: SemanticsNodeInteraction.() -> Unit) {
+    private fun runScenario(
+        controller: DropdownFieldController,
+        enabled: Boolean = true,
+        block: SemanticsNodeInteraction.() -> Unit,
+    ) {
         composeTestRule.setContent {
             DropDown(
                 controller = controller,
-                enabled = true,
-                modifier = Modifier.testTag(TEST_TAG),
+                enabled = enabled,
             )
         }
 
-        composeTestRule.onNodeWithTag(TEST_TAG).block()
+        composeTestRule.onNodeWithTag("DropDown:normal").block()
     }
 
     private fun SemanticsNodeInteraction.assertCountryAutofill() {
@@ -167,12 +220,8 @@ class DropdownFieldUITest {
     }
 
     private fun SemanticsNodeInteraction.autofill(value: String) {
-        performSemanticsAction(SemanticsActions.OnAutofillText) { action ->
-            assertThat(action(AnnotatedString(value))).isTrue()
+        performSemanticsAction(SemanticsActions.OnFillData) { action ->
+            assertThat(action(requireNotNull(FillableData.createFromText(value)))).isTrue()
         }
-    }
-
-    private companion object {
-        const val TEST_TAG = "AutofillDropdown"
     }
 }

@@ -15,22 +15,25 @@ internal object CheckoutTaxScenarios {
             set(session.automaticTax, false)
         },
         leaf("automatic_tax_automatic_billing", "Automatic tax — automatic billing") {
-            set(session.merchant, Merchant.US_TAX)
-            set(session.automaticTax, true)
+            enableAutomaticTax()
             set(session.billingAddressCollection, false)
         },
         leaf("automatic_tax_required_billing", "Automatic tax — required billing") {
-            set(session.merchant, Merchant.US_TAX)
-            set(session.automaticTax, true)
+            enableAutomaticTax()
             set(session.billingAddressCollection, true)
             set(session.customerUpdate.address, CheckoutCustomerUpdate.Auto)
         },
         leaf("automatic_tax_shipping", "Automatic tax — shipping") {
-            set(session.merchant, Merchant.US_TAX)
-            set(session.automaticTax, true)
+            enableAutomaticTax()
             set(controller.shippingAddress.shouldSetConfiguration, true)
             set(session.shippingAddressCollection, true)
             set(session.customerUpdate.shipping, CheckoutCustomerUpdate.Auto)
         },
     )
+
+    private fun CheckoutPlaygroundPresetBuilder.enableAutomaticTax() {
+        set(session.merchant, Merchant.US_TAX)
+        set(session.automaticTax, true)
+        set(session.invoiceCreation, true)
+    }
 }

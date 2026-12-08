@@ -619,6 +619,8 @@ internal class PaymentSheetPlaygroundViewModel(
         // Note: This is not how you'd do this in a real application. You wouldn't have a client
         // secret available at this point, but you'd call your backend to create (and optionally
         // confirm) a payment or setup intent.
+        // The merchant's own name, not its country: the intent is confirmed by the merchant that
+        // created it, which for merchants like "custom" or "mondu" isn't their country's merchant.
         val request: ConfirmIntentRequestParams
         when (confirmationParams) {
             is ConfirmationParams.PaymentMethod -> {
@@ -626,7 +628,7 @@ internal class PaymentSheetPlaygroundViewModel(
                     clientSecret = playgroundState.clientSecret,
                     paymentMethodId = confirmationParams.id,
                     shouldSavePaymentMethod = confirmationParams.shouldSavePaymentMethod,
-                    merchantCountryCode = playgroundState.merchantCode.countryCode,
+                    merchantCountryCode = playgroundState.merchantCode.value,
                     mode = playgroundState.checkoutMode.value,
                     returnUrl = RETURN_URL,
                     customStripeApi = playgroundState.snapshot[CustomStripeApiDefinition],
@@ -639,7 +641,7 @@ internal class PaymentSheetPlaygroundViewModel(
                 request = ConfirmIntentRequestParams.ConfirmationToken(
                     clientSecret = playgroundState.clientSecret,
                     confirmationTokenId = confirmationParams.id,
-                    merchantCountryCode = playgroundState.merchantCode.countryCode,
+                    merchantCountryCode = playgroundState.merchantCode.value,
                     mode = playgroundState.checkoutMode.value,
                     customStripeApi = playgroundState.snapshot[CustomStripeApiDefinition],
                     customSecretKey = playgroundState.snapshot[CustomSecretKeyDefinition],

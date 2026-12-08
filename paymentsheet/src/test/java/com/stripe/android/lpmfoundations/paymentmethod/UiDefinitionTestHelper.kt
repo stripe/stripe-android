@@ -98,7 +98,7 @@ private fun PaymentMethodDefinition.formElementsInternal(
     paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
 ): List<FormElement> {
     return requireNotNull(
-        metadata.formElementsForCode(
+        PaymentMethodUIResolver(metadata).formElementsForCode(
             code = type.code,
             uiDefinitionFactoryArgumentsFactory = if (coroutineScope == null) {
                 TestUiDefinitionFactoryArgumentsFactory.create(

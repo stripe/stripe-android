@@ -8,6 +8,7 @@ import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.LinkExpressMode
+import com.stripe.android.link.LinkLaunchMode
 import com.stripe.android.link.ui.inline.SignUpConsentAction
 import com.stripe.android.link.ui.inline.UserInput
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
@@ -35,6 +36,7 @@ import com.stripe.android.payments.financialconnections.FinancialConnectionsAvai
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.testing.PaymentIntentFactory
 import com.stripe.android.testing.PaymentMethodFactory
@@ -248,10 +250,8 @@ class ConfirmationHandlerOptionKtxTest {
                     city = "South San Francisco"
                 )
             ),
-            darkThemeIconUrl = null,
-            lightThemeIconUrl = null,
+            icons = null,
             label = "Paypal".resolvableString,
-            iconResource = 0,
         )
 
         assertThat(
@@ -460,7 +460,7 @@ class ConfirmationHandlerOptionKtxTest {
     }
 
     @Test
-    fun `On Link selection with configuration, should return Link confirmation option`() {
+    fun `On Link selection with configuration, should allow paying another way by default`() {
         assertThat(
             PaymentSelection.Link(brand = LinkBrand.Link).toConfirmationOption(
                 configuration = PaymentSheetFixtures.CONFIG_CUSTOMER.asCommonConfiguration(),
@@ -471,6 +471,7 @@ class ConfirmationHandlerOptionKtxTest {
             LinkConfirmationOption(
                 configuration = LINK_CONFIGURATION,
                 linkExpressMode = LinkExpressMode.DISABLED,
+                linkLaunchMode = LinkLaunchMode.Full(showSecondaryButton = true),
             )
         )
     }
@@ -601,8 +602,7 @@ class ConfirmationHandlerOptionKtxTest {
             id = "cpmt_123",
             billingDetails = null,
             label = "PayPal".resolvableString,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = null,
         )
 
         val confirmationOption = customPaymentMethodSelection.toConfirmationOption(
@@ -624,8 +624,7 @@ class ConfirmationHandlerOptionKtxTest {
             id = "cpmt_123",
             billingDetails = billingDetails,
             label = "PayPal".resolvableString,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = null,
         )
 
         val customPaymentMethod = PaymentSheet.CustomPaymentMethod(
@@ -725,7 +724,7 @@ class ConfirmationHandlerOptionKtxTest {
     ): PaymentSelection.New.USBankAccount {
         return PaymentSelection.New.USBankAccount(
             label = "•••• 4242",
-            iconResource = R.drawable.stripe_ic_paymentsheet_bank,
+            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_bank),
             paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.US_BANK_ACCOUNT,
             paymentMethodOptionsParams = null,
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,

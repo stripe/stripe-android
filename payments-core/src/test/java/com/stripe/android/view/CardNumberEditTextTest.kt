@@ -35,8 +35,8 @@ import com.stripe.android.cards.CardNumber
 import com.stripe.android.cards.NullCardAccountRangeRepository
 import com.stripe.android.cards.StaticCardAccountRangeSource
 import com.stripe.android.cards.StaticCardAccountRanges
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.model.AccountRange
 import com.stripe.android.model.BinRange
 import com.stripe.android.model.CardBrand
@@ -895,7 +895,7 @@ internal class CardNumberEditTextTest {
 
     @Test
     fun `inputting a full PAN before card service returns result should fire card_metadata_loaded_too_slow analytics event`() {
-        val analyticsRequests = mutableListOf<AnalyticsRequest>()
+        val analyticsRequests = mutableListOf<LegacyAnalyticsRequest>()
         val cardNumberEditText = CardNumberEditText(
             context,
             uiContext = testDispatcher,

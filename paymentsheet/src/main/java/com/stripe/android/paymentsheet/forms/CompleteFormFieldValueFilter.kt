@@ -46,11 +46,10 @@ internal class CompleteFormFieldValueFilter(
             !hiddenIdentifiers.contains(it.key)
         }.toMutableMap()
 
-        // Apply defaults for fields with no value.
-        // Default values are added even if the field is hidden.
+        // Only fill fields the customer can't see (hidden or not in the form). Visible fields start
+        // prefilled with their defaults, so a blank visible value reflects the customer's input.
         for (entry in defaultValues) {
-            val formValue = processedFieldsMap[entry.key]
-            if (formValue?.value.isNullOrBlank() && !entry.value.isNullOrBlank()) {
+            if (entry.key !in processedFieldsMap && !entry.value.isNullOrBlank()) {
                 processedFieldsMap[entry.key] = FormFieldEntry(entry.value, true)
             }
         }

@@ -236,7 +236,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
             assertThat(controller.session.value?.paymentOption?.billingDetails?.address?.line1)
                 .isEqualTo(BILLING_ADDRESS_LINE_ONE)
 
-            enqueueTaxUpdate(updatedResponse)
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", SAVED_PAYMENT_METHOD_ID),
                 bodyPart("expected_amount", UPDATED_TOTAL.toString()),
@@ -320,8 +319,8 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
                 json.getJSONObject("saved_payment_method_options").put("payment_method_save", "enabled")
             },
             modifyRetrievedSession = ::addCustomerWithoutPaymentMethods,
+            // Eligible guests use phone-first Link signup, so opening the form needs no email lookup.
             beforeConfigure = { networkRule.enqueueConsumerSessionLookup() },
-            beforeOpenCardForm = { networkRule.enqueueConsumerSessionLookup() },
             beforeConfirm = { networkRule.enqueueConsumerSessionLookup() },
         )
 
@@ -330,7 +329,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
         modifySession: (JSONObject) -> Unit,
         modifyRetrievedSession: (JSONObject) -> Unit = {},
         beforeConfigure: () -> Unit = {},
-        beforeOpenCardForm: () -> Unit = {},
         beforeConfirm: () -> Unit = {},
     ) {
         val sessionResponse: (MockResponse) -> Unit = { response ->
@@ -357,7 +355,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
                 ).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
             },
         ) {
-            beforeOpenCardForm()
             contentPage.clickOnLpm("card")
             formPage.fillOutCardDetails()
             formPage.clickPrimaryButton()
@@ -380,6 +377,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
                 )
             }
             networkRule.checkoutFetch(responseFactory = retrievedSessionResponse)
+            networkRule.checkoutUpdate(bodyPart("tax_region", ""), responseFactory = retrievedSessionResponse)
             // Adding a customer changes Link's configuration, so the refresh looks up the account again.
             beforeConfirm()
             confirm()
@@ -437,7 +435,6 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
         ) {
             contentPage.assertHasSelectedSavedPaymentMethod(SAVED_PAYMENT_METHOD_ID)
 
-            enqueueSavedPaymentMethodTaxUpdate(savedPaymentMethodTaxResponse)
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", SAVED_PAYMENT_METHOD_ID),
                 bodyPart("expected_amount", UPDATED_TOTAL.toString()),

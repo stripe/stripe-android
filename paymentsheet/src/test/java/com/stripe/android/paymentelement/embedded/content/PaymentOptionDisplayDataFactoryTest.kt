@@ -34,8 +34,10 @@ import com.stripe.android.paymentelement.ShippingDetailsInPaymentOptionPreview
 import com.stripe.android.paymentsheet.PaymentOptionCardArtDrawableLoader
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FakeStripeImageLoader
 import com.stripe.android.testing.createComposeCleanupRule
 import com.stripe.android.ui.core.cbc.CardBrandChoiceEligibility
@@ -256,6 +258,7 @@ internal class PaymentOptionDisplayDataFactoryTest {
             iconLoader = PaymentSelection.IconLoader(
                 resources = context.resources,
                 imageLoader = imageLoader,
+                errorReporter = FakeErrorReporter(),
             ),
             cardArtDrawableLoader = { requestedSelection ->
                 cardArtLoadCalls.add(requestedSelection)
@@ -287,6 +290,7 @@ internal class PaymentOptionDisplayDataFactoryTest {
             iconLoader = PaymentSelection.IconLoader(
                 resources = context.resources,
                 imageLoader = imageLoader,
+                errorReporter = FakeErrorReporter(),
             ),
         )
         val appearance = PaymentSheet.Appearance.Builder()
@@ -298,8 +302,7 @@ internal class PaymentOptionDisplayDataFactoryTest {
             id = "cpm_123",
             billingDetails = null,
             label = "CPM".resolvableString,
-            lightThemeIconUrl = LIGHT_ICON_URL,
-            darkThemeIconUrl = DARK_ICON_URL,
+            icons = PaymentMethodIcons(light = LIGHT_ICON_URL, dark = DARK_ICON_URL),
         )
 
         val option = requireNotNull(

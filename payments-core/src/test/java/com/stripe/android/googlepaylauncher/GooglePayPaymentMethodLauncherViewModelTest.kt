@@ -21,6 +21,7 @@ import com.stripe.android.GooglePayConfig
 import com.stripe.android.GooglePayJsonFactory
 import com.stripe.android.PaymentConfiguration
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.model.StripeJsonUtils
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.model.Address
@@ -36,6 +37,7 @@ import com.stripe.android.testing.AbsFakeStripeRepository
 import com.stripe.android.testing.ViewModelStoreTestRule
 import com.stripe.android.testing.fakeCreationExtras
 import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -222,14 +224,15 @@ class GooglePayPaymentMethodLauncherViewModelTest {
     }
 
     @Test
-    fun `createTransactionInfo() with 0 amount in US and CA should expect TotalPriceStatus NOT_CURRENTLY_KNOWN`() {
+    fun `billing address collection without callbacks keeps zero price unknown in US and CA`() {
         for (countryCode in listOf("us", "ca")) {
             val transactionInfo = viewModel.createTransactionInfo(
                 GooglePayPaymentMethodLauncherContractV2.Args(
                     GooglePayPaymentMethodLauncher.Config(
                         GooglePayEnvironment.Test,
                         merchantCountryCode = countryCode,
-                        merchantName = "Widget, Inc."
+                        merchantName = "Widget, Inc.",
+                        billingAddressConfig = GooglePayPaymentMethodLauncher.BillingAddressConfig(isRequired = true),
                     ),
                     currencyCode = "usd",
                     amount = 0,
@@ -249,6 +252,40 @@ class GooglePayPaymentMethodLauncherViewModelTest {
                     )
                 )
         }
+    }
+
+    @Test
+    fun `payment method callback request includes an estimated zero total`() {
+        val args = ARGS.copy(
+            config = GooglePayPaymentMethodLauncher.Config(
+                GooglePayEnvironment.Test,
+                merchantCountryCode = "US",
+                merchantName = "Widget, Inc.",
+                billingAddressConfig = GooglePayPaymentMethodLauncher.BillingAddressConfig(isRequired = true),
+            ),
+            amount = 0,
+            dynamicCallbackId = CALLBACK_ID,
+        )
+
+        val request = createViewModel(args).createPaymentDataRequest()
+
+        assertThat(StripeJsonUtils.jsonArrayToList(request.getJSONArray("callbackIntents"))).contains("PAYMENT_METHOD")
+        assertEstimatedZeroTotal(request)
+    }
+
+    @Test
+    fun `shipping address callback alone includes an estimated zero total`() {
+        val args = ARGS.copy(
+            amount = 0,
+            dynamicCallbackId = CALLBACK_ID,
+            shippingAddressParameters = GooglePayJsonFactory.ShippingAddressParameters(isRequired = true),
+        )
+
+        val request = createViewModel(args).createPaymentDataRequest()
+
+        assertThat(StripeJsonUtils.jsonArrayToList(request.getJSONArray("callbackIntents")))
+            .containsExactly("SHIPPING_ADDRESS")
+        assertEstimatedZeroTotal(request)
     }
 
     @Test
@@ -404,6 +441,12 @@ class GooglePayPaymentMethodLauncherViewModelTest {
             container: ViewGroup?,
             savedInstanceState: Bundle?
         ): View = FrameLayout(inflater.context)
+    }
+
+    private fun assertEstimatedZeroTotal(request: JSONObject) {
+        val transactionInfo = request.getJSONObject("transactionInfo")
+        assertThat(transactionInfo.getString("totalPriceStatus")).isEqualTo("ESTIMATED")
+        assertThat(transactionInfo.getString("totalPrice")).isEqualTo("0.00")
     }
 
     private fun createViewModel(

@@ -1,7 +1,7 @@
 package com.stripe.android.paymentelement.embedded.manage
 
-import com.stripe.android.core.strings.orEmpty
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.displayNameForCode
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
@@ -17,9 +17,7 @@ internal class InitialManageScreenFactory @Inject constructor(
         val paymentMethods = customerStateHolder.customer.value?.paymentMethods
         return if (paymentMethods?.size == 1) {
             val paymentMethod = paymentMethods.first()
-            val displayName = paymentMethod.type?.code?.let { code ->
-                paymentMethodMetadata.supportedPaymentMethodForCode(code)
-            }?.displayName.orEmpty()
+            val displayName = paymentMethodMetadata.displayNameForCode(paymentMethod.type?.code)
             val displayableSavedPaymentMethod = DisplayableSavedPaymentMethod.create(
                 displayName = displayName,
                 paymentMethod = paymentMethod,

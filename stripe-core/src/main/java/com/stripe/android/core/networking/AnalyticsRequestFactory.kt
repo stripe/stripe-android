@@ -33,8 +33,8 @@ open class AnalyticsRequestFactory(
         event: AnalyticsEvent,
         additionalParams: Map<String, Any?>,
         publishableKeyOverride: String? = null,
-    ): AnalyticsRequest {
-        return AnalyticsRequest(
+    ): LegacyAnalyticsRequest {
+        return LegacyAnalyticsRequest(
             params = createParams(event, publishableKeyOverride) + additionalParams,
             headers = RequestHeadersFactory.Analytics.create()
         )

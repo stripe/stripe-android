@@ -1,5 +1,8 @@
 package com.stripe.android.paymentsheet.repositories
 
+import android.content.Context
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
@@ -12,6 +15,7 @@ import com.stripe.android.core.networking.StripeResponse
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.link.LinkController
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
+import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.ElementsSessionFixtures
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -19,6 +23,7 @@ import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.state.ElementsSessionLoader
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.testing.AbsFakeStripeRepository
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FeatureFlagTestRule
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -47,6 +52,19 @@ internal class ElementsSessionMobileSessionRequestTest {
         assertThat(header.getJSONObject("environment").getBoolean("device_supports_native_link")).isTrue()
         assertThat(request.headers["Authorization"]).isEqualTo("Bearer ${DEFAULT_API_CONFIG.publishableKey}")
         assertThat(request.params).doesNotContainKey("mobile_session")
+    }
+
+    @Test
+    fun `config header uses the first locale from the loader context`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val configuration = Configuration().apply {
+            setLocales(LocaleList.forLanguageTags("fr-CA,en-US"))
+        }
+
+        runScenario(context = context.createConfigurationContext(configuration)) {
+            val header = JSONObject(requireNotNull(request.headers[MobileSession.CONFIG_HEADER_NAME]))
+            assertThat(header.getJSONObject("environment").getString("display_language")).isEqualTo("fr-CA")
+        }
     }
 
     @Test
@@ -109,6 +127,40 @@ internal class ElementsSessionMobileSessionRequestTest {
     }
 
     @Test
+    fun `response parsing uses the opt-in captured in common configuration`() {
+        val configuration = defaultConfiguration()
+        featureFlag.setEnabled(false)
+
+        runScenario(configuration = configuration, response = responseWithMobileSession()) {
+            assertThat(request.headers).containsKey(MobileSession.CONFIG_HEADER_NAME)
+            assertThat(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethods?.map { it.type })
+                .containsExactly("klarna", "card").inOrder()
+            assertThat(elementsSession.mobileSession?.paymentMethodAvailability?.linkEnabled).isTrue()
+        }
+    }
+
+    @Test
+    fun `response parsing respects opt-out captured in common configuration`() {
+        featureFlag.setEnabled(false)
+        val configuration = defaultConfiguration()
+        featureFlag.setEnabled(true)
+
+        runScenario(configuration = configuration, response = responseWithMobileSession()) {
+            assertThat(request.headers).doesNotContainKey(MobileSession.CONFIG_HEADER_NAME)
+            assertThat(elementsSession.mobileSession).isNull()
+        }
+    }
+
+    @Test
+    fun `callers without payment element configuration ignore mobile session response`() = runScenario(
+        configuration = null,
+        response = responseWithMobileSession(),
+    ) {
+        assertThat(request.headers).doesNotContainKey(MobileSession.CONFIG_HEADER_NAME)
+        assertThat(elementsSession.mobileSession).isNull()
+    }
+
+    @Test
     fun `callers without payment element configuration omit the header`() = runScenario(configuration = null) {
         assertThat(request.headers).doesNotContainKey(MobileSession.CONFIG_HEADER_NAME)
     }
@@ -148,19 +200,22 @@ internal class ElementsSessionMobileSessionRequestTest {
             PaymentElementLoader.InitializationMode.PaymentIntent("pi_123_secret_123"),
         response: JSONObject = ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON,
         fullSdkUnavailable: Boolean = false,
+        context: Context = ApplicationProvider.getApplicationContext(),
         block: suspend Scenario.() -> Unit,
     ) = runTest {
         financialConnectionsFlag.setEnabled(fullSdkUnavailable)
         val networkClient = FakeNetworkClient(response.toString())
+        val errorReporter = FakeErrorReporter()
         val repository = RealElementsSessionRepository(
             application = ApplicationProvider.getApplicationContext(),
             stripeNetworkClient = networkClient,
             stripeRepository = object : AbsFakeStripeRepository() {},
             workContext = UnconfinedTestDispatcher(testScheduler),
             clientParams = ElementsSessionClientParams("com.example") { "session_123" },
+            errorReporter = errorReporter,
         )
-        if (configuration != null) {
-            ElementsSessionLoader(repository)(
+        val elementsSession = if (configuration != null) {
+            ElementsSessionLoader(repository, context)(
                 initializationMode = initializationMode,
                 configuration = configuration,
                 savedPaymentMethodSelection = null,
@@ -178,12 +233,14 @@ internal class ElementsSessionMobileSessionRequestTest {
                 mobileSessionConfig = null,
             ).getOrThrow()
         }
-        Scenario(networkClient.requests.awaitItem() as ApiRequest).block()
+        Scenario(networkClient.requests.awaitItem() as ApiRequest, elementsSession).block()
         networkClient.requests.ensureAllEventsConsumed()
+        errorReporter.ensureAllEventsConsumed()
     }
 
     private data class Scenario(
         val request: ApiRequest,
+        val elementsSession: ElementsSession,
     )
 
     private class FakeNetworkClient(private val response: String) : StripeNetworkClient {
@@ -200,6 +257,21 @@ internal class ElementsSessionMobileSessionRequestTest {
     }
 
     private companion object {
+        fun responseWithMobileSession() = JSONObject(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON.toString())
+            .put(
+                "mobile_session",
+                JSONObject(
+                    """
+                    {
+                      "payment_method_availability": {
+                        "payment_methods": [{"type": "klarna"}, {"type": "card"}],
+                        "link_enabled": true
+                      }
+                    }
+                    """.trimIndent()
+                ),
+            )
+
         fun defaultConfiguration() = PaymentSheet.Configuration("Merchant").asCommonConfiguration()
         val LINK_CONFIGURATION = LinkController.Configuration(
             merchantDisplayName = "Merchant",

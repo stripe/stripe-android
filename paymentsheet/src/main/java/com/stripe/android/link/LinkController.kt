@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.os.Parcelable
 import androidx.activity.ComponentActivity
+import androidx.annotation.CheckResult
 import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
@@ -17,6 +18,7 @@ import com.stripe.android.link.injection.LinkControllerPresenterComponent
 import com.stripe.android.model.CardFunding
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.networking.RequestSurface
+import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.uicore.image.DefaultStripeImageLoader
@@ -62,6 +64,7 @@ class LinkController @Inject internal constructor(
      * @param configuration The [Configuration] to use for Link operations.
      * @return The result of the configuration.
      */
+    @CheckResult
     @LinkControllerPreview
     suspend fun configure(configuration: Configuration): Result<Unit> {
         return interactor.configure(configuration)
@@ -926,8 +929,11 @@ class LinkController @Inject internal constructor(
                 context: Context,
                 details: PaymentMethodPreviewDetails
             ): PaymentMethodPreview {
-                val imageLoader = DefaultStripeImageLoader(context)
-                val iconLoader = PaymentSelection.IconLoader(context.resources, imageLoader)
+                val iconLoader = PaymentSelection.IconLoader(
+                    resources = context.resources,
+                    imageLoader = DefaultStripeImageLoader(context),
+                    errorReporter = ErrorReporter.createFallbackInstance(context),
+                )
 
                 return details.toPreview(context = context, iconLoader = iconLoader)
             }

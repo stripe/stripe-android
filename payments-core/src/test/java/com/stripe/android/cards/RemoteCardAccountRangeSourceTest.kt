@@ -4,8 +4,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.CardNumberFixtures
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.model.AccountRange
 import com.stripe.android.model.BinFixtures
 import com.stripe.android.model.BinRange
@@ -167,7 +167,7 @@ internal class RemoteCardAccountRangeSourceTest {
     @Test
     fun `getAccountRange() should fire missing range analytics request when response is not empty but card number does not match`() =
         runTest {
-            val analyticsRequests = mutableListOf<AnalyticsRequest>()
+            val analyticsRequests = mutableListOf<LegacyAnalyticsRequest>()
 
             val remoteCardAccountRangeSource = RemoteCardAccountRangeSource(
                 FakeStripeRepository(

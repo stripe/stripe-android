@@ -22,6 +22,7 @@ import com.stripe.android.lpmfoundations.SupportedPaymentMethod
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.payments.core.analytics.ErrorReporter
@@ -211,7 +212,7 @@ internal class DefaultCustomerSheetLoader(
     }
 
     private fun getSupportedPaymentMethods(metadata: PaymentMethodMetadata): List<SupportedPaymentMethod> {
-        val supportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+        val supportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
 
         val validSupportedPaymentMethods = filterSupportedPaymentMethods(supportedPaymentMethods)
 

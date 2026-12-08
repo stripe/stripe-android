@@ -3,6 +3,19 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+## 24.1.0 - 2026-12-07
+
+### Mobile Checkout Elements (private preview)
+* [FIXED] Fixed confirmation failures in the Google Pay sheet which could occur when automatic tax was enabled
+
+### PaymentSheet
+* [CHANGED] Added `@CheckResult` to `configure` on `EmbeddedPaymentElement`, `LinkController`, and `CheckoutElementsController` so Android lint flags ignored configuration results, helping detect unhandled configuration failures.
+* [FIXED] Address dropdowns for state, province, and country now support Android autofill services that look for text fields.
+* [ADDED] `allowedPaymentMethodTypes` and `excludedPaymentMethodTypes` to `CustomerSheet.IntentConfiguration.Builder`.
+* [FIXED] Fixed an issue where clearing a field prefilled from `defaultBillingDetails` still attached the default value, and kept the payment button enabled for required fields, when `billingDetailsCollectionConfiguration.attachDefaultsToPaymentMethod` is `true`.
+* [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
+* [FIXED] Fixed an issue where `PaymentSheet.FlowController` could keep a previous customer's Link sign-in and Link payment option when it was configured after `PaymentSheet.resetCustomer()` was called or for a different customer.
+
 ## 24.0.0 - 2026-11-30
 
 ### All SDKs
@@ -21,6 +34,7 @@ NEXT_VERSION_BUMP: PATCH
 * [DEPRECATED] `allowsPaymentMethodsRequiringShippingAddress` is now deprecated. All payment methods that require a shipping address will be shown by Payment Element by default.
 * [REMOVED] Removed `PaymentSheet.Configuration.Builder.googlePlacesApiKey`. Payment Element autocomplete will continue to work without a Google Places API key.
 * [ADDED] Added support for Stripe balance (private preview) in PaymentSheet, FlowController, and EmbeddedPaymentElement, for payments and setting up future payments. Customers choose which of their financial accounts to pay from. Requires a customer configured with `PaymentSheet.CustomerConfiguration.createWithCustomerSession`.
+* [ADDED] Added Mobile Checkout Elements (private preview), a new integration powered by the Checkout Sessions API. See https://docs.stripe.com/payments/mobile/checkout-sessions
 * [Changed] Payment method icons now follow the selected light or dark theme, including when using custom component colors.
 * [Added] Added explicit control for the light or dark appearance color set used by PaymentSheet, Embedded Payment Element, CustomerSheet, and Address Element on Android. You can now use PaymentSheet.Appearance.Builder.themeMode() to set the appearance to AlwaysLight or AlwaysDark for a consistent experience, overriding the system light/dark mode setting for supported Payment Element surfaces.
 * [FIXED] Fixed an issue where inline address autocomplete could request suggestions for a prefilled address before the customer focused the address field.
@@ -28,6 +42,7 @@ NEXT_VERSION_BUMP: PATCH
 * [ADDED] Added builder methods to `PaymentSheet.IntentConfiguration`, `IntentConfiguration.Mode.Payment`, `IntentConfiguration.Mode.Setup`, and `IntentConfiguration.Mode.Payment.PaymentMethodOptions`. For example, `PaymentSheet.IntentConfiguration(mode).paymentMethodTypes(listOf("card")).onBehalfOf("acct_123")`.
 * [DEPRECATED] Deprecated the `PaymentSheet.IntentConfiguration`, `Mode.Payment`, `Mode.Setup`, and `PaymentMethodOptions` constructor overloads that accept optional values in favor of the new builder methods.
 * [CHANGED] Removed the property getters from `PaymentSheet.IntentConfiguration`, `IntentConfiguration.Mode.Payment`, `IntentConfiguration.Mode.Setup`, and `IntentConfiguration.SellerDetails`. These classes, along with `IntentConfiguration.Mode` and `IntentConfiguration.Mode.Payment.PaymentMethodOptions`, are no longer `Parcelable` and no longer implement value-based `equals`, `hashCode`, or `toString`.
+* [ADDED] `allowedPaymentMethodTypes` and `excludedPaymentMethodTypes` builder methods to `PaymentSheet.IntentConfiguration`.
 
 ### AddressElement
 * [REMOVED] Removed `AddressLauncher.Configuration.Builder.googlePlacesApiKey` and the `googlePlacesApiKey` constructor parameters for AddressLauncher. Address autocomplete will continue to work without a Google Places API key.
@@ -36,6 +51,7 @@ NEXT_VERSION_BUMP: PATCH
 ### Crypto Onramp
 * [Added] Added `googlePayCardBrandAcceptance` and `linkCardBrandAcceptance` to `OnrampConfiguration` to configure accepted card brands independently for Google Pay and Link.
 * [FIXED] Fixed stale customer and checkout state persisting or being restored by in-flight operations after logging out.
+* [Added] Public KYC collection APIs to collect outstanding requirements and receive submission results.
 
 ### Financial Connections
 * [CHANGED] Updated Link-branded Financial Connections flows, including Instant Debits, to the new Link design system.
@@ -988,7 +1004,7 @@ Dependencies updated in [9345](https://github.com/stripe/stripe-android/pull/934
 
 ### CustomerSheet
 * [ADDED] `CustomerSheet` is now generally available. For more information see our docs [here](https://docs.stripe.com/elements/customer-sheet).
-* [ADDED] `CustomerSession` on `CustomerSheet` is now in private beta. For more information see our docs [here](https://docs.corp.stripe.com/elements/customer-sheet?platform=android&mobile-customer-session=customer-session).
+* [ADDED] `CustomerSession` on `CustomerSheet` is now in private beta. For more information see our docs [here](https://docs.stripe.com/elements/customer-sheet?platform=android&mobile-customer-session=customer-session).
 
 ## 20.51.1 - 2024-09-30
 * Stability and efficiency improvements.
@@ -1014,7 +1030,7 @@ Dependencies updated in [9345](https://github.com/stripe/stripe-android/pull/934
 
 ## 20.49.0 - 2024-09-09
 
-* [ADDED] `CustomerSession` on `PaymentSheet` is now in private beta. For more information see our docs [here](https://docs.corp.stripe.com/payments/accept-a-payment?platform=android&mobile-customer-session=customer-session).
+* [ADDED] `CustomerSession` on `PaymentSheet` is now in private beta. For more information see our docs [here](https://docs.stripe.com/payments/accept-a-payment?platform=android&mobile-customer-session=customer-session).
 * [BREAKING][9158](https://github.com/stripe/stripe-android/pull/9158) Updates to CVC recollection APIs, currently in private beta. Add `requireCvcRecollection` param to `IntentConfiguration`. This is a breaking change for merchants using `PaymentSheet.Builder.cvcRecollectionEnabledCallback` and `PaymentSheet.FlowController.Builder.cvcRecollectionEnabledCallback`. Requires opt-in for `ExperimentalCvcRecollectionApi` annotation.
 
 ## 20.48.6 - 2024-08-26

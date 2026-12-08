@@ -15,8 +15,8 @@ import com.stripe.android.financialconnections.model.FinancialConnectionsInstitu
 import com.stripe.android.financialconnections.model.FinancialConnectionsInstitutionSelected
 import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest
 import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest.Pane
-import com.stripe.android.financialconnections.model.IDConsentContentPane
 import com.stripe.android.financialconnections.model.SynchronizeSessionResponse
+import com.stripe.android.financialconnections.model.TextUpdate
 import com.stripe.android.financialconnections.network.FinancialConnectionsRequestExecutor
 import com.stripe.android.financialconnections.network.NetworkConstants
 import com.stripe.android.financialconnections.network.NetworkConstants.PARAM_SELECTED_ACCOUNTS
@@ -136,6 +136,7 @@ internal interface FinancialConnectionsManifestRepository {
         clientSecret: String,
         coreAuthorization: String,
         applicationId: String,
+        consumerSessionClientSecret: String?,
     ): FinancialConnectionsAuthorizationSession
 
     /**
@@ -349,7 +350,7 @@ private class FinancialConnectionsManifestRepositoryImpl(
         ).also { newResponse ->
             updateActiveInstitution("selectInstitution", institution)
             updateCachedManifest("selectInstitution", newResponse.manifest)
-            updateIDConsentContentPane("selectInstitution", newResponse.text?.idConsentContentPane)
+            updateInstitutionSelectedText("selectInstitution", newResponse.text)
         }
     }
 
@@ -418,6 +419,7 @@ private class FinancialConnectionsManifestRepositoryImpl(
         clientSecret: String,
         coreAuthorization: String,
         applicationId: String,
+        consumerSessionClientSecret: String?,
     ): FinancialConnectionsAuthorizationSession {
         val repairSession = requestExecutor.execute(
             request = apiRequestFactory.createPost(
@@ -427,7 +429,8 @@ private class FinancialConnectionsManifestRepositoryImpl(
                     NetworkConstants.PARAMS_CLIENT_SECRET to clientSecret,
                     "core_authorization" to coreAuthorization,
                     "return_url" to "auth-redirect/$applicationId",
-                )
+                    NetworkConstants.PARAMS_CONSUMER_CLIENT_SECRET to consumerSessionClientSecret,
+                ).filterNotNullValues()
             ),
             AuthorizationRepairResponse.serializer()
         )
@@ -606,15 +609,16 @@ private class FinancialConnectionsManifestRepositoryImpl(
         )
     }
 
-    private fun updateIDConsentContentPane(
+    private fun updateInstitutionSelectedText(
         source: String,
-        pane: IDConsentContentPane?
+        text: TextUpdate?
     ) {
-        logger.debug("SYNC_CACHE: updating local sync object from $source with ID consent content pane")
+        logger.debug("SYNC_CACHE: updating local sync object from $source with institution selected panes")
         val cachedResponse = cachedSynchronizeSessionResponse
         cachedSynchronizeSessionResponse = cachedResponse?.copy(
-            text = cachedResponse.text?.copy(
-                idConsentContentPane = pane,
+            text = (cachedResponse.text ?: TextUpdate()).copy(
+                idConsentContentPane = text?.idConsentContentPane,
+                streamlinedConsentPane = text?.streamlinedConsentPane,
             ),
         )
     }

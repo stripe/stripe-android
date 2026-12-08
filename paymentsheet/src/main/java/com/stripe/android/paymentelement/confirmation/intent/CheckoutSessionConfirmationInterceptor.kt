@@ -2,14 +2,8 @@ package com.stripe.android.paymentelement.confirmation.intent
 
 import android.content.Context
 import com.stripe.android.checkout.CheckoutSessionPreview
-import com.stripe.android.checkout.CheckoutSessionTaxRegionUpdater
-import com.stripe.android.checkout.analytics.CheckoutAnalyticsEvent.InvocationSource
-import com.stripe.android.checkout.toCheckoutAddress
 import com.stripe.android.common.exception.stripeErrorMessage
-import com.stripe.android.core.exception.LocalStripeException
-import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ConfirmPaymentIntentParams
 import com.stripe.android.model.PaymentIntent
@@ -22,7 +16,6 @@ import com.stripe.android.paymentelement.confirmation.MutableConfirmationMetadat
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.confirmation.intent.IntentConfirmationDefinition.Args
 import com.stripe.android.payments.DefaultReturnUrl
-import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionRepository
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.ConfirmCheckoutSessionParams
@@ -36,17 +29,14 @@ import dagger.assisted.AssistedInject
 @OptIn(CheckoutSessionPreview::class)
 internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructor(
     @Assisted private val integrationMetadata: IntegrationMetadata.CheckoutSession,
-    @Assisted private val customerMetadata: CustomerMetadata?,
     @Assisted private val clientAttributionMetadata: ClientAttributionMetadata.CheckoutSession,
     context: Context,
     private val checkoutSessionRepository: CheckoutSessionRepository,
-    private val checkoutSessionTaxRegionUpdater: CheckoutSessionTaxRegionUpdater,
 ) : IntentConfirmationInterceptor {
 
     private val returnUrl: String = DefaultReturnUrl.create(context).value
-    private val genericErrorMessage: String = context.getString(R.string.stripe_something_went_wrong)
     private val isSaveEnabled: Boolean =
-        customerMetadata?.saveConsent is PaymentMethodSaveConsentBehavior.Enabled
+        integrationMetadata.checkoutSessionResponse.savedPaymentMethodsOfferSave?.enabled == true
 
     override suspend fun intercept(
         intent: StripeIntent,
@@ -67,21 +57,12 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
         confirmationOption: PaymentMethodConfirmationOption.Saved,
         shippingValues: ConfirmPaymentIntentParams.Shipping?,
     ): ConfirmationDefinition.Action<Args> {
-        // For saved payment methods, we don't need to create a new PM or save it again.
-        maybeUpdateBillingDetailsForCheckoutSession(
-            paymentMethod = confirmationOption.paymentMethod,
-        ).getOrElse { error ->
-            return ConfirmationDefinition.Action.Fail(
-                cause = error,
-                message = error.stripeErrorMessage(),
-                errorType = ConfirmationHandler.Result.Failed.ErrorType.Transaction(),
-            )
-        }
-
+        // Link inline signup can return a new card with an ID. Preserve the merchant save
+        // choice in that case; genuinely saved payment methods have no new save choice.
         val params = createConfirmParams(
             intent = intent,
             confirmationOption = confirmationOption,
-            savePaymentMethod = null,
+            savePaymentMethod = confirmationOption.shouldSave.takeIf { isSaveEnabled },
             // ECE Google Pay returns the buyer's final shipping address after confirmation starts.
             // It cannot be reconciled with the earlier shippingValues snapshot, so use it for this
             // confirmation and otherwise retain the controller shipping.
@@ -89,39 +70,6 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
                 ?: shippingValues.toCheckoutSessionShipping(),
         )
         return confirmCheckoutSession(params)
-    }
-
-    private suspend fun maybeUpdateBillingDetailsForCheckoutSession(
-        paymentMethod: PaymentMethod,
-    ): Result<Unit> {
-        val billingDetails = paymentMethod.billingDetails
-        val checkoutSessionResponse = integrationMetadata.checkoutSessionResponse
-        val initialEstimatedTotal = checkoutSessionResponse.amount
-        val billingAddress = billingDetails?.address?.toCheckoutAddress()
-        val updatedCheckoutSessionResponse = if (billingAddress != null) {
-            checkoutSessionTaxRegionUpdater.updateServerStateIfNeeded(
-                checkoutSessionResponse = checkoutSessionResponse,
-                addressSource = CheckoutSessionResponse.TaxAddressSource.BILLING,
-                invocationSource = if (clientAttributionMetadata.isExpressCheckoutElement) {
-                    InvocationSource.ExpressCheckoutElement
-                } else {
-                    InvocationSource.PaymentElement
-                },
-                address = billingAddress,
-            ).getOrElse { error -> return Result.failure(error) }
-        } else {
-            checkoutSessionResponse
-        }
-        val finalEstimatedTotal = updatedCheckoutSessionResponse.amount
-        if (initialEstimatedTotal != finalEstimatedTotal) {
-            val error = LocalStripeException(
-                displayMessage = genericErrorMessage,
-                analyticsValue = "checkoutSessionTotalChanged",
-                errorCode = "checkout_session_total_changed",
-            )
-            return Result.failure(error)
-        }
-        return Result.success(Unit)
     }
 
     private fun createConfirmParams(
@@ -147,7 +95,8 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
         },
         clientAttributionMetadata = clientAttributionMetadata,
         returnUrl = returnUrl,
-        expectedAmount = integrationMetadata.checkoutSessionResponse.amount,
+        expectedAmount = (confirmationOption as? PaymentMethodConfirmationOption.Saved)?.expectedAmountOverride
+            ?: integrationMetadata.checkoutSessionResponse.amount,
         savePaymentMethod = savePaymentMethod.takeIf { intent is PaymentIntent },
         shipping = shipping,
         collectedInformation = integrationMetadata.collectedEmail
@@ -215,7 +164,6 @@ internal class CheckoutSessionConfirmationInterceptor @AssistedInject constructo
     interface Factory {
         fun create(
             integrationMetadata: IntegrationMetadata.CheckoutSession,
-            customerMetadata: CustomerMetadata?,
             clientAttributionMetadata: ClientAttributionMetadata.CheckoutSession,
         ): CheckoutSessionConfirmationInterceptor
     }

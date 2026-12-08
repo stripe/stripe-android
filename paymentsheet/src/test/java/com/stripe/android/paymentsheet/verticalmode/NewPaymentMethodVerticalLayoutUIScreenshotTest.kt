@@ -4,6 +4,7 @@ import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.definitions.ExternalPaymentMethodUiDefinitionFactory
 import com.stripe.android.model.PaymentMethodFixtures
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.screenshottesting.PaparazziRule
 import com.stripe.android.ui.core.R
 import com.stripe.android.utils.MockPaymentMethodsFactory
@@ -106,10 +107,7 @@ internal class NewPaymentMethodVerticalLayoutUIScreenshotTest {
                 code = "example_pm",
                 isExpanded = false,
                 displayName = R.string.stripe_paymentsheet_payment_method_affirm.resolvableString,
-                iconResource = 0,
-                iconResourceNight = 0,
-                lightThemeIconUrl = null,
-                darkThemeIconUrl = null,
+                icons = PaymentMethodIcons(0),
                 iconRequiresTinting = false,
                 onClick = {},
             )

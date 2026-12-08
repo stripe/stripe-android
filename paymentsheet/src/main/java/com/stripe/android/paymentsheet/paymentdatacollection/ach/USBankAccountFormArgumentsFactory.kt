@@ -41,9 +41,7 @@ internal object USBankAccountFormArgumentsFactory {
     ): USBankAccountFormArguments {
         val isSaveForFutureUseValueChangeable = isSaveForFutureUseValueChangeable(
             code = selectedPaymentMethodCode,
-            intent = paymentMethodMetadata.stripeIntent,
-            paymentMethodSaveConsentBehavior = paymentMethodMetadata.customerMetadata?.saveConsent,
-            hasCustomerConfiguration = paymentMethodMetadata.customerMetadata != null,
+            metadata = paymentMethodMetadata,
         )
         val instantDebits = selectedPaymentMethodCode == PaymentMethod.Type.Link.code
         val stripeIntent = paymentMethodMetadata.stripeIntent

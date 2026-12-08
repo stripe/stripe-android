@@ -58,10 +58,29 @@ class GooglePayDisplayItemsFactoryTest {
     }
 
     @Test
+    fun `cost excluding tax subtracts tax included in the price`() {
+        val response = CheckoutSessionResponseFactory.create(
+            amount = 12000,
+            automaticTaxEnabled = true,
+            totalSummary = CheckoutSessionResponse.TotalSummary(
+                subtotal = 12000,
+                total = 12000,
+                taxExclusive = 0,
+                taxInclusive = 1066,
+                totalTaxAmounts = emptyList(),
+            ),
+        )
+
+        val items = GooglePayDisplayItemsFactory.create(response, context)
+
+        assertThat(items.single { it.label == "Cost excluding tax" }.price).isEqualTo(10934L)
+    }
+
+    @Test
     fun `automatic tax disabled uses subtotal and total labels and preserves taxes`() {
         val tax = CheckoutSessionResponse.TaxAmount(
             amount = 150,
-            inclusive = false,
+            inclusive = true,
             taxRate = CheckoutSessionResponse.TaxRate(
                 displayName = "Sales tax",
                 percentage = 8.0,
@@ -76,8 +95,8 @@ class GooglePayDisplayItemsFactoryTest {
             totalSummary = CheckoutSessionResponse.TotalSummary(
                 subtotal = 2000,
                 total = 1950,
-                taxExclusive = 150,
-                taxInclusive = 0,
+                taxExclusive = 0,
+                taxInclusive = 150,
                 totalTaxAmounts = listOf(tax),
             ),
         )

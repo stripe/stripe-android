@@ -412,6 +412,8 @@ class CustomerSessionCustomerSheetActivityTest {
                         return Result.success(
                             CustomerSheet.IntentConfiguration(
                                 paymentMethodTypes = listOf("card", "us_bank_account"),
+                                allowedPaymentMethodTypes = emptyList(),
+                                excludedPaymentMethodTypes = emptyList(),
                                 onBehalfOf = onBehalfOf,
                             )
                         )

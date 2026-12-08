@@ -82,6 +82,8 @@ internal class CheckoutConfirmationPerformer @Inject constructor(
             configuration = configuration,
             linkConfiguration = paymentMethodMetadata.linkState?.configuration,
             cardFundingFilter = paymentMethodMetadata.cardFundingFilter,
+            // Checkout confirmation cannot route back to payment method selection.
+            showSecondaryButtonForLink = false,
         )?.withSepaMandateAcknowledgement(
             hasAcknowledgedSepaMandate = state.mandateState.hasAcknowledgedSepaMandate(paymentSelection),
         ) ?: return null

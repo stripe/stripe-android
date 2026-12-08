@@ -6,9 +6,9 @@ import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.ApiRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.LinearRetryDelaySupplier
 import com.stripe.android.model.Stripe3ds2AuthResult
 import com.stripe.android.model.Stripe3ds2AuthResultFixtures
@@ -77,9 +77,9 @@ internal class Stripe3ds2BetaHeadersTest {
     }
 
     private class FakeAnalyticsRequestExecutor : AnalyticsRequestExecutor {
-        val calls = Turbine<AnalyticsRequest>()
+        val calls = Turbine<LegacyAnalyticsRequest>()
 
-        override fun executeAsync(request: AnalyticsRequest) {
+        override fun executeAsync(request: LegacyAnalyticsRequest) {
             calls.add(request)
         }
     }

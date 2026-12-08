@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.lpmfoundations.paymentmethod.AddPaymentMethodRequirement
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.TestUiDefinitionFactoryArgumentsFactory
 import com.stripe.android.lpmfoundations.paymentmethod.isSupported
 import com.stripe.android.lpmfoundations.paymentmethod.unmetRequirements
@@ -131,7 +132,7 @@ internal class StripeBalanceDefinitionTest {
         )
 
         val formElements = requireNotNull(
-            metadata.formElementsForCode(
+            PaymentMethodUIResolver(metadata).formElementsForCode(
                 code = PaymentMethod.Type.StripeBalance.code,
                 uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
             )

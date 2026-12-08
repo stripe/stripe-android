@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.stripe.android.core.images.image
 import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.AppearanceAPIAdditionsPreview
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance
@@ -561,8 +562,8 @@ private fun ButtonPreview() {
                 shouldShowDefaultBadge = true,
                 iconContent = {
                     PaymentMethodIcon(
-                        iconRes = com.stripe.android.ui.core.R.drawable.stripe_ic_paymentsheet_pm_card,
-                        iconUrl = null,
+                        icon = com.stripe.android.ui.core.R.drawable.stripe_ic_paymentsheet_pm_card.image,
+                        placeholder = null,
                         imageLoader = DefaultStripeImageLoader(LocalContext.current.applicationContext),
                         iconRequiresTinting = true,
                         modifier = Modifier.height(22.dp).width(22.dp),
@@ -585,8 +586,8 @@ private fun ButtonPreview() {
                 shouldShowDefaultBadge = false,
                 iconContent = {
                     PaymentMethodIcon(
-                        iconRes = com.stripe.android.ui.core.R.drawable.stripe_ic_paymentsheet_pm_card,
-                        iconUrl = null,
+                        icon = com.stripe.android.ui.core.R.drawable.stripe_ic_paymentsheet_pm_card.image,
+                        placeholder = null,
                         imageLoader = DefaultStripeImageLoader(LocalContext.current.applicationContext),
                         iconRequiresTinting = true,
                         modifier = Modifier.height(22.dp).width(22.dp),

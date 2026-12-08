@@ -32,6 +32,7 @@ import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.SetupIntentFixtures
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.forms.FormFieldValues
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.ui.transformToPaymentMethodCreateParams
 import com.stripe.android.testing.CleanupTestRule
@@ -113,10 +114,7 @@ internal class FormHelperTest {
                 NewPaymentOptionSelection.New(
                     PaymentSelection.New.GenericPaymentMethod(
                         label = "Cash App".resolvableString,
-                        iconResource = 0,
-                        iconResourceNight = null,
-                        lightThemeIconUrl = null,
-                        darkThemeIconUrl = null,
+                        icons = null,
                         paymentMethodCreateParams = PaymentMethodCreateParams.createCashAppPay(
                             billingDetails = PaymentMethod.BillingDetails(email = "example@email.com")
                         ),
@@ -151,10 +149,7 @@ internal class FormHelperTest {
                 NewPaymentOptionSelection.New(
                     PaymentSelection.New.GenericPaymentMethod(
                         label = "Klarna".resolvableString,
-                        iconResource = 0,
-                        iconResourceNight = null,
-                        lightThemeIconUrl = null,
-                        darkThemeIconUrl = null,
+                        icons = null,
                         paymentMethodCreateParams = PaymentMethodCreateParams.createKlarna(
                             billingDetails = PaymentMethod.BillingDetails(email = "example@email.com")
                         ),
@@ -570,10 +565,7 @@ internal class FormHelperTest {
                     paymentMethodExtraParams = null,
                     customerRequestedSave = PaymentSelection.CustomerRequestedSave.RequestNoReuse,
                     label = resolvableString(R.string.stripe_paymentsheet_payment_method_bancontact),
-                    iconResource = R.drawable.stripe_ic_paymentsheet_pm_bancontact,
-                    iconResourceNight = null,
-                    lightThemeIconUrl = null,
-                    darkThemeIconUrl = null,
+                    icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_bancontact),
                 )
             )
         }

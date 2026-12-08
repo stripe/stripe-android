@@ -3,10 +3,12 @@ package com.stripe.android.paymentelement.embedded.sheet
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.core.injection.ViewModelScope
-import com.stripe.android.core.strings.orEmpty
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodOrientation
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
+import com.stripe.android.lpmfoundations.paymentmethod.displayNameForCode
+import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
@@ -81,7 +83,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
         val canOpenDirectForm = launchMode is EmbeddedLaunchMode.PaymentOptions ||
             selectionHolder.selection.value == null
         if (walletsInteractor.canShowDirectForm && canOpenDirectForm) {
-            val paymentMethodCode = paymentMethodMetadata.supportedPaymentMethodTypes().single()
+            val paymentMethodCode = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes.single()
             return listOf(formScreenFactory.createFormScreen(paymentMethodCode))
         }
 
@@ -301,9 +303,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
         val paymentMethods = customerStateHolder.customer.value?.paymentMethods
         val screen = if (paymentMethods?.size == 1) {
             val paymentMethod = paymentMethods.first()
-            val displayName = paymentMethod.type?.code?.let { code ->
-                paymentMethodMetadata.supportedPaymentMethodForCode(code)
-            }?.displayName.orEmpty()
+            val displayName = paymentMethodMetadata.displayNameForCode(paymentMethod.type?.code)
             val displayableSavedPaymentMethod = DisplayableSavedPaymentMethod.create(
                 displayName = displayName,
                 paymentMethod = paymentMethod,

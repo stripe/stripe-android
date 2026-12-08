@@ -2,6 +2,7 @@ package com.stripe.android.paymentsheet
 
 import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.paymentsheet.FormHelper.FormType
 import com.stripe.android.paymentsheet.analytics.EventReporter
@@ -26,6 +27,7 @@ internal class DefaultFormHelper(
     private val savedStateHandle: SavedStateHandle,
     formDefinitionFactory: FormDefinitionFactory,
 ) : FormHelper, FormDefinitionFactory by formDefinitionFactory {
+    private val uiResolver = PaymentMethodUIResolver(paymentMethodMetadata)
     private val lastFormValues = MutableSharedFlow<Pair<FormFieldValues?, String>>(replay = 1)
 
     private val paymentSelection: Flow<PaymentSelection?> = combine(
@@ -33,7 +35,7 @@ internal class DefaultFormHelper(
         linkInlineHandler.linkInlineState,
     ) { formValues, inlineSignupViewState ->
         // The intent may not accept the form's payment method, so there's no selection rather than a crash.
-        paymentMethodMetadata.supportedPaymentMethodForCode(code = formValues.second)?.let { paymentMethod ->
+        uiResolver.supportedPaymentMethodForCode(code = formValues.second)?.let { paymentMethod ->
             formValues.first?.transformToPaymentSelection(
                 paymentMethod = paymentMethod,
                 paymentMethodMetadata = paymentMethodMetadata,

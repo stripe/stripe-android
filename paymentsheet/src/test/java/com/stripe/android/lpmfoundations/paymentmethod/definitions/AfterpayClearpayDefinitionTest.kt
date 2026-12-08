@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.isInstanceOf
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.formElements
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodMessageLearnMore
@@ -96,7 +97,7 @@ class AfterpayClearpayDefinitionTest {
                 currency = currency,
             )
         )
-        val supportedPaymentMethod = paymentMethodMetadata.supportedPaymentMethodForCode(
+        val supportedPaymentMethod = PaymentMethodUIResolver(paymentMethodMetadata).supportedPaymentMethodForCode(
             code = "afterpay_clearpay",
         )!!
         assertThat(supportedPaymentMethod.displayName.resolve(context))

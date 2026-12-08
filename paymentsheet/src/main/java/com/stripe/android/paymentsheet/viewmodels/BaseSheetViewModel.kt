@@ -11,6 +11,7 @@ import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
@@ -164,7 +165,7 @@ internal abstract class BaseSheetViewModel(
 
     val initiallySelectedPaymentMethodType: PaymentMethodCode
         get() = newPaymentSelection?.getPaymentMethodCode()
-            ?: paymentMethodMetadata.value!!.supportedPaymentMethodTypes().first()
+            ?: PaymentMethodsResolver.create(paymentMethodMetadata.value!!).supportedTypes.first()
 
     init {
         viewModelScope.launch {

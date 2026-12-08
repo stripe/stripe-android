@@ -8,6 +8,7 @@ import com.stripe.android.link.ui.PrimaryButtonState
 import com.stripe.android.link.ui.paymentmenthod.PaymentMethodBody
 import com.stripe.android.link.ui.paymentmenthod.PaymentMethodState
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -131,7 +132,7 @@ internal class PaymentMethodScreenScreenshotTest {
             onLinkInlineSignupStateChanged = { throw AssertionError("Not expected") },
             autocompleteAddressInteractorFactory = null,
         )
-        val formElements = metadata.formElementsForCode(
+        val formElements = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = paymentMethodCode,
             uiDefinitionFactoryArgumentsFactory = uiDefinitionArgumentsFactory,
         )

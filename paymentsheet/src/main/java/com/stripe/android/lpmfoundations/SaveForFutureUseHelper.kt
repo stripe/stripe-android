@@ -4,6 +4,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.IS_PAYMENT_METHOD_SET_AS_
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
+import com.stripe.android.lpmfoundations.paymentmethod.checkoutSessionResponse
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.SetupIntent
@@ -20,8 +21,9 @@ internal fun isSaveForFutureUseValueChangeable(
     return isSaveForFutureUseValueChangeable(
         code = code,
         intent = metadata.stripeIntent,
-        paymentMethodSaveConsentBehavior = metadata.customerMetadata?.saveConsent,
-        hasCustomerConfiguration = metadata.customerMetadata != null,
+        paymentMethodSaveConsentBehavior = metadata.saveConsent,
+        // Checkout can create the Customer at confirmation; the Session owns save eligibility.
+        hasCustomerConfiguration = metadata.customerMetadata != null || metadata.checkoutSessionResponse != null,
     )
 }
 

@@ -10,7 +10,7 @@ import androidx.annotation.RestrictTo
  * this table through r.stripe.com. See [AnalyticsRequestV2] for details.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-data class AnalyticsRequest(
+data class LegacyAnalyticsRequest(
     val params: Map<String, *>,
     override val headers: Map<String, String>
 ) : StripeRequest() {

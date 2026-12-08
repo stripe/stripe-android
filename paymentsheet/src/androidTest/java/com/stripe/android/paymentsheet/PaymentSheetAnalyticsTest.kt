@@ -3,7 +3,6 @@ package com.stripe.android.paymentsheet
 import android.net.Uri
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
@@ -19,6 +18,7 @@ import com.stripe.android.networktesting.TestApiKeys
 import com.stripe.android.networktesting.createConfirmationToken
 import com.stripe.android.networktesting.elementsSession
 import com.stripe.android.networktesting.testBodyFromFile
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentelement.AnalyticEvent
 import com.stripe.android.paymentelement.AnalyticEventRule
 import com.stripe.android.paymentelement.ExperimentalAnalyticEventCallbackApi
@@ -32,6 +32,7 @@ import com.stripe.paymentelementnetwork.CardPaymentMethodDetails
 import com.stripe.paymentelementnetwork.setupPaymentMethodDetachResponse
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import com.stripe.paymentelementtestpages.EditPage
+import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,7 +46,7 @@ internal class PaymentSheetAnalyticsTest(
 ) {
     private val networkRule = NetworkRule(
         defaultMatcher = apiConfigurationTestType.defaultMatcher,
-        hostsToTrack = listOf(ApiRequest.API_HOST, AnalyticsRequest.HOST),
+        hostsToTrack = listOf(ApiRequest.API_HOST).withAnalyticHosts(),
         validationTimeout = 5.seconds, // Analytics requests happen async.
     )
     private val analyticEventRule = AnalyticEventRule()
@@ -85,7 +86,19 @@ internal class PaymentSheetAnalyticsTest(
         resultCallback = ::assertCompleted,
     ) { testContext ->
         networkRule.elementsSession { response ->
-            response.testBodyFromFile("elements-sessions-requires_payment_method.json")
+            response.testBodyFromFile("elements-sessions-requires_payment_method.json") { json ->
+                json.put(
+                    "experiments_data",
+                    JSONObject(
+                        """
+                        {
+                          "arb_id": "$ARB_ID",
+                          "experiment_assignments": { "link_global_holdback": "treatment" }
+                        }
+                        """.trimIndent()
+                    ),
+                )
+            }
         }
 
         validateAnalyticsRequest(eventName = "mc_load_started")
@@ -97,6 +110,9 @@ internal class PaymentSheetAnalyticsTest(
             ),
             analyticsPayloadField(Uri.encode("mpe_config[analytic_callback_set]"), "true"),
         )
+        validateLinkHoldbackExposureRequest(experiment = "link_global_holdback", assignmentGroup = "treatment")
+        validateLinkHoldbackExposureRequest(experiment = "link_global_holdback_aa", assignmentGroup = "control")
+        validateLinkHoldbackExposureRequest(experiment = "link_ab_test", assignmentGroup = "control")
         validateAnalyticsRequest(eventName = "mc_complete_sheet_newpm_show")
         validateAnalyticsRequest(eventName = "mc_form_shown")
         // cardscan is not available in test mode
@@ -412,5 +428,23 @@ internal class PaymentSheetAnalyticsTest(
             productUsage = setOf("PaymentSheet"),
             *requestMatchers
         )
+    }
+
+    private fun validateLinkHoldbackExposureRequest(
+        experiment: String,
+        assignmentGroup: String,
+    ) {
+        networkRule.validateExperimentExposureRequest(
+            experiment = experiment,
+            assignmentGroup = assignmentGroup,
+            analyticsPayloadField("arb_id", ARB_ID),
+            analyticsPayloadField("dimensions-integration_type", "mpe_android"),
+            analyticsPayloadField("dimensions-link_displayed", "true"),
+            analyticsPayloadField("dimensions-is_returning_link_user", "false"),
+        )
+    }
+
+    private companion object {
+        const val ARB_ID = "arb_id_example"
     }
 }

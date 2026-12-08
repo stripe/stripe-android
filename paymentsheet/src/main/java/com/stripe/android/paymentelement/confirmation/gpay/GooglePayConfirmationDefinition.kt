@@ -6,7 +6,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.googlepaylauncher.GooglePayEnvironment
-import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateCallback
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncherContractV2
 import com.stripe.android.googlepaylauncher.InternalGooglePayPaymentMethodLauncher
@@ -29,7 +28,7 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
     private val context: Context,
     private val googlePayPaymentMethodLauncherFactory: InternalGooglePayPaymentMethodLauncherFactory,
     private val userFacingLogger: UserFacingLogger?,
-    private val onPaymentDataChangedCallback: GooglePayPaymentDataUpdateCallback? = null,
+    private val onPaymentDataChangedCallback: GooglePayConfirmationCallback? = null,
 ) : ConfirmationDefinition<
     GooglePayConfirmationOption,
     InternalGooglePayPaymentMethodLauncher,
@@ -94,7 +93,9 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
     ) {
         val config = confirmationOption.config
         val intent = confirmationArgs.intent
+        val clientAttributionMetadata = confirmationArgs.paymentMethodMetadata.clientAttributionMetadata
 
+        onPaymentDataChangedCallback?.onLaunch(clientAttributionMetadata)
         launcher.present(
             currencyCode = intent.asPaymentIntent()?.currency
                 ?: config.merchantCurrencyCode.orEmpty(),
@@ -105,7 +106,7 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
             config = config.toGooglePayLauncherConfig(confirmationArgs),
             cardBrandFilter = config.cardBrandFilter,
             cardFundingFilter = config.cardFundingFilter,
-            clientAttributionMetadata = confirmationArgs.paymentMethodMetadata.clientAttributionMetadata,
+            clientAttributionMetadata = clientAttributionMetadata,
             transactionId = intent.id,
             label = config.customLabel,
             isElements = true,
@@ -129,6 +130,7 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
                     optionsParams = null,
                     shippingInformation = result.shippingInformation,
                     originatedFromWallet = true,
+                    expectedAmountOverride = onPaymentDataChangedCallback?.onComplete(),
                 )
 
                 ConfirmationDefinition.Result.NextStep(
@@ -170,7 +172,10 @@ internal class GooglePayConfirmationDefinition @Inject constructor(
             merchantName = confirmationArgs.paymentMethodMetadata.sellerBusinessName
                 ?: merchantName,
             isEmailRequired = isEmailRequired,
-            billingAddressConfig = billingDetailsCollectionConfiguration.toBillingAddressConfig(),
+            billingAddressConfig = billingDetailsCollectionConfiguration.toBillingAddressConfig(
+                requiresBillingAddressForAutomaticTax =
+                    confirmationArgs.paymentMethodMetadata.requiresBillingAddressForAutomaticTax,
+            ),
             existingPaymentMethodRequired =
                 environment == PaymentSheet.GooglePayConfiguration.Environment.Production,
             additionalEnabledNetworks = additionalEnabledNetworks

@@ -126,10 +126,7 @@ internal class DefaultFormDefinitionFactoryTest {
     private fun cashAppSelection(email: String) = NewPaymentOptionSelection.New(
         PaymentSelection.New.GenericPaymentMethod(
             label = "Cash App".resolvableString,
-            iconResource = 0,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = null,
             paymentMethodCreateParams = PaymentMethodCreateParams.createCashAppPay(
                 billingDetails = PaymentMethod.BillingDetails(email = email),
             ),

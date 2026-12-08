@@ -5,6 +5,7 @@ import com.stripe.android.CardBrandFilter
 import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.account.LinkStore
 import com.stripe.android.link.gate.LinkGate
@@ -15,6 +16,7 @@ import com.stripe.android.lpmfoundations.isSaveForFutureUseValueChangeable
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardFundingFilterFactory
+import com.stripe.android.lpmfoundations.paymentmethod.saveConsent
 import com.stripe.android.lpmfoundations.paymentmethod.toPaymentSheetSaveConsentBehavior
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
@@ -113,6 +115,7 @@ internal class DefaultCreateLinkState @Inject constructor(
                 elementsSession = elementsSession,
                 linkConfiguration = linkConfiguration,
                 customerMetadata = customerMetadata,
+                initializationMode = initializationMode,
             )
         )
     }
@@ -130,17 +133,35 @@ internal class DefaultCreateLinkState @Inject constructor(
             add(LinkDisabledReason.LinkConfiguration)
         }
 
-        val useWebLink = !linkGateFactory.create(elementsSession).useNativeLink
+        if (!linkGateFactory.create(elementsSession).useNativeLink) {
+            addAll(
+                getWebLinkDisabledReasons(
+                    elementsSession = elementsSession,
+                    configuration = configuration,
+                    initializationMode = initializationMode,
+                )
+            )
+        }
+    }
+
+    /**
+     * Reasons that only disable web Link, because native Link supports these features.
+     */
+    private fun getWebLinkDisabledReasons(
+        elementsSession: ElementsSession,
+        configuration: CommonConfiguration,
+        initializationMode: PaymentElementLoader.InitializationMode,
+    ): List<LinkDisabledReason> = buildList {
         val isCardBrandFilteringRequired =
             elementsSession.linkPassthroughModeEnabled &&
                 configuration.cardBrandAcceptance != PaymentSheet.CardBrandAcceptance.All
-        if (isCardBrandFilteringRequired && useWebLink) {
+        if (isCardBrandFilteringRequired) {
             // CBF isn't currently supported in the web flow.
             add(LinkDisabledReason.CardBrandFiltering)
         }
 
         val collectsExtraBillingDetails = configuration.billingDetailsCollectionConfiguration.collectsAnything
-        if (collectsExtraBillingDetails && useWebLink) {
+        if (collectsExtraBillingDetails) {
             // Extra billing details collection isn't currently supported in the web flow.
             add(LinkDisabledReason.BillingDetailsCollection)
         }
@@ -149,14 +170,13 @@ internal class DefaultCreateLinkState @Inject constructor(
             initializationMode is PaymentElementLoader.InitializationMode.CheckoutSession &&
                 initializationMode.checkoutSessionResponse.customerEmail == null &&
                 configuration.defaultBillingDetails?.email == null
-        if (requiresCheckoutSessionEmail && useWebLink && elementsSession.linkPassthroughModeEnabled) {
+        if (requiresCheckoutSessionEmail && elementsSession.linkPassthroughModeEnabled) {
             add(LinkDisabledReason.CheckoutSessionsRequiresEmail)
         }
 
         when (initializationMode.walletsDisabledReason()) {
-            WalletsDisabledReason.AutomaticTaxBillingAddress -> {
-                add(LinkDisabledReason.AutomaticTaxBillingAddress)
-            }
+            // Native Link can update its total when the billing address changes, but web Link can't.
+            WalletsDisabledReason.AutomaticTaxBillingAddress -> add(LinkDisabledReason.AutomaticTaxBillingAddress)
             null -> Unit
         }
     }
@@ -170,7 +190,13 @@ internal class DefaultCreateLinkState @Inject constructor(
             add(LinkSignupDisabledReason.LinkCardNotSupported)
         }
 
-        if (elementsSession.disableLinkSignup && !elementsSession.linkSignUpOptInFeatureEnabled) {
+        val availability = elementsSession.mobileSession?.paymentMethodAvailability
+        val disableSignup = if (availability != null && FeatureFlags.serverPaymentMethodAvailabilityEnabled.isEnabled) {
+            !availability.linkEnabled
+        } else {
+            elementsSession.disableLinkSignup && !elementsSession.linkSignUpOptInFeatureEnabled
+        }
+        if (disableSignup) {
             add(LinkSignupDisabledReason.DisabledInElementsSession)
         }
 
@@ -190,6 +216,7 @@ internal class DefaultCreateLinkState @Inject constructor(
         elementsSession: ElementsSession,
         linkConfiguration: LinkConfiguration,
         customerMetadata: CustomerMetadata?,
+        initializationMode: PaymentElementLoader.InitializationMode,
     ): LinkSignupModeResult {
         if (accountStatus != AccountStatus.SignedOut) {
             return LinkSignupModeResult.AlreadyRegistered
@@ -204,11 +231,13 @@ internal class DefaultCreateLinkState @Inject constructor(
             return LinkSignupModeResult.Disabled(disabledReasons)
         }
 
+        val checkoutSession = initializationMode as? PaymentElementLoader.InitializationMode.CheckoutSession
         val isSaveForFutureUseValueChangeable = isSaveForFutureUseValueChangeable(
             code = PaymentMethod.Type.Card.code,
             intent = elementsSession.stripeIntent,
-            paymentMethodSaveConsentBehavior = customerMetadata?.saveConsent,
-            hasCustomerConfiguration = customerMetadata != null,
+            paymentMethodSaveConsentBehavior = checkoutSession?.checkoutSessionResponse?.saveConsent
+                ?: customerMetadata?.saveConsent,
+            hasCustomerConfiguration = customerMetadata != null || checkoutSession != null,
         )
         val signupMode = when {
             // If signup toggle enabled, we show a future usage + link combined toggle

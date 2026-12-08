@@ -1,6 +1,7 @@
 package com.stripe.android.model
 
 import android.os.Parcelable
+import com.stripe.android.paymentsheet.model.MobileSession
 import kotlinx.parcelize.Parcelize
 import java.util.Locale
 
@@ -20,6 +21,7 @@ internal sealed interface ElementsSessionParams : Parcelable {
     val sellerDetails: SellerDetails?
     val link: Link
     val countryOverride: String?
+    val mobileSessionConfig: MobileSession.Config?
 
     @Parcelize
     data class PaymentIntentType(
@@ -34,6 +36,7 @@ internal sealed interface ElementsSessionParams : Parcelable {
         override val appId: String,
         override val link: Link = Link(),
         override val countryOverride: String? = null,
+        override val mobileSessionConfig: MobileSession.Config?,
     ) : ElementsSessionParams {
 
         override val type: String
@@ -59,6 +62,7 @@ internal sealed interface ElementsSessionParams : Parcelable {
         override val appId: String,
         override val link: Link = Link(),
         override val countryOverride: String? = null,
+        override val mobileSessionConfig: MobileSession.Config?,
     ) : ElementsSessionParams {
 
         override val type: String
@@ -85,6 +89,7 @@ internal sealed interface ElementsSessionParams : Parcelable {
         override val sellerDetails: SellerDetails? = null,
         override val link: Link = Link(),
         override val countryOverride: String? = null,
+        override val mobileSessionConfig: MobileSession.Config?,
     ) : ElementsSessionParams {
 
         override val clientSecret: String?

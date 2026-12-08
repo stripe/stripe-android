@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.ApiConfiguration
-import com.stripe.android.core.networking.AnalyticsRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.networking.StripeRepository
 import com.stripe.android.networktesting.TestApiKeys
 import org.junit.runner.RunWith
@@ -13,7 +13,7 @@ import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
 class DefaultCardAccountRangeRepositoryFactoryTest {
-    private val analyticsRequests = mutableListOf<AnalyticsRequest>()
+    private val analyticsRequests = mutableListOf<LegacyAnalyticsRequest>()
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test

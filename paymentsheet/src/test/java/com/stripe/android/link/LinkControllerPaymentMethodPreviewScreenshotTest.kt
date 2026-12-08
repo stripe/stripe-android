@@ -19,6 +19,7 @@ import com.stripe.android.model.CardBrand
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.screenshottesting.PaparazziRule
 import com.stripe.android.screenshottesting.SystemAppearance
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.image.DefaultStripeImageLoader
 import com.stripe.android.uicore.isSystemDarkTheme
 import org.junit.Rule
@@ -57,6 +58,7 @@ class LinkControllerPaymentMethodPreviewScreenshotTest {
                                 iconLoader = PaymentSelection.IconLoader(
                                     resources = LocalResources.current,
                                     imageLoader = DefaultStripeImageLoader(context),
+                                    errorReporter = FakeErrorReporter(),
                                 ),
                                 reduceLinkBranding = true,
                                 isDarkTheme = context.isSystemDarkTheme(),

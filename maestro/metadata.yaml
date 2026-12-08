@@ -1,0 +1,9 @@
+# Generic files (screenshot test images, Maestro flows) that anyone in
+# codeowners-mobile-sdks can approve. Android SDK reviewers stay auto-assigned.
+ownership:
+  project: mobile_sdks_android
+  additional_reviewers:
+    - project: mobile_sdks
+      auto_assign: false
+change_notifications:
+  slack: false

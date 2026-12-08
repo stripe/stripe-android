@@ -215,7 +215,8 @@ internal class LinkActivityTest {
                 navigationManager = TestNavigationManager(),
                 linkLaunchMode = linkLaunchMode,
                 linkConfirmationHandlerFactory = { FakeLinkConfirmationHandler() },
-                addPaymentMethodOptionsFactory = mock()
+                addPaymentMethodOptionsFactory = mock(),
+                linkTotalUpdater = LinkTotalUpdaterFactory.disabled(),
             )
         }
     }

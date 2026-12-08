@@ -1,14 +1,12 @@
 package com.stripe.android.paymentsheet.model
 
 import com.stripe.android.common.model.CommonConfiguration
-import com.stripe.android.core.utils.FeatureFlags
-import com.stripe.android.payments.financialconnections.DefaultIsFinancialConnectionsAvailable
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheet.BillingDetailsCollectionConfiguration.CollectionMode
 
 internal fun CommonConfiguration.toMobileSessionConfig(
-    hasFinancialConnectionsSdk: Boolean = DefaultIsFinancialConnectionsAvailable() &&
-        !FeatureFlags.financialConnectionsFullSdkUnavailable.isEnabled,
+    hasFinancialConnectionsSdk: Boolean,
+    displayLanguage: String
 ): MobileSession.Config {
     val billingCollection = billingDetailsCollectionConfiguration
     return MobileSession.Config(
@@ -46,6 +44,7 @@ internal fun CommonConfiguration.toMobileSessionConfig(
         environment = MobileSession.SdkEnvironment(
             hasFinancialConnectionsSdk = hasFinancialConnectionsSdk,
             deviceSupportsNativeLink = true,
+            displayLanguage = displayLanguage,
         ),
     )
 }

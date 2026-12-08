@@ -7,6 +7,7 @@ import com.stripe.android.link.ui.wallet.label
 import com.stripe.android.lpmfoundations.paymentmethod.DisplayableCustomPaymentMethod
 import com.stripe.android.model.parsers.PaymentMethodJsonParser
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.ui.core.R
 import com.stripe.android.ui.core.elements.ExternalPaymentMethodSpec
@@ -468,21 +469,15 @@ internal object PaymentMethodFixtures {
     )
 
     val GENERIC_PAYMENT_SELECTION = PaymentSelection.New.GenericPaymentMethod(
-        iconResource = R.drawable.stripe_ic_paymentsheet_pm_paypal_day,
-        iconResourceNight = null,
+        icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_paypal_day),
         label = "PayPal".resolvableString,
         paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.PAYPAL,
         customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
-        lightThemeIconUrl = null,
-        darkThemeIconUrl = null,
     )
 
     val CASHAPP_PAYMENT_SELECTION = PaymentSelection.New.GenericPaymentMethod(
         label = "Cash App".resolvableString,
-        iconResource = 0,
-        iconResourceNight = null,
-        lightThemeIconUrl = null,
-        darkThemeIconUrl = null,
+        icons = null,
         paymentMethodCreateParams = PaymentMethodCreateParams.createCashAppPay(
             billingDetails = PaymentMethod.BillingDetails(email = "example@email.com")
         ),
@@ -493,7 +488,7 @@ internal object PaymentMethodFixtures {
 
     val US_BANK_PAYMENT_SELECTION = PaymentSelection.New.USBankAccount(
         label = "···· 6789",
-        iconResource = 0,
+        icons = null,
         paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.US_BANK_ACCOUNT,
         customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
         input = PaymentSelection.New.USBankAccount.Input(
@@ -620,9 +615,7 @@ internal object PaymentMethodFixtures {
         return PaymentSelection.ExternalPaymentMethod(
             type = spec.type,
             label = spec.type.resolvableString,
-            iconResource = 0,
-            lightThemeIconUrl = spec.lightImageUrl,
-            darkThemeIconUrl = spec.darkImageUrl,
+            icons = PaymentMethodIcons(light = spec.lightImageUrl, dark = spec.darkImageUrl),
             billingDetails = null,
         )
     }
@@ -631,8 +624,7 @@ internal object PaymentMethodFixtures {
         return PaymentSelection.CustomPaymentMethod(
             id = cpm.id,
             label = cpm.displayName.resolvableString,
-            lightThemeIconUrl = cpm.logoUrl,
-            darkThemeIconUrl = cpm.logoUrl,
+            icons = PaymentMethodIcons(light = cpm.logoUrl, dark = cpm.logoUrl),
             billingDetails = null,
         )
     }

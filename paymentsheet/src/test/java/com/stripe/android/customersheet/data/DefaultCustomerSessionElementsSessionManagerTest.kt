@@ -139,6 +139,39 @@ class DefaultCustomerSessionElementsSessionManagerTest {
     }
 
     @Test
+    fun `on fetch elements session, should pass through allowed and excluded payment method types`() = runTest {
+        val elementsSessionRepository = FakeElementsSessionRepository(
+            stripeIntent = PaymentIntentFactory.create(),
+            error = null,
+            linkSettings = null,
+            sessionsCustomer = createDefaultCustomer(),
+        )
+
+        val manager = createElementsSessionManager(
+            elementsSessionRepository = elementsSessionRepository,
+            intentConfiguration = Result.success(
+                CustomerSheet.IntentConfiguration.Builder()
+                    .allowedPaymentMethodTypes(listOf("card", "us_bank_account"))
+                    .excludedPaymentMethodTypes(listOf("sepa_debit"))
+                    .build()
+            ),
+            customerSessionClientSecret = Result.success(
+                CustomerSheet.CustomerSessionClientSecret.create(
+                    customerId = "cus_1",
+                    clientSecret = "cuss_123",
+                )
+            ),
+        )
+
+        manager.fetchElementsSession()
+
+        val intentConfiguration = elementsSessionRepository.lastParams?.initializationMode
+            .asDeferred().intentConfiguration
+        assertThat(intentConfiguration.allowedPaymentMethodTypes).containsExactly("card", "us_bank_account")
+        assertThat(intentConfiguration.excludedPaymentMethodTypes).containsExactly("sepa_debit")
+    }
+
+    @Test
     fun `on fetch elements session, should fail & report if elements session request failed`() = runTest {
         val exception = IllegalStateException("Failed to load!")
 

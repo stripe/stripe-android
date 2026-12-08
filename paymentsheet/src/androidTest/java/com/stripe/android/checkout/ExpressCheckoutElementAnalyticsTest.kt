@@ -6,7 +6,6 @@ import com.stripe.android.checkouttesting.CheckoutInitResponseFactory
 import com.stripe.android.checkouttesting.checkoutConfirm
 import com.stripe.android.checkouttesting.checkoutFetch
 import com.stripe.android.checkouttesting.checkoutUpdate
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataError
@@ -20,6 +19,7 @@ import com.stripe.android.networktesting.RequestMatchers.hasQueryParam
 import com.stripe.android.networktesting.RequestMatchers.not
 import com.stripe.android.networktesting.enqueueConsumerSessionLookup
 import com.stripe.android.networktesting.testBodyFromFile
+import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentsheet.utils.GooglePayRepositoryTestRule
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.validateAnalyticsRequest
@@ -33,7 +33,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(CheckoutSessionPreview::class)
 internal class ExpressCheckoutElementAnalyticsTest {
     private val networkRule = NetworkRule(
-        hostsToTrack = listOf(ApiRequest.API_HOST, AnalyticsRequest.HOST),
+        hostsToTrack = listOf(ApiRequest.API_HOST).withAnalyticHosts(),
         validationTimeout = 5.seconds, // Analytics requests happen async.
     )
 
@@ -91,7 +91,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
 
             // Confirmation reloads Link state for both PE and ECE.
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickLinkButton()
         }
@@ -114,7 +114,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
 
             // Confirmation reloads Link state for both PE and ECE.
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickGooglePayButton()
         }
@@ -134,7 +134,7 @@ internal class ExpressCheckoutElementAnalyticsTest {
             )
 
             // Confirmation reloads Link state for both PE and ECE.
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickGooglePayButton()
         }
@@ -239,28 +239,14 @@ internal class ExpressCheckoutElementAnalyticsTest {
     }
 
     @Test
-    fun testGooglePaySendsRequiredBillingAddressForAutomaticTax() {
+    fun testGooglePayConfirmsWithExpectedAmountForBillingAutomaticTax() {
         runExpressCheckoutElementAnalyticsTest(
-            linkEnabled = false,
             initialCheckoutSessionResponseFactory =
                 CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
         ) {
             val paymentMethod = createPaymentMethodWithBillingAddress()
 
             enqueueSuccessfulGooglePayPayment(paymentMethod = paymentMethod)
-            networkRule.checkoutUpdate(
-                bodyPart("tax_region[country]", "US"),
-                bodyPart("tax_region[line1]", "510 Townsend St"),
-                bodyPart("tax_region[line2]", "Floor 3"),
-                bodyPart("tax_region[city]", "San Francisco"),
-                bodyPart("tax_region[state]", "CA"),
-                bodyPart("tax_region[postal_code]", "94103"),
-            ) { response ->
-                CheckoutInitResponseFactory
-                    .createWithRequiredBillingAddressForAutomaticTax(response)
-            }
-            networkRule.validateCheckoutAnalyticsStarted("update_billing_address", *addressUpdateMatchers())
-            networkRule.validateCheckoutAnalyticsSucceeded("update_billing_address", *addressUpdateMatchers())
             networkRule.checkoutConfirm(
                 bodyPart("payment_method", paymentMethod.id),
                 bodyPart("expected_amount", "5099"),
@@ -279,35 +265,39 @@ internal class ExpressCheckoutElementAnalyticsTest {
     }
 
     @Test
-    fun testGooglePayFailsWhenAutomaticTaxUpdateChangesTotal() {
+    fun testGooglePayFailsWhenConfirmRejectsExpectedAmount() {
         runExpressCheckoutElementAnalyticsTest(
-            linkEnabled = false,
             initialCheckoutSessionResponseFactory =
                 CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
         ) {
             val paymentMethod = createPaymentMethodWithBillingAddress()
 
             enqueueSuccessfulGooglePayPayment(paymentMethod = paymentMethod)
-            networkRule.checkoutUpdate { response ->
-                response.testBodyFromFile("checkout-session-confirm.json") { json ->
-                    json.getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("one_time_price").getJSONArray("items").getJSONObject(0)
-                        .getJSONObject("amount_details")
-                        .put("total", 5399).put("tax_exclusive", 300)
-                    json.getJSONObject("total_summary").put("total", 5399).put("tax_exclusive", 300)
-                }
-            }
-            networkRule.validateCheckoutAnalyticsStarted("update_billing_address", *addressUpdateMatchers())
-            networkRule.validateCheckoutAnalyticsSucceeded("update_billing_address", *addressUpdateMatchers())
+            networkRule.checkoutConfirm(
+                bodyPart("payment_method", paymentMethod.id),
+                bodyPart("expected_amount", "5099"),
+                responseFactory = ::expectedAmountMismatchResponse,
+            )
             networkRule.checkoutFetch(
                 responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
+            )
+            networkRule.checkoutUpdate(
+                bodyPart("tax_region", ""),
+                responseFactory = CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
+            )
+            networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+                operation = "update_billing_address",
+                invocationSource = "merchant",
             )
             validateConfirmationStarted(selectedLpm = "google_pay")
             validateConfirmationFailed(
                 selectedLpm = "google_pay",
-                analyticsPayloadField("error_type", "checkoutSessionTotalChanged"),
-                analyticsPayloadField("error_code", "checkout_session_total_changed"),
+                analyticsPayloadField("error_type", "invalid_request_error"),
+                analyticsPayloadField("error_code", EXPECTED_AMOUNT_MISMATCH_CODE),
             )
+
+            // Confirmation reloads Link state for both PE and ECE.
+            enqueueLoadingRequests()
 
             page.clickGooglePayButton()
         }
@@ -318,7 +308,6 @@ internal class ExpressCheckoutElementAnalyticsTest {
     @Test
     fun testGooglePayPaymentMethodCallbackReportsBillingTaxUpdate() {
         runExpressCheckoutElementAnalyticsTest(
-            linkEnabled = false,
             initialCheckoutSessionResponseFactory =
                 CheckoutInitResponseFactory::createWithRequiredBillingAddressForAutomaticTax,
         ) {
@@ -428,9 +417,17 @@ internal class ExpressCheckoutElementAnalyticsTest {
             networkRule.checkoutFetch(
                 responseFactory = ::createCheckoutInitResponseWithRequiredShippingAddressForAutomaticTax,
             )
+            networkRule.checkoutUpdate(
+                bodyPart("tax_region", ""),
+                responseFactory = ::createCheckoutInitResponseWithRequiredShippingAddressForAutomaticTax,
+            )
+            networkRule.validateCheckoutAddressUpdateStartedAndSucceeded(
+                operation = "update_shipping_address",
+                invocationSource = "merchant",
+            )
             validateConfirmationStarted(selectedLpm = "google_pay")
             validateConfirmationCanceled(selectedLpm = "google_pay")
-            enqueueLoadingRequests(linkEnabled = true)
+            enqueueLoadingRequests()
 
             page.clickGooglePayButton()
         }
@@ -447,12 +444,11 @@ internal class ExpressCheckoutElementAnalyticsTest {
     )
 
     private fun runExpressCheckoutElementAnalyticsTest(
-        linkEnabled: Boolean = true,
         initialCheckoutSessionResponseFactory: (MockResponse) -> Unit = CheckoutInitResponseFactory::create,
         block: suspend ExpressCheckoutElementScenario.() -> Unit,
     ) {
         networkRule.validateCheckoutInitStartedAndSucceeded()
-        enqueueLoadingRequests(linkEnabled = linkEnabled)
+        enqueueLoadingRequests()
         networkRule.validateAnalyticsRequest(
             eventName = "elements.express_checkout_element.init",
             productUsage = setOf("checkout_elements"),
@@ -469,13 +465,11 @@ internal class ExpressCheckoutElementAnalyticsTest {
         }
     }
 
-    private fun enqueueLoadingRequests(linkEnabled: Boolean) {
-        if (linkEnabled) {
-            // PE and ECE each load Link state.
-            repeat(2) {
-                networkRule.enqueueConsumerSessionLookup()
-                validateLinkAccountLookupAnalyticsRequest()
-            }
+    private fun enqueueLoadingRequests() {
+        // PE and ECE each load Link state.
+        repeat(2) {
+            networkRule.enqueueConsumerSessionLookup()
+            validateLinkAccountLookupAnalyticsRequest()
         }
     }
 

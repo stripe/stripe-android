@@ -6,6 +6,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 @OptIn(CheckoutSessionPreview::class)
 internal fun CheckoutGooglePayConfiguration.asPaymentSheet(
     merchantCountry: String,
+    currencyCode: String,
     liveMode: Boolean,
     isDebugBuild: Boolean,
 ): PaymentSheet.GooglePayConfiguration = PaymentSheet.GooglePayConfiguration(
@@ -15,6 +16,7 @@ internal fun CheckoutGooglePayConfiguration.asPaymentSheet(
         PaymentSheet.GooglePayConfiguration.Environment.Test
     },
     countryCode = merchantCountry,
+    currencyCode = currencyCode,
     label = label,
     buttonType = buttonType,
     additionalEnabledNetworks = additionalEnabledNetworks,

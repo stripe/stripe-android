@@ -1546,12 +1546,14 @@ internal class CheckoutSheetLauncherTest {
         val lifecycleOwner = TestLifecycleOwner(initialState = initialLifecycleState)
         val savedStateHandle = SavedStateHandle()
         val linkAccountHolder = LinkAccountHolder(savedStateHandle)
+        val errorReporter = FakeErrorReporter()
         val selectionHolder = CheckoutElementsControllerStateFactory.createStateHolder(
             savedStateHandle = savedStateHandle,
             paymentOptionFactory = DefaultCheckoutPaymentOptionDisplayDataFactory(
                 iconLoader = PaymentSelection.IconLoader(
                     resources = applicationContext.resources,
                     imageLoader = FakeStripeImageLoader(),
+                    errorReporter = errorReporter,
                 ),
                 cardArtDrawableLoader = { null },
                 context = applicationContext,
@@ -1566,7 +1568,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadataFlow = stateFlowOf(null),
         )
         val sheetStateHolder = SheetStateHolder(savedStateHandle)
-        val errorReporter = FakeErrorReporter()
         val sessionRefresher = FakeCheckoutSessionRefresher()
         val logger = FakeLogger()
         val confirmationHandler = FakeConfirmationHandler()
@@ -1702,6 +1703,11 @@ internal class CheckoutSheetLauncherTest {
                 customerStateHolder = customerStateHolder,
                 linkAccountHolder = mock(),
                 sheetStateHolder = sheetStateHolder,
+                taxRegionUpdater = mock(),
+                operationCoordinator = operationCoordinator,
+                sessionRefresher = sessionRefresher,
+                logger = logger,
+                coroutineScope = coroutineScope,
             )
         }
 

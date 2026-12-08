@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
+import com.stripe.android.core.images.image
 import com.stripe.android.screenshottesting.FontSize
 import com.stripe.android.screenshottesting.PaparazziRule
 import com.stripe.android.screenshottesting.SystemAppearance
@@ -72,8 +73,8 @@ internal class PaymentMethodUIScreenshotTest {
         rule.snapshot {
             NewPaymentMethodTab(
                 minViewWidth = 100.dp,
-                iconRes = state.iconRes,
-                iconUrl = null,
+                icon = state.iconRes.image,
+                placeholder = null,
                 imageLoader = mock(),
                 title = state.title,
                 isSelected = state.isSelected,

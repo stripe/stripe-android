@@ -5,6 +5,7 @@ import androidx.compose.ui.text.AnnotatedString
 import com.stripe.android.checkout.CheckoutElementsController.Session.PaymentOptionDisplayData
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentelement.embedded.content.NullUiDefinitionFactoryHelper
 import com.stripe.android.paymentsheet.PaymentOptionCardArtDrawableLoader
@@ -12,10 +13,6 @@ import com.stripe.android.paymentsheet.model.DefaultPaymentOptionResource
 import com.stripe.android.paymentsheet.model.PaymentOptionLabelsFactory
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.billingDetails
-import com.stripe.android.paymentsheet.model.darkThemeIconUrl
-import com.stripe.android.paymentsheet.model.drawableResourceId
-import com.stripe.android.paymentsheet.model.drawableResourceIdNight
-import com.stripe.android.paymentsheet.model.lightThemeIconUrl
 import com.stripe.android.paymentsheet.model.mandateTextFromPaymentMethodMetadata
 import com.stripe.android.paymentsheet.model.paymentMethodType
 import com.stripe.android.paymentsheet.model.shouldUseDarkThemeIcon
@@ -48,7 +45,7 @@ internal class DefaultCheckoutPaymentOptionDisplayDataFactory @Inject constructo
 
         val mandate = when (selection) {
             is PaymentSelection.New -> {
-                paymentMethodMetadata.formElementsForCode(
+                PaymentMethodUIResolver(paymentMethodMetadata).formElementsForCode(
                     code = selection.paymentMethodType,
                     uiDefinitionFactoryArgumentsFactory = NullUiDefinitionFactoryHelper.nullEmbeddedUiDefinitionFactory
                 )?.firstNotNullOfOrNull { it.mandateText }
@@ -78,10 +75,7 @@ internal class DefaultCheckoutPaymentOptionDisplayDataFactory @Inject constructo
                     context = context,
                 )
                 cardArtDrawableLoader.load(selection) ?: iconLoader.load(
-                    drawableResourceId = selection.drawableResourceId,
-                    drawableResourceIdNight = selection.drawableResourceIdNight,
-                    lightThemeIconUrl = selection.lightThemeIconUrl,
-                    darkThemeIconUrl = selection.darkThemeIconUrl,
+                    icons = selection.icons,
                     useDarkThemeIcon = useDarkThemeIcon,
                 )
             },

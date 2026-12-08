@@ -2,15 +2,15 @@ package com.stripe.android.testing
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.Turbine
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import org.junit.Assert.assertEquals
 
 class FakeAnalyticsRequestExecutor : AnalyticsRequestExecutor {
-    private val _requestTurbine = Turbine<AnalyticsRequest>()
-    val requestTurbine: ReceiveTurbine<AnalyticsRequest> = _requestTurbine
+    private val _requestTurbine = Turbine<LegacyAnalyticsRequest>()
+    val requestTurbine: ReceiveTurbine<LegacyAnalyticsRequest> = _requestTurbine
 
-    override fun executeAsync(request: AnalyticsRequest) {
+    override fun executeAsync(request: LegacyAnalyticsRequest) {
         _requestTurbine.add(request)
     }
 

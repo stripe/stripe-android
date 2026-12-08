@@ -1,5 +1,6 @@
 package com.stripe.android.paymentsheet.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.RestrictTo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import com.stripe.android.core.images.IdentifierImage
+import com.stripe.android.core.images.Image
+import com.stripe.android.core.images.UrlImage
 import com.stripe.android.paymentsheet.ui.IconHelper.isDark
 import com.stripe.android.uicore.image.StripeImage
 import com.stripe.android.uicore.image.StripeImageLoader
@@ -22,8 +26,8 @@ const val TEST_TAG_ICON_FROM_RES = "PaymentMethodIconFomRes"
 
 @Composable
 internal fun PaymentMethodIcon(
-    iconRes: Int,
-    iconUrl: String?,
+    icon: Image,
+    placeholder: Image?,
     imageLoader: StripeImageLoader,
     iconRequiresTinting: Boolean,
     modifier: Modifier,
@@ -39,40 +43,49 @@ internal fun PaymentMethodIcon(
         }
     }
     val iconModifier = Modifier.fillMaxSize()
-    val iconFromResource = @Composable {
-        PaymentMethodIconFromResource(
-            iconRes = iconRes,
-            colorFilter = colorFilter,
-            modifier = iconModifier,
-            alignment = contentAlignment,
-        )
-    }
 
-    Box(
-        modifier = modifier,
-        contentAlignment = contentAlignment,
-    ) {
-        if (iconUrl != null) {
-            StripeImage(
-                url = iconUrl,
-                imageLoader = imageLoader,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                loadingContent = { iconFromResource() },
-                errorContent = { iconFromResource() },
-                disableAnimations = true,
-                alignment = contentAlignment,
-                modifier = iconModifier,
-            )
-        } else {
-            iconFromResource()
+    Box(modifier = modifier, contentAlignment = contentAlignment) {
+        IconFromImage(icon, imageLoader, colorFilter, contentAlignment, iconModifier) {
+            if (placeholder != null) {
+                IconFromImage(placeholder, imageLoader, colorFilter, contentAlignment, iconModifier)
+            }
         }
     }
 }
 
 @Composable
+private fun IconFromImage(
+    image: Image,
+    imageLoader: StripeImageLoader,
+    colorFilter: ColorFilter?,
+    alignment: Alignment,
+    modifier: Modifier,
+    placeholder: @Composable () -> Unit = {},
+) {
+    when (image) {
+        is IdentifierImage -> PaymentMethodIconFromResource(
+            iconRes = image.id,
+            colorFilter = colorFilter,
+            alignment = alignment,
+            modifier = modifier,
+        )
+        is UrlImage -> StripeImage(
+            url = image.url,
+            imageLoader = imageLoader,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            alignment = alignment,
+            modifier = modifier,
+            disableAnimations = true,
+            loadingContent = { placeholder() },
+            errorContent = { placeholder() },
+        )
+    }
+}
+
+@Composable
 internal fun PaymentMethodIconFromResource(
-    iconRes: Int,
+    @DrawableRes iconRes: Int,
     colorFilter: ColorFilter?,
     alignment: Alignment,
     modifier: Modifier,

@@ -24,16 +24,24 @@ import com.stripe.android.elements.ExpressCheckoutElement
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.elements.ShippingAddressElement
 import com.stripe.android.elements.ece.ExpressButtonType
+import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.PaymentIntent
+import com.stripe.android.model.PaymentIntentFixtures
+import com.stripe.android.model.PaymentMethod
+import com.stripe.android.model.PaymentMethodCreateParamsFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.RequestMatchers.bodyPart
 import com.stripe.android.networktesting.RequestMatchers.hasBodyPart
+import com.stripe.android.networktesting.RequestMatchers.method
 import com.stripe.android.networktesting.RequestMatchers.not
+import com.stripe.android.networktesting.RequestMatchers.path
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
+import com.stripe.android.paymentelement.confirmation.ConfirmationSaver
+import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.DefaultPrefsRepository
@@ -41,6 +49,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.SavedSelection
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
@@ -48,6 +57,7 @@ import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.PaymentConfigurationTestRule
 import com.stripe.android.utils.simulateProcessDeath
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -190,6 +200,72 @@ internal class CheckoutElementsControllerTest {
 
             assertThat(awaitItem()?.id).isEqualTo(DEFAULT_CHECKOUT_SESSION_ID)
         }
+    }
+
+    @Test
+    fun `configure with a new secret clears the previous session while loading`() = runConfigureScenario {
+        assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        val previousSession = requireNotNull(controller.session.value)
+        val releaseResponse = CountDownLatch(1)
+        val newSessionId = "cs_test_new"
+        networkRule.checkoutInit(sessionId = newSessionId) { response ->
+            check(releaseResponse.await(10, TimeUnit.SECONDS)) {
+                "Timed out waiting to release the configure response."
+            }
+            successResponseFactory { it.put("id", newSessionId) }.invoke(response)
+        }
+
+        coroutineScope {
+            controller.session.test {
+                assertThat(awaitItem()).isEqualTo(previousSession)
+
+                val configure = async {
+                    controller.configure("${newSessionId}_secret_example", configurationWithPaymentElement())
+                }
+                try {
+                    assertThat(awaitItem()).isNull()
+                    assertThat(committedState).isNull()
+                    assertThat(configure.isCompleted).isFalse()
+
+                    releaseResponse.countDown()
+                    assertThat(configure.await())
+                        .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+                    assertThat(awaitItem()?.id).isEqualTo(newSessionId)
+                } finally {
+                    releaseResponse.countDown()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `configure with a new secret leaves the previous session cleared on failure`() = runConfigureScenario {
+        assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(controller.session.value).isNotNull()
+        assertThat(committedState).isNotNull()
+        networkRule.checkoutInit { response ->
+            response.setResponseCode(400)
+            response.setBody("""{"error":{"message":"Invalid session"}}""")
+        }
+
+        val reconfigureResult = controller.configure("${DEFAULT_CHECKOUT_SESSION_ID}_secret_new")
+
+        assertThat(reconfigureResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(controller.session.value).isNull()
+        assertThat(committedState).isNull()
+    }
+
+    @Test
+    fun `configure with a malformed secret preserves the previous session`() = runConfigureScenario {
+        assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        val previousSession = requireNotNull(controller.session.value)
+        val previousState = requireNotNull(committedState)
+
+        val reconfigureResult = controller.configure("cs_test_malformed")
+
+        assertThat(reconfigureResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(controller.session.value).isEqualTo(previousSession)
+        assertThat(committedState).isEqualTo(previousState)
     }
 
     @Test
@@ -336,6 +412,81 @@ internal class CheckoutElementsControllerTest {
             assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
 
             assertThat(committedSavedPaymentMethodId).isEqualTo("pm_second_card")
+        }
+    }
+
+    @Test
+    fun `configure preselects the newly saved card instead of the previous Link preference`() {
+        val prefsFactory = DefaultPrefsRepository.Factory(applicationContext, EmptyCoroutineContext)
+        val customerId = "cus_saved_customer"
+        prefsFactory.create(customerId).setSavedSelection(SavedSelection.Link)
+        prefsFactory.create(null).setSavedSelection(SavedSelection.Link)
+
+        runConfigureScenario(
+            initModifier = combine(::linkEnabledWithoutCustomerEmail, savedCustomerWithBillingAddress()),
+        ) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(committedState?.paymentSelection).isInstanceOf(PaymentSelection.Link::class.java)
+        }
+
+        val savedCardJson = savedCardPaymentMethodJson().apply {
+            put("id", "pm_visa_5556")
+            put("customer", customerId)
+            getJSONObject("card").put("last4", "5556")
+        }
+        val savedCard = requireNotNull(PaymentMethod.fromJson(savedCardJson))
+        ConfirmationSaver(prefsFactory).save(
+            stripeIntent = PaymentIntentFixtures.PI_SUCCEEDED.copy(paymentMethod = savedCard),
+            confirmationOption = PaymentMethodConfirmationOption.New(
+                createParams = PaymentMethodCreateParamsFixtures.DEFAULT_CARD,
+                optionsParams = null,
+                extraParams = null,
+                shouldSave = true,
+            ),
+            alwaysSave = false,
+        )
+
+        runConfigureScenario(
+            initModifier = combine(
+                ::linkEnabledWithoutCustomerEmail,
+                { json ->
+                    json.getJSONObject("saved_payment_method_options").put("payment_method_save", "enabled")
+                    json.put("customer", savedCustomerJson(paymentMethod = savedCardJson))
+                },
+            ),
+        ) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            val selection = committedState?.paymentSelection as? PaymentSelection.Saved
+            assertThat(selection?.paymentMethod?.id).isEqualTo(savedCard.id)
+            assertThat(selection?.paymentMethod?.card?.last4).isEqualTo("5556")
+            assertThat(
+                prefsFactory.create(null).getSavedSelection(isGooglePayAvailable = false, isLinkAvailable = true)
+            ).isEqualTo(SavedSelection.Link)
+        }
+    }
+
+    @Test
+    fun `configure does not use another customer's payment preference`() {
+        val prefsFactory = DefaultPrefsRepository.Factory(applicationContext, EmptyCoroutineContext)
+        prefsFactory.create("cus_other_customer").setSavedSelection(SavedSelection.Link)
+        prefsFactory.create(null).setSavedSelection(SavedSelection.Link)
+
+        runConfigureScenario(
+            initModifier = combine(::linkEnabledWithoutCustomerEmail, savedCustomerWithBillingAddress()),
+        ) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(committedSavedPaymentMethodId).isEqualTo("pm_saved_card")
+        }
+    }
+
+    @Test
+    fun `configure without a customer uses the guest payment preference`() {
+        DefaultPrefsRepository(applicationContext, null, EmptyCoroutineContext)
+            .setSavedSelection(SavedSelection.Link)
+
+        runConfigureScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(committedState?.paymentSelection).isInstanceOf(PaymentSelection.Link::class.java)
         }
     }
 
@@ -605,14 +756,20 @@ internal class CheckoutElementsControllerTest {
                 response.setBody("""{"error":{"message":"Invalid tax region"}}""")
             }
 
-            val reconfigureResult = controller.configure(
-                DEFAULT_CLIENT_SECRET,
-                configurationWithDefaultShippingAddress(),
-            )
+            controller.session.test {
+                assertThat(awaitItem()).isEqualTo(beforeSession)
 
-            assertThat(reconfigureResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
-            assertThat(controller.session.value).isEqualTo(beforeSession)
-            assertThat(committedState).isEqualTo(beforeState)
+                val reconfigureResult = controller.configure(
+                    DEFAULT_CLIENT_SECRET,
+                    configurationWithDefaultShippingAddress(),
+                )
+
+                assertThat(reconfigureResult)
+                    .isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+                assertThat(controller.session.value).isEqualTo(beforeSession)
+                assertThat(committedState).isEqualTo(beforeState)
+                expectNoEvents()
+            }
         }
 
     @Test
@@ -1224,10 +1381,12 @@ internal class CheckoutElementsControllerTest {
 
     @Test
     fun `updateEmail clears email when session has no customer email`() = runMutationScenario(
-        initModifier = { it.remove("customer_email") },
+        initModifier = ::linkEnabledWithoutCustomerEmail,
     ) {
+        enqueueLinkLookup(email = "local@example.com")
         assertThat(controller.updateEmail("local@example.com"))
             .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(heldLinkAccountEmail()).isEqualTo("local@example.com")
         assertThat(controller.session.value?.email).isEqualTo("local@example.com")
         assertThat(committedState().embeddedConfiguration?.defaultBillingDetails?.email)
             .isEqualTo("local@example.com")
@@ -1241,6 +1400,7 @@ internal class CheckoutElementsControllerTest {
         val result = controller.updateEmail(null)
 
         assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(heldLinkAccountEmail()).isNull()
         assertThat(controller.session.value?.email).isNull()
         assertThat(committedState().embeddedConfiguration?.defaultBillingDetails?.email).isNull()
         assertThat(
@@ -1249,6 +1409,99 @@ internal class CheckoutElementsControllerTest {
                     as? IntegrationMetadata.CheckoutSession
                 )?.collectedEmail
         ).isNull()
+    }
+
+    @Test
+    fun `updateEmail looks up the new email in Link after the previous email had a Link account`() =
+        runMutationScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            enqueueLinkLookup(email = "previous@example.com")
+            assertThat(controller.updateEmail("previous@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+
+            enqueueLinkLookup(email = "new@example.com")
+            assertThat(controller.updateEmail("new@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+
+            assertThat(heldLinkAccountEmail()).isEqualTo("new@example.com")
+        }
+
+    @Test
+    fun `updateEmail clears the previous Link account when the new email has no account`() =
+        runMutationScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            enqueueLinkLookup(email = "previous@example.com")
+            assertThat(controller.updateEmail("previous@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+
+            networkRule.enqueue(
+                method("POST"),
+                path("/v1/consumers/sessions/lookup"),
+                bodyPart("email_address", "new@example.com"),
+            ) { response ->
+                response.setBody("""{"exists": false}""")
+            }
+            assertThat(controller.updateEmail("new@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+
+            assertThat(controller.session.value?.email).isEqualTo("new@example.com")
+            assertThat(heldLinkAccountEmail()).isNull()
+        }
+
+    @Test
+    fun `updateEmail preserves the Link account when the trimmed email is unchanged`() =
+        runMutationScenario(initModifier = ::linkEnabledWithoutCustomerEmail) {
+            enqueueLinkLookup(email = "previous@example.com")
+            assertThat(controller.updateEmail("previous@example.com"))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+
+            // No lookup is enqueued: the existing account should be reused for the same email.
+            assertThat(controller.updateEmail("  previous@example.com  "))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+
+            assertThat(heldLinkAccountEmail()).isEqualTo("previous@example.com")
+        }
+
+    private fun linkEnabledWithoutCustomerEmail(json: JSONObject) {
+        json.remove("customer_email")
+        json.put(
+            "link_settings",
+            JSONObject()
+                .put("link_mode", "LINK_PAYMENT_METHOD")
+                .put("link_brand", "link")
+                .put("link_funding_sources", JSONArray().put("CARD"))
+                .put("link_supported_payment_methods", JSONArray().put("CARD"))
+                .put("link_supported_payment_methods_onboarding_enabled", JSONArray().put("CARD"))
+                .put("link_mobile_disable_signup", false)
+                .put("link_mobile_use_attestation_endpoints", false)
+                .put("link_popup_webview_option", "shared")
+        )
+    }
+
+    private fun enqueueLinkLookup(email: String) {
+        networkRule.enqueue(
+            method("POST"),
+            path("/v1/consumers/sessions/lookup"),
+            bodyPart("email_address", email),
+        ) { response ->
+            // An existing, unverified Link consumer for the looked-up email
+            response.setBody(
+                JSONObject()
+                    .put("exists", true)
+                    .put("publishable_key", "pk_test_link")
+                    .put(
+                        "consumer_session",
+                        JSONObject()
+                            .put("client_secret", "pscs_test")
+                            .put("email_address", email)
+                            .put("redacted_phone_number", "+1********56")
+                            .put("redacted_formatted_phone_number", "(***) *** **56")
+                            .put("verification_sessions", JSONArray())
+                    )
+                    .toString()
+            )
+        }
     }
 
     @Test
@@ -1263,10 +1516,12 @@ internal class CheckoutElementsControllerTest {
 
     @Test
     fun `updateEmail returns failure and preserves email when email is invalid`() = runMutationScenario(
-        initModifier = { it.remove("customer_email") },
+        initModifier = ::linkEnabledWithoutCustomerEmail,
     ) {
+        enqueueLinkLookup(email = "local@example.com")
         assertThat(controller.updateEmail("local@example.com"))
             .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        assertThat(heldLinkAccountEmail()).isEqualTo("local@example.com")
 
         val result = controller.updateEmail("not-an-email")
 
@@ -1276,6 +1531,7 @@ internal class CheckoutElementsControllerTest {
         assertThat(failure.error).hasMessageThat()
             .isEqualTo("Email 'not-an-email' is not a valid email address")
         assertThat(failure.displayMessage).isEqualTo("Your email is invalid.")
+        assertThat(heldLinkAccountEmail()).isEqualTo("local@example.com")
         assertThat(controller.session.value?.email).isEqualTo("local@example.com")
         assertThat(committedState().embeddedConfiguration?.defaultBillingDetails?.email)
             .isEqualTo("local@example.com")
@@ -1707,6 +1963,55 @@ internal class CheckoutElementsControllerTest {
         assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
         val failure = result as CheckoutElementsController.OperationResult.Failed
         assertThat(failure.error).isInstanceOf(TimeoutCancellationException::class.java)
+    }
+
+    @Test
+    fun `local updates are rejected after the session completes`() = runMutationScenario(
+        initModifier = { it.remove("customer_email") },
+    ) {
+        commitCompletedSession()
+        val before = committedState()
+
+        val shippingResult = controller.updateShippingAddress(name = "Late", address = fullAddress)
+        val emailResult = controller.updateEmail("late@example.com")
+
+        assertThat(shippingResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(emailResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(committedState()).isEqualTo(before)
+    }
+
+    @Test
+    fun `queued local updates are rejected when the session completes before they execute`() = runMutationScenario(
+        initModifier = { it.remove("customer_email") },
+    ) {
+        val releaseOperation = CompletableDeferred<Unit>()
+        val operationStarted = Turbine<Unit>()
+        val operation = async {
+            controller.runServerUpdate {
+                operationStarted.add(Unit)
+                releaseOperation.await()
+                Result.failure(IllegalStateException("Release the lock without reloading the session."))
+            }
+        }
+        operationStarted.awaitItem()
+
+        val shippingUpdate = async { controller.updateShippingAddress(name = "Late", address = fullAddress) }
+        val emailUpdate = async { controller.updateEmail("late@example.com") }
+        testScheduler.runCurrent()
+        assertThat(shippingUpdate.isCompleted).isFalse()
+        assertThat(emailUpdate.isCompleted).isFalse()
+        assertThat(committedState().checkoutSessionResponse.status).isEqualTo(CheckoutSessionResponse.Status.OPEN)
+
+        // Model confirmation committing the completed state before releasing the coordinator's lock.
+        commitCompletedSession()
+        val before = committedState()
+        releaseOperation.complete(Unit)
+
+        assertThat(operation.await()).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(shippingUpdate.await()).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(emailUpdate.await()).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+        assertThat(committedState()).isEqualTo(before)
+        operationStarted.ensureAllEventsConsumed()
     }
 
     @Test
@@ -2189,11 +2494,10 @@ internal class CheckoutElementsControllerTest {
         json.put("customer", savedCustomerJson())
     }
 
-    // Checkout has no customer configuration, so the loader reads the guest saved selection.
     private fun persistSavedSelection(paymentMethodId: String) {
         DefaultPrefsRepository(
             context = applicationContext,
-            customerId = null,
+            customerId = "cus_saved_customer",
             workContext = EmptyCoroutineContext,
         ).setSavedSelection(SavedSelection.PaymentMethod(paymentMethodId))
     }
@@ -2471,6 +2775,19 @@ internal class CheckoutElementsControllerTest {
         // Reads the state the controller committed via its state holder, which shares this
         // SavedStateHandle in the production graph.
         fun committedState(): CheckoutElementsControllerState = requireNotNull(stateHolder.state)
+
+        // Commits the session as complete, as CheckoutOperationCoordinator does after a successful confirmation.
+        fun commitCompletedSession() {
+            val state = committedState()
+            stateHolder.state = state.copy(
+                checkoutSessionResponse = state.checkoutSessionResponse.copy(
+                    status = CheckoutSessionResponse.Status.COMPLETE,
+                ),
+            )
+        }
+
+        // Reads the Link account held across reloads, which shares this SavedStateHandle in the production graph.
+        fun heldLinkAccountEmail(): String? = LinkAccountHolder(savedStateHandle).linkAccountInfo.value.account?.email
 
         fun loadedSavedPaymentMethodSelection(): PaymentSelection.Saved {
             val customerState: CustomerState = requireNotNull(

@@ -3,12 +3,14 @@ package com.stripe.android.link.ui.updatecard
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.Logger
+import com.stripe.android.core.model.CountryCode
 import com.stripe.android.core.model.CountryUtils
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.LinkDismissalCoordinator
 import com.stripe.android.link.LinkLaunchMode
 import com.stripe.android.link.LinkScreen.UpdateCard.BillingDetailsUpdateFlow
+import com.stripe.android.link.LinkTotalUpdaterFactory
 import com.stripe.android.link.RealLinkDismissalCoordinator
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.account.FakeLinkAccountManager
@@ -285,6 +287,92 @@ class UpdateCardScreenViewModelTest {
         }
 
     @Test
+    fun `when tax is calculated from the billing address, collects only the fields tax requires`() =
+        runTest(dispatcher) {
+            val card = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD
+
+            val viewModel = createViewModel(
+                linkAccountManager = FakeLinkAccountManager().apply {
+                    setConsumerPaymentDetails(ConsumerPaymentDetails(listOf(card)))
+                },
+                configuration = TestFactory.LINK_CONFIGURATION.copy(
+                    billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(
+                        address = PaymentSheet.BillingDetailsCollectionConfiguration.AddressCollectionMode.Never
+                    ),
+                ),
+                paymentDetailsId = card.id,
+                billingDetailsUpdateFlow = BillingDetailsUpdateFlow(),
+                requiresBillingAddressForAutomaticTax = true,
+            )
+
+            viewModel.interactor.test {
+                val interactor = requireNotNull(awaitItem())
+
+                interactor.state.test {
+                    val billingDetailsForm = requireNotNull(awaitItem().billingDetailsForm)
+                    val cardBillingAddressElement =
+                        billingDetailsForm.addressSectionElement.fields.single() as BillingAddressElement
+                    val addressFieldIds = cardBillingAddressElement.addressController.value.fieldsFlowable.value
+                        .flatMap { field -> if (field is RowElement) field.fields else listOf(field) }
+                        .map { it.identifier }
+                        .filterNot { it in billingDetailsForm.hiddenElements.value }
+
+                    // The card's country is US, which requires these fields to calculate tax.
+                    assertThat(addressFieldIds).containsAtLeast(
+                        FormFieldId.Country,
+                        FormFieldId.Line1,
+                        FormFieldId.City,
+                        FormFieldId.State,
+                        FormFieldId.PostalCode,
+                    )
+                }
+            }
+        }
+
+    @Test
+    fun `when tax is calculated from the billing address, doesn't require a full address`() =
+        runTest(dispatcher) {
+            val card = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.copy(
+                billingAddress = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.billingAddress?.copy(
+                    countryCode = CountryCode.CA,
+                    postalCode = "M5V 3L9",
+                ),
+            )
+
+            val viewModel = createViewModel(
+                linkAccountManager = FakeLinkAccountManager().apply {
+                    setConsumerPaymentDetails(ConsumerPaymentDetails(listOf(card)))
+                },
+                configuration = TestFactory.LINK_CONFIGURATION.copy(
+                    billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(
+                        address = PaymentSheet.BillingDetailsCollectionConfiguration.AddressCollectionMode.Never
+                    ),
+                ),
+                paymentDetailsId = card.id,
+                billingDetailsUpdateFlow = BillingDetailsUpdateFlow(),
+                requiresBillingAddressForAutomaticTax = true,
+            )
+
+            viewModel.interactor.test {
+                val interactor = requireNotNull(awaitItem())
+
+                interactor.state.test {
+                    val billingDetailsForm = requireNotNull(awaitItem().billingDetailsForm)
+                    val cardBillingAddressElement =
+                        billingDetailsForm.addressSectionElement.fields.single() as BillingAddressElement
+                    val addressFieldIds = cardBillingAddressElement.addressController.value.fieldsFlowable.value
+                        .flatMap { field -> if (field is RowElement) field.fields else listOf(field) }
+                        .map { it.identifier }
+                        .filterNot { it in billingDetailsForm.hiddenElements.value }
+
+                    // Tax only requires the postal code in Canada, so the street address isn't collected.
+                    assertThat(addressFieldIds).containsAtLeast(FormFieldId.Country, FormFieldId.PostalCode)
+                    assertThat(addressFieldIds).doesNotContain(FormFieldId.Line1)
+                }
+            }
+        }
+
+    @Test
     fun `when providing an empty set of allowed billing countries, should use all countries`() =
         runTest(dispatcher) {
             val card = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD
@@ -467,7 +555,8 @@ class UpdateCardScreenViewModelTest {
         dismissalCoordinator: LinkDismissalCoordinator = RealLinkDismissalCoordinator(),
         configuration: LinkConfiguration = TestFactory.LINK_CONFIGURATION,
         paymentDetailsId: String = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.id,
-        billingDetailsUpdateFlow: BillingDetailsUpdateFlow? = null
+        billingDetailsUpdateFlow: BillingDetailsUpdateFlow? = null,
+        requiresBillingAddressForAutomaticTax: Boolean = false,
     ): UpdateCardScreenViewModel {
         return UpdateCardScreenViewModel(
             logger = logger,
@@ -484,6 +573,8 @@ class UpdateCardScreenViewModelTest {
             ),
             billingDetailsUpdateFlow = billingDetailsUpdateFlow,
             linkLaunchMode = LinkLaunchMode.Full(showSecondaryButton = true),
+            linkTotalUpdater = LinkTotalUpdaterFactory.disabled(),
+            requiresBillingAddressForAutomaticTax = requiresBillingAddressForAutomaticTax,
             dismissWithResult = {}
         ).also { viewModelStoreRule.track(it) }
     }

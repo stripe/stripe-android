@@ -3,6 +3,7 @@ package com.stripe.android.paymentsheet.ui
 import androidx.lifecycle.viewModelScope
 import com.stripe.android.lpmfoundations.SupportedPaymentMethod
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.payments.bankaccount.CollectBankAccountLauncher
 import com.stripe.android.paymentsheet.BaseSheetFormHelperFactory
@@ -106,7 +107,8 @@ internal class DefaultAddPaymentMethodInteractor(
                 selection = viewModel.selection,
                 processing = viewModel.processing,
                 incentive = bankFormInteractor.paymentMethodIncentiveInteractor.displayedIncentive,
-                supportedPaymentMethods = paymentMethodMetadata.sortedSupportedPaymentMethods(),
+                supportedPaymentMethods = PaymentMethodUIResolver(paymentMethodMetadata)
+                    .sortedSupportedPaymentMethods(),
                 createFormArguments = formHelper::createFormArguments,
                 formElementsForCode = formHelper::formElementsForCode,
                 clearErrorMessages = viewModel::clearErrorMessages,

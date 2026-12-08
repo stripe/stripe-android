@@ -97,8 +97,8 @@ internal fun VerticalModeFormHeaderUI(
     ) {
         if (formHeaderInformation.shouldShowIcon) {
             PaymentMethodIcon(
-                iconRes = formHeaderInformation.icon(),
-                iconUrl = formHeaderInformation.iconUrl(),
+                icon = formHeaderInformation.icon(),
+                placeholder = formHeaderInformation.placeholder(),
                 imageLoader = imageLoader,
                 iconRequiresTinting = formHeaderInformation.iconRequiresTinting,
                 modifier = Modifier

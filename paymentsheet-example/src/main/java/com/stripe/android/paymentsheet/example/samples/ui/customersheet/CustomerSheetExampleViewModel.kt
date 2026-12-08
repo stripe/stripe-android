@@ -180,6 +180,6 @@ class CustomerSheetExampleViewModel(
     }
 
     private companion object {
-        const val backendUrl = "https://stp-mobile-playground-backend-v7.stripedemos.com"
+        const val backendUrl = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground"
     }
 }

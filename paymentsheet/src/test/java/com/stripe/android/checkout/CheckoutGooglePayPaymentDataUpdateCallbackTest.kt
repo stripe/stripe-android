@@ -7,16 +7,20 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.GooglePayJsonFactory
+import com.stripe.android.checkout.analytics.CheckoutAnalyticsEvent.InvocationSource
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataError
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdate
 import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateResponse
+import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
+import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -29,6 +33,115 @@ import java.util.UUID
 @OptIn(CheckoutSessionPreview::class)
 @RunWith(RobolectricTestRunner::class)
 internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
+    @get:Rule
+    val coroutineTestRule = CoroutineTestRule()
+
+    @Test
+    fun `a Payment Element launch replaces the previous Express Checkout attribution`() = runScenario {
+        callback.onLaunch(attributionMetadata(isExpressCheckoutElement = true))
+        callback.onLaunch(attributionMetadata(isExpressCheckoutElement = false))
+
+        assertPaymentMethodUpdateSource(InvocationSource.PaymentElement)
+    }
+
+    @Suppress("RestrictedApi")
+    @Test
+    fun `Express Checkout wallet updates keep their attribution after recreation`() {
+        val savedStateHandle = SavedStateHandle()
+        runScenario(savedStateHandle = savedStateHandle) {
+            callback.onLaunch(attributionMetadata(isExpressCheckoutElement = true))
+        }
+        val restoredState = SavedStateHandle.createHandle(savedStateHandle.savedStateProvider().saveState(), null)
+
+        runScenario(savedStateHandle = restoredState) {
+            assertPaymentMethodUpdateSource(InvocationSource.ExpressCheckoutElement)
+        }
+    }
+
+    @Test
+    fun `onComplete returns null before a total is shown`() = runAmountScenario {
+        assertThat(callback.onComplete()).isNull()
+    }
+
+    @Test
+    fun `onComplete returns the latest successfully shown total`() = runAmountScenario {
+        showTotal(5399L)
+        showTotal(5499L)
+
+        assertThat(callback.onComplete()).isEqualTo(5499L)
+    }
+
+    @Test
+    fun `onComplete preserves zero as the shown total`() = runAmountScenario {
+        showTotal(0L)
+
+        assertThat(callback.onComplete()).isEqualTo(0L)
+    }
+
+    @Suppress("RestrictedApi")
+    @Test
+    fun `onComplete restores the shown total from saved state`() {
+        val savedStateHandle = SavedStateHandle()
+        runScenario(
+            savedStateHandle = savedStateHandle,
+            addressBuilderResult = CheckoutGooglePayPaymentDataUpdateAddressBuilder.Result.Unavailable,
+        ) {
+            showTotal(5499L)
+        }
+        val restoredState = SavedStateHandle.createHandle(savedStateHandle.savedStateProvider().saveState(), null)
+
+        runScenario(savedStateHandle = restoredState) {
+            assertThat(callback.onComplete()).isEqualTo(5499L)
+        }
+    }
+
+    @Test
+    fun `onComplete retains the shown total when a mapped update has an error`() = runAmountScenario {
+        showTotal(5399L)
+        mapper.response = GooglePayPaymentDataUpdateResponse(
+            newTransactionInfo = transactionInfo(5499L),
+            error = GooglePayPaymentDataError(
+                reason = GooglePayPaymentDataError.Reason.OtherError,
+                message = "Unable to compute tax",
+                intent = GooglePayPaymentDataError.Intent.PaymentMethod,
+            ),
+        )
+
+        changePaymentMethod()
+
+        assertThat(callback.onComplete()).isEqualTo(5399L)
+    }
+
+    @Test
+    fun `onComplete retains the shown total when an update has no transaction info`() = runAmountScenario {
+        showTotal(5399L)
+        mapper.response = GooglePayPaymentDataUpdateResponse(newTransactionInfo = null, error = null)
+
+        changePaymentMethod()
+
+        assertThat(callback.onComplete()).isEqualTo(5399L)
+    }
+
+    @Test
+    fun `initialization clears the total from the previous wallet presentation`() = runAmountScenario {
+        showTotal(5399L)
+        assertThat(callback.onComplete()).isEqualTo(5399L)
+        mapper.response = GooglePayPaymentDataUpdateResponse(newTransactionInfo = null, error = null)
+
+        onPaymentDataChanged(
+            GooglePayPaymentDataUpdate(
+                callbackTrigger = GooglePayPaymentDataUpdate.CallbackTrigger.Initialize,
+                shippingAddress = null,
+                billingAddress = null,
+            )
+        )
+        addressBuilder.buildCalls.awaitItem()
+        addressBuilder.buildCalls.awaitItem()
+        mapper.toResponseCalls.awaitItem()
+
+        assertThat(callback.onComplete()).isNull()
+    }
+
     @Test
     fun `onPaymentDataChanged returns error when state is not loaded`() = runScenario(
         state = null,
@@ -471,8 +584,14 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
         }
     }
 
+    private fun runAmountScenario(block: suspend Scenario.() -> Unit) = runScenario(
+        addressBuilderResult = CheckoutGooglePayPaymentDataUpdateAddressBuilder.Result.Unavailable,
+        block = block,
+    )
+
     private fun runScenario(
         state: CheckoutElementsControllerState? = CheckoutElementsControllerStateFactory.create(),
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
         addressBuilderResult: CheckoutGooglePayPaymentDataUpdateAddressBuilder.Result =
             CheckoutGooglePayPaymentDataUpdateAddressBuilder.Result.Available(ADDRESS),
         addressBuilderResultProvider: (
@@ -508,6 +627,7 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
             addressBuilder = addressBuilder,
             mapper = mapper,
             errorReporter = errorReporter,
+            savedStateHandle = savedStateHandle,
         )
 
         block(
@@ -530,7 +650,7 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
     }
 
     private class Scenario(
-        private val callback: CheckoutGooglePayPaymentDataUpdateCallback,
+        val callback: CheckoutGooglePayPaymentDataUpdateCallback,
         val addressBuilder: FakeCheckoutGooglePayPaymentDataUpdateAddressBuilder,
         val mapper: FakeCheckoutGooglePayPaymentDataUpdateMapper,
         val taxRegionUpdater: FakeCheckoutSessionTaxRegionUpdater,
@@ -539,6 +659,32 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
         val providedState: CheckoutElementsControllerState?,
         val providedUpdateResult: Result<CheckoutSessionResponse>,
     ) {
+        suspend fun assertPaymentMethodUpdateSource(expected: InvocationSource) {
+            changePaymentMethod()
+            assertThat(taxRegionUpdater.updateServerStateIfNeededCalls.awaitItem().invocationSource).isEqualTo(expected)
+        }
+
+        suspend fun showTotal(amount: Long) {
+            mapper.response = GooglePayPaymentDataUpdateResponse(
+                newTransactionInfo = transactionInfo(amount),
+                error = null,
+            )
+            changePaymentMethod()
+        }
+
+        suspend fun changePaymentMethod() {
+            onPaymentDataChanged(
+                GooglePayPaymentDataUpdate(
+                    callbackTrigger = GooglePayPaymentDataUpdate.CallbackTrigger.PaymentMethod,
+                    shippingAddress = null,
+                    billingAddress = BILLING_GOOGLE_PAY_ADDRESS,
+                )
+            )
+            val buildCall = addressBuilder.buildCalls.awaitItem()
+            assertThat(buildCall.addressSource).isEqualTo(CheckoutSessionResponse.TaxAddressSource.BILLING)
+            mapper.toResponseCalls.awaitItem()
+        }
+
         // Match Google Pay's work scope: state reads must be safe on a real background thread.
         suspend fun onPaymentDataChanged(
             update: GooglePayPaymentDataUpdate,
@@ -566,6 +712,7 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
                 val call = UpdateServerStateIfNeededCall(
                     checkoutSessionResponse = invocation.component1(),
                     addressSource = invocation.component2(),
+                    invocationSource = invocation.component3(),
                     address = invocation.component4(),
                 )
                 updateServerStateIfNeededCalls.add(call)
@@ -581,11 +728,32 @@ internal class CheckoutGooglePayPaymentDataUpdateCallbackTest {
         data class UpdateServerStateIfNeededCall(
             val checkoutSessionResponse: CheckoutSessionResponse,
             val addressSource: CheckoutSessionResponse.TaxAddressSource,
+            val invocationSource: InvocationSource,
             val address: CheckoutElementsController.Address.State,
         )
     }
 
     private companion object {
+        fun attributionMetadata(isExpressCheckoutElement: Boolean) = ClientAttributionMetadata.CheckoutSession(
+            elementsSessionConfigId = null,
+            paymentMethodSelectionFlow = null,
+            checkoutSessionId = "cs_test",
+            checkoutConfigId = null,
+            configuredElements = listOf("mobile-payment-element", "mobile-express-checkout-element"),
+            isExpressCheckoutElement = isExpressCheckoutElement,
+            stripeSdkVersion = "test",
+        )
+
+        fun transactionInfo(amount: Long) = GooglePayJsonFactory.TransactionInfo(
+            currencyCode = "USD",
+            totalPriceStatus = GooglePayJsonFactory.TransactionInfo.TotalPriceStatus.Estimated,
+            countryCode = "US",
+            transactionId = null,
+            totalPrice = amount,
+            totalPriceLabel = null,
+            checkoutOption = GooglePayJsonFactory.TransactionInfo.CheckoutOption.Default,
+        )
+
         val SHIPPING_ADDRESS = GooglePayPaymentDataUpdate.GooglePayAddress(
             administrativeArea = "CA",
             countryCode = "US",

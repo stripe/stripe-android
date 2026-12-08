@@ -14,6 +14,7 @@ internal class FakeLinkConfirmationHandler : LinkConfirmationHandler {
         intent = TestFactory.LINK_CONFIGURATION.stripeIntent,
         checkoutSessionResponse = null,
     )
+    var awaitConfirmResult: suspend () -> Unit = {}
     val calls = arrayListOf<Call>()
     val confirmWithLinkPaymentDetailsCall = arrayListOf<ConfirmWithLinkPaymentDetailsCall>()
 
@@ -30,6 +31,7 @@ internal class FakeLinkConfirmationHandler : LinkConfirmationHandler {
                 cvc = cvc
             )
         )
+        awaitConfirmResult()
         return confirmResult
     }
 

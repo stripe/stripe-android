@@ -46,8 +46,11 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFact
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodOrientation
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardFundingFilter
+import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.Address
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
@@ -118,13 +121,13 @@ import com.stripe.android.utils.FakeLinkStore
 import com.stripe.android.utils.FakePaymentMethodFilter
 import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.attestation.IntegrityRequestManager
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
+import org.mockito.kotlin.mock
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -479,36 +482,34 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
-    fun `google pay is disabled for automatic tax billing without default billing details`() = runScenario {
-        val userFacingLogger = FakeUserFacingLogger()
-        val loader = createPaymentElementLoader(userFacingLogger = userFacingLogger)
+    fun `load keeps google pay for automatic tax billing without default billing details`() = runScenario(
+        expectSuccessfulLoad = true,
+    ) {
+        val loader = createPaymentElementLoader(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
+            isGooglePayReady = true,
+        )
         val checkoutSessionResponse = createCheckoutSessionResponse(
             canDetachPaymentMethod = true,
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
             automaticTaxEnabled = true,
             taxAddressSource = CheckoutSessionResponse.TaxAddressSource.BILLING,
         )
 
-        val isGooglePayReady = loader.isGooglePayReady(
-            configuration = PaymentSheetFixtures.CONFIG_GOOGLEPAY.newBuilder()
-                .defaultBillingDetails(null)
-                .build()
-                .asCommonConfiguration(),
-            elementsSession = requireNotNull(checkoutSessionResponse.elementsSession),
+        val state = loader.load(
             initializationMode = PaymentElementLoader.InitializationMode.CheckoutSession(
                 collectedEmail = null,
                 instancesKey = "DefaultPaymentElementLoaderTest",
                 checkoutSessionResponse = checkoutSessionResponse,
                 configuredElements = emptyList(),
             ),
-            isGooglePaySupportedByConfiguration = CompletableDeferred(true),
-        )
+            PaymentSheetFixtures.CONFIG_GOOGLEPAY.newBuilder()
+                .defaultBillingDetails(null)
+                .build(),
+            metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+        ).getOrThrow()
 
-        assertThat(isGooglePayReady).isFalse()
-        assertThat(userFacingLogger.getLoggedMessages())
-            .contains(
-                "Google Pay is disabled because automatic tax is configured to use the billing address and no " +
-                    "default billing address was provided."
-            )
+        assertThat(state.paymentMethodMetadata.isGooglePayReady).isTrue()
     }
 
     @Test
@@ -4343,7 +4344,7 @@ internal class DefaultPaymentElementLoaderTest {
         ).getOrThrow()
 
         assertThat(result.paymentMethodMetadata.linkState).isNotNull()
-        assertThat(result.paymentMethodMetadata.supportedPaymentMethodTypes()).contains("link")
+        assertThat(PaymentMethodsResolver.create(result.paymentMethodMetadata).supportedTypes).contains("link")
 
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
@@ -4373,7 +4374,7 @@ internal class DefaultPaymentElementLoaderTest {
         ).getOrThrow()
 
         assertThat(result.paymentMethodMetadata.linkState).isNull()
-        assertThat(result.paymentMethodMetadata.supportedPaymentMethodTypes()).doesNotContain("link")
+        assertThat(PaymentMethodsResolver.create(result.paymentMethodMetadata).supportedTypes).doesNotContain("link")
 
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
@@ -5353,8 +5354,8 @@ internal class DefaultPaymentElementLoaderTest {
             metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
         ).getOrThrow()
 
-        assertThat(state.paymentMethodMetadata.supportedPaymentMethodTypes()).containsExactly("card")
-        state.paymentMethodMetadata.sortedSupportedPaymentMethods()
+        assertThat(PaymentMethodsResolver.create(state.paymentMethodMetadata).supportedTypes).containsExactly("card")
+        PaymentMethodUIResolver(state.paymentMethodMetadata).sortedSupportedPaymentMethods()
         assertThat(logger.messages.awaitItem()).isEqualTo(
             "Payment Element could not offer sepa_debit:\n" +
                 "  * Configuration.allowsDelayedPaymentMethods must be set to true."
@@ -5436,6 +5437,7 @@ internal class DefaultPaymentElementLoaderTest {
 
     private fun runScenario(
         customerRepo: FakeCustomerRepository = FakeCustomerRepository(paymentMethods = PAYMENT_METHODS),
+        expectSuccessfulLoad: Boolean = false,
         block: suspend Scenario.() -> Unit
     ) {
         val testDispatcher = UnconfinedTestDispatcher()
@@ -5451,6 +5453,11 @@ internal class DefaultPaymentElementLoaderTest {
         ).apply {
             runTest {
                 block()
+                if (expectSuccessfulLoad) {
+                    consumeLoadingEvents()
+                    assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
+                    assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
+                }
             }
             eventReporter.validate()
             customerRepository.ensureAllEventsConsumed()
@@ -5579,6 +5586,7 @@ internal class DefaultPaymentElementLoaderTest {
             checkoutSessionLoader = CheckoutSessionLoader(),
             elementsSessionLoader = ElementsSessionLoader(
                 elementsSessionRepository = elementsSessionRepository,
+                context = mock(),
             ),
             createCustomerMetadata = CreateCustomerMetadata(errorReporter),
             paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
@@ -5709,6 +5717,7 @@ internal class DefaultPaymentElementLoaderTest {
             id = DEFAULT_CHECKOUT_SESSION_ID,
             amount = 5099,
             elementsSession = ElementsSession(
+                mobileSession = null,
                 linkSettings = null,
                 stripeIntent = stripeIntent,
                 merchantCountry = null,

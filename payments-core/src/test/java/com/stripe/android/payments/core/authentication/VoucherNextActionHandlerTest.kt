@@ -9,8 +9,8 @@ import com.stripe.android.PaymentBrowserAuthStarter
 import com.stripe.android.PaymentRelayStarter
 import com.stripe.android.auth.PaymentBrowserAuthContract
 import com.stripe.android.core.ApiConfiguration
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
@@ -110,9 +110,9 @@ internal class VoucherNextActionHandlerTest {
     }
 
     internal class FakeAnalyticsExecutor : AnalyticsRequestExecutor {
-        val calls = Turbine<AnalyticsRequest>()
+        val calls = Turbine<LegacyAnalyticsRequest>()
 
-        override fun executeAsync(request: AnalyticsRequest) {
+        override fun executeAsync(request: LegacyAnalyticsRequest) {
             calls.add(request)
         }
     }

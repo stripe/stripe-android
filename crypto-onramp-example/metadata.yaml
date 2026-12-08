@@ -1,0 +1,7 @@
+ownership:
+  project: crypto_onramp
+  additional_reviewers:
+    - project: mobile_sdks_android
+      auto_assign: false
+change_notifications:
+  slack: false

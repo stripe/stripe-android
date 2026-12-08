@@ -4,6 +4,7 @@ import app.cash.turbine.Turbine
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.ViewActionRecorder
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
@@ -24,7 +25,8 @@ internal class FakePaymentMethodVerticalLayoutInteractor(
             viewActionRecorder: ViewActionRecorder<PaymentMethodVerticalLayoutInteractor.ViewAction> =
                 ViewActionRecorder()
         ): FakePaymentMethodVerticalLayoutInteractor {
-            val displayablePaymentMethods = paymentMethodMetadata.sortedSupportedPaymentMethods()
+            val displayablePaymentMethods = PaymentMethodUIResolver(paymentMethodMetadata)
+                .sortedSupportedPaymentMethods()
                 .map { supportedPaymentMethod ->
                     supportedPaymentMethod.asDisplayablePaymentMethod(
                         isExpanded = false,

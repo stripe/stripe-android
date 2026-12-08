@@ -1,8 +1,13 @@
 package com.stripe.android.paymentsheet.state
 
+import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.model.ElementsSession
+import com.stripe.android.payments.financialconnections.DefaultIsFinancialConnectionsAvailable
+import com.stripe.android.payments.financialconnections.DefaultIsFinancialConnectionsAvailable.invoke
 import com.stripe.android.paymentsheet.model.SavedSelection
 import com.stripe.android.paymentsheet.model.toMobileSessionConfig
 import com.stripe.android.paymentsheet.repositories.ElementsSessionRepository
@@ -28,6 +33,7 @@ internal class CheckoutSessionLoader @Inject constructor() {
  */
 internal class ElementsSessionLoader @Inject constructor(
     private val elementsSessionRepository: ElementsSessionRepository,
+    private val context: Context
 ) {
     suspend operator fun invoke(
         initializationMode: PaymentElementLoader.InitializationMode,
@@ -36,7 +42,12 @@ internal class ElementsSessionLoader @Inject constructor(
         apiConfiguration: ApiConfiguration.State,
     ): ElementsSession {
         val mobileSessionConfig = if (configuration.useRemoteMobileSession) {
-            configuration.toMobileSessionConfig()
+            val locale = AppCompatDelegate.getApplicationLocales()[0] ?: context.resources.configuration.locales[0]
+            configuration.toMobileSessionConfig(
+                hasFinancialConnectionsSdk = DefaultIsFinancialConnectionsAvailable() &&
+                    !FeatureFlags.financialConnectionsFullSdkUnavailable.isEnabled,
+                displayLanguage = locale.toLanguageTag()
+            )
         } else {
             null
         }

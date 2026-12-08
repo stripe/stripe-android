@@ -141,6 +141,10 @@ internal class GooglePayPaymentMethodLauncherViewModel @Inject constructor(
      * for more context.
      */
     private fun shouldHidePrice(args: GooglePayPaymentMethodLauncherContractV2.Args): Boolean {
+        // Dynamic requests can include PAYMENT_METHOD, which Google Pay rejects with NOT_CURRENTLY_KNOWN.
+        if (args.dynamicCallbackId != null) {
+            return false
+        }
         return (
             args.config.merchantCountryCode.equals(Locale.US.country, ignoreCase = true) ||
                 args.config.merchantCountryCode.equals(Locale.CANADA.country, ignoreCase = true)

@@ -218,6 +218,7 @@ internal class DefaultLoadStripeBalanceFinancialAccountsTest {
 
         fun createElementsSession(stripeIntent: StripeIntent): ElementsSession {
             return ElementsSession(
+                mobileSession = null,
                 stripeIntent = stripeIntent,
                 cardBrandChoice = null,
                 merchantCountry = null,

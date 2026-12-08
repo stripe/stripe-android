@@ -8,12 +8,15 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.PaymentConfiguration
 import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.link.account.CustomerResetGeneration
+import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentsheet.FLOW_CONTROLLER_DEFAULT_CALLBACK_IDENTIFIER
+import com.stripe.android.paymentsheet.LinkHandler
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.PaymentSheetFixtures.FLOW_CONTROLLER_CALLBACK_TEST_IDENTIFIER
@@ -435,6 +438,9 @@ class FlowControllerConfigurationHandlerTest {
                 viewModel = viewModel,
                 paymentSelectionUpdater = { _, _, newState, _, _ -> newState.paymentSelection },
                 confirmationHandler = handler,
+                linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
+                linkHandler = mock(LinkHandler::class.java),
+                customerResetGeneration = CustomerResetGeneration(ApplicationProvider.getApplicationContext()),
             )
 
             configurationHandler.configure(
@@ -481,6 +487,9 @@ class FlowControllerConfigurationHandlerTest {
             viewModel = viewModel,
             paymentSelectionUpdater = { _, _, newState, _, _ -> newState.paymentSelection },
             confirmationHandler = FakeFlowControllerConfirmationHandler(),
+            linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
+            linkHandler = mock(LinkHandler::class.java),
+            customerResetGeneration = CustomerResetGeneration(ApplicationProvider.getApplicationContext()),
         )
     }
 }

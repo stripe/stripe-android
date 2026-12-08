@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.common.configuration.ConfigurationDefaults
 import com.stripe.android.common.model.asCommonConfiguration
+import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.core.version.StripeSdkVersion
@@ -17,7 +18,6 @@ import com.stripe.android.lpmfoundations.countryElements
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_CUSTOMER_INTEGRATION_METADATA
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_CUSTOMER_METADATA
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.getDefaultCustomerMetadata
-import com.stripe.android.lpmfoundations.paymentmethod.definitions.AffirmDefinition
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
@@ -32,10 +32,11 @@ import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.SetupIntentFixtures
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.payments.financialconnections.FinancialConnectionsAvailability
-import com.stripe.android.paymentsheet.FormHelper
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
+import com.stripe.android.paymentsheet.model.MobileSession
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
@@ -46,7 +47,6 @@ import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.paymentsheet.stripebalance.StripeBalanceFinancialAccount
 import com.stripe.android.paymentsheet.stripebalance.StripeBalanceFinancialAccounts
 import com.stripe.android.testing.FeatureFlagTestRule
-import com.stripe.android.testing.PaymentIntentFactory
 import com.stripe.android.ui.core.Amount
 import com.stripe.android.ui.core.R
 import com.stripe.android.ui.core.cbc.CardBrandChoiceEligibility
@@ -77,100 +77,6 @@ internal class PaymentMethodMetadataTest {
         featureFlag = FeatureFlags.disableNfcScanning,
         isEnabled = false,
     )
-
-    @Test
-    fun `unknown code is empty without constructing form elements`() {
-        val metadata = PaymentMethodMetadataFactory.create()
-
-        assertThat(metadata.formTypeForCode("unknown") { error("Unknown code has no form") })
-            .isEqualTo(FormHelper.FormType.Empty)
-    }
-
-    @Test
-    fun `unavailable US bank account requires interaction without constructing form elements`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(paymentMethodTypes = listOf("card")),
-        )
-
-        assertThat(metadata.supportedPaymentMethodForCode("us_bank_account")).isNull()
-        assertThat(metadata.formTypeForCode("us_bank_account") { error("Form should not be constructed") })
-            .isEqualTo(FormHelper.FormType.UserInteractionRequired)
-    }
-
-    @Test
-    fun `unavailable Link requires interaction without constructing form elements`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(paymentMethodTypes = listOf("card")),
-        )
-
-        assertThat(metadata.supportedPaymentMethodForCode("link")).isNull()
-        assertThat(metadata.formTypeForCode("link") { error("Form should not be constructed") })
-            .isEqualTo(FormHelper.FormType.UserInteractionRequired)
-    }
-
-    @Test
-    fun `external payment method is empty without billing fields`() {
-        val method = PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC
-        val metadata = PaymentMethodMetadataFactory.create(
-            externalPaymentMethodSpecs = listOf(method),
-        )
-
-        val formType = metadata.formTypeForCode(method.type) {
-            metadata.formElementsForCode(method.type, TestUiDefinitionFactoryArgumentsFactory.create()).orEmpty()
-        }
-
-        assertThat(formType).isEqualTo(FormHelper.FormType.Empty)
-    }
-
-    @Test
-    fun `external payment method requires interaction when billing is required`() {
-        val method = PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC
-        val metadata = PaymentMethodMetadataFactory.create(
-            externalPaymentMethodSpecs = listOf(method),
-            billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(
-                name = PaymentSheet.BillingDetailsCollectionConfiguration.CollectionMode.Always,
-            ),
-        )
-
-        val formType = metadata.formTypeForCode(method.type) {
-            metadata.formElementsForCode(method.type, TestUiDefinitionFactoryArgumentsFactory.create()).orEmpty()
-        }
-
-        assertThat(formType).isEqualTo(FormHelper.FormType.UserInteractionRequired)
-    }
-
-    @Test
-    fun `custom payment method is empty without billing fields`() {
-        val method = PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD
-        val metadata = PaymentMethodMetadataFactory.create(
-            displayableCustomPaymentMethods = listOf(method),
-        )
-
-        val formType = metadata.formTypeForCode(method.id) {
-            metadata.formElementsForCode(method.id, TestUiDefinitionFactoryArgumentsFactory.create()).orEmpty()
-        }
-
-        assertThat(formType).isEqualTo(FormHelper.FormType.Empty)
-    }
-
-    @Test
-    fun `custom payment method requires interaction when billing is required`() {
-        val method = PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD.copy(
-            doesNotCollectBillingDetails = false,
-        )
-        val metadata = PaymentMethodMetadataFactory.create(
-            displayableCustomPaymentMethods = listOf(method),
-            billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(
-                name = PaymentSheet.BillingDetailsCollectionConfiguration.CollectionMode.Always,
-            ),
-        )
-
-        val formType = metadata.formTypeForCode(method.id) {
-            metadata.formElementsForCode(method.id, TestUiDefinitionFactoryArgumentsFactory.create()).orEmpty()
-        }
-
-        assertThat(formType).isEqualTo(FormHelper.FormType.UserInteractionRequired)
-    }
 
     @Test
     fun `hasIntentToSetup returns true for setup_intent`() {
@@ -230,65 +136,14 @@ internal class PaymentMethodMetadataTest {
     }
 
     @Test
-    fun `filterSupportedPaymentMethods removes unsupported payment methods and wallets`() {
-        val stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-            paymentMethodTypes = listOf("card", "pay_now", "google_pay"),
-        )
-        val metadata = PaymentMethodMetadataFactory.create(stripeIntent)
-        val supportedPaymentMethods = metadata.supportedPaymentMethodTypes()
-        assertThat(supportedPaymentMethods).containsExactly("card")
-    }
-
-    @Test
-    fun `filterSupportedPaymentMethods returns expected items`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna")
-            ),
-        )
-        val supportedPaymentMethods = metadata.supportedPaymentMethodTypes()
-        assertThat(supportedPaymentMethods).hasSize(2)
-        assertThat(supportedPaymentMethods[0]).isEqualTo("card")
-        assertThat(supportedPaymentMethods[1]).isEqualTo("klarna")
-    }
-
-    @Test
-    fun `filterSupportedPaymentMethods filters unactivated payment methods in live mode`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna"),
-                unactivatedPaymentMethods = listOf("klarna"),
-                isLiveMode = true,
-            ),
-        )
-        val supportedPaymentMethods = metadata.supportedPaymentMethodTypes()
-        assertThat(supportedPaymentMethods).hasSize(1)
-        assertThat(supportedPaymentMethods[0]).isEqualTo("card")
-    }
-
-    @Test
-    fun `filterSupportedPaymentMethods does not filter unactivated payment methods in test mode`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna"),
-                unactivatedPaymentMethods = listOf("klarna"),
-                isLiveMode = false,
-            ),
-        )
-        val supportedPaymentMethods = metadata.supportedPaymentMethodTypes()
-        assertThat(supportedPaymentMethods).hasSize(2)
-        assertThat(supportedPaymentMethods[0]).isEqualTo("card")
-        assertThat(supportedPaymentMethods[1]).isEqualTo("klarna")
-    }
-
-    @Test
     fun `supportedPaymentMethodForCode returns expected result`() {
         val metadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
                 paymentMethodTypes = listOf("klarna")
             ),
         )
-        assertThat(metadata.supportedPaymentMethodForCode("klarna")?.code).isEqualTo("klarna")
+        val uiResolver = PaymentMethodUIResolver(metadata)
+        assertThat(uiResolver.supportedPaymentMethodForCode("klarna")?.code).isEqualTo("klarna")
     }
 
     @Test
@@ -298,7 +153,7 @@ internal class PaymentMethodMetadataTest {
                 paymentMethodTypes = listOf("card")
             ),
         )
-        assertThat(metadata.supportedPaymentMethodForCode("klarna")).isNull()
+        assertThat(PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("klarna")).isNull()
     }
 
     @Test
@@ -339,7 +194,7 @@ internal class PaymentMethodMetadataTest {
                 paymentMethodTypes = listOf("card", "affirm", "klarna"),
             ),
         )
-        val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+        val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
         assertThat(sortedSupportedPaymentMethods).hasSize(3)
         assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("card")
         assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("affirm")
@@ -353,7 +208,7 @@ internal class PaymentMethodMetadataTest {
                 paymentMethodTypes = listOf("affirm", "klarna", "card"),
             ),
         )
-        val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+        val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
         assertThat(sortedSupportedPaymentMethods).hasSize(3)
         assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("affirm")
         assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("klarna")
@@ -369,7 +224,7 @@ internal class PaymentMethodMetadataTest {
                 isLiveMode = true,
             ),
         )
-        val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+        val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
         assertThat(sortedSupportedPaymentMethods).hasSize(2)
         assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("affirm")
         assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("card")
@@ -383,7 +238,7 @@ internal class PaymentMethodMetadataTest {
                 paymentMethodOptionsJsonString = """{"us_bank_account":{"verification_method":"automatic"}}""",
             ),
         )
-        val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+        val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
         assertThat(sortedSupportedPaymentMethods).hasSize(2)
         assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("card")
         assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("us_bank_account")
@@ -397,7 +252,7 @@ internal class PaymentMethodMetadataTest {
             ),
             paymentMethodOrder = listOf("klarna", "affirm", "card", "ignored"),
         )
-        val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+        val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
         assertThat(sortedSupportedPaymentMethods).hasSize(3)
         assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("klarna")
         assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("affirm")
@@ -412,34 +267,11 @@ internal class PaymentMethodMetadataTest {
             ),
             paymentMethodOrder = listOf("card"),
         )
-        val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+        val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
         assertThat(sortedSupportedPaymentMethods).hasSize(3)
         assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("card")
         assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("klarna")
         assertThat(sortedSupportedPaymentMethods[2].code).isEqualTo("affirm")
-    }
-
-    @Test
-    fun `supportedSavedPaymentMethodTypes filters payment_methods not returned in the payment_intent`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card"),
-            ),
-        )
-        assertThat(metadata.supportedSavedPaymentMethodTypes())
-            .containsExactly(PaymentMethod.Type.Card)
-    }
-
-    @Test
-    fun `supportedSavedPaymentMethodTypes filters payment_methods where supportedAsSavedPaymentMethod is false`() {
-        assertThat(AffirmDefinition.supportedAsSavedPaymentMethod).isFalse()
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "affirm", "sepa_debit"),
-            ),
-        )
-        assertThat(metadata.supportedSavedPaymentMethodTypes())
-            .containsExactly(PaymentMethod.Type.Card, PaymentMethod.Type.SepaDebit)
     }
 
     @Test
@@ -501,7 +333,7 @@ internal class PaymentMethodMetadataTest {
                 attachDefaultsToPaymentMethod = false,
             )
         )
-        val formElement = metadata.formElementsForCode(
+        val formElement = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = "bancontact",
             uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
         )!!
@@ -546,7 +378,7 @@ internal class PaymentMethodMetadataTest {
                 )
             )
         )
-        val formElement = metadata.formElementsForCode(
+        val formElement = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = "cashapp",
             uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
         )!!
@@ -568,7 +400,7 @@ internal class PaymentMethodMetadataTest {
                 )
             )
         )
-        val formElement = metadata.formElementsForCode(
+        val formElement = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = "cashapp",
             uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
         )!!
@@ -591,7 +423,7 @@ internal class PaymentMethodMetadataTest {
             ),
             externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC),
         )
-        val formElement = metadata.formElementsForCode(
+        val formElement = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC.type,
             uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
         )!!
@@ -634,7 +466,7 @@ internal class PaymentMethodMetadataTest {
             billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(),
             externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC),
         )
-        val formElement = metadata.formElementsForCode(
+        val formElement = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC.type,
             uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
         )!!
@@ -656,7 +488,7 @@ internal class PaymentMethodMetadataTest {
                 attachDefaultsToPaymentMethod = false,
             )
         )
-        val formElement = metadata.formElementsForCode(
+        val formElement = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = "klarna",
             uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
         )!!
@@ -678,7 +510,7 @@ internal class PaymentMethodMetadataTest {
                 attachDefaultsToPaymentMethod = false,
             )
         )
-        val formElement = metadata.formElementsForCode(
+        val formElement = PaymentMethodUIResolver(metadata).formElementsForCode(
             code = "wero",
             uiDefinitionFactoryArgumentsFactory = TestUiDefinitionFactoryArgumentsFactory.create(),
         )!!
@@ -689,7 +521,7 @@ internal class PaymentMethodMetadataTest {
     @Test
     fun `formHeaderInformationForCode is correct for UiDefinitionFactoryCustom`() = runTest {
         val metadata = PaymentMethodMetadataFactory.create()
-        val headerInformation = metadata.formHeaderInformationForCode(
+        val headerInformation = PaymentMethodUIResolver(metadata).formHeaderInformationForCode(
             code = "card",
             customerHasSavedPaymentMethods = true
         )!!
@@ -704,33 +536,32 @@ internal class PaymentMethodMetadataTest {
                 paymentMethodTypes = listOf("card", "bancontact")
             ),
         )
-        val headerInformation = metadata.formHeaderInformationForCode(
+        val headerInformation = PaymentMethodUIResolver(metadata).formHeaderInformationForCode(
             code = "bancontact",
             customerHasSavedPaymentMethods = true,
         )!!
         assertThat(headerInformation.displayName)
             .isEqualTo(R.string.stripe_paymentsheet_payment_method_bancontact.resolvableString)
         assertThat(headerInformation.shouldShowIcon).isTrue()
-        assertThat(headerInformation.icon(IconStyle.Filled))
-            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact)
-        assertThat(headerInformation.icon(IconStyle.Outlined))
-            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact)
+        assertThat(headerInformation.icon(IconStyle.Filled, isDark = false))
+            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact.image)
+        assertThat(headerInformation.icon(IconStyle.Outlined, isDark = false))
+            .isEqualTo(R.drawable.stripe_ic_paymentsheet_pm_bancontact.image)
     }
 
     @Test
     fun `formHeaderInformationForCode is constructed correctly for external payment method`() = runTest {
         val paypalSpec = PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC
         val metadata = PaymentMethodMetadataFactory.create(externalPaymentMethodSpecs = listOf(paypalSpec))
-        val headerInformation = metadata.formHeaderInformationForCode(
+        val headerInformation = PaymentMethodUIResolver(metadata).formHeaderInformationForCode(
             code = paypalSpec.type,
             customerHasSavedPaymentMethods = true,
         )!!
         assertThat(headerInformation.displayName).isEqualTo(paypalSpec.label.resolvableString)
         assertThat(headerInformation.shouldShowIcon).isTrue()
-        assertThat(headerInformation.icon(IconStyle.Filled)).isEqualTo(0)
-        assertThat(headerInformation.icon(IconStyle.Outlined)).isEqualTo(0)
-        assertThat(headerInformation.lightThemeIconUrl).isEqualTo(paypalSpec.lightImageUrl)
-        assertThat(headerInformation.darkThemeIconUrl).isEqualTo(paypalSpec.darkImageUrl)
+        assertThat(headerInformation.icon(IconStyle.Filled, isDark = false)).isEqualTo(paypalSpec.lightImageUrl.image)
+        assertThat(headerInformation.icon(IconStyle.Outlined, isDark = true))
+            .isEqualTo(paypalSpec.lightImageUrl.image)
         assertThat(headerInformation.iconRequiresTinting).isFalse()
     }
 
@@ -743,7 +574,7 @@ internal class PaymentMethodMetadataTest {
                 ),
                 externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC),
             )
-            val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+            val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
             assertThat(sortedSupportedPaymentMethods).hasSize(4)
             assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("card")
             assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("affirm")
@@ -761,7 +592,7 @@ internal class PaymentMethodMetadataTest {
                 externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC),
                 paymentMethodOrder = listOf("affirm", "external_paypal")
             )
-            val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+            val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
             assertThat(sortedSupportedPaymentMethods).hasSize(4)
             assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("affirm")
             assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("external_paypal")
@@ -779,7 +610,7 @@ internal class PaymentMethodMetadataTest {
                 externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC),
                 paymentMethodOrder = listOf("affirm")
             )
-            val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+            val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
             assertThat(sortedSupportedPaymentMethods).hasSize(4)
             assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("affirm")
             assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("card")
@@ -800,30 +631,6 @@ internal class PaymentMethodMetadataTest {
     }
 
     @Test
-    fun `External payment methods are included in supported payment method types`() = runTest {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna")
-            ),
-            externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC)
-        )
-
-        assertThat(metadata.supportedPaymentMethodTypes().contains("external_paypal")).isTrue()
-    }
-
-    @Test
-    fun `External payment methods are not included in supported saved payment method types`() = runTest {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna")
-            ),
-            externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC)
-        )
-
-        assertThat(metadata.supportedSavedPaymentMethodTypes().map { it.code }.contains("external_paypal")).isFalse()
-    }
-
-    @Test
     fun `External payment methods return correct supported payment method`() = runTest {
         val metadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
@@ -834,14 +641,12 @@ internal class PaymentMethodMetadataTest {
         val expectedSupportedPaymentMethod = SupportedPaymentMethod(
             code = "external_paypal",
             displayName = "PayPal".resolvableString,
-            lightThemeIconUrl = "example_url",
-            darkThemeIconUrl = null,
-            iconResource = 0,
-            iconResourceNight = 0,
+            icons = PaymentMethodIcons("example_url"),
             iconRequiresTinting = false,
         )
 
-        val actualSupportedPaymentMethod = metadata.supportedPaymentMethodForCode("external_paypal")
+        val uiResolver = PaymentMethodUIResolver(metadata)
+        val actualSupportedPaymentMethod = uiResolver.supportedPaymentMethodForCode("external_paypal")
 
         assertThat(actualSupportedPaymentMethod).isEqualTo(expectedSupportedPaymentMethod)
     }
@@ -888,16 +693,15 @@ internal class PaymentMethodMetadataTest {
         val metadata = PaymentMethodMetadataFactory.create(
             displayableCustomPaymentMethods = listOf(paypalCpm),
         )
-        val headerInformation = metadata.formHeaderInformationForCode(
+        val headerInformation = PaymentMethodUIResolver(metadata).formHeaderInformationForCode(
             code = paypalCpm.id,
             customerHasSavedPaymentMethods = false,
         )!!
         assertThat(headerInformation.displayName).isEqualTo(paypalCpm.displayName.resolvableString)
         assertThat(headerInformation.shouldShowIcon).isTrue()
-        assertThat(headerInformation.icon(IconStyle.Filled)).isEqualTo(0)
-        assertThat(headerInformation.icon(IconStyle.Outlined)).isEqualTo(0)
-        assertThat(headerInformation.lightThemeIconUrl).isEqualTo(paypalCpm.logoUrl)
-        assertThat(headerInformation.darkThemeIconUrl).isEqualTo(paypalCpm.logoUrl)
+        assertThat(headerInformation.icon(IconStyle.Filled, isDark = false)).isEqualTo(paypalCpm.logoUrl.image)
+        assertThat(headerInformation.icon(IconStyle.Outlined, isDark = true))
+            .isEqualTo(paypalCpm.logoUrl.image)
         assertThat(headerInformation.iconRequiresTinting).isFalse()
     }
 
@@ -911,7 +715,7 @@ internal class PaymentMethodMetadataTest {
                 externalPaymentMethodSpecs = listOf(PaymentMethodFixtures.PAYPAL_EXTERNAL_PAYMENT_METHOD_SPEC),
                 displayableCustomPaymentMethods = listOf(PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD),
             )
-            val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+            val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
             assertThat(sortedSupportedPaymentMethods).hasSize(5)
             assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("card")
             assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("affirm")
@@ -931,7 +735,7 @@ internal class PaymentMethodMetadataTest {
                 displayableCustomPaymentMethods = listOf(PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD),
                 paymentMethodOrder = listOf("affirm", "cpmt_paypal", "external_paypal")
             )
-            val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+            val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
             assertThat(sortedSupportedPaymentMethods).hasSize(5)
             assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("affirm")
             assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("cpmt_paypal")
@@ -951,7 +755,7 @@ internal class PaymentMethodMetadataTest {
                 displayableCustomPaymentMethods = listOf(PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD),
                 paymentMethodOrder = listOf("affirm", "external_paypal")
             )
-            val sortedSupportedPaymentMethods = metadata.sortedSupportedPaymentMethods()
+            val sortedSupportedPaymentMethods = PaymentMethodUIResolver(metadata).sortedSupportedPaymentMethods()
             assertThat(sortedSupportedPaymentMethods).hasSize(5)
             assertThat(sortedSupportedPaymentMethods[0].code).isEqualTo("affirm")
             assertThat(sortedSupportedPaymentMethods[1].code).isEqualTo("external_paypal")
@@ -973,30 +777,6 @@ internal class PaymentMethodMetadataTest {
     }
 
     @Test
-    fun `Custom payment methods are included in supported payment method types`() = runTest {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna")
-            ),
-            displayableCustomPaymentMethods = listOf(PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD),
-        )
-
-        assertThat(metadata.supportedPaymentMethodTypes().contains("cpmt_paypal")).isTrue()
-    }
-
-    @Test
-    fun `Custom payment methods are not included in supported saved payment method types`() = runTest {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna")
-            ),
-            displayableCustomPaymentMethods = listOf(PaymentMethodFixtures.PAYPAL_CUSTOM_PAYMENT_METHOD),
-        )
-
-        assertThat(metadata.supportedSavedPaymentMethodTypes().map { it.code }.contains("cpmt_paypal")).isFalse()
-    }
-
-    @Test
     fun `Custom payment methods return correct supported payment method`() = runTest {
         val metadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
@@ -1008,14 +788,15 @@ internal class PaymentMethodMetadataTest {
             code = "cpmt_paypal",
             subtitle = "Pay now with PayPal".resolvableString,
             displayName = "PayPal".resolvableString,
-            lightThemeIconUrl = "example_url",
-            darkThemeIconUrl = "example_url",
-            iconResource = 0,
-            iconResourceNight = 0,
+            icons = PaymentMethodIcons(
+                light = "example_url",
+                dark = "example_url",
+            ),
             iconRequiresTinting = false,
         )
 
-        val actualSupportedPaymentMethod = metadata.supportedPaymentMethodForCode("cpmt_paypal")
+        val uiResolver = PaymentMethodUIResolver(metadata)
+        val actualSupportedPaymentMethod = uiResolver.supportedPaymentMethodForCode("cpmt_paypal")
 
         assertThat(actualSupportedPaymentMethod).isEqualTo(expectedSupportedPaymentMethod)
     }
@@ -1093,7 +874,9 @@ internal class PaymentMethodMetadataTest {
             cardBrandAcceptance,
             allowedCardFundingTypes
         )
+        val mobileSession = MobileSession.Session(paymentMethodAvailability = null, logMessages = emptyList())
         val elementsSession = createElementsSession(
+            mobileSession = mobileSession,
             intent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
             cardBrandChoice = ElementsSession.CardBrandChoice(
                 eligible = true,
@@ -1218,6 +1001,7 @@ internal class PaymentMethodMetadataTest {
             paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
             apiConfiguration = PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG,
             stripeBalanceFinancialAccounts = null,
+            mobileSession = mobileSession,
         )
 
         assertThat(metadata).isEqualTo(expectedMetadata)
@@ -1304,7 +1088,9 @@ internal class PaymentMethodMetadataTest {
             cardBrandAcceptance
         )
 
+        val mobileSession = MobileSession.Session(paymentMethodAvailability = null, logMessages = emptyList())
         val elementsSession = createElementsSession(
+            mobileSession = mobileSession,
             intent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
             cardBrandChoice = ElementsSession.CardBrandChoice(
                 eligible = true,
@@ -1380,6 +1166,7 @@ internal class PaymentMethodMetadataTest {
             paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
             apiConfiguration = PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG,
             stripeBalanceFinancialAccounts = null,
+            mobileSession = mobileSession,
         )
         assertThat(metadata).isEqualTo(expectedMetadata)
     }
@@ -1399,8 +1186,10 @@ internal class PaymentMethodMetadataTest {
             ElementsSession.Flag.ELEMENTS_ENABLE_PASSIVE_CAPTCHA to true,
             ElementsSession.Flag.ELEMENTS_MOBILE_ANDROID_TAP_TO_ADD_ENABLED to true,
         ),
+        mobileSession: MobileSession.Session? = null,
     ): ElementsSession {
         return ElementsSession(
+            mobileSession = mobileSession,
             stripeIntent = intent,
             cardBrandChoice = cardBrandChoice,
             merchantCountry = null,
@@ -1436,6 +1225,33 @@ internal class PaymentMethodMetadataTest {
             accountId = "acct_1SGP1sPvdtoA7EjP",
             merchantId = "acct_1SGP1sPvdtoA7EjP",
         )
+    }
+
+    @Test
+    fun `eligible guest opt in allows card redisplay`() {
+        val metadata = PaymentMethodMetadataFactory.create(
+            integrationMetadata = IntegrationMetadata.CheckoutSession(
+                collectedEmail = null,
+                instancesKey = "test_key",
+                checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                    savedPaymentMethodsOfferSave = CheckoutSessionResponse.SavedPaymentMethodsOfferSave(enabled = true),
+                ),
+            ),
+        )
+        assertThat(metadata.customerMetadata).isNull()
+
+        assertThat(
+            metadata.allowRedisplay(
+                customerRequestedSave = PaymentSelection.CustomerRequestedSave.RequestReuse,
+                code = PaymentMethod.Type.Card.code,
+            )
+        ).isEqualTo(PaymentMethod.AllowRedisplay.ALWAYS)
+        assertThat(
+            metadata.allowRedisplay(
+                customerRequestedSave = PaymentSelection.CustomerRequestedSave.RequestNoReuse,
+                code = PaymentMethod.Type.Card.code,
+            )
+        ).isEqualTo(PaymentMethod.AllowRedisplay.UNSPECIFIED)
     }
 
     @Test
@@ -1766,49 +1582,6 @@ internal class PaymentMethodMetadataTest {
                 code = PaymentMethod.Type.Card.code
             )
         ).isEqualTo(expectedValue)
-    }
-
-    @Test
-    fun `Adds LinkCardBrand if supported`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFactory.create(
-                linkFundingSources = listOf("card", "bank_account"),
-                paymentMethodTypes = listOf("card"),
-            ),
-            linkMode = LinkMode.LinkCardBrand,
-            linkState = LinkState(
-                configuration = TestFactory.LINK_CONFIGURATION.copy(
-                    linkSupportedPaymentMethodsOnboardingEnabled = listOf("CARD", "INSTANT_DEBITS"),
-                ),
-                loginState = LinkState.LoginState.LoggedOut,
-                signupMode = null,
-            ),
-            isInstantDebitsOnboardingEnabled = true,
-        )
-
-        val displayedPaymentMethodTypes = metadata.supportedPaymentMethodTypes()
-        assertThat(displayedPaymentMethodTypes).containsExactly("card", "link")
-    }
-
-    @Test
-    fun `Does not add LinkCardBrand if not supported`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFactory.create(
-                linkFundingSources = listOf("card", "bank_account"),
-                paymentMethodTypes = listOf("card"),
-            ),
-            linkMode = LinkMode.Passthrough,
-            linkState = LinkState(
-                configuration = TestFactory.LINK_CONFIGURATION.copy(
-                    linkSupportedPaymentMethodsOnboardingEnabled = listOf("CARD"),
-                ),
-                loginState = LinkState.LoginState.LoggedOut,
-                signupMode = null,
-            ),
-        )
-
-        val displayedPaymentMethodTypes = metadata.supportedPaymentMethodTypes()
-        assertThat(displayedPaymentMethodTypes).containsExactly("card")
     }
 
     @Test

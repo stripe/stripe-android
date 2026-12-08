@@ -10,10 +10,10 @@ GITHUB_HOST = "git.corp.stripe.com"
 GITHUB_REPO = "stripe-internal/oss-android-sdk"
 GITHUB_REPO_URL = "https://#{GITHUB_HOST}/#{GITHUB_REPO}"
 
-# Calls the GitHub Enterprise API through the `gh` CLI, which owns authentication.
+# Calls the GitHub API (Enterprise by default) through `gh`, which owns authentication.
 # Responses are parsed so that fields can be read as `response.html_url`.
-def github_api(path, method: "GET", params: nil)
-    command = ["gh", "api", "--hostname", GITHUB_HOST, "--method", method]
+def github_api(path, method: "GET", params: nil, hostname: GITHUB_HOST, allow_not_found: false)
+    command = ["gh", "api", "--hostname", hostname, "--method", method]
     stdin_data = ""
 
     if method == "GET"
@@ -28,7 +28,9 @@ def github_api(path, method: "GET", params: nil)
     stdout, stderr, status = Open3.capture3(*command, stdin_data: stdin_data)
 
     unless status.success?
-        raise "#{method} #{path} on #{GITHUB_HOST} failed: #{stdout.strip} #{stderr.strip}".strip
+        return nil if allow_not_found && stderr.include?("(HTTP 404)")
+
+        raise "#{method} #{path} on #{hostname} failed: #{stdout.strip} #{stderr.strip}".strip
     end
 
     JSON.parse(stdout, object_class: OpenStruct)

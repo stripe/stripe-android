@@ -33,6 +33,7 @@ import com.stripe.android.core.reactnative.UnregisterSignal
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
+import com.stripe.android.link.account.CustomerResetGeneration
 import com.stripe.android.link.account.DefaultLinkStore
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.CardFunding
@@ -737,27 +738,31 @@ class PaymentSheet internal constructor(
         }
 
         /**
-         * The payment methods types to display. If empty, we dynamically determine the payment
-         * method types using your [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
+         * A list of payment method types to display to the customer. If not set, we dynamically determine the payment
+         * methods using your [Stripe Dashboard](https://dashboard.stripe.com/settings/payment_methods) settings.
+         *
+         * Set this to the same list you pass as `payment_method_types` when creating the PaymentIntent or SetupIntent
+         * on your server. If you don't set that parameter on your server, leave this option unset.
          */
         fun paymentMethodTypes(paymentMethodTypes: List<String>): IntentConfiguration = apply {
             this.paymentMethodTypes = paymentMethodTypes
         }
 
         /**
-         * The payment method types eligible to display. If empty, we dynamically determine the payment
-         * method types using your [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
-         * A non-empty list cannot be combined with [excludedPaymentMethodTypes] or [paymentMethodConfigurationId].
+         * A list of allowed payment method types to display. Incompatible types are filtered out.
+         *
+         * Set this to the same list you pass as `allowed_payment_method_types` when creating the PaymentIntent or
+         * SetupIntent on your server. If you don't set that parameter on your server, leave this option unset.
          */
         fun allowedPaymentMethodTypes(allowedPaymentMethodTypes: List<String>): IntentConfiguration = apply {
             this.allowedPaymentMethodTypes = allowedPaymentMethodTypes
         }
 
         /**
-         * The payment method types to exclude from those selected dynamically using your
-         * [Stripe Dashboard settings](https://dashboard.stripe.com/settings/payment_methods).
-         * This can also exclude wallets such as `google_pay`.
-         * A non-empty list cannot be combined with [allowedPaymentMethodTypes].
+         * A list of payment method types to exclude from dynamic payment methods.
+         *
+         * Set this to the same list you pass as `excluded_payment_method_types` when creating the PaymentIntent or
+         * SetupIntent on your server. If you don't set that parameter on your server, leave this option unset.
          */
         fun excludedPaymentMethodTypes(excludedPaymentMethodTypes: List<String>): IntentConfiguration = apply {
             this.excludedPaymentMethodTypes = excludedPaymentMethodTypes
@@ -3748,19 +3753,21 @@ class PaymentSheet internal constructor(
             )
         }
 
-        internal fun toBillingAddressConfig(): GooglePayPaymentMethodLauncher.BillingAddressConfig {
-            val format = when (address) {
-                AddressCollectionMode.Never,
-                AddressCollectionMode.Automatic -> {
-                    GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Min
-                }
-                AddressCollectionMode.Full -> {
-                    GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Full
-                }
+        internal fun toBillingAddressConfig(
+            requiresBillingAddressForAutomaticTax: Boolean = false,
+        ): GooglePayPaymentMethodLauncher.BillingAddressConfig {
+            val requiresFullAddress =
+                address == AddressCollectionMode.Full || (
+                    address == AddressCollectionMode.Automatic && requiresBillingAddressForAutomaticTax
+                    )
+            val format = if (requiresFullAddress) {
+                GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Full
+            } else {
+                GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Min
             }
 
             return GooglePayPaymentMethodLauncher.BillingAddressConfig(
-                isRequired = collectsFullAddress || collectsPhone,
+                isRequired = requiresFullAddress || collectsPhone,
                 format = format,
                 isPhoneNumberRequired = collectsPhone,
             )
@@ -4980,6 +4987,8 @@ class PaymentSheet internal constructor(
          */
         fun resetCustomer(context: Context) {
             DefaultLinkStore(context).clear()
+            // Makes customer-scoped state cached by existing FlowController instances stale.
+            CustomerResetGeneration(context).advance()
         }
     }
 }

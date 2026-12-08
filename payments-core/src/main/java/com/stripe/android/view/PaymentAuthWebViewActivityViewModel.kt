@@ -9,9 +9,9 @@ import com.stripe.android.Stripe
 import com.stripe.android.StripeIntentResult
 import com.stripe.android.auth.PaymentBrowserAuthContract
 import com.stripe.android.core.Logger
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.StripeClientUserAgentHeaderFactory
 import com.stripe.android.networking.PaymentAnalyticsEvent
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
@@ -112,7 +112,7 @@ internal class PaymentAuthWebViewActivityViewModel(
     }
 
     private fun fireAnalytics(
-        request: AnalyticsRequest
+        request: LegacyAnalyticsRequest
     ) {
         analyticsRequestExecutor.executeAsync(request)
     }

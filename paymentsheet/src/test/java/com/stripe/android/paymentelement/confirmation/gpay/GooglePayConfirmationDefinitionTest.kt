@@ -12,7 +12,6 @@ import com.stripe.android.SharedPaymentTokenSessionPreview
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.googlepaylauncher.GooglePayEnvironment
-import com.stripe.android.googlepaylauncher.GooglePayPaymentDataUpdateCallback
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncherContractV2
 import com.stripe.android.googlepaylauncher.InternalGooglePayPaymentMethodLauncher
@@ -43,6 +42,7 @@ import com.stripe.android.paymentelement.confirmation.asSaved
 import com.stripe.android.paymentelement.confirmation.fakeLifecycleOwner
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.paymentsheet.utils.FakeUserFacingLogger
 import com.stripe.android.paymentsheet.utils.RecordingInternalGooglePayPaymentMethodLauncherFactory
@@ -120,7 +120,7 @@ class GooglePayConfirmationDefinitionTest {
     @Test
     fun `'createLauncher' should pass 'onPaymentDataChangedCallback' to launcher factory`() =
         RecordingInternalGooglePayPaymentMethodLauncherFactory.test(mock()) {
-            val onPaymentDataChangedCallback = mock<GooglePayPaymentDataUpdateCallback>()
+            val onPaymentDataChangedCallback = FakeGooglePayConfirmationCallback()
             val definition = createGooglePayConfirmationDefinition(
                 googlePayPaymentMethodLauncherFactory = factory,
                 instanceId = "instanceId",
@@ -142,6 +142,7 @@ class GooglePayConfirmationDefinitionTest {
                 assertThat(createCall.instanceId).isEqualTo("instanceId")
                 assertThat(createCall.onPaymentDataChangedCallback).isEqualTo(onPaymentDataChangedCallback)
             }
+            onPaymentDataChangedCallback.ensureAllEventsConsumed()
         }
 
     @Test
@@ -179,11 +180,47 @@ class GooglePayConfirmationDefinitionTest {
         assertThat(savedOption.optionsParams).isNull()
         assertThat(savedOption.shippingInformation).isEqualTo(SHIPPING_INFORMATION)
         assertThat(savedOption.originatedFromWallet).isTrue()
+        assertThat(savedOption.expectedAmountOverride).isNull()
+    }
+
+    @Test
+    fun `launch passes the confirmation attempt's attribution to the wallet callback`() = runTest {
+        val callback = FakeGooglePayConfirmationCallback()
+        val definition = createGooglePayConfirmationDefinition(onPaymentDataChangedCallback = callback)
+
+        definition.launch(
+            launcher = mock(),
+            arguments = EmptyConfirmationLauncherArgs,
+            confirmationOption = GOOGLE_PAY_CONFIRMATION_OPTION,
+            confirmationArgs = CONFIRMATION_PARAMETERS,
+        )
+
+        assertThat(callback.onLaunchCalls.awaitItem())
+            .isEqualTo(CONFIRMATION_PARAMETERS.paymentMethodMetadata.clientAttributionMetadata)
+        callback.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `'toResult' passes the callback amount to the next confirmation step`() = runTest {
+        val callback = FakeGooglePayConfirmationCallback(expectedAmount = 5499L)
+        val definition = createGooglePayConfirmationDefinition(onPaymentDataChangedCallback = callback)
+
+        val result = definition.toResult(
+            confirmationOption = GOOGLE_PAY_CONFIRMATION_OPTION,
+            confirmationArgs = CONFIRMATION_PARAMETERS,
+            launcherArgs = EmptyConfirmationLauncherArgs,
+            result = GooglePayPaymentMethodLauncher.Result.Completed(PaymentMethodFactory.card()),
+        )
+
+        assertThat(result.asNextStep().confirmationOption.asSaved().expectedAmountOverride).isEqualTo(5499L)
+        callback.onCompleteCalls.awaitItem()
+        callback.ensureAllEventsConsumed()
     }
 
     @Test
     fun `'toResult' should return 'Failed' when 'GooglePayLauncherResult' is 'Failed'`() = runTest {
-        val definition = createGooglePayConfirmationDefinition()
+        val callback = FakeGooglePayConfirmationCallback()
+        val definition = createGooglePayConfirmationDefinition(onPaymentDataChangedCallback = callback)
 
         val exception = IllegalStateException("Failed!")
         val result = definition.toResult(
@@ -208,6 +245,7 @@ class GooglePayConfirmationDefinitionTest {
                 errorCode = "400",
             )
         )
+        callback.ensureAllEventsConsumed()
     }
 
     @Test
@@ -242,7 +280,8 @@ class GooglePayConfirmationDefinitionTest {
 
     @Test
     fun `'toResult' should return 'Canceled' when 'GooglePayLauncherResult' is 'Canceled'`() = runTest {
-        val definition = createGooglePayConfirmationDefinition()
+        val callback = FakeGooglePayConfirmationCallback()
+        val definition = createGooglePayConfirmationDefinition(onPaymentDataChangedCallback = callback)
 
         val result = definition.toResult(
             confirmationOption = GOOGLE_PAY_CONFIRMATION_OPTION,
@@ -256,6 +295,7 @@ class GooglePayConfirmationDefinitionTest {
         val canceledResult = result.asCanceled()
 
         assertThat(canceledResult.action).isEqualTo(ConfirmationHandler.Result.Canceled.Action.InformCancellation)
+        callback.ensureAllEventsConsumed()
     }
 
     @Test
@@ -389,6 +429,36 @@ class GooglePayConfirmationDefinitionTest {
             billingAddressShouldBeRequired = false,
             phoneNumberShouldBeRequired = false,
             billingAddressFormatShouldBe = GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Min,
+            environmentShouldBe = GooglePayEnvironment.Test,
+            cardBrandFilterShouldBe = DefaultCardBrandFilter,
+        )
+
+    @Test
+    fun `On 'launch', automatic tax requires full billing address with automatic collection`() =
+        runLaunchParametersTest(
+            confirmationOption = GOOGLE_PAY_CONFIRMATION_OPTION.copy(
+                config = GOOGLE_PAY_CONFIRMATION_OPTION.config.copy(
+                    billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(),
+                ),
+            ),
+            confirmationArgs = CONFIRMATION_PARAMETERS.copy(
+                paymentMethodMetadata = CONFIRMATION_PARAMETERS.paymentMethodMetadata.copy(
+                    integrationMetadata = IntegrationMetadata.CheckoutSession(
+                        collectedEmail = null,
+                        instancesKey = "GooglePayConfirmationDefinitionTest",
+                        checkoutSessionResponse = CheckoutSessionResponseFactory.create(
+                            automaticTaxEnabled = true,
+                            taxAddressSource = CheckoutSessionResponse.TaxAddressSource.BILLING,
+                        ),
+                    ),
+                ),
+            ),
+            merchantNameShouldBe = "Test merchant Inc.",
+            merchantCountryCodeShouldBe = "US",
+            emailShouldBeRequired = false,
+            billingAddressShouldBeRequired = true,
+            phoneNumberShouldBeRequired = false,
+            billingAddressFormatShouldBe = GooglePayPaymentMethodLauncher.BillingAddressConfig.Format.Full,
             environmentShouldBe = GooglePayEnvironment.Test,
             cardBrandFilterShouldBe = DefaultCardBrandFilter,
         )
@@ -673,14 +743,15 @@ class GooglePayConfirmationDefinitionTest {
         phoneNumberShouldBeRequired: Boolean,
         emailShouldBeRequired: Boolean,
         billingAddressFormatShouldBe: GooglePayPaymentMethodLauncher.BillingAddressConfig.Format,
-        cardBrandFilterShouldBe: CardBrandFilter
+        cardBrandFilterShouldBe: CardBrandFilter,
+        confirmationArgs: ConfirmationHandler.Args = CONFIRMATION_PARAMETERS,
     ) = runTest {
         val launcher = mock<InternalGooglePayPaymentMethodLauncher>()
         val definition = createGooglePayConfirmationDefinition()
 
         definition.launch(
             confirmationOption = confirmationOption,
-            confirmationArgs = CONFIRMATION_PARAMETERS,
+            confirmationArgs = confirmationArgs,
             arguments = EmptyConfirmationLauncherArgs,
             launcher = launcher,
         )
@@ -706,7 +777,10 @@ class GooglePayConfirmationDefinitionTest {
             label = null,
             isElements = true,
             apiConfiguration = DEFAULT_API_CONFIG,
-            displayItems = emptyList(),
+            displayItems = GooglePayDisplayItemsFactory.create(
+                confirmationArgs.paymentMethodMetadata,
+                ApplicationProvider.getApplicationContext(),
+            ),
             billingEmailOverride = null,
             shippingAddressParameters = null,
         )
@@ -814,7 +888,7 @@ class GooglePayConfirmationDefinitionTest {
         userFacingLogger: UserFacingLogger = FakeUserFacingLogger(),
         context: Context = ApplicationProvider.getApplicationContext(),
         instanceId: String = "instanceId",
-        onPaymentDataChangedCallback: GooglePayPaymentDataUpdateCallback? = null,
+        onPaymentDataChangedCallback: GooglePayConfirmationCallback? = null,
     ): GooglePayConfirmationDefinition {
         return GooglePayConfirmationDefinition(
             instanceId = instanceId,

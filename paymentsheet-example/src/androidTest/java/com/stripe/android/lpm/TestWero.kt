@@ -9,6 +9,7 @@ import com.stripe.android.paymentsheet.example.playground.settings.Currency
 import com.stripe.android.paymentsheet.example.playground.settings.CurrencySettingsDefinition
 import com.stripe.android.paymentsheet.example.playground.settings.SupportedPaymentMethodsSettingsDefinition
 import com.stripe.android.test.core.TestParameters
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -25,6 +26,7 @@ internal class TestWero : BasePlaygroundTest() {
         ).joinToString(",")
     }
 
+    @Ignore("Disabled: DE test key was deleted after the playground key leak (MOBILESDK-5199)")
     @Test
     fun testWero() {
         testDriver.confirmNewOrGuestComplete(

@@ -10,6 +10,8 @@ import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.TestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodFixtures
@@ -48,23 +50,20 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
     @Test
     fun `exposes the metadata's sorted supported payment methods`() = runScenario {
         assertThat(interactor.state.value.supportedPaymentMethods)
-            .isEqualTo(paymentMethodMetadata.sortedSupportedPaymentMethods())
+            .isEqualTo(PaymentMethodUIResolver(paymentMethodMetadata).sortedSupportedPaymentMethods())
     }
 
     @Test
     fun `initial code defaults to the first supported payment method when there is no new selection`() = runScenario {
         assertThat(interactor.state.value.selectedPaymentMethodCode)
-            .isEqualTo(paymentMethodMetadata.supportedPaymentMethodTypes().first())
+            .isEqualTo(PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes.first())
     }
 
     @Test
     fun `initial code seeds from the current new selection`() = runScenario(
         initialSelection = PaymentSelection.New.GenericPaymentMethod(
             label = "Cash App Pay".resolvableString,
-            iconResource = 0,
-            iconResourceNight = null,
-            lightThemeIconUrl = null,
-            darkThemeIconUrl = null,
+            icons = null,
             paymentMethodCreateParams = PaymentMethodCreateParams.createCashAppPay(),
             customerRequestedSave = PaymentSelection.CustomerRequestedSave.NoRequest,
         ),

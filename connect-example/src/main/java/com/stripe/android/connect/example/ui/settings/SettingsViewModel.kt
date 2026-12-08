@@ -87,6 +87,10 @@ class SettingsViewModel @Inject constructor(
         _state.update { it.copy(serverUrl = url) }
     }
 
+    fun onRequireStripeUserAuthenticationChanged(requireStripeUserAuthentication: Boolean) {
+        _state.update { it.copy(requireStripeUserAuthentication = requireStripeUserAuthentication) }
+    }
+
     fun onResetServerUrlClicked() {
         onServerUrlChanged(EmbeddedComponentService.DEFAULT_SERVER_BASE_URL)
     }
@@ -96,6 +100,7 @@ class SettingsViewModel @Inject constructor(
             with(state.value) {
                 settingsService.setSelectedServerBaseURL(serverUrl)
                 embeddedComponentService.setBackendBaseUrl(serverUrl)
+                settingsService.setRequireStripeUserAuthentication(requireStripeUserAuthentication)
 
                 val selectedAccountId = selectedAccount?.merchantId
                 if (selectedAccountId != null) settingsService.setSelectedMerchant(selectedAccountId)
@@ -113,6 +118,7 @@ class SettingsViewModel @Inject constructor(
         _state.update { state ->
             state.copy(
                 serverUrl = embeddedComponentService.serverBaseUrl,
+                requireStripeUserAuthentication = settingsService.getRequireStripeUserAuthentication(),
                 onboardingSettings = settingsService.getOnboardingSettings(),
                 presentationSettings = settingsService.getPresentationSettings(),
                 paymentsSettings = settingsService.getPaymentsSettings(),
@@ -163,6 +169,7 @@ class SettingsViewModel @Inject constructor(
                     it.accounts,
                     it.selectedAccount,
                     it.serverUrl,
+                    it.requireStripeUserAuthentication,
                 )
             }.distinctUntilChanged()
                 .collect {
@@ -175,6 +182,7 @@ class SettingsViewModel @Inject constructor(
 
     data class SettingsState(
         val serverUrl: String,
+        val requireStripeUserAuthentication: Boolean = false,
         val saveEnabled: Boolean = false,
         val accountsFromServiceAsync: Async<List<Merchant>> = Uninitialized,
         val selectedAccountId: String? = null,

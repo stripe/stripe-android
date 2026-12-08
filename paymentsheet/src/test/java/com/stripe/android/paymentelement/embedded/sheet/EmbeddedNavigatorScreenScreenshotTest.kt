@@ -13,6 +13,7 @@ import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.link.ui.LinkButtonState
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
@@ -212,7 +213,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             apiConfiguration = metadata.apiConfiguration,
             googlePayButtonType = GooglePayButtonType.Pay,
             buttonsEnabled = true,
-            paymentMethodTypes = metadata.supportedPaymentMethodTypes(),
+            paymentMethodTypes = PaymentMethodsResolver.create(metadata).supportedTypes,
             googlePayLauncherConfig = null,
             onGooglePayPressed = {},
             onLinkPressed = {},
