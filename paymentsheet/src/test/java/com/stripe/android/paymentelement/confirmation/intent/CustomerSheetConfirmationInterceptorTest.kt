@@ -176,6 +176,7 @@ class CustomerSheetConfirmationInterceptorTest {
 
         val factoryCall = createSetupIntentInterceptorFactoryCalls.awaitItem()
         assertThat(factoryCall.clientAttributionMetadata).isEqualTo(clientAttributionMetadata)
+        assertThat(factoryCall.isLiveMode).isFalse()
 
         val interceptCall = createSetupIntentInterceptCalls.awaitItem()
         assertThat(interceptCall.intent).isEqualTo(setupIntent)
@@ -443,15 +444,17 @@ class CustomerSheetConfirmationInterceptorTest {
         val createCalls = Turbine<CreateCall>()
 
         override fun create(
-            clientAttributionMetadata: ClientAttributionMetadata
+            clientAttributionMetadata: ClientAttributionMetadata,
+            isLiveMode: Boolean,
         ): CustomerSheetSetupIntentInterceptor {
-            createCalls.add(CreateCall(clientAttributionMetadata))
+            createCalls.add(CreateCall(clientAttributionMetadata, isLiveMode))
 
             return interceptor
         }
 
         class CreateCall(
-            val clientAttributionMetadata: ClientAttributionMetadata
+            val clientAttributionMetadata: ClientAttributionMetadata,
+            val isLiveMode: Boolean,
         )
     }
 

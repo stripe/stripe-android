@@ -57,7 +57,10 @@ internal class CustomerSheetConfirmationInterceptor @AssistedInject constructor(
 
             return when (integrationMetadata.attachmentStyle) {
                 IntegrationMetadata.CustomerSheet.AttachmentStyle.SetupIntent -> {
-                    val setupIntentInterceptor = setupIntentInterceptorFactory.create(clientAttributionMetadata)
+                    val setupIntentInterceptor = setupIntentInterceptorFactory.create(
+                        clientAttributionMetadata = clientAttributionMetadata,
+                        isLiveMode = requestOptions.apiKeyIsLiveMode,
+                    )
 
                     setupIntentInterceptor.intercept(
                         intent = intent,

@@ -86,11 +86,12 @@ internal suspend fun createIntentConfirmationInterceptor(
             override fun create(
                 clientSecret: String,
                 clientAttributionMetadata: ClientAttributionMetadata,
+                isLiveMode: Boolean,
             ): IntentFirstConfirmationInterceptor {
                 return IntentFirstConfirmationInterceptor(
                     clientSecret = clientSecret,
-                    requestOptions = requestOptions,
                     clientAttributionMetadata = clientAttributionMetadata,
+                    isLiveMode = isLiveMode,
                 )
             }
         },
