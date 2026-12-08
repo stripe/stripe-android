@@ -3,7 +3,7 @@ package com.stripe.android.financialconnections.domain
 import com.stripe.android.financialconnections.ApiKeyFixtures
 import com.stripe.android.financialconnections.FinancialConnectionsSheetConfiguration
 import com.stripe.android.financialconnections.ThemeMode
-import com.stripe.android.financialconnections.model.Display
+import com.stripe.android.financialconnections.model.ShareNetworkedAccountsDisplay
 import com.stripe.android.financialconnections.model.ShareNetworkedAccountsResponse
 import com.stripe.android.financialconnections.model.SuccessPane
 import com.stripe.android.financialconnections.model.TextUpdate
@@ -43,7 +43,7 @@ class SelectNetworkedAccountsTest {
         val successPane = SuccessPane("Success Caption", "Success SubCaption")
         val response = ShareNetworkedAccountsResponse(
             nextPane = null,
-            display = Display(TextUpdate(successPane = successPane))
+            display = ShareNetworkedAccountsDisplay(text = TextUpdate(successPane = successPane))
         )
 
         whenever(

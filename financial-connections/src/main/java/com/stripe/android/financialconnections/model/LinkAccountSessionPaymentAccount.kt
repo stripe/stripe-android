@@ -15,7 +15,13 @@ internal data class LinkAccountSessionPaymentAccount(
     @SerialName(value = "networking_successful")
     val networkingSuccessful: Boolean? = null,
     @SerialName(value = "next_pane")
-    val nextPane: FinancialConnectionsSessionManifest.Pane? = null
+    val nextPane: FinancialConnectionsSessionManifest.Pane? = null,
+    /**
+     * Server-driven content for the panes that follow attaching the payment account,
+     * e.g. the instant microdeposit verification panes.
+     */
+    @SerialName(value = "display")
+    val display: TextUpdate? = null,
 ) {
 
     @Serializable

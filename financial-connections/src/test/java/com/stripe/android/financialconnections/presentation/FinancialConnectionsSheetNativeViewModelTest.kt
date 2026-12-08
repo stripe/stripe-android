@@ -49,6 +49,7 @@ import com.stripe.android.financialconnections.model.FinancialConnectionsSession
 import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest.Pane
 import com.stripe.android.financialconnections.navigation.topappbar.TopAppBarStateUpdate
 import com.stripe.android.financialconnections.presentation.FinancialConnectionsSheetNativeViewEffect.Finish
+import com.stripe.android.financialconnections.repository.InstantMicrodepositContentRepository
 import com.stripe.android.financialconnections.ui.theme.Theme
 import com.stripe.android.financialconnections.utils.TestNavigationManager
 import com.stripe.android.financialconnections.utils.UriUtils
@@ -639,6 +640,54 @@ internal class FinancialConnectionsSheetNativeViewModelTest {
             .doesNotContain("linked_accounts.click.nav_bar.logo")
     }
 
+    @Test
+    fun `completion - bank account verified with instant microdeposits doesn't use microdeposits`() = runTest {
+        val usesMicrodeposits = completeManualEntrySession(verifiedWithInstantMicrodeposits = true)
+
+        assertThat(usesMicrodeposits).isFalse()
+    }
+
+    @Test
+    fun `completion - bank account not verified with instant microdeposits uses microdeposits`() = runTest {
+        val usesMicrodeposits = completeManualEntrySession(verifiedWithInstantMicrodeposits = false)
+
+        assertThat(usesMicrodeposits).isTrue()
+    }
+
+    private suspend fun completeManualEntrySession(verifiedWithInstantMicrodeposits: Boolean): Boolean {
+        val session = financialConnectionsSessionWithNoMoreAccounts.copy(
+            paymentAccount = BankAccount(id = "ba_123", last4 = "8880"),
+        )
+        whenever(completeFinancialConnectionsSession(anyOrNull(), anyOrNull())).thenReturn(
+            CompleteFinancialConnectionsSession.Result(
+                session = session,
+                status = "completed",
+            )
+        )
+        val instantMicrodepositContentRepository = InstantMicrodepositContentRepository(SavedStateHandle())
+        if (verifiedWithInstantMicrodeposits) {
+            instantMicrodepositContentRepository.markVerified()
+        }
+        val viewModel = createViewModel(
+            initialState = stateWithLinkBrand(LinkBrand.Link).copy(
+                flowType = FinancialConnectionsSheetFlowType.ForData,
+                isLinkWithStripe = false,
+                manualEntryUsesMicrodeposits = true,
+            ),
+            instantMicrodepositContentRepository = instantMicrodepositContentRepository,
+        )
+
+        nativeAuthFlowCoordinator().emit(Complete())
+
+        val viewEffect = viewModel.stateFlow.value.viewEffect
+        require(viewEffect is Finish)
+        val result = viewEffect.result
+        require(result is Completed)
+        val paymentAccount = requireNotNull(result.financialConnectionsSession?.paymentAccount)
+        require(paymentAccount is BankAccount)
+        return paymentAccount.usesMicrodeposits
+    }
+
     private fun stateWithLinkBrand(linkBrand: LinkBrand) = FinancialConnectionsSheetNativeState(
         flowType = FinancialConnectionsSheetFlowType.ForData,
         webAuthFlow = WebAuthFlowState.Uninitialized,
@@ -674,6 +723,8 @@ internal class FinancialConnectionsSheetNativeViewModelTest {
             FakeCurrentLinkBrand(initialState.linkBrand),
         eventTracker: FinancialConnectionsAnalyticsTracker = this.eventTracker,
         presentSheet: PresentSheet = FakePresentSheet(),
+        instantMicrodepositContentRepository: InstantMicrodepositContentRepository =
+            InstantMicrodepositContentRepository(SavedStateHandle()),
     ) = FinancialConnectionsSheetNativeViewModel(
         eventTracker = eventTracker,
         eventContext = FinancialConnectionsEventContext(null),
@@ -686,6 +737,7 @@ internal class FinancialConnectionsSheetNativeViewModelTest {
         navigationManager = TestNavigationManager(),
         currentLinkBrand = currentLinkBrand,
         presentSheet = presentSheet,
+        instantMicrodepositContentRepository = instantMicrodepositContentRepository,
         savedStateHandle = SavedStateHandle(),
         initialState = initialState,
         createInstantDebitsResult = createInstantDebitsResult,

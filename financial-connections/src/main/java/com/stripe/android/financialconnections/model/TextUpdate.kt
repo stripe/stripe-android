@@ -29,6 +29,31 @@ internal data class TextUpdate(
     val idConsentContentPane: IDConsentContentPane? = null,
     @SerialName("streamlined_consent_pane")
     val streamlinedConsentPane: StreamlinedConsentPane? = null,
+    @SerialName("manual_entry_sending_microdeposit_pane")
+    val manualEntrySendingMicrodepositPane: GenericScreenPane? = null,
+    @SerialName("manual_entry_amounts_verification_pane")
+    val manualEntryAmountsVerificationPane: GenericScreenPane? = null,
+    @SerialName("manual_entry_failed_pane")
+    val manualEntryFailedPane: GenericScreenPane? = null,
+    @SerialName("manual_entry_failed_verification_attempt")
+    val manualEntryFailedVerificationAttempt: ManualEntryFailedVerificationAttempt? = null,
+) : Parcelable
+
+/**
+ * A pane whose content is fully described by a server-driven [FinancialConnectionsGenericInfoScreen].
+ */
+@Serializable
+@Parcelize
+internal data class GenericScreenPane(
+    @SerialName("screen")
+    val screen: FinancialConnectionsGenericInfoScreen,
+) : Parcelable
+
+@Serializable
+@Parcelize
+internal data class ManualEntryFailedVerificationAttempt(
+    @SerialName("error_message")
+    val errorMessage: String,
 ) : Parcelable
 
 @Serializable
