@@ -1,7 +1,9 @@
 # CHANGELOG
 
-NEXT_VERSION_BUMP: MINOR
+NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
+
+## 24.1.0 - 2026-12-07
 
 ### Mobile Checkout Elements (private preview)
 * [FIXED] Fixed confirmation failures in the Google Pay sheet which could occur when automatic tax was enabled
