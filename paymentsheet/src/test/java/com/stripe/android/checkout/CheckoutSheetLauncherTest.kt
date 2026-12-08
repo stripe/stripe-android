@@ -348,6 +348,8 @@ internal class CheckoutSheetLauncherTest {
     @Test
     fun `formActivityLauncher does not update state on error result`() = testScenario {
         selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val customer = createCustomerState()
+        customerStateHolder.setCustomerState(customer)
         launchForm("card")
 
         val result = EmbeddedActivityResult.Error(
@@ -358,6 +360,7 @@ internal class CheckoutSheetLauncherTest {
         val callback = registerCall.callback.asCallbackFor<EmbeddedActivityResult>()
 
         callback.onActivityResult(result)
+        assertThat(customerStateHolder.customer.value).isEqualTo(customer)
         assertThat(sheetStateHolder.sheetIsOpen).isFalse()
         assertThat(selectionHolder.temporarySelection.value).isNull()
         assertThat(selectionHolder.selection.value).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)

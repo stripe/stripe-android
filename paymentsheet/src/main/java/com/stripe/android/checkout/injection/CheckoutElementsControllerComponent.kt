@@ -59,6 +59,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.InternalRowSelectionCallback
 import com.stripe.android.paymentelement.embedded.content.EmbeddedHostProcessing
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSelectionChooser
+import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
 import com.stripe.android.paymentelement.embedded.linkinline.NoEmbeddedLinkInlineVerificationGateModule
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.core.analytics.RealErrorReporter
@@ -149,6 +150,9 @@ import javax.inject.Singleton
 )
 internal interface CheckoutElementsControllerComponent {
     val checkoutElementsController: CheckoutElementsController
+    val stateHolder: CheckoutElementsControllerStateHolder
+    val customerStateHolder: CustomerStateHolder
+    val sheetStateHolder: SheetStateHolder
 
     @Component.Factory
     interface Factory {

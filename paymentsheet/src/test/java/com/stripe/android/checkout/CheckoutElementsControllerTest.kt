@@ -11,6 +11,7 @@ import app.cash.turbine.test
 import app.cash.turbine.turbineScope
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkout.CheckoutElementsController.Address
+import com.stripe.android.checkout.injection.CheckoutElementsControllerComponent
 import com.stripe.android.checkout.injection.DaggerCheckoutElementsControllerComponent
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutFetch
@@ -42,7 +43,6 @@ import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferen
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
 import com.stripe.android.paymentelement.confirmation.ConfirmationSaver
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
-import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.DefaultPrefsRepository
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -365,6 +365,68 @@ internal class CheckoutElementsControllerTest {
             assertThat(committedSavedPaymentMethodId).isEqualTo("pm_saved_card")
             assertThat(requireNotNull(committedState).checkoutSessionResponse.amount).isEqualTo(6099L)
         }
+
+    @Test
+    fun `configure tax reload preserves first selection and keeps null selection empty`() {
+        runTaxReloadSelectionScenario(firstSelection = true, removeFirst = false)
+        runTaxReloadSelectionScenario(firstSelection = false, removeFirst = false)
+    }
+
+    @Test
+    fun `configure tax reload falls back to second proposal when first selection is removed`() {
+        runTaxReloadSelectionScenario(firstSelection = true, removeFirst = true)
+    }
+
+    private fun runTaxReloadSelectionScenario(firstSelection: Boolean, removeFirst: Boolean) = runTest {
+        persistSavedSelection("pm_saved_card")
+        networkRule.enqueueSuccessfulInit(
+            combine(
+                automaticTaxFor("billing"),
+                { json -> if (firstSelection) savedCustomerWithTwoCards()(json) else json.remove("customer") },
+            ),
+        )
+        networkRule.checkoutUpdate {
+            // The next element load proposes the persisted second card instead of the first card.
+            persistSavedSelection("pm_second_card")
+            successResponseFactory(
+                combine(
+                    automaticTaxFor("billing"),
+                    savedCustomerWithTwoCards(),
+                    withTotal(6099),
+                    { json ->
+                        json.put("customer_email", "second@example.com")
+                        if (removeFirst) json.getJSONObject("customer").getJSONArray("payment_methods").remove(0)
+                    },
+                ),
+            )(it)
+        }
+        val setup = createControllerSetup(SavedStateHandle(), DEFAULT_INTEGRATION_NAME)
+        val configuration = configurationWithDefaultBillingAddress(email = "collected@example.com")
+        assertThat(setup.controller.configure(DEFAULT_CLIENT_SECRET, configuration))
+            .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        val state = requireNotNull(setup.stateHolder.state)
+        val expectedId = when {
+            !firstSelection -> null
+            removeFirst -> "pm_second_card"
+            else -> "pm_saved_card"
+        }
+        assertThat((state.paymentSelection as? PaymentSelection.Saved)?.paymentMethod?.id).isEqualTo(expectedId)
+        assertThat(state.checkoutSessionResponse.amount).isEqualTo(6099L)
+        assertThat((state.paymentMethodMetadata?.stripeIntent as? PaymentIntent)?.amount).isEqualTo(6099L)
+        val expectedCustomerIds = if (removeFirst) {
+            listOf("pm_second_card")
+        } else {
+            listOf("pm_saved_card", "pm_second_card")
+        }
+        assertThat(setup.customerStateHolder.customer.value?.paymentMethods?.map { it.id })
+            .containsExactlyElementsIn(expectedCustomerIds)
+        assertThat(state.temporarySelection).isNull()
+        assertThat(state.previousNewSelections.isEmpty).isTrue()
+        assertThat(state.savedPaymentMethodSelectionState).isEqualTo(SavedPaymentMethodSelectionState.Idle)
+        assertThat(state.linkEagerPresentationSuppressed).isFalse()
+        assertThat(state.collectedDetails.email).isEqualTo("collected@example.com")
+        assertThat(state.checkoutSessionResponse.fixedEmail).isEqualTo("second@example.com")
+    }
 
     @Test
     fun `configure does not emit session when the saved payment method tax update fails`() =
@@ -991,6 +1053,188 @@ internal class CheckoutElementsControllerTest {
     }
 
     @Test
+    fun `suspended mutation restores the previously committed session`() = runTest {
+        networkRule.defaultInit()
+        val parent = SavedStateHandle()
+        val setup = createControllerSetup(parent, DEFAULT_INTEGRATION_NAME)
+        assertThat(setup.controller.configure(DEFAULT_CLIENT_SECRET, configurationWithPaymentElement()))
+            .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        val started = Turbine<Unit>()
+        val resumed = Turbine<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val work = async {
+            setup.controller.runServerUpdate {
+                started.add(Unit)
+                release.await()
+                resumed.add(Unit)
+                Result.success(Unit)
+            }
+        }
+        started.awaitItem()
+        testScheduler.runCurrent()
+        assertThat(setup.controller.isUpdating.value).isTrue()
+        setup.stateHolder.state = requireNotNull(setup.stateHolder.state).copy(
+            savedPaymentMethodSelectionState = SavedPaymentMethodSelectionState.Pending("pm_pending"),
+        )
+
+        val saved = parent.simulateProcessDeath()
+        work.cancelAndJoin()
+        setup.controller.destroy()
+        val restored = createControllerSetup(saved, DEFAULT_INTEGRATION_NAME)
+        assertThat(restored.controller.session.value?.id).isEqualTo(DEFAULT_CHECKOUT_SESSION_ID)
+        assertThat(restored.stateHolder.state?.savedPaymentMethodSelectionState)
+            .isEqualTo(SavedPaymentMethodSelectionState.Idle)
+        restored.controller.isUpdating.test {
+            assertThat(awaitItem()).isFalse()
+            release.complete(Unit)
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+        resumed.expectNoEvents()
+        resumed.ensureAllEventsConsumed()
+        started.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `suspended same secret configure restores the previously committed session`() =
+        runSuspendedConfigureRestoreScenario(configureFirst = true, differentSecret = false)
+
+    @Test
+    fun `suspended different secret configure restores no session`() =
+        runSuspendedConfigureRestoreScenario(configureFirst = true, differentSecret = true)
+
+    @Test
+    fun `suspended first configure restores no session`() =
+        runSuspendedConfigureRestoreScenario(configureFirst = false, differentSecret = false)
+
+    private fun runSuspendedConfigureRestoreScenario(
+        configureFirst: Boolean,
+        differentSecret: Boolean,
+    ) = runTest {
+        val parent = SavedStateHandle()
+        val setup = createControllerSetup(parent, DEFAULT_INTEGRATION_NAME)
+        if (configureFirst) {
+            networkRule.defaultInit()
+            assertThat(setup.controller.configure(DEFAULT_CLIENT_SECRET, configurationWithPaymentElement()))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            setup.stateHolder.state = requireNotNull(setup.stateHolder.state).copy(
+                savedPaymentMethodSelectionState = SavedPaymentMethodSelectionState.Pending("pm_pending"),
+            )
+        }
+        val started = Turbine<Unit>()
+        val finished = Turbine<Unit>()
+        val release = CountDownLatch(1)
+        networkRule.checkoutInit(
+            sessionId = if (differentSecret) "cs_test_other" else DEFAULT_CHECKOUT_SESSION_ID,
+        ) { response ->
+            started.add(Unit)
+            check(release.await(10, TimeUnit.SECONDS)) { "Timed out releasing configure response" }
+            successResponse(response)
+        }
+        val work = async {
+            setup.controller.configure(
+                if (differentSecret) "cs_test_other_secret_example" else DEFAULT_CLIENT_SECRET,
+                configurationWithPaymentElement(),
+            )
+            finished.add(Unit)
+        }
+        try {
+            started.awaitItem()
+            testScheduler.runCurrent()
+            assertThat(setup.controller.isUpdating.value).isTrue()
+            val saved = parent.simulateProcessDeath()
+            work.cancel()
+            setup.controller.destroy()
+            val restored = createControllerSetup(saved, DEFAULT_INTEGRATION_NAME)
+            if (configureFirst && !differentSecret) {
+                assertThat(restored.controller.session.value?.id).isEqualTo(DEFAULT_CHECKOUT_SESSION_ID)
+                assertThat(restored.stateHolder.state?.savedPaymentMethodSelectionState)
+                    .isEqualTo(SavedPaymentMethodSelectionState.Idle)
+            } else {
+                assertThat(restored.controller.session.value).isNull()
+                assertThat(restored.stateHolder.state).isNull()
+            }
+            restored.controller.isUpdating.test {
+                assertThat(awaitItem()).isFalse()
+                release.countDown()
+                work.cancelAndJoin()
+                testScheduler.advanceUntilIdle()
+                expectNoEvents()
+            }
+            finished.expectNoEvents()
+        } finally {
+            release.countDown()
+            work.cancelAndJoin()
+        }
+        started.ensureAllEventsConsumed()
+        finished.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `restored open sheet blocks mutations without reporting updating`() = runTest {
+        networkRule.defaultInit()
+        val parent = SavedStateHandle()
+        val setup = createControllerSetup(parent, DEFAULT_INTEGRATION_NAME)
+        assertThat(setup.controller.configure(DEFAULT_CLIENT_SECRET, configurationWithPaymentElement()))
+            .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        setup.sheetStateHolder.sheetIsOpen = true
+
+        val restored = createControllerSetup(parent.simulateProcessDeath(), DEFAULT_INTEGRATION_NAME)
+        assertThat(restored.sheetStateHolder.sheetIsOpen).isTrue()
+        restored.controller.isUpdating.test {
+            assertThat(awaitItem()).isFalse()
+            val result = restored.controller.runServerUpdate { error("Open sheet must block admission") }
+            assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
+            assertThat((result as CheckoutElementsController.OperationResult.Failed).error.message)
+                .isEqualTo("Cannot mutate checkout session while a payment flow is presented.")
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `session emits for each interaction state write with a selected payment option`() = runTest {
+        networkRule.defaultInit()
+        val setup = createControllerSetup(SavedStateHandle(), DEFAULT_INTEGRATION_NAME)
+        assertThat(setup.controller.configure(DEFAULT_CLIENT_SECRET, configurationWithPaymentElement()))
+            .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+        setup.stateHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        setup.controller.session.test {
+            var previous = requireNotNull(awaitItem())
+            suspend fun assertNewSession() {
+                val next = requireNotNull(awaitItem())
+                assertThat(next).isNotSameInstanceAs(previous)
+                assertThat(next.id).isEqualTo(previous.id)
+                assertThat(next.paymentOption).isNotNull()
+                assertThat(next.paymentOption?.label).isEqualTo(previous.paymentOption?.label)
+                assertThat(next.totals).isEqualTo(previous.totals)
+                previous = next
+            }
+            setup.stateHolder.setTemporarySelection("card")
+            assertNewSession()
+            setup.stateHolder.setPreviousNewSelections(
+                Bundle().apply {
+                    putParcelable("cashapp", PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
+                }
+            )
+            assertNewSession()
+            setup.stateHolder.state = requireNotNull(setup.stateHolder.state).copy(
+                savedPaymentMethodSelectionState = SavedPaymentMethodSelectionState.Pending("pm_pending"),
+            )
+            assertNewSession()
+            setup.stateHolder.state = requireNotNull(setup.stateHolder.state).copy(
+                savedPaymentMethodSelectionState = SavedPaymentMethodSelectionState.Failed("Failed".resolvableString),
+            )
+            assertNewSession()
+            setup.stateHolder.state = requireNotNull(setup.stateHolder.state).copy(
+                linkEagerPresentationSuppressed = true,
+            )
+            assertNewSession()
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `configure after destroy fails without a request`() = runTest {
         val controller = createController()
         controller.destroy()
@@ -1551,8 +1795,10 @@ internal class CheckoutElementsControllerTest {
     }
 
     @Test
-    fun `updateEmail fails when session has customer_email`() = runMutationScenario {
+    fun `updateEmail fails when session has customer_email`() = runMutationScenario(assertLoadingConsumed = true) {
+        assertThat(isUpdatingTurbine.awaitItem()).isFalse()
         assertEmailUpdateRejected("local@example.com")
+        testScheduler.runCurrent()
     }
 
     @Test
@@ -1968,7 +2214,9 @@ internal class CheckoutElementsControllerTest {
     @Test
     fun `local updates are rejected after the session completes`() = runMutationScenario(
         initModifier = { it.remove("customer_email") },
+        assertLoadingConsumed = true,
     ) {
+        assertThat(isUpdatingTurbine.awaitItem()).isFalse()
         commitCompletedSession()
         val before = committedState()
 
@@ -1978,6 +2226,7 @@ internal class CheckoutElementsControllerTest {
         assertThat(shippingResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
         assertThat(emailResult).isInstanceOf(CheckoutElementsController.OperationResult.Failed::class.java)
         assertThat(committedState()).isEqualTo(before)
+        testScheduler.runCurrent()
     }
 
     @Test
@@ -2454,9 +2703,11 @@ internal class CheckoutElementsControllerTest {
     private fun configurationWithPaymentElement() = CheckoutElementsController.Configuration()
         .paymentElement(PaymentElement.Configuration())
 
-    private fun configurationWithDefaultBillingAddress(): CheckoutElementsController.Configuration {
+    private fun configurationWithDefaultBillingAddress(
+        email: String? = null,
+    ): CheckoutElementsController.Configuration {
         return configurationWithPaymentElement().defaults(
-            CheckoutElementsController.Configuration.Defaults().billingDetails(
+            CheckoutElementsController.Configuration.Defaults().email(email).billingDetails(
                 CheckoutElementsController.Configuration.Defaults.ContactDetails().address(
                     CheckoutElementsController.Address(country = "US")
                         .city("San Francisco")
@@ -2658,29 +2909,30 @@ internal class CheckoutElementsControllerTest {
             CheckoutElementsControllerStateHolder.STATE_KEY
         )
         controllerSavedState.handle.getLiveData<CustomerState>(CustomerStateHolder.SAVED_CUSTOMER)
-        val controller = destroyControllerRule.track(
-            DaggerCheckoutElementsControllerComponent.factory().create(
-                application = applicationContext,
-                paymentElementCallbackIdentifier = integrationName,
-                resultCallback = CheckoutElementsController.ResultCallback {},
-                rowSelectionBehavior = PaymentElement.RowSelectionBehavior.default(),
-                checkoutElementsControllerSavedState = controllerSavedState,
-            ).checkoutElementsController
+        val component = DaggerCheckoutElementsControllerComponent.factory().create(
+            application = applicationContext,
+            paymentElementCallbackIdentifier = integrationName,
+            resultCallback = CheckoutElementsController.ResultCallback {},
+            rowSelectionBehavior = PaymentElement.RowSelectionBehavior.default(),
+            checkoutElementsControllerSavedState = controllerSavedState,
         )
+        val controller = destroyControllerRule.track(component.checkoutElementsController)
         return ControllerSetup(
             controller = controller,
-            stateHolder = CheckoutElementsControllerStateFactory.createStateHolder(controllerSavedState.handle),
-            sheetStateHolder = SheetStateHolder(controllerSavedState.handle),
+            component = component,
             savedStateHandle = controllerSavedState.handle,
         )
     }
 
     private class ControllerSetup(
         val controller: CheckoutElementsController,
-        val stateHolder: CheckoutElementsControllerStateHolder,
-        val sheetStateHolder: SheetStateHolder,
+        val component: CheckoutElementsControllerComponent,
         val savedStateHandle: SavedStateHandle,
-    )
+    ) {
+        val stateHolder get() = component.stateHolder
+        val customerStateHolder get() = component.customerStateHolder
+        val sheetStateHolder get() = component.sheetStateHolder
+    }
 
     private fun runConfigureScenario(
         clientSecret: String = DEFAULT_CLIENT_SECRET,
