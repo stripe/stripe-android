@@ -24,6 +24,8 @@ internal data class OnrampUiState(
     val screen: Screen = Screen.Loading,
     val email: String = "",
     val linkAuthIntentId: String? = null,
+    // The backend flow token for completing linkAuthIntentId after the user consents.
+    val linkAuthFlowToken: String? = null,
     val consentedLinkAuthIntentIds: List<String> = emptyList(),
     @TypeParceler<PaymentMethodDisplayData?, NullPaymentMethodDisplayDataParceler>
     val selectedPaymentData: PaymentMethodDisplayData? = null,
@@ -37,7 +39,10 @@ internal data class OnrampUiState(
     val walletOwnershipChallengeExpiresAt: String? = null,
     val walletOwnershipSignatureInput: String = "",
     val walletOwnershipVerified: Boolean? = null,
-    val authToken: String? = null,
+    // The backend session, available once the user has authorized with Link.
+    val sessionToken: String? = null,
+    val cryptoCustomerId: String? = null,
+    val linkSsoEnabled: Boolean = false,
     @TypeParceler<OnrampSessionResponse?, NullOnrampSessionResponseParceler>
     val onrampSession: OnrampSessionResponse? = null,
     val loadingMessage: String? = null,

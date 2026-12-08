@@ -122,16 +122,15 @@ internal class OnrampE2EPage(
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     fun loginAndAuthenticateWithOtp() {
-        loginAndAuthenticateWithOtp(E2E_EMAIL, E2E_PASSWORD)
+        loginAndAuthenticateWithOtp(E2E_EMAIL)
     }
 
-    fun loginAndAuthenticateWithOtp(email: String, password: String) {
+    fun loginAndAuthenticateWithOtp(email: String) {
         waitForTag(LOGIN_EMAIL_TAG)
         replaceTag(LOGIN_EMAIL_TAG, email)
-        replaceTag(LOGIN_PASSWORD_TAG, password)
         hideKeyboard()
 
-        clickTag(LOGIN_LOGIN_BUTTON_TAG)
+        clickTag(LOGIN_CONTINUE_BUTTON_TAG)
         clickTag(AUTHENTICATE_BUTTON_TAG)
         enterLinkOtp()
         acceptOAuthConsentIfShown()
@@ -143,9 +142,8 @@ internal class OnrampE2EPage(
 
         waitForTag(LOGIN_EMAIL_TAG)
         replaceTag(LOGIN_EMAIL_TAG, user.email)
-        replaceTag(LOGIN_PASSWORD_TAG, user.password)
         hideKeyboard()
-        clickTag(LOGIN_REGISTER_BUTTON_TAG)
+        clickTag(LOGIN_CONTINUE_BUTTON_TAG)
 
         replaceTag(REGISTRATION_PHONE_TAG, user.phone)
         replaceTag(REGISTRATION_COUNTRY_TAG, user.country)
@@ -587,7 +585,6 @@ internal class OnrampE2EPage(
 internal data class FreshOnrampUser(
     val name: String,
     val email: String,
-    val password: String,
     val phone: String,
     val country: String,
 ) {
@@ -599,7 +596,6 @@ internal data class FreshOnrampUser(
             return FreshOnrampUser(
                 name = name,
                 email = "$name@stripe.com",
-                password = E2E_PASSWORD,
                 phone = uuid.testPhoneNumber(country),
                 country = country,
             )
@@ -660,7 +656,6 @@ private data class TestKycAddress(
 }
 
 internal const val E2E_EMAIL = "onramptest2@stripe.com"
-internal const val E2E_PASSWORD = "testing1234"
 
 private const val LINK_CLOSE_DESCRIPTION = "Close"
 private const val LINK_PRIMARY_BUTTON_TAG = "PrimaryButtonTag"

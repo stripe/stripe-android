@@ -26,7 +26,7 @@ import com.stripe.android.crypto.onramp.model.PaymentMethodSelection
 internal fun OnrampScreen(
     viewModel: OnrampViewModel,
     modifier: Modifier = Modifier,
-    onAuthenticateUser: (String) -> Unit,
+    onAuthenticateUser: () -> Unit,
     onRegisterWalletAddress: (String, CryptoNetwork) -> Unit,
     onStartVerification: () -> Unit,
     onShowUserAttestation: () -> Unit,
@@ -58,8 +58,7 @@ internal fun OnrampScreen(
             }
             Screen.LoginSignup -> {
                 LoginSignupScreen(
-                    onRegister = viewModel::registerUser,
-                    onLogin = viewModel::loginUser,
+                    onContinue = viewModel::continueWithEmail,
                     onCollectGooglePay = {
                         onCollectPayment(PaymentMethodSelection.GooglePay(currencyCode = "USD", amount = 0L))
                     },
@@ -111,7 +110,6 @@ internal fun OnrampScreen(
             Screen.AuthenticatedOperations -> {
                 AuthenticatedOperationsScreen(
                     uiState = uiState,
-                    onAuthenticate = onAuthenticateUser,
                     onRegisterWalletAddress = onRegisterWalletAddress,
                     onDeleteWallet = viewModel::deleteWallet,
                     onRefreshWallets = viewModel::refreshWallets,

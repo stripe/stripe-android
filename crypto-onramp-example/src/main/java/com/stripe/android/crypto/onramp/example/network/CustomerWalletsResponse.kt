@@ -7,7 +7,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CustomerWalletsResponse(
-    val count: Int,
     val data: List<CustomerWallet>
 )
 

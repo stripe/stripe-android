@@ -10,10 +10,10 @@ import com.stripe.android.link.LinkAppearance
 
 internal object OnrampConfigurationFactory {
     @Suppress("MagicNumber")
-    fun create(): OnrampConfiguration {
+    fun create(publishableKey: String): OnrampConfiguration {
         return OnrampConfiguration()
             .merchantDisplayName(merchantDisplayName = MERCHANT_NAME)
-            .publishableKey(publishableKey = PUBLISHABLE_KEY)
+            .publishableKey(publishableKey = publishableKey)
             .appearance(
                 appearance = LinkAppearance()
                     .lightColors(
@@ -55,7 +55,3 @@ internal object OnrampConfigurationFactory {
 
 private const val MERCHANT_NAME = "Onramp Example"
 private const val SAMSUNG_PAY_SERVICE_ID = "b8b643b7b90940af8c53cb"
-
-@Suppress("MaxLineLength")
-private const val PUBLISHABLE_KEY =
-    "pk_test_51K9W3OHMaDsveWq0oLP0ZjldetyfHIqyJcz27k2BpMGHxu9v9Cei2tofzoHncPyk3A49jMkFEgTOBQyAMTUffRLa00xzzARtZO"

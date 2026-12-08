@@ -23,7 +23,7 @@ import com.stripe.android.crypto.onramp.example.AUTHENTICATE_BUTTON_TAG
 @Composable
 internal fun AuthenticationScreen(
     email: String,
-    onAuthenticate: (String) -> Unit,
+    onAuthenticate: () -> Unit,
     onUpdatePhoneNumber: (String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -63,23 +63,11 @@ internal fun AuthenticationScreen(
 }
 
 @Composable
-internal fun AuthenticateSection(
-    onAuthenticate: (String) -> Unit
+private fun AuthenticateSection(
+    onAuthenticate: () -> Unit
 ) {
-    var oauthScopes by remember { mutableStateOf(DEFAULT_OAUTH_SCOPES) }
-
-    OutlinedTextField(
-        value = oauthScopes,
-        onValueChange = { oauthScopes = it },
-        label = { Text("Request OAuth scopes (optional)") },
-        placeholder = { Text("userinfo:read,kyc:share") },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp)
-    )
-
     Button(
-        onClick = { onAuthenticate(oauthScopes) },
+        onClick = onAuthenticate,
         modifier = Modifier
             .testTag(AUTHENTICATE_BUTTON_TAG)
             .fillMaxWidth()
@@ -122,6 +110,3 @@ private fun UpdatePhoneNumberSection(
         }
     }
 }
-
-private const val DEFAULT_OAUTH_SCOPES =
-    "kyc.status:read,crypto:ramp,auth.persist_login:read"

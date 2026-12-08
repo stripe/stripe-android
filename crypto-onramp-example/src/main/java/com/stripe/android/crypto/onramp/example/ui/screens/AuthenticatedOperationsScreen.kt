@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stripe.android.crypto.onramp.example.AUTHENTICATED_OPERATIONS_TAG
 import com.stripe.android.crypto.onramp.example.BACK_TO_SIGN_IN_BUTTON_TAG
@@ -38,7 +37,6 @@ import com.stripe.android.paymentsheet.PaymentSheet
 @Suppress("LongMethod")
 internal fun AuthenticatedOperationsScreen(
     uiState: OnrampUiState,
-    onAuthenticate: (String) -> Unit,
     onRegisterWalletAddress: (String, CryptoNetwork) -> Unit,
     onDeleteWallet: (CustomerWallet) -> Unit,
     onRefreshWallets: () -> Unit,
@@ -115,13 +113,6 @@ internal fun AuthenticatedOperationsScreen(
             selectedSettlementSpeed = uiState.settlementSpeed,
             onSelectSettlementSpeed = onSelectSettlementSpeed
         )
-
-        Text(
-            text = "Request scopes",
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-        AuthenticateSection(onAuthenticate = onAuthenticate)
 
         WalletAddressSection(
             wallets = uiState.wallets,

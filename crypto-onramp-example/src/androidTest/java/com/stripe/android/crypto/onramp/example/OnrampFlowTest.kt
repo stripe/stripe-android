@@ -92,7 +92,7 @@ internal class OnrampFlowTest {
         page.collectKycInfo(user)
         page.confirmKycVerification()
         page.failIdentityVerification()
-        page.loginAndAuthenticateWithOtp(user.email, user.password)
+        page.loginAndAuthenticateWithOtp(user.email)
         page.completeIdentityVerification()
     }
 

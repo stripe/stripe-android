@@ -22,10 +22,11 @@ import com.stripe.android.crypto.onramp.example.model.OnrampUserData
 import com.stripe.android.crypto.onramp.example.model.Screen
 import com.stripe.android.crypto.onramp.example.model.SourceCurrency
 import com.stripe.android.crypto.onramp.example.network.CustomerWallet
-import com.stripe.android.crypto.onramp.example.network.LoginSignUpResponse
 import com.stripe.android.crypto.onramp.example.network.OnrampSessionResponse
 import com.stripe.android.crypto.onramp.example.network.SettlementSpeed
 import com.stripe.android.crypto.onramp.example.network.TestBackendRepository
+import com.stripe.android.crypto.onramp.example.network.backendError
+import com.stripe.android.crypto.onramp.example.network.displayMessage
 import com.stripe.android.crypto.onramp.example.store.OnrampUserDataStore
 import com.stripe.android.crypto.onramp.model.CryptoNetwork
 import com.stripe.android.crypto.onramp.model.KycInfo
@@ -63,6 +64,7 @@ import com.stripe.android.crypto.onramp.model.compliance.ComplianceIdentifierTyp
 import com.stripe.android.crypto.onramp.model.compliance.SubmitIdentifiersResult
 import com.stripe.android.link.utils.isLinkAuthorizationError
 import com.stripe.android.paymentsheet.PaymentSheet
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -101,8 +103,9 @@ internal class OnrampViewModel(
     private val testBackendRepository = TestBackendRepository()
     private val userDataStore = OnrampUserDataStore(getApplication<Application>().applicationContext)
 
-    private val savedUiState: OnrampUiState?
-        get() = savedStateHandle[KEY_UI_STATE]
+    // Read once at creation, before the UI state starts being saved, so it reflects only state
+    // restored from a previous instance.
+    private val savedUiState: OnrampUiState? = savedStateHandle[KEY_UI_STATE]
 
     private val _uiState = MutableStateFlow(
         savedUiState ?: OnrampUiState(
@@ -123,6 +126,11 @@ internal class OnrampViewModel(
     val initializationFailureAlert: StateFlow<OnrampAlert?> =
         _initializationFailureAlert.asStateFlow()
 
+    // Whether Onramp has been configured with the backend's publishable key. The Activity waits
+    // for this before creating the presenter, which reads the configuration when it's created.
+    private val _onrampConfigured = MutableStateFlow(false)
+    val onrampConfigured: StateFlow<Boolean> = _onrampConfigured.asStateFlow()
+
     private val _checkoutEvent = MutableStateFlow<CheckoutEvent?>(null)
     val checkoutEvent: StateFlow<CheckoutEvent?> = _checkoutEvent.asStateFlow()
 
@@ -132,106 +140,98 @@ internal class OnrampViewModel(
     private val _updateAddressEvent = MutableStateFlow(false)
     val updateAddressEvent: StateFlow<Boolean> = _updateAddressEvent.asStateFlow()
 
-    private val minPasswordLength = 8
+    private var initializationJob: Job? = null
 
     init {
+        initialize()
+
         viewModelScope.launch {
-            when (val result = onrampCoordinator.configure(OnrampConfigurationFactory.create())) {
-                is OnrampConfigurationResult.Completed -> Unit
-                is OnrampConfigurationResult.Failed -> {
-                    _initializationFailureAlert.value = OnrampAlert(
-                        title = "Failed to initialize CryptoOnrampCoordinator",
-                        message = result.error.message ?: "Unknown error"
-                    )
-                }
-            }
-
-            if (savedUiState == null) {
-                val savedUser = userDataStore.load()
-                _uiState.update { currentState ->
-                    savedUser?.let {
-                        currentState.copy(
-                            email = it.email,
-                            authToken = it.authToken,
-                            screen = Screen.SeamlessSignIn
-                        )
-                    } ?: currentState.copy(screen = Screen.LoginSignup)
-                }
-            }
-
             _uiState.collect { state ->
                 savedStateHandle[KEY_UI_STATE] = state
             }
         }
     }
 
-    fun registerUser(email: String, password: String) = authenticateUser(
-        email = email,
-        password = password,
-        loadingMessage = "Registering...",
-        successMessage = "Sign up successful!",
-        failureLabel = "Sign up",
-        request = { currentEmail, currentPassword ->
-            testBackendRepository.signUp(currentEmail, currentPassword, false)
-        }
-    )
+    /**
+     * Retries initialization after loading the backend configuration or configuring Onramp failed.
+     */
+    fun retryInitialization() {
+        _initializationFailureAlert.value = null
+        initialize()
+    }
 
-    fun loginUser(email: String, password: String) = authenticateUser(
-        email = email,
-        password = password,
-        loadingMessage = "Logging in...",
-        successMessage = "Log in successful!",
-        failureLabel = "Log in",
-        request = { currentEmail, currentPassword ->
-            testBackendRepository.logIn(currentEmail, currentPassword, false)
-        }
-    )
+    private fun initialize() {
+        if (_onrampConfigured.value || initializationJob?.isActive == true) return
 
-    private fun authenticateUser(
-        email: String,
-        password: String,
-        loadingMessage: String,
-        successMessage: String,
-        failureLabel: String,
-        request: suspend (String, String) -> Result<LoginSignUpResponse, FuelError>,
-    ) = viewModelScope.launch {
-        val trimmedEmail = validateEmail(email) ?: return@launch
-        if (!validatePassword(password)) return@launch
+        initializationJob = viewModelScope.launch {
+            // Stay on the loading screen until Onramp is configured, so sign-in can't start without it.
+            if (!configureOnramp()) return@launch
 
-        _uiState.update {
-            it.copy(
-                screen = Screen.Loading,
-                email = trimmedEmail,
-                loadingMessage = loadingMessage
-            )
-        }
-
-        when (val result = request(trimmedEmail, password)) {
-            is Result.Success -> {
-                val response = result.value
-                if (response.success) {
-                    _message.value = successMessage
-                    _uiState.update { it.copy(authToken = response.token) }
-                    checkIfLinkUser(trimmedEmail)
-                } else {
-                    resetToLoginSignup(message = "$failureLabel failed: Unknown Error")
+            if (savedUiState == null) {
+                // Seamless sign-in needs a stored session and Link SSO enabled for the backend.
+                val savedUser = userDataStore.load()?.takeIf { _uiState.value.linkSsoEnabled }
+                _uiState.update { currentState ->
+                    savedUser?.let {
+                        currentState.copy(
+                            email = it.email,
+                            sessionToken = it.sessionToken,
+                            cryptoCustomerId = it.cryptoCustomerId,
+                            screen = Screen.SeamlessSignIn
+                        )
+                    } ?: currentState.copy(screen = Screen.LoginSignup)
                 }
-            }
-            is Result.Failure -> {
-                resetToLoginSignup(message = "$failureLabel failed: ${result.error.message}")
             }
         }
     }
 
+    /**
+     * Configures Onramp with the backend's publishable key. Returns whether it succeeded.
+     */
+    private suspend fun configureOnramp(): Boolean {
+        val configuration = when (val result = testBackendRepository.fetchConfiguration()) {
+            is Result.Success -> result.value
+            is Result.Failure -> {
+                _initializationFailureAlert.value = OnrampAlert(
+                    title = "Failed to load the backend configuration",
+                    message = result.error.displayMessage
+                )
+                return false
+            }
+        }
+
+        _uiState.update { it.copy(linkSsoEnabled = configuration.linkSsoEnabled) }
+
+        val configurationResult = onrampCoordinator.configure(
+            OnrampConfigurationFactory.create(publishableKey = configuration.publishableKey)
+        )
+        return when (configurationResult) {
+            is OnrampConfigurationResult.Completed -> {
+                _onrampConfigured.value = true
+                true
+            }
+            is OnrampConfigurationResult.Failed -> {
+                _initializationFailureAlert.value = OnrampAlert(
+                    title = "Failed to initialize CryptoOnrampCoordinator",
+                    message = configurationResult.error.message ?: "Unknown error"
+                )
+                false
+            }
+        }
+    }
+
+    fun continueWithEmail(email: String) {
+        checkIfLinkUser(email)
+    }
+
     fun seamlessSignInContinue() = viewModelScope.launch {
-        val authToken = _uiState.value.authToken
-        if (authToken == null) {
+        val sessionToken = _uiState.value.sessionToken
+        if (sessionToken == null) {
             userDataStore.clear()
-            resetToLoginSignup(message = "No auth token found, please log in again")
+            resetToLoginSignup(message = "No session found, please sign in again")
             return@launch
         }
 
-        when (val result = testBackendRepository.createLinkAuthToken(authToken)) {
+        when (val result = testBackendRepository.createLinkAuthToken(sessionToken)) {
             is Result.Success -> {
                 val authResult = onrampCoordinator.authenticateUserWithToken(
                     result.value.linkAuthTokenClientSecret
@@ -257,7 +257,7 @@ internal class OnrampViewModel(
             }
             is Result.Failure -> {
                 userDataStore.clear()
-                resetToLoginSignup(message = "Seamless sign-in failed: ${result.error.message}")
+                resetToLoginSignup(message = "Seamless sign-in failed: ${result.error.displayMessage}")
             }
         }
     }
@@ -302,7 +302,8 @@ internal class OnrampViewModel(
     fun onBackToLoginSignup() {
         val googlePayIsReady = _uiState.value.googlePayIsReady
         val samsungPayIsReady = _uiState.value.samsungPayIsReady
-        val savedUser = userDataStore.load()
+        val linkSsoEnabled = _uiState.value.linkSsoEnabled
+        val savedUser = userDataStore.load()?.takeIf { linkSsoEnabled }
 
         _uiState.value = savedUser?.let {
             OnrampUiState(
@@ -312,7 +313,9 @@ internal class OnrampViewModel(
                 walletFullName = null,
                 walletRawPhone = null,
                 email = it.email,
-                authToken = it.authToken,
+                sessionToken = it.sessionToken,
+                cryptoCustomerId = it.cryptoCustomerId,
+                linkSsoEnabled = linkSsoEnabled,
                 screen = Screen.SeamlessSignIn,
                 googlePayIsReady = googlePayIsReady,
                 samsungPayIsReady = samsungPayIsReady,
@@ -324,6 +327,7 @@ internal class OnrampViewModel(
             walletCountry = null,
             walletFullName = null,
             walletRawPhone = null,
+            linkSsoEnabled = linkSsoEnabled,
             screen = Screen.LoginSignup,
             googlePayIsReady = googlePayIsReady,
             samsungPayIsReady = samsungPayIsReady,
@@ -333,10 +337,6 @@ internal class OnrampViewModel(
 
     fun clearMessage() {
         _message.value = null
-    }
-
-    fun clearInitializationFailureAlert() {
-        _initializationFailureAlert.value = null
     }
 
     fun onVerifyIdentityResult(result: OnrampVerifyIdentityResult) {
@@ -465,33 +465,17 @@ internal class OnrampViewModel(
         }
     }
 
-    fun onAuthorize(linkAuthIntentId: String) {
-        _uiState.update { it.copy(linkAuthIntentId = linkAuthIntentId) }
-    }
-
     fun onAuthorizeResult(result: OnrampAuthorizeResult) {
         when (result) {
             is OnrampAuthorizeResult.Consented -> {
-                _message.value = "Authorization successful! User consented to scopes."
-
-                _uiState.value.authToken?.let { authToken ->
+                val flowToken = _uiState.value.linkAuthFlowToken
+                if (flowToken == null) {
+                    // The SDK reauthorized an intent that the backend session was already created for.
+                    onAuthorizationCompleted()
+                } else {
                     viewModelScope.launch {
-                        testBackendRepository.saveUser(
-                            cryptoCustomerId = result.customerId,
-                            tokenWithLAI = authToken
-                        )
+                        completeAuthorization(flowToken = flowToken, cryptoCustomerId = result.customerId)
                     }
-                }
-
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        screen = Screen.AuthenticatedOperations,
-                        linkAuthIntentId = null,
-                        consentedLinkAuthIntentIds =
-                            currentState.consentedLinkAuthIntentIds +
-                                listOfNotNull(currentState.linkAuthIntentId),
-                        loadingMessage = null
-                    )
                 }
             }
             is OnrampAuthorizeResult.Denied -> {
@@ -527,6 +511,9 @@ internal class OnrampViewModel(
                 }
             }
             is OnrampCheckoutResult.Failed -> {
+                // The backend session expired during checkout, so the app has already returned to sign-in.
+                if (_uiState.value.sessionToken == null) return
+
                 val walletOwnershipSession = _uiState.value.onrampSession
                     ?.takeIf { it.requiresWalletOwnershipVerification }
                 val walletAddress = walletOwnershipSession?.transactionDetails?.walletAddress
@@ -563,16 +550,17 @@ internal class OnrampViewModel(
             it.copy(loadingMessage = "Calling test backend checkout...")
         }
 
-        val authToken = _uiState.value.authToken
-            ?: throw IllegalStateException("No authentication token available")
+        val sessionToken = _uiState.value.sessionToken
+            ?: throw IllegalStateException("No backend session available")
 
-        return when (val result = testBackendRepository.checkout(sessionId, authToken)) {
+        return when (val result = testBackendRepository.checkout(sessionId, sessionToken)) {
             is Result.Success -> {
                 _uiState.update { it.copy(onrampSession = result.value) }
                 result.value.clientSecret
             }
             is Result.Failure -> {
-                throw IllegalStateException("Backend checkout failed: ${result.error.message}")
+                clearSessionIfExpired(result.error)
+                throw IllegalStateException("Backend checkout failed: ${result.error.displayMessage}")
             }
         }
     }
@@ -646,16 +634,17 @@ internal class OnrampViewModel(
         val currentState = _uiState.value
         if (currentState.isWalletsLoading) return
 
-        val authToken = currentState.authToken
-        if (authToken.isNullOrBlank()) {
-            _message.value = "No auth token found. Please log in again."
+        val sessionToken = currentState.sessionToken
+        val cryptoCustomerId = currentState.cryptoCustomerId
+        if (sessionToken.isNullOrBlank() || cryptoCustomerId.isNullOrBlank()) {
+            _message.value = "No backend session found. Please sign in again."
             return
         }
 
         _uiState.update { it.copy(isWalletsLoading = true) }
 
         viewModelScope.launch {
-            when (val result = testBackendRepository.fetchCustomerWallets(authToken)) {
+            when (val result = testBackendRepository.fetchCustomerWallets(cryptoCustomerId, sessionToken)) {
                 is Result.Success -> {
                     _uiState.update {
                         it.copy(
@@ -665,8 +654,9 @@ internal class OnrampViewModel(
                     }
                 }
                 is Result.Failure -> {
-                    _message.value = "Failed to fetch wallets: ${result.error.message}"
+                    _message.value = "Failed to fetch wallets: ${result.error.displayMessage}"
                     _uiState.update { it.copy(isWalletsLoading = false) }
+                    clearSessionIfExpired(result.error)
 				}
 			}
 		}
@@ -1005,7 +995,8 @@ internal class OnrampViewModel(
 
         val paymentToken = requireNotNull(currentState.cryptoPaymentToken)
         val walletAddress = requireNotNull(currentState.walletAddress)
-        val authToken = requireNotNull(currentState.authToken)
+        val sessionToken = requireNotNull(currentState.sessionToken)
+        val cryptoCustomerId = requireNotNull(currentState.cryptoCustomerId)
         val destinationNetwork = currentState.network?.value ?: DEFAULT_DESTINATION_NETWORK
 
         _uiState.update {
@@ -1018,9 +1009,10 @@ internal class OnrampViewModel(
         viewModelScope.launch {
             when (
                 val result = testBackendRepository.createOnrampSession(
+                    cryptoCustomerId = cryptoCustomerId,
                     paymentToken = paymentToken,
                     walletAddress = walletAddress,
-                    authToken = authToken,
+                    sessionToken = sessionToken,
                     destinationNetwork = destinationNetwork,
                     sourceCurrency = currentState.sourceCurrency.value,
                     settlementSpeed = settlementSpeed
@@ -1031,13 +1023,14 @@ internal class OnrampViewModel(
                 }
                 is Result.Failure -> {
                     _message.value =
-                        "Failed to create onramp session: ${result.error.message}"
+                        "Failed to create onramp session: ${result.error.displayMessage}"
                     _uiState.update {
                         it.copy(
                             screen = Screen.AuthenticatedOperations,
                             loadingMessage = null
                         )
                     }
+                    clearSessionIfExpired(result.error)
                 }
             }
         }
@@ -1173,31 +1166,85 @@ internal class OnrampViewModel(
         _checkoutEvent.value = null
     }
 
-    suspend fun createLinkAuthIntent(oauthScopes: String): String? {
-        val authToken = _uiState.value.authToken
-        if (authToken == null) {
-            userDataStore.clear()
-            resetToLoginSignup(message = "No auth token found, please log in again")
-            return null
-        }
-
-        return when (val result = testBackendRepository.create(oauthScopes, authToken)) {
+    suspend fun createLinkAuthIntent(): String? {
+        return when (val result = testBackendRepository.createAuthIntent(_uiState.value.email)) {
             is Result.Success -> {
-                _uiState.update { it.copy(authToken = result.value.token) }
-                _message.value = "Auth intent created successfully"
-                userDataStore.save(
-                    OnrampUserData(
-                        email = _uiState.value.email,
-                        authToken = result.value.token
+                _uiState.update {
+                    it.copy(
+                        linkAuthIntentId = result.value.authIntentId,
+                        linkAuthFlowToken = result.value.flowToken
                     )
-                )
+                }
+                _message.value = "Auth intent created successfully"
                 result.value.authIntentId
             }
             is Result.Failure -> {
-                _message.value = "Failed to create auth intent: ${result.error.message}"
+                _message.value = "Failed to create auth intent: ${result.error.displayMessage}"
                 null
             }
         }
+    }
+
+    /**
+     * Exchanges the auth intent's flow token for a backend session once the user has consented.
+     */
+    private suspend fun completeAuthorization(flowToken: String, cryptoCustomerId: String) {
+        _uiState.update { it.copy(screen = Screen.Loading, loadingMessage = "Completing authorization...") }
+
+        when (val result = testBackendRepository.completeAuthIntent(flowToken, cryptoCustomerId)) {
+            is Result.Success -> {
+                val userData = OnrampUserData(
+                    email = _uiState.value.email,
+                    cryptoCustomerId = cryptoCustomerId,
+                    sessionToken = result.value.sessionToken
+                )
+                userDataStore.save(userData)
+                _uiState.update {
+                    it.copy(
+                        sessionToken = userData.sessionToken,
+                        cryptoCustomerId = userData.cryptoCustomerId,
+                        linkAuthFlowToken = null
+                    )
+                }
+                onAuthorizationCompleted()
+            }
+            is Result.Failure -> {
+                _message.value = "Failed to complete authorization: ${result.error.displayMessage}"
+                _uiState.update {
+                    it.copy(
+                        screen = Screen.Authentication,
+                        linkAuthIntentId = null,
+                        linkAuthFlowToken = null,
+                        loadingMessage = null
+                    )
+                }
+            }
+        }
+    }
+
+    private fun onAuthorizationCompleted() {
+        _message.value = "Authorization successful! User consented to scopes."
+        _uiState.update { currentState ->
+            currentState.copy(
+                screen = Screen.AuthenticatedOperations,
+                linkAuthIntentId = null,
+                consentedLinkAuthIntentIds =
+                    currentState.consentedLinkAuthIntentIds +
+                        listOfNotNull(currentState.linkAuthIntentId),
+                loadingMessage = null
+            )
+        }
+    }
+
+    /**
+     * Drops the backend session and returns to sign-in if [error] means it can no longer be used.
+     */
+    private fun clearSessionIfExpired(error: FuelError) {
+        val backendError = error.backendError ?: return
+        if (!backendError.requiresLinkAuthorization) return
+
+        userDataStore.clear()
+        resetToLoginSignup(message = "${backendError.message} Please sign in with Link again.")
     }
 
     fun logOut() {
@@ -1244,8 +1291,8 @@ internal class OnrampViewModel(
         if (currentState.cryptoPaymentToken.isNullOrBlank()) {
             missingItems.add("crypto payment token creation")
         }
-        if (currentState.authToken.isNullOrBlank()) {
-            missingItems.add("authentication token")
+        if (currentState.sessionToken.isNullOrBlank() || currentState.cryptoCustomerId.isNullOrBlank()) {
+            missingItems.add("Link authorization")
         }
 
         if (missingItems.isEmpty()) {
@@ -1269,15 +1316,6 @@ internal class OnrampViewModel(
         }
 
         return email.trim()
-    }
-
-    private fun validatePassword(password: String): Boolean {
-        if (password.length >= minPasswordLength) {
-            return true
-        }
-
-        _message.value = "Please enter a valid password (at least 8 characters)"
-        return false
     }
 
     private val OnrampSessionResponse.requiresWalletOwnershipVerification: Boolean
@@ -1426,6 +1464,7 @@ internal class OnrampViewModel(
                 walletCountry = null,
                 walletFullName = null,
                 walletRawPhone = null,
+                linkSsoEnabled = currentState.linkSsoEnabled,
                 screen = Screen.LoginSignup,
                 googlePayIsReady = currentState.googlePayIsReady,
                 samsungPayIsReady = currentState.samsungPayIsReady,

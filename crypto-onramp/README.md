@@ -173,4 +173,4 @@ delivered through the existing `OnrampCollectPaymentMethodResult.Failed` callbac
 
 ### Example
 
-[CryptoOnramp Example](../crypto-onramp-example) – This example demonstrates an end-to-end headless onramp flow (Link authentication, KYC and identity verification, wallet selection, payment method collection, and checkout) using a demo backend.
+[CryptoOnramp Example](../crypto-onramp-example) – This example demonstrates an end-to-end headless onramp flow (Link authentication, KYC and identity verification, wallet selection, payment method collection, and checkout) using the [Crypto Onramp example backend](https://github.com/stripe-samples/crypto-embedded-components-onramp/tree/main/crypto-onramp/backend).
