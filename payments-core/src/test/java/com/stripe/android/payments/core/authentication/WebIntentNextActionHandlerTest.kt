@@ -13,8 +13,8 @@ import com.stripe.android.StripePaymentController.Companion.SETUP_REQUEST_CODE
 import com.stripe.android.auth.PaymentBrowserAuthContract
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.networking.AnalyticsFields
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.SetupIntentFixtures
 import com.stripe.android.model.StripeIntent
@@ -56,7 +56,7 @@ class WebIntentNextActionHandlerTest {
 
     private val browserAuthContractArgumentCaptor: KArgumentCaptor<PaymentBrowserAuthContract.Args> =
         argumentCaptor()
-    private val analyticsRequestArgumentCaptor: KArgumentCaptor<AnalyticsRequest> = argumentCaptor()
+    private val analyticsRequestArgumentCaptor: KArgumentCaptor<LegacyAnalyticsRequest> = argumentCaptor()
 
     @Before
     fun setUp() {

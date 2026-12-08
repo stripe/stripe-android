@@ -37,7 +37,7 @@ class DefaultAnalyticsRequestExecutor(
     /**
      * Make the request and ignore the response.
      */
-    override fun executeAsync(request: AnalyticsRequest) {
+    override fun executeAsync(request: LegacyAnalyticsRequest) {
         if (!AnalyticsRequestExecutor.ENABLED) return
 
         logger.info("Event: ${request.params[FIELD_EVENT]}")

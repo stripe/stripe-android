@@ -11,8 +11,8 @@ import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.auth.PaymentBrowserAuthContract
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.browser.BrowserCapabilities
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import com.stripe.android.testing.ViewModelStoreTestRule
 import org.junit.Rule
@@ -26,7 +26,7 @@ class StripeBrowserLauncherViewModelTest {
     val viewModelStoreRule = ViewModelStoreTestRule()
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
-    private val analyticsRequests = mutableListOf<AnalyticsRequest>()
+    private val analyticsRequests = mutableListOf<LegacyAnalyticsRequest>()
     private val analyticsRequestExecutor = AnalyticsRequestExecutor {
         analyticsRequests.add(it)
     }

@@ -1,10 +1,10 @@
 package com.stripe.android.networktesting
 
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.AnalyticsRequestV2
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.ConnectionFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.StripeRequest
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -118,7 +118,7 @@ private class NetworkStatement(
     override fun evaluate() {
         try {
             if (
-                !hostsToTrack.contains(AnalyticsRequest.HOST.hostFromUrl()) &&
+                !hostsToTrack.contains(LegacyAnalyticsRequest.HOST.hostFromUrl()) &&
                 !hostsToTrack.contains(AnalyticsRequestV2.ANALYTICS_HOST.hostFromUrl())
             ) {
                 AnalyticsRequestExecutor.ENABLED = false

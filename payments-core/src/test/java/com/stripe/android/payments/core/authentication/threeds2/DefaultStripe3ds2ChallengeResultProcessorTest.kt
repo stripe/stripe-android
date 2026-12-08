@@ -8,9 +8,9 @@ import com.stripe.android.StripeIntentResult
 import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.exception.InvalidRequestException
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.ApiRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.LinearRetryDelaySupplier
 import com.stripe.android.model.Stripe3ds2AuthResult
 import com.stripe.android.model.Stripe3ds2AuthResultFixtures
@@ -35,7 +35,7 @@ class DefaultStripe3ds2ChallengeResultProcessorTest {
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
 
-    private val analyticsRequests = mutableListOf<AnalyticsRequest>()
+    private val analyticsRequests = mutableListOf<LegacyAnalyticsRequest>()
     private val analyticsRequestExecutor = AnalyticsRequestExecutor {
         analyticsRequests.add(it)
     }

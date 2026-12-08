@@ -7,7 +7,7 @@ fun interface AnalyticsRequestExecutor {
     /**
      * Execute the fire-and-forget request asynchronously.
      */
-    fun executeAsync(request: AnalyticsRequest)
+    fun executeAsync(request: LegacyAnalyticsRequest)
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     companion object {

@@ -29,7 +29,7 @@ class AnalyticsRequestExecutorTest {
         workContext = testDispatcher
     )
 
-    private val analyticsRequest = AnalyticsRequest(mapOf(FIELD_EVENT to TEST_EVENT), emptyMap())
+    private val analyticsRequest = LegacyAnalyticsRequest(mapOf(FIELD_EVENT to TEST_EVENT), emptyMap())
 
     @Test
     fun `executeAsync should log and delegate to stripeNetworkClient`() =

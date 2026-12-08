@@ -10,8 +10,8 @@ import com.stripe.android.Stripe
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsFields
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.NetworkTypeDetector
 import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.model.PaymentMethodCode
@@ -23,7 +23,7 @@ import javax.inject.Named
 import javax.inject.Provider
 
 /**
- * Factory for [AnalyticsRequest] objects.
+ * Factory for [LegacyAnalyticsRequest] objects.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
@@ -93,7 +93,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
         event: AnalyticsEvent,
         additionalParams: Map<String, Any?>,
         publishableKeyOverride: String?,
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return super.createRequest(
             event = event,
             additionalParams = defaultProductUsageTokens
@@ -118,7 +118,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun create3ds2Challenge(
         event: PaymentAnalyticsEvent,
         uiTypeCode: String?
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             event,
             threeDS2UiType = ThreeDS2UiType.fromUiTypeCode(uiTypeCode)
@@ -129,7 +129,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun createTokenCreation(
         productUsageTokens: Set<String>,
         tokenType: Token.Type
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.TokenCreate,
             productUsageTokens = productUsageTokens,
@@ -141,7 +141,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun createPaymentMethodCreation(
         paymentMethodCode: PaymentMethodCode,
         productUsageTokens: Set<String>
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.PaymentMethodCreate,
             sourceType = paymentMethodCode,
@@ -153,7 +153,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun createPaymentMethodUpdate(
         paymentMethodCode: PaymentMethodCode?,
         productUsageTokens: Set<String>,
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.PaymentMethodUpdate,
             sourceType = paymentMethodCode,
@@ -165,7 +165,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun createSourceCreation(
         @Source.SourceType sourceType: String,
         productUsageTokens: Set<String> = emptySet()
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.SourceCreate,
             productUsageTokens = productUsageTokens,
@@ -177,7 +177,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun createAddSource(
         productUsageTokens: Set<String> = emptySet(),
         @Source.SourceType sourceType: String
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.CustomerAddSource,
             productUsageTokens = productUsageTokens,
@@ -188,7 +188,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     @JvmSynthetic
     internal fun createDeleteSource(
         productUsageTokens: Set<String>
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.CustomerDeleteSource,
             productUsageTokens = productUsageTokens
@@ -198,7 +198,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     @JvmSynthetic
     internal fun createAttachPaymentMethod(
         productUsageTokens: Set<String>
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.CustomerAttachPaymentMethod,
             productUsageTokens = productUsageTokens
@@ -208,7 +208,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     @JvmSynthetic
     internal fun createDetachPaymentMethod(
         productUsageTokens: Set<String>
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.CustomerDetachPaymentMethod,
             productUsageTokens = productUsageTokens
@@ -219,7 +219,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun createPaymentIntentConfirmation(
         paymentMethodType: String? = null,
         errorMessage: String?,
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.PaymentIntentConfirm,
             sourceType = paymentMethodType,
@@ -231,7 +231,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     internal fun createSetupIntentConfirmation(
         paymentMethodType: String?,
         errorMessage: String?,
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             PaymentAnalyticsEvent.SetupIntentConfirm,
             sourceType = paymentMethodType,
@@ -248,7 +248,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
         threeDS2UiType: ThreeDS2UiType? = null,
         errorMessage: String? = null,
         publishableKeyOverride: String? = null
-    ): AnalyticsRequest {
+    ): LegacyAnalyticsRequest {
         return createRequest(
             event,
             additionalParams(

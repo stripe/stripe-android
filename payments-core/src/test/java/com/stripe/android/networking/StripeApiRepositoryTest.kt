@@ -15,11 +15,11 @@ import com.stripe.android.core.frauddetection.FraudDetectionData
 import com.stripe.android.core.frauddetection.FraudDetectionDataRepository
 import com.stripe.android.core.model.StripeFileParams
 import com.stripe.android.core.model.StripeFilePurpose
-import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
 import com.stripe.android.core.networking.FileUploadRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.StripeNetworkClient
 import com.stripe.android.core.networking.StripeRequest
 import com.stripe.android.core.networking.StripeResponse
@@ -110,7 +110,7 @@ internal class StripeApiRepositoryTest {
     private val apiRequestArgumentCaptor: KArgumentCaptor<ApiRequest> = argumentCaptor()
     private val fileUploadRequestArgumentCaptor: KArgumentCaptor<FileUploadRequest> =
         argumentCaptor()
-    private val analyticsRequestArgumentCaptor: KArgumentCaptor<AnalyticsRequest> = argumentCaptor()
+    private val analyticsRequestArgumentCaptor: KArgumentCaptor<LegacyAnalyticsRequest> = argumentCaptor()
 
     @BeforeTest
     fun before() {
@@ -500,7 +500,7 @@ internal class StripeApiRepositoryTest {
         // This is the one and only test where we actually log something, because
         // we are testing whether or not we log.
         stripeApiRepository.fireAnalyticsRequest(
-            AnalyticsRequest(emptyMap<String, String>(), emptyMap())
+            LegacyAnalyticsRequest(emptyMap<String, String>(), emptyMap())
         )
     }
 
@@ -1108,7 +1108,7 @@ internal class StripeApiRepositoryTest {
     fun fireAnalyticsRequest_whenShouldLogRequestIsFalse_doesNotCreateAConnection() {
         val stripeApiRepository = create()
         stripeApiRepository.fireAnalyticsRequest(
-            AnalyticsRequest(emptyMap<String, String>(), emptyMap())
+            LegacyAnalyticsRequest(emptyMap<String, String>(), emptyMap())
         )
         verifyNoMoreInteractions(stripeNetworkClient)
     }
