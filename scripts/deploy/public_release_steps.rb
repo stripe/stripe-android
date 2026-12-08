@@ -62,8 +62,9 @@ def create_public_release_tag
 
     commit = verify_public_release_commit
     # Internal and public tags have the same name but point to different histories.
+    # Use a work tree because pre-push hooks may require one, even for a tag push.
     Dir.mktmpdir('stripe-android-public-release-') do |repo|
-        public_git(repo, "init", "--bare")
+        public_git(repo, "init")
         public_git(repo, "remote", "add", "origin", PUBLIC_GITHUB_REMOTE)
 
         if remote_git_tag_exists?(release_tag_name, repo: repo)
