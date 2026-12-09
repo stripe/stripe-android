@@ -11,6 +11,9 @@ internal class ServerPaymentMethodsResolver(
 ) : PaymentMethodsResolver {
     override val supportedMethods = availability.paymentMethods.mapNotNull { entry ->
         val identifier = entry.type
+        if (entry.display != null) {
+            return@mapNotNull ResolvedPaymentMethod.ServerDriven(identifier, entry.display)
+        }
         val resolvedPaymentMethod = metadata.additionalPaymentMethodForCode(identifier)
         if (resolvedPaymentMethod != null) return@mapNotNull resolvedPaymentMethod
 
