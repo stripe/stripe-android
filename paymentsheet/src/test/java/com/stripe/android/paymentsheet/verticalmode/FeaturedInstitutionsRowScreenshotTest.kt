@@ -3,7 +3,9 @@ package com.stripe.android.paymentsheet.verticalmode
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -105,6 +107,16 @@ internal class FeaturedInstitutionsRowScreenshotTest {
     fun testNarrowWidth() {
         paparazziRule.snapshot {
             Box(Modifier.width(200.dp)) {
+                BankRow(appearance = Embedded(RowStyle.FlatWithRadio.default), isSelected = false)
+            }
+        }
+    }
+
+    @Test
+    fun testMinIntrinsicHeight() {
+        paparazziRule.snapshot {
+            // Some hosts size the element to its min intrinsic height.
+            Box(Modifier.height(IntrinsicSize.Min)) {
                 BankRow(appearance = Embedded(RowStyle.FlatWithRadio.default), isSelected = false)
             }
         }
