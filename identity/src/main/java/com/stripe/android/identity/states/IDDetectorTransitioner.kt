@@ -236,12 +236,8 @@ internal class IDDetectorTransitioner(
 
                 // Frame passed all checks, add it to best frame detector.
                 // The detector will start a fixed 1s window from the first accepted frame.
-                val frameBitmap = runCatching {
-                    analyzerInput.cameraPreviewImage.image
-                }.getOrNull() ?: analyzerOutput.croppedImage
-
                 val updatedBest = bestFrameDetector.addFrame(
-                    bitmap = frameBitmap,
+                    bitmap = analyzerInput.cameraPreviewImage.image,
                     blurScore = analyzerOutput.blurScore,
                     confidenceScore = analyzerOutput.resultScore,
                     timestamp = nowTimestampMs

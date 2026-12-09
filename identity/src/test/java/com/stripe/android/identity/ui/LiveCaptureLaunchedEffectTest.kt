@@ -134,8 +134,7 @@ class LiveCaptureLaunchedEffectTest {
                     category = mock(),
                     resultScore = ID_FRONT_MODEL_SCORE,
                     allScores = mock(),
-                    blurScore = ID_FRONT_BLUR_SCORE,
-                    croppedImage = mock()
+                    blurScore = ID_FRONT_BLUR_SCORE
                 ),
                 identityState = IdentityScanState.Finished(
                     type = IdentityScanState.ScanType.DOC_FRONT,
@@ -185,8 +184,7 @@ class LiveCaptureLaunchedEffectTest {
                     category = mock(),
                     resultScore = ID_BACK_MODEL_SCORE,
                     allScores = mock(),
-                    blurScore = ID_BACK_BLUR_SCORE,
-                    croppedImage = mock()
+                    blurScore = ID_BACK_BLUR_SCORE
                 ),
                 identityState = IdentityScanState.Finished(
                     type = IdentityScanState.ScanType.DOC_BACK,

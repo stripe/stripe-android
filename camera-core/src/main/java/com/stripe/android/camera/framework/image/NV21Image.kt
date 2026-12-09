@@ -40,8 +40,6 @@ import com.stripe.android.camera.framework.util.toByteArray
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
-import java.nio.ReadOnlyBufferException
-import kotlin.experimental.inv
 
 /**
  * Get the RenderScript instance.
@@ -289,12 +287,13 @@ class NV21Image(val width: Int, val height: Int, val nv21Data: ByteArray) {
  * Convert YUV420_888 image into NV21
  */
 @CheckResult
-private fun Image.yuvToNV21Bytes() = yuvPlanesToNV21Fast(
+private fun Image.yuvToNV21Bytes() = yuvPlanesToNV21(
     width = width,
     height = height,
     planeBuffers = planes.mapArray { it.buffer },
     rowStrides = planes.mapToIntArray { it.rowStride },
-    pixelStrides = planes.mapToIntArray { it.pixelStride }
+    pixelStrides = planes.mapToIntArray { it.pixelStride },
+    nv21 = ByteArray(width * height + width * height / 2),
 )
 
 /**
@@ -410,73 +409,43 @@ private fun yuvPlanesToNV21Slow(planeBuffers: Array<ByteBuffer>): ByteArray {
 }
 
 /**
- * Utility function for converting YUV planes into an NV21 byte array
- *
- * https://stackoverflow.com/questions/52726002/camera2-captured-picture-conversion-from-yuv-420-888-to-nv21/52740776#52740776
- *
- * On Revvl2, average performance is ~5ms
+ * Copy YUV planes into [nv21], which must hold `width * height` luma bytes plus half as many chroma bytes, and
+ * return it.
  */
-@CheckResult
-private fun yuvPlanesToNV21Fast(
+internal fun yuvPlanesToNV21(
     width: Int,
     height: Int,
     planeBuffers: Array<ByteBuffer>,
     rowStrides: IntArray,
-    pixelStrides: IntArray
+    pixelStrides: IntArray,
+    nv21: ByteArray,
 ): ByteArray {
-    val ySize = width * height
-    val uvSize = width * height / 4
-    val nv21 = ByteArray(ySize + uvSize * 2)
-    val yBuffer = planeBuffers[0] // Y
-    val uBuffer = planeBuffers[1] // U
-    val vBuffer = planeBuffers[2] // V
-    var rowStride = rowStrides[0]
+    val yBuffer = planeBuffers[0]
+    val uBuffer = planeBuffers[1]
+    val vBuffer = planeBuffers[2]
     check(pixelStrides[0] == 1)
-    var pos = 0
-    if (rowStride == width) { // likely
-        yBuffer[nv21, 0, ySize]
-        pos += ySize
-    } else {
-        var yBufferPos = -rowStride.toLong() // not an actual position
-        while (pos < ySize) {
-            yBufferPos += rowStride.toLong()
-            yBuffer.position(yBufferPos.toInt())
-            yBuffer[nv21, pos, width]
-            pos += width
-        }
+    for (row in 0 until height) {
+        yBuffer.position(row * rowStrides[0])
+        yBuffer.get(nv21, row * width, width)
     }
-    rowStride = rowStrides[2]
+
+    val rowStride = rowStrides[2]
     val pixelStride = pixelStrides[2]
     check(rowStride == rowStrides[1])
     check(pixelStride == pixelStrides[1])
-    if (pixelStride == 2 && rowStride == width && uBuffer[0] == vBuffer[1]) {
-        // maybe V an U planes overlap as per NV21, which means vBuffer[1] is alias of uBuffer[0]
-        val savePixel = vBuffer[1]
-        try {
-            vBuffer.put(1, savePixel.inv())
-            if (uBuffer[0] == savePixel.inv()) {
-                vBuffer.put(1, savePixel)
-                vBuffer.position(0)
-                uBuffer.position(0)
-                vBuffer[nv21, ySize, 1]
-                uBuffer[nv21, ySize + 1, uBuffer.remaining()]
-                return nv21 // shortcut
-            }
-        } catch (ex: ReadOnlyBufferException) {
-            // unfortunately, we cannot check if vBuffer and uBuffer overlap
-        }
-
-        // unfortunately, the check failed. We must save U and V pixel by pixel
-        vBuffer.put(1, savePixel)
-    }
-
-    // other optimizations could check if (pixelStride == 1) or (pixelStride == 2),
-    // but performance gain would be less significant
+    // Reading each chroma row in bulk is much faster than reading the direct buffers byte by byte.
+    val chromaRowLength = (width / 2 - 1) * pixelStride + 1
+    val uRow = ByteArray(chromaRowLength)
+    val vRow = ByteArray(chromaRowLength)
+    var pos = width * height
     for (row in 0 until height / 2) {
+        uBuffer.position(row * rowStride)
+        uBuffer.get(uRow)
+        vBuffer.position(row * rowStride)
+        vBuffer.get(vRow)
         for (col in 0 until width / 2) {
-            val vuPos = col * pixelStride + row * rowStride
-            nv21[pos++] = vBuffer[vuPos]
-            nv21[pos++] = uBuffer[vuPos]
+            nv21[pos++] = vRow[col * pixelStride]
+            nv21[pos++] = uRow[col * pixelStride]
         }
     }
 

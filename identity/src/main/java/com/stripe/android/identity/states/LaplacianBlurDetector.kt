@@ -2,18 +2,14 @@ package com.stripe.android.identity.states
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.renderscript.Allocation
-import android.renderscript.BaseObj
 import android.renderscript.Element
 import android.renderscript.RenderScript
-import android.renderscript.Script
 import android.renderscript.ScriptIntrinsicBlur
 import android.renderscript.ScriptIntrinsicColorMatrix
 import android.renderscript.ScriptIntrinsicConvolve3x3
+import android.renderscript.Type
 import android.util.Log
-import androidx.core.graphics.createBitmap
-import com.stripe.android.camera.framework.image.orDefault
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
 import javax.inject.Inject
 
@@ -30,10 +26,19 @@ internal class LaplacianBlurDetector @Inject constructor(
     }
     private val renderScript by renderScriptDelegate
 
+    // Analyzers run in parallel, so each calculation takes a workspace of its own and returns it.
+    private val workspaces = ArrayDeque<Workspace>()
+    private var destroyed = false
+
     /**
      * Release the underlying [RenderScript] context. No-op if a blur score was never calculated.
      */
     fun destroy() {
+        synchronized(workspaces) {
+            destroyed = true
+            workspaces.forEach(Workspace::destroy)
+            workspaces.clear()
+        }
         if (renderScriptDelegate.isInitialized()) {
             renderScript.destroy()
         }
@@ -48,109 +53,11 @@ internal class LaplacianBlurDetector @Inject constructor(
      * @return The most luminous greyscale color value from 0x00 to 0xFF, scaled from 0 to 1.
      *         The higher the value, the more prominent the laplacian edge, the less blurry.
      */
-    @Suppress("LongMethod")
     fun calculateBlurOutput(sourceBitmap: Bitmap): Float {
-        val renderScriptResources = RenderScriptResources()
-        val intermediateBitmaps = mutableListOf<Bitmap>()
+        var workspace: Workspace? = null
         try {
-            // First apply a soft blur to smoothen out visual artifacts
-            val smootherBitmap = createBitmap(
-                sourceBitmap.width,
-                sourceBitmap.height,
-                sourceBitmap.config.orDefault()
-            ).also(intermediateBitmaps::add)
-            val blurIntrinsic = renderScriptResources.track(
-                ScriptIntrinsicBlur.create(renderScript, Element.RGBA_8888(renderScript))
-            )
-            val source = renderScriptResources.track(
-                Allocation.createFromBitmap(
-                    renderScript,
-                    sourceBitmap,
-                    Allocation.MipmapControl.MIPMAP_NONE,
-                    Allocation.USAGE_SHARED
-                )
-            )
-            val blurTargetAllocation = renderScriptResources.track(
-                Allocation.createFromBitmap(
-                    renderScript,
-                    smootherBitmap,
-                    Allocation.MipmapControl.MIPMAP_NONE,
-                    Allocation.USAGE_SHARED
-                )
-            )
-            blurIntrinsic.apply {
-                setRadius(1f)
-                setInput(source)
-                forEach(blurTargetAllocation)
-            }
-            blurTargetAllocation.copyTo(smootherBitmap)
-
-            // Greyscale so we're only dealing with white <--> black pixels, this is so we only need to
-            // detect pixel luminosity
-            val greyscaleBitmap = createBitmap(
-                sourceBitmap.width,
-                sourceBitmap.height,
-                sourceBitmap.config.orDefault()
-            ).also(intermediateBitmaps::add)
-            val smootherInput = renderScriptResources.track(
-                Allocation.createFromBitmap(
-                    renderScript,
-                    smootherBitmap,
-                    Allocation.MipmapControl.MIPMAP_NONE,
-                    Allocation.USAGE_SHARED
-                )
-            )
-            val greyscaleTargetAllocation = renderScriptResources.track(
-                Allocation.createFromBitmap(
-                    renderScript,
-                    greyscaleBitmap,
-                    Allocation.MipmapControl.MIPMAP_NONE,
-                    Allocation.USAGE_SHARED
-                )
-            )
-
-            // Inverts and greyscales the image
-            val colorIntrinsic = renderScriptResources.track(
-                ScriptIntrinsicColorMatrix.create(renderScript)
-            )
-            colorIntrinsic.setGreyscale()
-            colorIntrinsic.forEach(smootherInput, greyscaleTargetAllocation)
-            greyscaleTargetAllocation.copyTo(greyscaleBitmap)
-
-            // Run edge detection algorithm using a laplacian matrix convolution
-            // Apply 3x3 convolution to detect edges
-            val edgesBitmap = createBitmap(
-                sourceBitmap.width,
-                sourceBitmap.height,
-                sourceBitmap.config.orDefault()
-            ).also(intermediateBitmaps::add)
-            val greyscaleInput = renderScriptResources.track(
-                Allocation.createFromBitmap(
-                    renderScript,
-                    greyscaleBitmap,
-                    Allocation.MipmapControl.MIPMAP_NONE,
-                    Allocation.USAGE_SHARED
-                )
-            )
-            val edgesTargetAllocation = renderScriptResources.track(
-                Allocation.createFromBitmap(
-                    renderScript,
-                    edgesBitmap,
-                    Allocation.MipmapControl.MIPMAP_NONE,
-                    Allocation.USAGE_SHARED
-                )
-            )
-
-            val convolve = renderScriptResources.track(
-                ScriptIntrinsicConvolve3x3.create(renderScript, Element.U8_4(renderScript))
-            )
-            convolve.setInput(greyscaleInput)
-            convolve.setCoefficients(CLASSIC_MATRIX) // Or use others
-            convolve.forEach(edgesTargetAllocation)
-            edgesTargetAllocation.copyTo(edgesBitmap)
-
-            // Scale the score from 0~255(0xFF)
-            return mostLuminousIntensityFromGreyscaleBitmap(edgesBitmap).toFloat() / COLOR_MAX
+            workspace = takeWorkspace(sourceBitmap.width, sourceBitmap.height)
+            return workspace.mostLuminousEdge(sourceBitmap).toFloat() / COLOR_MAX
         } catch (e: Exception) {
             Log.e(TAG, "Failed to calculate blur score. $e")
             identityAnalyticsRequestFactory.genericError(
@@ -159,32 +66,78 @@ internal class LaplacianBlurDetector @Inject constructor(
             )
             return DEFAULT_SCORE
         } finally {
-            renderScriptResources.destroyAll()
-            intermediateBitmaps.forEach(Bitmap::recycle)
+            workspace?.let(::returnWorkspace)
+        }
+    }
+
+    private fun takeWorkspace(width: Int, height: Int): Workspace {
+        val workspace = synchronized(workspaces) { workspaces.removeFirstOrNull() }
+        if (workspace != null && workspace.width == width && workspace.height == height) {
+            return workspace
+        }
+        workspace?.destroy()
+        return Workspace(renderScript, width, height)
+    }
+
+    private fun returnWorkspace(workspace: Workspace) {
+        synchronized(workspaces) {
+            if (destroyed) {
+                workspace.destroy()
+            } else {
+                workspaces.addLast(workspace)
+            }
         }
     }
 
     /**
-     * Resolves the most luminous color pixel in a given greyscale bitmap.
-     *
-     * @param bitmap Source greyscale bitmap, with same RGB channel value.
-     * @return The most luminous color in bitmap, ranging from 0x00 to 0xFF.
+     * The RenderScript objects and buffers for images of one size.
      */
-    private fun mostLuminousIntensityFromGreyscaleBitmap(bitmap: Bitmap): Int {
-        bitmap.setHasAlpha(false)
-        val pixels = IntArray(bitmap.height * bitmap.width)
-        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        var maxIntensity = -1
-        for (pixel in pixels) {
-            // Since this is a greyscale bitmap, its RGB channel has the same value.
-            // Retrieving the Red channel for comparison.
-            val intensity = Color.red(pixel)
+    private class Workspace(renderScript: RenderScript, val width: Int, val height: Int) {
+        private val type = Type.createXY(renderScript, Element.RGBA_8888(renderScript), width, height)
+        private val first = Allocation.createTyped(renderScript, type)
+        private val second = Allocation.createTyped(renderScript, type)
+        private val blur = ScriptIntrinsicBlur.create(renderScript, Element.RGBA_8888(renderScript)).apply {
+            setRadius(1f)
+        }
+        private val greyscale = ScriptIntrinsicColorMatrix.create(renderScript).apply {
+            setGreyscale()
+        }
+        private val laplacian = ScriptIntrinsicConvolve3x3.create(renderScript, Element.U8_4(renderScript)).apply {
+            setCoefficients(CLASSIC_MATRIX)
+        }
+        private val pixels = ByteArray(width * height * BYTES_PER_PIXEL)
 
-            if (intensity > maxIntensity) {
-                maxIntensity = intensity
+        /**
+         * Returns the most luminous pixel, from 0x00 to 0xFF, of the edges detected in [bitmap].
+         */
+        fun mostLuminousEdge(bitmap: Bitmap): Int {
+            first.copyFrom(bitmap)
+
+            // First apply a soft blur to smoothen out visual artifacts
+            blur.setInput(first)
+            blur.forEach(second)
+
+            // Greyscale so we only need to detect pixel luminosity
+            greyscale.forEach(second, first)
+
+            // Run edge detection with a laplacian 3x3 convolution
+            laplacian.setInput(first)
+            laplacian.forEach(second)
+            second.copyTo(pixels)
+
+            // Every color channel holds the same greyscale value, so read the red one.
+            var maxIntensity = 0
+            for (index in pixels.indices step BYTES_PER_PIXEL) {
+                maxIntensity = maxOf(maxIntensity, pixels[index].toInt() and COLOR_MAX)
+            }
+            return maxIntensity
+        }
+
+        fun destroy() {
+            listOf(blur, greyscale, laplacian, first, second, type).forEach {
+                runCatching { it.destroy() }
             }
         }
-        return maxIntensity
     }
 
     companion object {
@@ -203,34 +156,6 @@ internal class LaplacianBlurDetector @Inject constructor(
 
         private const val DEFAULT_SCORE = 1.0f
         private const val COLOR_MAX = 0xFF
-    }
-
-    private class RenderScriptResources {
-        private val scripts = mutableListOf<Script>()
-        private val allocations = mutableListOf<Allocation>()
-        private val types = mutableListOf<BaseObj>()
-
-        fun <T : Script> track(script: T): T {
-            scripts.add(script)
-            return script
-        }
-
-        fun track(allocation: Allocation): Allocation {
-            types.add(allocation.type)
-            allocations.add(allocation)
-            return allocation
-        }
-
-        fun destroyAll() {
-            scripts.destroyAll()
-            allocations.destroyAll()
-            types.destroyAll()
-        }
-
-        private fun <T : BaseObj> List<T>.destroyAll() {
-            for (index in lastIndex downTo 0) {
-                runCatching { get(index).destroy() }
-            }
-        }
+        private const val BYTES_PER_PIXEL = 4
     }
 }

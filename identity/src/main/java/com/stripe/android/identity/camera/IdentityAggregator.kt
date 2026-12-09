@@ -1,5 +1,6 @@
 package com.stripe.android.identity.camera
 
+import android.graphics.Bitmap
 import com.stripe.android.camera.framework.AggregateResultListener
 import com.stripe.android.camera.framework.ResultAggregator
 import com.stripe.android.identity.ml.AnalyzerInput
@@ -69,6 +70,7 @@ internal class IdentityAggregator(
     ): Pair<InterimResult, FinalResult?> {
         if (isFirstResultReceived) {
             val previousState = state
+            val previousBestFrame = bestFrame()
             state = previousState.consumeTransition(frame, result)
             val interimResult = InterimResult(state)
             return interimResult to
@@ -79,6 +81,7 @@ internal class IdentityAggregator(
                         state
                     )
                 } else {
+                    recycleFramesNotKept(frame.cameraPreviewImage.image, previousBestFrame)
                     null
                 }
         } else {
@@ -87,7 +90,26 @@ internal class IdentityAggregator(
             // This makes sure the receiver always receives IdentityScanState.Initial as the first
             // callback.
             isFirstResultReceived = true
+            recycleFramesNotKept(frame.cameraPreviewImage.image, previousBestFrame = null)
             return InterimResult(state) to null
+        }
+    }
+
+    private fun bestFrame() = (state.transitioner as? IDDetectorTransitioner)?.getBestFrameBitmap()
+
+    /**
+     * A document scan only keeps its best frame and its final one, so free the pixels of every
+     * other frame now: they are full-size bitmaps arriving many times a second, and leaving them to
+     * the garbage collector makes memory spike.
+     */
+    private fun recycleFramesNotKept(frame: Bitmap, previousBestFrame: Bitmap?) {
+        if (state.transitioner !is IDDetectorTransitioner) return
+        val bestFrame = bestFrame()
+        if (frame !== bestFrame) {
+            frame.recycle()
+        }
+        if (previousBestFrame != null && previousBestFrame !== bestFrame) {
+            previousBestFrame.recycle()
         }
     }
 }

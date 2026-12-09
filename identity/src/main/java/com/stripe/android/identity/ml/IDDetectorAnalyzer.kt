@@ -1,6 +1,7 @@
 package com.stripe.android.identity.ml
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import com.stripe.android.camera.framework.Analyzer
 import com.stripe.android.camera.framework.AnalyzerFactory
 import com.stripe.android.camera.framework.image.cropCenter
@@ -14,12 +15,9 @@ import com.stripe.android.identity.utils.roundToMaxDecimals
 import com.stripe.android.mlcore.base.InterpreterOptionsWrapper
 import com.stripe.android.mlcore.base.InterpreterWrapper
 import com.stripe.android.mlcore.impl.InterpreterWrapperImpl
-import org.tensorflow.lite.DataType
-import org.tensorflow.lite.support.common.ops.NormalizeOp
-import org.tensorflow.lite.support.image.ImageProcessor
-import org.tensorflow.lite.support.image.TensorImage
-import org.tensorflow.lite.support.image.ops.ResizeOp
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * Analyzer to run IDDetector.
@@ -38,30 +36,25 @@ internal class IDDetectorAnalyzer(
         InterpreterOptionsWrapper.Builder().build()
     )
 
+    // Reused for every frame: an analyzer analyzes one frame at a time.
+    private val modelInputPixels = IntArray(INPUT_WIDTH * INPUT_HEIGHT)
+    private val modelInputValues = FloatArray(INPUT_WIDTH * INPUT_HEIGHT * INPUT_CHANNELS)
+    private val modelInput = ByteBuffer.allocateDirect(modelInputValues.size * Float.SIZE_BYTES)
+        .order(ByteOrder.nativeOrder())
+    private val modelInputFloats = modelInput.asFloatBuffer()
+
     override suspend fun analyze(
         data: AnalyzerInput,
         state: IdentityScanState
     ): AnalyzerOutput {
         val preprocessStat = modelPerformanceTracker.trackPreprocess()
-        var tensorImage = TensorImage(INPUT_TENSOR_TYPE)
-
         val croppedImage = data.cameraPreviewImage.image.cropCenter(
             maxAspectRatioInSize(
                 data.cameraPreviewImage.image.size(),
                 1f
             )
         )
-
-        tensorImage.load(croppedImage)
-
-        // preprocess - resize the image to model input
-        val imageProcessor =
-            ImageProcessor.Builder().add(
-                ResizeOp(INPUT_HEIGHT, INPUT_WIDTH, ResizeOp.ResizeMethod.BILINEAR)
-            ).add(
-                NormalizeOp(NORMALIZE_MEAN, NORMALIZE_STD) // normalize to [0, 1)
-            ).build() // add normalization
-        tensorImage = imageProcessor.process(tensorImage)
+        loadModelInput(croppedImage)
         preprocessStat.trackResult()
 
         val inferenceStat = modelPerformanceTracker.trackInference()
@@ -69,7 +62,7 @@ internal class IDDetectorAnalyzer(
         val boundingBoxes = Array(OUTPUT_SIZE) { FloatArray(OUTPUT_BOUNDING_BOX_TENSOR_SIZE) }
         val categories = Array(OUTPUT_SIZE) { FloatArray(OUTPUT_CATEGORY_TENSOR_SIZE) }
         interpreterApi.runForMultipleInputsOutputs(
-            arrayOf(tensorImage.buffer),
+            arrayOf(modelInput),
             mapOf(
                 OUTPUT_BOUNDING_BOX_TENSOR_INDEX to boundingBoxes,
                 OUTPUT_CATEGORY_TENSOR_INDEX to categories
@@ -110,16 +103,33 @@ internal class IDDetectorAnalyzer(
             bestCategory,
             bestScore,
             categoriesMapping,
-            croppedImage
+            blurScoreThenRecycle(croppedImage, data.cameraPreviewImage.image)
         )
     }
+
+    private fun loadModelInput(image: Bitmap) {
+        toModelInputValues(image, modelInputPixels, modelInputValues)
+        modelInputFloats.rewind()
+        modelInputFloats.put(modelInputValues)
+    }
+
+    /**
+     * Nothing keeps the crop after its blur score, so free its pixels now instead of at the next
+     * garbage collection.
+     */
+    private fun blurScoreThenRecycle(croppedImage: Bitmap, frame: Bitmap): Float =
+        laplacianBlurDetector.calculateBlurOutput(croppedImage).also {
+            if (croppedImage !== frame) {
+                croppedImage.recycle()
+            }
+        }
 
     private fun buildOutput(
         bestBoundingBox: FloatArray,
         bestCategory: Category,
         bestScore: Float,
         categoriesMapping: List<Float>,
-        croppedImage: Bitmap
+        blurScore: Float
     ) =
         IDDetectorOutput(
             BoundingBox(
@@ -131,8 +141,7 @@ internal class IDDetectorAnalyzer(
             bestCategory,
             bestScore,
             categoriesMapping,
-            laplacianBlurDetector.calculateBlurOutput(croppedImage),
-            croppedImage
+            blurScore
         )
 
     internal class Factory(
@@ -163,6 +172,7 @@ internal class IDDetectorAnalyzer(
 
         const val INPUT_WIDTH = 224
         const val INPUT_HEIGHT = 224
+        const val INPUT_CHANNELS = 3
 
         // (0, 1)
         const val NORMALIZE_MEAN = 0f
@@ -180,7 +190,6 @@ internal class IDDetectorAnalyzer(
             INDEX_ID_BACK,
             INDEX_INVALID
         )
-        val INPUT_TENSOR_TYPE: DataType = DataType.FLOAT32
         val OUTPUT_CATEGORY_TENSOR_SIZE = Category.entries.size - 1 // no NO_ID
         val INDEX_CATEGORY_MAP = mapOf(
             INDEX_PASSPORT to Category.PASSPORT,
@@ -191,5 +200,22 @@ internal class IDDetectorAnalyzer(
         val TAG: String = IDDetectorAnalyzer::class.java.simpleName
 
         const val MODEL_NAME = "id_detector_v2"
+
+        /**
+         * Resize [image] to the model's input size and write it into [values] as normalized RGB,
+         * the same values as LiteRT's ResizeOp and NormalizeOp, using [pixels] as scratch space.
+         */
+        fun toModelInputValues(image: Bitmap, pixels: IntArray, values: FloatArray) {
+            val resized = Bitmap.createScaledBitmap(image, INPUT_WIDTH, INPUT_HEIGHT, true)
+            resized.getPixels(pixels, 0, INPUT_WIDTH, 0, 0, INPUT_WIDTH, INPUT_HEIGHT)
+            if (resized !== image) {
+                resized.recycle()
+            }
+            pixels.forEachIndexed { index, pixel ->
+                values[index * INPUT_CHANNELS] = (Color.red(pixel) - NORMALIZE_MEAN) / NORMALIZE_STD
+                values[index * INPUT_CHANNELS + 1] = (Color.green(pixel) - NORMALIZE_MEAN) / NORMALIZE_STD
+                values[index * INPUT_CHANNELS + 2] = (Color.blue(pixel) - NORMALIZE_MEAN) / NORMALIZE_STD
+            }
+        }
     }
 }

@@ -41,7 +41,6 @@ internal data class IDDetectorOutput(
     val resultScore: Float,
     val allScores: List<Float>,
     val blurScore: Float,
-    val croppedImage: Bitmap
 ) : AnalyzerOutput
 
 /**

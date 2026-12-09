@@ -62,7 +62,10 @@ abstract class CameraAdapter<CameraOutput> : LifecycleEventObserver {
         val logTag: String = CameraAdapter::class.java.simpleName
     }
 
-    protected fun sendImageToStream(image: CameraOutput) = try {
+    /**
+     * Returns whether a collector of [getImageStream] received [image].
+     */
+    protected fun sendImageToStream(image: CameraOutput): Boolean = try {
         imageChannel.trySend(image).onClosed {
             Log.w(logTag, "Attempted to send image to closed channel", it)
         }.onFailure {
@@ -73,11 +76,13 @@ abstract class CameraAdapter<CameraOutput> : LifecycleEventObserver {
             }
         }.onSuccess {
             Log.v(logTag, "Successfully sent image to be processed")
-        }
+        }.isSuccess
     } catch (e: ClosedSendChannelException) {
         Log.w(logTag, "Attempted to send image to closed channel")
+        false
     } catch (t: Throwable) {
         Log.e(logTag, "Unable to send image to channel", t)
+        false
     }
 
     override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {

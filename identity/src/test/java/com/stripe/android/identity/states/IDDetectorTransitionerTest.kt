@@ -1,7 +1,10 @@
 package com.stripe.android.identity.states
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.camera.CameraPreviewImage
+import com.stripe.android.identity.ml.AnalyzerInput
 import com.stripe.android.identity.ml.BoundingBox
 import com.stripe.android.identity.ml.Category
 import com.stripe.android.identity.ml.IDDetectorOutput
@@ -45,13 +48,13 @@ internal class IDDetectorTransitionerTest {
             mockReachedStateAt
         )
         // initialize previousBoundingBox
-        transitioner.transitionFromFound(foundState, mock(), INITIAL_ID_FRONT_OUTPUT)
+        transitioner.transitionFromFound(foundState, ANALYZER_INPUT, INITIAL_ID_FRONT_OUTPUT)
 
         // send a low IOU result
         assertThat(
             transitioner.transitionFromFound(
                 foundState,
-                mock(),
+                ANALYZER_INPUT,
                 createAnalyzerOutputWithLowIOU(INITIAL_ID_FRONT_OUTPUT)
             )
         ).isSameInstanceAs(foundState)
@@ -75,7 +78,7 @@ internal class IDDetectorTransitionerTest {
         // send a low IOU result with blur
         val resultState = transitioner.transitionFromFound(
             foundState,
-            mock(),
+            ANALYZER_INPUT,
             createAnalyzerOutputWithLowIOU(BLURRY_ID_FRONT_OUTPUT)
         )
         assertThat(resultState).isInstanceOf(IdentityScanState.Found::class.java)
@@ -108,7 +111,7 @@ internal class IDDetectorTransitionerTest {
             assertThat(
                 transitioner.transitionFromFound(
                     foundState,
-                    mock(),
+                    ANALYZER_INPUT,
                     firstGoodResult
                 )
             ).isSameInstanceAs(foundState)
@@ -118,7 +121,7 @@ internal class IDDetectorTransitionerTest {
             assertThat(
                 transitioner.transitionFromFound(
                     foundState,
-                    mock(),
+                    ANALYZER_INPUT,
                     createAnalyzerOutputWithHighIOU(firstGoodResult)
                 )
             ).isSameInstanceAs(foundState)
@@ -127,7 +130,7 @@ internal class IDDetectorTransitionerTest {
             ShadowSystemClock.advanceBy(600, TimeUnit.MILLISECONDS)
             val resultState = transitioner.transitionFromFound(
                 foundState,
-                mock(),
+                ANALYZER_INPUT,
                 createAnalyzerOutputWithLowIOU(firstGoodResult)
             )
 
@@ -157,7 +160,7 @@ internal class IDDetectorTransitionerTest {
             assertThat(
                 transitioner.transitionFromFound(
                     foundState,
-                    mock(),
+                    ANALYZER_INPUT,
                     result
                 )
             ).isSameInstanceAs(foundState)
@@ -166,7 +169,7 @@ internal class IDDetectorTransitionerTest {
             assertThat(
                 transitioner.transitionFromFound(
                     foundState,
-                    mock(),
+                    ANALYZER_INPUT,
                     createAnalyzerOutputWithLowIOU(result)
                 )
             ).isSameInstanceAs(foundState)
@@ -197,7 +200,7 @@ internal class IDDetectorTransitionerTest {
             assertThat(
                 transitioner.transitionFromFound(
                     foundState,
-                    mock(),
+                    ANALYZER_INPUT,
                     result
                 )
             ).isSameInstanceAs(foundState)
@@ -208,7 +211,7 @@ internal class IDDetectorTransitionerTest {
                 assertThat(
                     transitioner.transitionFromFound(
                         foundState,
-                        mock(),
+                        ANALYZER_INPUT,
                         result
                     )
                 ).isSameInstanceAs(foundState)
@@ -237,7 +240,7 @@ internal class IDDetectorTransitionerTest {
             assertThat(
                 transitioner.transitionFromFound(
                     foundState,
-                    mock(),
+                    ANALYZER_INPUT,
                     result
                 )
             ).isSameInstanceAs(foundState)
@@ -248,7 +251,7 @@ internal class IDDetectorTransitionerTest {
                 assertThat(
                     transitioner.transitionFromFound(
                         foundState,
-                        mock(),
+                        ANALYZER_INPUT,
                         result
                     )
                 ).isSameInstanceAs(foundState)
@@ -258,7 +261,7 @@ internal class IDDetectorTransitionerTest {
             ShadowSystemClock.advanceBy(1100, TimeUnit.MILLISECONDS)
             val resultState = transitioner.transitionFromFound(
                 foundState,
-                mock(),
+                ANALYZER_INPUT,
                 createAnalyzerOutputWithHighIOU(result, Category.ID_BACK)
             )
 
@@ -493,7 +496,6 @@ internal class IDDetectorTransitionerTest {
             previousAnalyzerOutput.resultScore,
             previousAnalyzerOutput.allScores,
             previousAnalyzerOutput.blurScore,
-            DUMMYBITMAP
         )
 
     private fun createAnalyzerOutputWithLowIOU(previousAnalyzerOutput: IDDetectorOutput) =
@@ -509,7 +511,6 @@ internal class IDDetectorTransitionerTest {
             previousAnalyzerOutput.resultScore,
             previousAnalyzerOutput.allScores,
             previousAnalyzerOutput.blurScore,
-            DUMMYBITMAP
         )
 
     private companion object {
@@ -518,7 +519,10 @@ internal class IDDetectorTransitionerTest {
         const val TEST_UNBLURRY_SCORE = 1.0f
         const val DEFAULT_DISPLAY_SATISFIED_DURATION = 1000
         const val DEFAULT_DISPLAY_UNSATISFIED_DURATION = 1000
-        val DUMMYBITMAP = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        val ANALYZER_INPUT = AnalyzerInput(
+            CameraPreviewImage(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), Rect()),
+            Rect()
+        )
         val INITIAL_BOUNDING_BOX = BoundingBox(0.25f, 0.25f, 0.5f, 0.5f)
         val INITIAL_ID_FRONT_OUTPUT = IDDetectorOutput(
             INITIAL_BOUNDING_BOX,
@@ -526,7 +530,6 @@ internal class IDDetectorTransitionerTest {
             0f,
             listOf(),
             1.0f,
-            DUMMYBITMAP
         )
 
         val INITIAL_ID_BACK_OUTPUT = IDDetectorOutput(
@@ -535,7 +538,6 @@ internal class IDDetectorTransitionerTest {
             0f,
             listOf(),
             1.0f,
-            DUMMYBITMAP
         )
 
         val BLURRY_ID_FRONT_OUTPUT = IDDetectorOutput(
@@ -544,7 +546,6 @@ internal class IDDetectorTransitionerTest {
             0f,
             listOf(),
             TEST_BLURRY_SCORE,
-            DUMMYBITMAP
         )
 
         val TIMEOUT_DURATION = 8000.milliseconds
