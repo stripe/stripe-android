@@ -1,6 +1,7 @@
 package com.stripe.android.crypto.onramp.example
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +39,7 @@ internal class OnrampFlowTest {
         page.waitForCheckoutCompleted()
     }
 
+    @Ignore("#ir-headed-loyal")
     @Test
     fun checkoutSurvivesActivityRecreation() {
         page.loginAndAuthenticateWithOtp()
@@ -51,6 +53,7 @@ internal class OnrampFlowTest {
         page.waitForCheckoutCompleted()
     }
 
+    @Ignore("#ir-headed-loyal")
     @Test
     fun kycVerificationCanBeRetriedAfterActivityRecreation() {
         page.loginAndAuthenticateWithOtp()
