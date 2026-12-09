@@ -10,6 +10,7 @@ import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVE
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVENT_NAME
 import com.stripe.android.core.version.StripeSdkVersion.VERSION_NAME
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -22,8 +23,6 @@ import java.io.OutputStream
 import java.io.UnsupportedEncodingException
 import java.net.URLEncoder
 import java.util.UUID
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.DurationUnit.SECONDS
 
 internal const val InstantAnalyticsExecutionCutOff = 5
 
@@ -50,7 +49,8 @@ data class AnalyticsRequestV2 private constructor(
     override val eventName: String,
     private val clientId: String,
     private val origin: String,
-    private val created: Double,
+    @SerialName("created")
+    override val createdAt: Double,
     @Serializable(with = ParamsMapSerializer::class)
     override val params: Map<String, *>,
 ) : AnalyticsRequest() {
@@ -145,7 +145,7 @@ data class AnalyticsRequestV2 private constructor(
      */
     private fun analyticParams(): Map<String, Any> = mapOf(
         PARAM_CLIENT_ID to clientId,
-        PARAM_CREATED to created,
+        PARAM_CREATED to createdAt,
         PARAM_EVENT_NAME to eventName,
         PARAM_EVENT_ID to UUID.randomUUID().toString()
     )
@@ -171,27 +171,8 @@ data class AnalyticsRequestV2 private constructor(
 
     override val url = ANALYTICS_HOST
 
-    fun withWorkManagerParams(
-        runAttemptCount: Int,
-    ): AnalyticsRequestV2 {
-        val updatedParams = params + createWorkManagerParams(runAttemptCount)
-        return copy(
-            params = updatedParams,
-        )
-    }
-
-    private fun createWorkManagerParams(runAttemptCount: Int): Map<String, *> {
-        val currentTimeInSeconds = System.currentTimeMillis().milliseconds.toDouble(SECONDS)
-
-        // Our very scientific formula to determine if an event was fired immediately or
-        // with a delay due to unsatisfied conditions.
-        val wasDelayed = currentTimeInSeconds - created > InstantAnalyticsExecutionCutOff
-
-        return mapOf(
-            PARAM_USES_WORK_MANAGER to true,
-            PARAM_IS_RETRY to (runAttemptCount > 0),
-            PARAM_DELAYED to wasDelayed,
-        )
+    override fun withAddedParams(params: Map<String, *>): AnalyticsRequestV2 {
+        return copy(params = this.params + params)
     }
 
     @RestrictTo(Scope.LIBRARY_GROUP)
@@ -207,8 +188,6 @@ data class AnalyticsRequestV2 private constructor(
         internal const val PARAM_EVENT_NAME = "event_name"
         internal const val PARAM_EVENT_ID = "event_id"
         private const val PARAM_USES_WORK_MANAGER = "uses_work_manager"
-        private const val PARAM_IS_RETRY = "is_retry"
-        private const val PARAM_DELAYED = "delayed"
 
         private const val INDENTATION = "  "
 
@@ -223,7 +202,7 @@ data class AnalyticsRequestV2 private constructor(
                 eventName = eventName,
                 clientId = clientId,
                 origin = origin,
-                created = System.currentTimeMillis().milliseconds.toDouble(SECONDS),
+                createdAt = currentTimeInSeconds(),
                 params = initialParams,
             )
         }
@@ -233,7 +212,7 @@ data class AnalyticsRequestV2 private constructor(
 /**
  * Serializes params as a JSON object, so the map is only converted to JSON when it is stored.
  */
-private object ParamsMapSerializer : KSerializer<Map<String, *>> {
+internal object ParamsMapSerializer : KSerializer<Map<String, *>> {
     override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
 
     override fun serialize(encoder: Encoder, value: Map<String, *>) {

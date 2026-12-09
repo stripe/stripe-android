@@ -12,7 +12,7 @@ import com.stripe.android.core.networking.AnalyticsRequestV2Executor
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
+import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.networking.StripeApiRepository
 import com.stripe.android.networking.StripeRepository
 import dagger.Binds
@@ -65,7 +65,7 @@ abstract class StripeRepositoryModule {
                 workContext = coroutineContext
             ),
             logger = logger,
-            storage = RealAnalyticsRequestV2Storage(application),
+            storage = RealAnalyticsRequestStorage(application),
             isWorkManagerAvailable = { false }
         )
     }

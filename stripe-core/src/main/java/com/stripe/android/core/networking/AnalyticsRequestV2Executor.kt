@@ -21,7 +21,7 @@ class DefaultAnalyticsRequestV2Executor @Inject constructor(
     private val context: Context,
     private val networkClient: StripeNetworkClient,
     private val logger: Logger,
-    private val storage: AnalyticsRequestV2Storage,
+    private val storage: AnalyticsRequestStorage,
     private val isWorkManagerAvailable: IsWorkManagerAvailable,
 ) : AnalyticsRequestV2Executor {
 
@@ -37,14 +37,14 @@ class DefaultAnalyticsRequestV2Executor @Inject constructor(
     private suspend fun enqueueRequest(request: AnalyticsRequestV2): Boolean {
         val workManager = WorkManager.getInstance(context)
         val id = storage.store(request)
-        val inputData = SendAnalyticsRequestV2Worker.createInputData(id)
+        val inputData = SendAnalyticsRequestWorker.createInputData(id)
 
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        val workRequest = OneTimeWorkRequestBuilder<SendAnalyticsRequestV2Worker>()
-            .addTag(SendAnalyticsRequestV2Worker.TAG)
+        val workRequest = OneTimeWorkRequestBuilder<SendAnalyticsRequestWorker>()
+            .addTag(SendAnalyticsRequestWorker.TAG)
             .setInputData(inputData)
             .setConstraints(constraints)
             .build()

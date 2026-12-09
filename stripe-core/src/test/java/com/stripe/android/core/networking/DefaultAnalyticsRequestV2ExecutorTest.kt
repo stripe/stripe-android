@@ -7,7 +7,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.Logger
-import com.stripe.android.core.utils.FakeAnalyticsRequestV2Storage
+import com.stripe.android.core.utils.FakeAnalyticsRequestStorage
 import com.stripe.android.core.utils.FakeStripeNetworkClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -30,7 +30,7 @@ internal class DefaultAnalyticsRequestV2ExecutorTest {
     @Test
     fun `Enqueues requests directly if WorkManager is available`() = runTest {
         val networkClient = FakeStripeNetworkClient()
-        val storage = FakeAnalyticsRequestV2Storage()
+        val storage = FakeAnalyticsRequestStorage()
 
         val executor = DefaultAnalyticsRequestV2Executor(
             context = application,
@@ -52,7 +52,7 @@ internal class DefaultAnalyticsRequestV2ExecutorTest {
     @Test
     fun `Executes requests directly if WorkManager isn't available`() = runTest {
         val networkClient = FakeStripeNetworkClient()
-        val storage = FakeAnalyticsRequestV2Storage()
+        val storage = FakeAnalyticsRequestStorage()
 
         val executor = DefaultAnalyticsRequestV2Executor(
             context = application,
@@ -83,7 +83,7 @@ internal class DefaultAnalyticsRequestV2ExecutorTest {
 
     private suspend fun findWork(): WorkInfo? {
         val workManager = WorkManager.getInstance(application)
-        val tag = SendAnalyticsRequestV2Worker.TAG
+        val tag = SendAnalyticsRequestWorker.TAG
 
         return withContext(Dispatchers.IO) {
             workManager.getWorkInfosByTag(tag).get().singleOrNull()

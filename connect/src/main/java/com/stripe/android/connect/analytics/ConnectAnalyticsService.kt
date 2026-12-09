@@ -5,7 +5,7 @@ import com.stripe.android.core.Logger
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
+import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.core.utils.RealIsWorkManagerAvailable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -31,7 +31,7 @@ internal class DefaultConnectAnalyticsService @AssistedInject constructor(
     @Assisted application: Application,
     logger: Logger,
 ) : ConnectAnalyticsService {
-    private val analyticsRequestStorage = RealAnalyticsRequestV2Storage(application)
+    private val analyticsRequestStorage = RealAnalyticsRequestStorage(application)
     private val networkClient = DefaultStripeNetworkClient()
     private val isWorkerAvailable = RealIsWorkManagerAvailable(
         isEnabledForMerchant = { true }

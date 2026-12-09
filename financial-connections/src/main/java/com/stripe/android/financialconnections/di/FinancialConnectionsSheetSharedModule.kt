@@ -13,13 +13,13 @@ import com.stripe.android.core.injection.StripeNetworkClientModule
 import com.stripe.android.core.injection.UIContext
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.AnalyticsRequestStorage
 import com.stripe.android.core.networking.AnalyticsRequestV2Executor
-import com.stripe.android.core.networking.AnalyticsRequestV2Storage
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
 import com.stripe.android.core.networking.NetworkTypeDetector
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
+import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.core.networking.toRequestOptions
 import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.IsWorkManagerAvailable
@@ -77,7 +77,7 @@ internal interface FinancialConnectionsSheetSharedModule {
 
     @Binds
     @ActivityRetainedScope
-    fun bindsAnalyticsRequestV2Storage(impl: RealAnalyticsRequestV2Storage): AnalyticsRequestV2Storage
+    fun bindsAnalyticsRequestStorage(impl: RealAnalyticsRequestStorage): AnalyticsRequestStorage
 
     @Binds
     @ActivityRetainedScope

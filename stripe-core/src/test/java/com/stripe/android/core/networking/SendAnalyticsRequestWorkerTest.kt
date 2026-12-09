@@ -2,12 +2,13 @@ package com.stripe.android.core.networking
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Data
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.exception.InvalidRequestException
-import com.stripe.android.core.utils.FakeAnalyticsRequestV2Storage
+import com.stripe.android.core.utils.FakeAnalyticsRequestStorage
 import com.stripe.android.core.utils.FakeStripeNetworkClient
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -15,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-internal class SendAnalyticsRequestV2WorkerTest {
+internal class SendAnalyticsRequestWorkerTest {
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
 
@@ -52,28 +53,73 @@ internal class SendAnalyticsRequestV2WorkerTest {
         )
     }
 
+    @Test
+    fun `Keeps the stored request after a retry and deletes it once delivered`() = runTest {
+        var attempts = 0
+        SendAnalyticsRequestWorker.setNetworkClient(
+            FakeStripeNetworkClient(
+                executeRequest = {
+                    attempts++
+                    if (attempts == 1) throw APIConnectionException()
+                    StripeResponse(200, body = null)
+                }
+            )
+        )
+
+        val storage = RealAnalyticsRequestStorage(application)
+        SendAnalyticsRequestWorker.setStorage(storage)
+
+        val id = storage.store(mockAnalyticsRequest())
+        val input = SendAnalyticsRequestWorker.createInputData(id)
+
+        val firstResult = buildWorker(input, runAttemptCount = 0).doWork()
+        assertThat(firstResult).isEqualTo(ListenableWorker.Result.retry())
+        assertThat(storage.retrieve(id)).isNotNull()
+
+        val secondResult = buildWorker(input, runAttemptCount = 1).doWork()
+        assertThat(secondResult).isEqualTo(ListenableWorker.Result.success())
+        assertThat(attempts).isEqualTo(2)
+        assertThat(storage.retrieve(id)).isNull()
+    }
+
+    @Test
+    fun `Deletes the stored request after success`() = runTest {
+        val storage = runWorkerTest(
+            executeRequest = { StripeResponse(200, body = null) },
+            expectedResult = ListenableWorker.Result.success(),
+        )
+        assertThat(storage.isEmpty()).isTrue()
+    }
+
+    private fun buildWorker(input: Data, runAttemptCount: Int) =
+        TestListenableWorkerBuilder<SendAnalyticsRequestWorker>(application)
+            .setInputData(input)
+            .setRunAttemptCount(runAttemptCount)
+            .build()
+
     private suspend fun runWorkerTest(
         executeRequest: () -> StripeResponse<String>,
         expectedResult: ListenableWorker.Result,
         currentRunAttempt: Int = 0,
-    ) {
+    ): FakeAnalyticsRequestStorage {
         val networkClient = FakeStripeNetworkClient(executeRequest = executeRequest)
-        SendAnalyticsRequestV2Worker.setNetworkClient(networkClient)
+        SendAnalyticsRequestWorker.setNetworkClient(networkClient)
 
-        val storage = FakeAnalyticsRequestV2Storage()
-        SendAnalyticsRequestV2Worker.setStorage(storage)
+        val storage = FakeAnalyticsRequestStorage()
+        SendAnalyticsRequestWorker.setStorage(storage)
 
         val request = mockAnalyticsRequest()
         val id = storage.store(request)
-        val input = SendAnalyticsRequestV2Worker.createInputData(id)
+        val input = SendAnalyticsRequestWorker.createInputData(id)
 
-        val worker = TestListenableWorkerBuilder<SendAnalyticsRequestV2Worker>(application)
+        val worker = TestListenableWorkerBuilder<SendAnalyticsRequestWorker>(application)
             .setInputData(input)
             .setRunAttemptCount(currentRunAttempt)
             .build()
 
         val result = worker.doWork()
         assertThat(result).isEqualTo(expectedResult)
+        return storage
     }
 
     private fun mockAnalyticsRequest(): AnalyticsRequestV2 {

@@ -9,7 +9,7 @@ import com.stripe.android.core.networking.AnalyticsRequestV2Executor
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
+import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.networking.PaymentAnalyticsEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -184,7 +184,7 @@ internal class DefaultCardElementAnalyticsRequestExecutor internal constructor(
                     networkClient = DefaultStripeNetworkClient(
                         logger = logger,
                     ),
-                    storage = RealAnalyticsRequestV2Storage(applicationContext),
+                    storage = RealAnalyticsRequestStorage(applicationContext),
                     isWorkManagerAvailable = { false },
                 ),
                 coroutineScope = CoroutineScope(Dispatchers.IO),
