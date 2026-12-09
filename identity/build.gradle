@@ -53,6 +53,13 @@ dependencies {
     testImplementation testLibs.mockito.kotlin
     testImplementation testLibs.robolectric
     testImplementation testLibs.truth
+
+    androidTestImplementation project(':payments-core-testing')
+    androidTestImplementation libs.camera.view
+    androidTestImplementation testLibs.androidx.core
+    androidTestImplementation testLibs.androidx.junit
+    androidTestImplementation testLibs.androidx.testRules
+    androidTestImplementation testLibs.androidx.testRunner
 }
 
 android {
