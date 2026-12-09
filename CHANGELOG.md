@@ -16,6 +16,9 @@ NEXT_VERSION_BUMP: PATCH
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
 * [FIXED] Fixed an issue where `PaymentSheet.FlowController` could keep a previous customer's Link sign-in and Link payment option when it was configured after `PaymentSheet.resetCustomer()` was called or for a different customer.
 
+### Crypto Onramp
+* [ADDED] Crypto Onramp requests made before `configure` fail with a `StripeCryptoOnrampError` with code `onramp_not_configured`.
+
 ## 24.0.0 - 2026-11-30
 
 ### All SDKs

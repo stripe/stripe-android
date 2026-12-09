@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.PaymentConfiguration
+import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.StripeError
 import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.exception.InvalidRequestException
@@ -25,6 +26,7 @@ import com.stripe.android.crypto.onramp.exception.MissingConsumerSecretException
 import com.stripe.android.crypto.onramp.exception.MissingCryptoCustomerException
 import com.stripe.android.crypto.onramp.exception.MissingPaymentMethodException
 import com.stripe.android.crypto.onramp.exception.OnrampErrorLogger
+import com.stripe.android.crypto.onramp.exception.OnrampNotConfiguredException
 import com.stripe.android.crypto.onramp.exception.PaymentFailedException
 import com.stripe.android.crypto.onramp.exception.SDKVersion
 import com.stripe.android.crypto.onramp.exception.SamsungPayException
@@ -150,6 +152,8 @@ class OnrampInteractorTest {
 
     @Test
     fun `platform settings can be resolved and cached before authentication`() = runTest {
+        whenever(linkController.configure(any())).thenReturn(Result.success(Unit))
+        interactor.configure(createConfigurationState())
         whenever(cryptoApiRepository.getPlatformSettings(null, null))
             .thenReturn(Result.success(GetPlatformSettingsResponse("pk_pre_auth")))
 
@@ -161,10 +165,11 @@ class OnrampInteractorTest {
 
     @Test
     fun `customer arrival replaces the pre-auth platform key`() = runTest {
+        whenever(linkController.configure(any())).thenReturn(Result.success(Unit))
+        interactor.configure(createConfigurationState())
         whenever(cryptoApiRepository.getPlatformSettings(null, null))
             .thenReturn(Result.success(GetPlatformSettingsResponse("pk_pre_auth")))
         assertThat(interactor.getOrFetchPlatformKey().getOrThrow()).isEqualTo("pk_pre_auth")
-        whenever(linkController.configure(any())).thenReturn(Result.success(Unit))
         interactor.configure(createConfigurationState(cryptoCustomerId = "crc_customer"))
         whenever(cryptoApiRepository.getPlatformSettings("crc_customer", null))
             .thenReturn(Result.success(GetPlatformSettingsResponse("pk_authenticated")))
@@ -566,7 +571,7 @@ class OnrampInteractorTest {
     }
 
     @Test
-    fun testConfigureIsSuccessful() = runTest {
+    fun testConfigureIsSuccessfulAndDoesNotOverwriteAppPaymentConfiguration() = runTest {
         val application = RuntimeEnvironment.getApplication()
         PaymentConfiguration.init(application, "pk_before_configure", "acct_before_configure")
         whenever(linkController.configure(any())).thenReturn(Result.success(Unit))
@@ -575,8 +580,53 @@ class OnrampInteractorTest {
 
         assert(result is OnrampConfigurationResult.Completed)
         val paymentConfiguration = PaymentConfiguration.getInstance(application)
-        assertThat(paymentConfiguration.publishableKey).isEqualTo("pk_test_12345")
-        assertThat(paymentConfiguration.stripeAccountId).isNull()
+        assertThat(paymentConfiguration.publishableKey).isEqualTo("pk_before_configure")
+        assertThat(paymentConfiguration.stripeAccountId).isEqualTo("acct_before_configure")
+    }
+
+    @Test
+    fun `apiConfiguration throws a Crypto Onramp error before configure`() {
+        val error = runCatching { interactor.apiConfiguration() }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(OnrampNotConfiguredException::class.java)
+        val onrampError = error as StripeCryptoOnrampError
+        assertThat(onrampError.code).isEqualTo("onramp_not_configured")
+        assertThat(onrampError.userMessage).isEqualTo("Something went wrong. Please try again later.")
+    }
+
+    @Test
+    fun `getOrFetchPlatformKey returns a Crypto Onramp error before configure`() = runTest {
+        val result = interactor.getOrFetchPlatformKey()
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(OnrampNotConfiguredException::class.java)
+        verify(cryptoApiRepository, never()).getPlatformSettings(anyOrNull(), anyOrNull())
+    }
+
+    @Test
+    fun `apiConfiguration uses configured publishable key without a connected account`() = runTest {
+        whenever(linkController.configure(any())).thenReturn(Result.success(Unit))
+
+        interactor.configure(createConfigurationState())
+
+        assertThat(interactor.apiConfiguration()).isEqualTo(
+            ApiConfiguration.State(publishableKey = "pk_test_12345", stripeAccountId = null)
+        )
+    }
+
+    @Test
+    @Suppress("RestrictedApi")
+    fun `apiConfiguration survives saved state restoration before reconfiguring`() = runTest {
+        whenever(linkController.configure(any())).thenReturn(Result.success(Unit))
+        interactor.configure(createConfigurationState())
+        val restoredHandle = SavedStateHandle.createHandle(savedStateHandle.savedStateProvider().saveState(), null)
+
+        val restoredInteractor = createInteractor(
+            cryptoApiRepository = cryptoApiRepository,
+            savedStateHandle = restoredHandle,
+        )
+
+        assertThat(restoredInteractor.state.value.configurationState).isNull()
+        assertThat(restoredInteractor.apiConfiguration().publishableKey).isEqualTo("pk_test_12345")
     }
 
     @Test
@@ -2183,6 +2233,8 @@ class OnrampInteractorTest {
 
     @Test
     fun startCheckout_withoutCustomer_failsWithCachedPreAuthPlatformKey() = runTest {
+        whenever(linkController.configure(any())).thenReturn(Result.success(Unit))
+        interactor.configure(createConfigurationState())
         interactor.onLinkControllerState(mockLinkStateWithAccount())
         whenever(cryptoApiRepository.getPlatformSettings(null, null))
             .thenReturn(Result.success(GetPlatformSettingsResponse("pk_pre_auth")))

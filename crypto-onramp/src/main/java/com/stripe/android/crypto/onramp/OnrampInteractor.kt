@@ -5,8 +5,8 @@ import android.content.Context
 import android.os.Parcelable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.SavedStateHandle
-import com.stripe.android.PaymentConfiguration
 import com.stripe.android.R
+import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.utils.flatMapCatching
 import com.stripe.android.crypto.onramp.CheckoutState.Status
 import com.stripe.android.crypto.onramp.analytics.OnrampAnalyticsEvent
@@ -19,6 +19,7 @@ import com.stripe.android.crypto.onramp.exception.MissingKycFileIdException
 import com.stripe.android.crypto.onramp.exception.MissingLinkSessionKeyException
 import com.stripe.android.crypto.onramp.exception.MissingPaymentMethodException
 import com.stripe.android.crypto.onramp.exception.OnrampErrorLogger
+import com.stripe.android.crypto.onramp.exception.OnrampNotConfiguredException
 import com.stripe.android.crypto.onramp.exception.PaymentFailedException
 import com.stripe.android.crypto.onramp.exception.PlatformPayAccountChangedException
 import com.stripe.android.crypto.onramp.exception.SamsungPayException
@@ -146,7 +147,25 @@ internal class OnrampInteractor @Inject constructor(
         )
     }
 
+    /**
+     * The credentials Onramp makes requests with, scoped to the configured publishable key so that
+     * configuring Onramp leaves the app-wide [com.stripe.android.PaymentConfiguration] untouched.
+     * Throws if Onramp hasn't been configured.
+     */
+    fun apiConfiguration(): ApiConfiguration.State {
+        val publishableKey = state.value.configurationState?.publishableKey
+            ?: savedStateHandle.get<String>(KEY_PUBLISHABLE_KEY)
+            ?: throw OnrampNotConfiguredException(
+                userMessage = application.getString(OnrampR.string.stripe_onramp_default_api_error_user_message),
+            )
+        return ApiConfiguration.State(
+            publishableKey = publishableKey,
+            stripeAccountId = null,
+        )
+    }
+
     suspend fun configure(configurationState: OnrampConfiguration.State): OnrampConfigurationResult {
+        savedStateHandle[KEY_PUBLISHABLE_KEY] = configurationState.publishableKey
         _state.update { currentState ->
             OnrampState(
                 configurationState = configurationState,
@@ -159,10 +178,6 @@ internal class OnrampInteractor @Inject constructor(
             )
         }
 
-        PaymentConfiguration.init(
-            context = application.applicationContext,
-            publishableKey = configurationState.publishableKey,
-        )
         val linkResult = linkController.configure(
             LinkController.Configuration(
                 merchantDisplayName = configurationState.merchantDisplayName,
@@ -1612,6 +1627,9 @@ internal class OnrampInteractor @Inject constructor(
     internal suspend fun getOrFetchPlatformKey(): Result<String> = getPlatformKey(_state.value, forceRefresh = false)
 
     private suspend fun getPlatformKey(state: OnrampState, forceRefresh: Boolean): Result<String> {
+        // Wallet collection can run before Link authentication, so this is the one request path
+        // that isn't already gated by state that only exists after configure.
+        runCatching { apiConfiguration() }.onFailure { return Result.failure(it) }
         val cryptoCustomerId = state.cryptoCustomerId
         val countryHint = state.configurationState?.countryHint
         val merchantPublishableKey = state.configurationState?.publishableKey
@@ -1646,6 +1664,7 @@ internal class OnrampInteractor @Inject constructor(
 }
 
 private const val KEY_GOOGLE_PAY_PLATFORM_KEY = "onramp_google_pay_platform_key"
+private const val KEY_PUBLISHABLE_KEY = "onramp_publishable_key"
 
 private const val KEY_PENDING_CHECKOUT = "onramp_pending_checkout"
 private const val KEY_LAUNCHED_NEXT_ACTION = "onramp_launched_next_action"

@@ -10,6 +10,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.stripe.android.DefaultCardFundingFilter
+import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.utils.StatusBarCompat
 import com.stripe.android.crypto.onramp.di.OnrampPresenterScope
@@ -112,7 +113,11 @@ internal class OnrampPresenterCoordinator @Inject constructor(
                     config = googlePayConfig,
                     readyCallback = ::handleGooglePayIsReady,
                     cardBrandFilter = PaymentSheetCardBrandFilter(configuration.googlePayCardBrandAcceptance),
-                    cardFundingFilter = DefaultCardFundingFilter
+                    cardFundingFilter = DefaultCardFundingFilter,
+                    apiConfiguration = ApiConfiguration.State(
+                        publishableKey = configuration.publishableKey,
+                        stripeAccountId = null,
+                    ),
                 )
             }
         }

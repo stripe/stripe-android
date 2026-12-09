@@ -14,6 +14,7 @@ import com.stripe.android.core.utils.RealUserFacingLogger
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.crypto.onramp.DEFAULT_ONRAMP_INSTANCE_KEY
 import com.stripe.android.crypto.onramp.OnrampCallbackStore
+import com.stripe.android.crypto.onramp.OnrampInteractor
 import com.stripe.android.crypto.onramp.analytics.OnrampAnalyticsService
 import com.stripe.android.crypto.onramp.analytics.OnrampAnalyticsServiceImpl
 import com.stripe.android.crypto.onramp.model.OnrampSessionClientSecretProvider
@@ -22,7 +23,6 @@ import com.stripe.android.crypto.onramp.repositories.CryptoApiRepository.Compani
 import com.stripe.android.link.LinkController
 import com.stripe.android.networking.RequestSurface
 import com.stripe.android.networking.StripeRepository
-import com.stripe.android.payments.core.injection.ApiConfigurationFromPaymentConfigurationModule
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
 import dagger.Module
 import dagger.Provides
@@ -33,7 +33,6 @@ import javax.inject.Singleton
 @Module(
     includes = [
         MobileSessionIdModule::class,
-        ApiConfigurationFromPaymentConfigurationModule::class,
         StripeNetworkClientModule::class
     ],
     subcomponents = [OnrampPresenterComponent::class]
@@ -48,6 +47,15 @@ internal class OnrampModule {
 
     @Provides
     fun provideUserFacingLogger(logger: RealUserFacingLogger): UserFacingLogger = logger
+
+    /**
+     * Uses the credentials Onramp was configured with. Resolved through a [Provider] to avoid a
+     * dependency cycle with [OnrampInteractor].
+     */
+    @Provides
+    fun provideApiConfiguration(
+        interactorProvider: Provider<OnrampInteractor>,
+    ): ApiConfiguration.State = interactorProvider.get().apiConfiguration()
 
     @Provides
     fun provideRequestSurface(): RequestSurface = RequestSurface.CryptoOnramp
