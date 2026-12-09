@@ -8,9 +8,12 @@ import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_CLI
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_CREATED
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVENT_ID
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVENT_NAME
-import com.stripe.android.core.networking.StripeRequest.MimeType
 import com.stripe.android.core.version.StripeSdkVersion.VERSION_NAME
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -44,14 +47,13 @@ internal const val InstantAnalyticsExecutionCutOff = 5
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 @Serializable
 data class AnalyticsRequestV2 private constructor(
-    @get:VisibleForTesting
-    val eventName: String,
+    override val eventName: String,
     private val clientId: String,
     private val origin: String,
     private val created: Double,
-    @get:VisibleForTesting
-    val params: JsonElement,
-) : StripeRequest() {
+    @Serializable(with = ParamsMapSerializer::class)
+    override val params: Map<String, *>,
+) : AnalyticsRequest() {
 
     // Note: nested params are calculated as a json string, which is different from other requests
     // that uses form encoding.
@@ -91,7 +93,7 @@ data class AnalyticsRequestV2 private constructor(
     }
 
     private fun createPostParams(): String {
-        val postParams = params.toMap() + analyticParams()
+        val postParams = params + analyticParams()
         val paramList = mutableListOf<Parameter>()
         QueryStringFactory.compactParams(postParams).forEach { (key, value) ->
             when (value) {
@@ -172,9 +174,9 @@ data class AnalyticsRequestV2 private constructor(
     fun withWorkManagerParams(
         runAttemptCount: Int,
     ): AnalyticsRequestV2 {
-        val updatedParams = params.toMap() + createWorkManagerParams(runAttemptCount)
+        val updatedParams = params + createWorkManagerParams(runAttemptCount)
         return copy(
-            params = updatedParams.toJsonElement(),
+            params = updatedParams,
         )
     }
 
@@ -222,9 +224,24 @@ data class AnalyticsRequestV2 private constructor(
                 clientId = clientId,
                 origin = origin,
                 created = System.currentTimeMillis().milliseconds.toDouble(SECONDS),
-                params = initialParams.toJsonElement(),
+                params = initialParams,
             )
         }
+    }
+}
+
+/**
+ * Serializes params as a JSON object, so the map is only converted to JSON when it is stored.
+ */
+private object ParamsMapSerializer : KSerializer<Map<String, *>> {
+    override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
+
+    override fun serialize(encoder: Encoder, value: Map<String, *>) {
+        encoder.encodeSerializableValue(JsonElement.serializer(), value.toJsonElement())
+    }
+
+    override fun deserialize(decoder: Decoder): Map<String, *> {
+        return decoder.decodeSerializableValue(JsonElement.serializer()).toMap()
     }
 }
 

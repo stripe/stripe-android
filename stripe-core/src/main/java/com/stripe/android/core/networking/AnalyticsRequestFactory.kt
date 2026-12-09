@@ -35,6 +35,7 @@ open class AnalyticsRequestFactory(
         publishableKeyOverride: String? = null,
     ): LegacyAnalyticsRequest {
         return LegacyAnalyticsRequest(
+            eventName = event.eventName,
             params = createParams(event, publishableKeyOverride) + additionalParams,
             headers = RequestHeadersFactory.Analytics.create()
         )

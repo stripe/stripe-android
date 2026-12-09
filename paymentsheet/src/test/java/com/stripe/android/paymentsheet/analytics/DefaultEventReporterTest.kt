@@ -109,11 +109,11 @@ class DefaultEventReporterTest {
 
         val request = analyticsRequestV2Executor.enqueueCalls.awaitItem()
         assertThat(request.eventName).isEqualTo("elements.experiment_exposure")
-        assertThat(request.params.toMap()).containsAtLeast(
+        assertThat(request.params).containsAtLeast(
             "experiment_retrieved", "ocs_mobile_preselect_link",
             "arb_id", "arb_123",
             "assignment_group", "control_test",
-            "example_from_test", "true",
+            "example_from_test", true,
             "payment_method_orientation", "horizontal",
             "dimensions-in_app_elements_integration_type", "flowcontroller",
             "dimensions-has_saved_payment_method", "false",

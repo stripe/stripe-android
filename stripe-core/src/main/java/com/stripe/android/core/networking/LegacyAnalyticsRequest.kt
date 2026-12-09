@@ -11,9 +11,10 @@ import androidx.annotation.RestrictTo
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 data class LegacyAnalyticsRequest(
-    val params: Map<String, *>,
+    override val eventName: String,
+    override val params: Map<String, *>,
     override val headers: Map<String, String>
-) : StripeRequest() {
+) : AnalyticsRequest() {
     private val query: String = QueryStringFactory.createFromParamsWithEmptyValues(params)
 
     override val method: Method = Method.GET

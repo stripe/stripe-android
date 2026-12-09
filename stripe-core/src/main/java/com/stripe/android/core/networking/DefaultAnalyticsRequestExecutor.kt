@@ -40,7 +40,7 @@ class DefaultAnalyticsRequestExecutor(
     override fun executeAsync(request: LegacyAnalyticsRequest) {
         if (!AnalyticsRequestExecutor.ENABLED) return
 
-        logger.info("Event: ${request.params[FIELD_EVENT]}")
+        logger.info("Event: ${request.eventName}")
 
         CoroutineScope(workContext).launch {
             runCatching {
