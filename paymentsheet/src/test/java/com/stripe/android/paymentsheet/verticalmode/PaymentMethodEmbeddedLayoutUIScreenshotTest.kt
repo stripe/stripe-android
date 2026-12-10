@@ -15,6 +15,8 @@ import com.google.testing.junit.testparameterinjector.TestParameterValuesProvide
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethodFixtures
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineCardUi
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineVerificationCardScreenshotTest
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded.RowStyle.FlatWithCheckmark
@@ -23,10 +25,12 @@ import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded.RowStyle
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded.RowStyle.FloatingButton
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.ViewActionRecorder
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
 import com.stripe.android.paymentsheet.verticalmode.PaymentMethodVerticalLayoutInteractor.SavedPaymentMethodAction
 import com.stripe.android.screenshottesting.PaparazziRule
 import com.stripe.android.testing.FakeStripeImageLoader
+import com.stripe.android.uicore.elements.OTPElementFactory
 import com.stripe.android.utils.MockPaymentMethodsFactory
 import com.stripe.android.utils.screenshots.PaymentSheetAppearance
 import org.junit.Rule
@@ -168,6 +172,8 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
                 onSelectSavedPaymentMethod = {},
                 onManageOneSavedPaymentMethod = {},
                 imageLoader = imageLoader,
+                linkInlineCard = null,
+                onLinkInlineCardAction = {},
                 appearance = testCase.appearance,
             )
         }
@@ -221,7 +227,7 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
                 rowStyle = FlatWithCheckmark.default,
                 selection = PaymentMethodVerticalLayoutInteractor.Selection.New(
                     code = "card",
-                    changeDetails = "Visa **** 4242",
+                    changeDetails = "Visa **** 4242".resolvableString,
                     canBeChanged = true
                 )
             )
@@ -235,7 +241,7 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
                 rowStyle = FlatWithDisclosure.default,
                 selection = PaymentMethodVerticalLayoutInteractor.Selection.New(
                     code = "card",
-                    changeDetails = "Visa **** 4242",
+                    changeDetails = "Visa **** 4242".resolvableString,
                     canBeChanged = true
                 )
             )
@@ -252,6 +258,50 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
                     changeDetails = null,
                     canBeChanged = true
                 )
+            )
+        }
+    }
+
+    @Test
+    fun testLinkInlineCard(
+        @TestParameter(valuesProvider = LinkInlineCardRowStyleProvider::class)
+        testCase: LinkInlineCardRowStyleTestCase,
+    ) {
+        paparazziRule.snapshot {
+            TestPaymentMethodLayoutUiWithLinkFirst(
+                rowStyle = testCase.rowStyle,
+                selection = null,
+                linkInlineCard = EmbeddedLinkInlineCardUi(
+                    state = EmbeddedLinkInlineVerificationCardScreenshotTest.CARD_STATE,
+                    otpElement = OTPElementFactory.create(),
+                    linkBrand = LinkBrand.Link,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun testLinkFirstAfterInlineCardCollapsed() {
+        paparazziRule.snapshot {
+            TestPaymentMethodLayoutUiWithLinkFirst(
+                rowStyle = FlatWithRadio.default,
+                selection = null,
+                linkInlineCard = null,
+            )
+        }
+    }
+
+    @Test
+    fun testLinkSelectedWithPickedPaymentDetails() {
+        paparazziRule.snapshot {
+            TestPaymentMethodLayoutUiWithLinkFirst(
+                rowStyle = FlatWithRadio.default,
+                selection = PaymentMethodVerticalLayoutInteractor.Selection.New(
+                    code = "link",
+                    changeDetails = "Visa •••• 4242".resolvableString,
+                    canBeChanged = true,
+                ),
+                linkInlineCard = null,
             )
         }
     }
@@ -275,6 +325,46 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
     }
 
     @Composable
+    private fun TestPaymentMethodLayoutUiWithLinkFirst(
+        rowStyle: Embedded.RowStyle,
+        selection: PaymentMethodVerticalLayoutInteractor.Selection?,
+        linkInlineCard: EmbeddedLinkInlineCardUi?,
+    ) {
+        val linkFirstPaymentMethods = listOf(linkPaymentMethod) + paymentMethods.take(2)
+        PaymentMethodEmbeddedLayoutUI(
+            paymentMethods = linkFirstPaymentMethods,
+            displayedSavedPaymentMethod = null,
+            savedPaymentMethodAction = PaymentMethodVerticalLayoutInteractor.SavedPaymentMethodAction.NONE,
+            selection = selection,
+            linkBrand = LinkBrand.Link,
+            isEnabled = true,
+            onViewMorePaymentMethods = {},
+            onSelectSavedPaymentMethod = {},
+            onManageOneSavedPaymentMethod = {},
+            imageLoader = mock(),
+            linkInlineCard = linkInlineCard?.let { ui ->
+                PaymentMethodVerticalLayoutInteractor.LinkInlineCard.create(
+                    ui = ui,
+                    displayablePaymentMethods = linkFirstPaymentMethods,
+                    displayedSavedPaymentMethod = null,
+                )
+            },
+            onLinkInlineCardAction = {},
+            appearance = Embedded(rowStyle),
+        )
+    }
+
+    private val linkPaymentMethod = DisplayablePaymentMethod(
+        code = "link",
+        displayName = "Link".resolvableString,
+        icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow),
+        iconRequiresTinting = false,
+        subtitle = "jenny.rosen@example.com".resolvableString,
+        isExpanded = false,
+        onClick = {},
+    )
+
+    @Composable
     private fun TestPaymentMethodLayoutUi(
         appearance: Embedded,
         displayableSavedPaymentMethod: DisplayableSavedPaymentMethod? = savedPaymentMethod,
@@ -293,6 +383,8 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
             onSelectSavedPaymentMethod = {},
             onManageOneSavedPaymentMethod = {},
             imageLoader = mock(),
+            linkInlineCard = null,
+            onLinkInlineCardAction = {},
             appearance = appearance,
             modifier = Modifier.verticalScroll(scrollState),
         )
@@ -317,6 +409,8 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
             onSelectSavedPaymentMethod = {},
             onManageOneSavedPaymentMethod = {},
             imageLoader = mock(),
+            linkInlineCard = null,
+            onLinkInlineCardAction = {},
             appearance = Embedded(rowStyle),
             modifier = Modifier.verticalScroll(scrollState),
         )
@@ -353,6 +447,7 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
                 PaymentMethodVerticalLayoutInteractor.SavedPaymentMethodAction.MANAGE_ALL,
                 mandate = "Mandate".resolvableString,
                 linkBrand = LinkBrand.Link,
+                linkInlineCard = null,
             ),
             viewActionRecorder = ViewActionRecorder(),
         )
@@ -376,6 +471,8 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
                 onSelectSavedPaymentMethod = {},
                 onManageOneSavedPaymentMethod = {},
                 imageLoader = mock(),
+                linkInlineCard = null,
+                onLinkInlineCardAction = {},
                 appearance = getEmbeddedAppearance(FloatingButton::class),
             )
         }
@@ -468,6 +565,22 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
 
         return Embedded(row)
     }
+}
+
+internal data class LinkInlineCardRowStyleTestCase(
+    val name: String,
+    val rowStyle: Embedded.RowStyle,
+) {
+    override fun toString(): String = name
+}
+
+internal object LinkInlineCardRowStyleProvider : TestParameterValuesProvider() {
+    override fun provideValues(context: Context?): List<LinkInlineCardRowStyleTestCase> = listOf(
+        LinkInlineCardRowStyleTestCase(name = "FlatWithRadio", rowStyle = FlatWithRadio.default),
+        LinkInlineCardRowStyleTestCase(name = "FloatingButton", rowStyle = FloatingButton.default),
+        LinkInlineCardRowStyleTestCase(name = "FlatWithCheckmark", rowStyle = FlatWithCheckmark.default),
+        LinkInlineCardRowStyleTestCase(name = "FlatWithDisclosure", rowStyle = FlatWithDisclosure.default),
+    )
 }
 
 internal data class SavedPaymentMethodLoadingTestCase(

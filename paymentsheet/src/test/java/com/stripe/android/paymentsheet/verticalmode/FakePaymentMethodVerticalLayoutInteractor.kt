@@ -45,6 +45,7 @@ internal class FakePaymentMethodVerticalLayoutInteractor(
                 PaymentMethodVerticalLayoutInteractor.SavedPaymentMethodAction.MANAGE_ALL,
                 mandate = mandate,
                 linkBrand = LinkBrand.Link,
+                linkInlineCard = null,
             )
             return FakePaymentMethodVerticalLayoutInteractor(
                 initialState = initialState,

@@ -92,12 +92,14 @@ internal class FeaturedInstitutionsRowScreenshotTest {
                     paymentMethods = listOf(bankDisplayablePaymentMethod()),
                     selection = PaymentMethodVerticalLayoutInteractor.Selection.New(
                         code = "link",
-                        changeDetails = "Chase •••• 6789",
+                        changeDetails = "Chase •••• 6789".resolvableString,
                         canBeChanged = true,
                     ),
                     isEnabled = true,
                     imageLoader = DefaultStripeImageLoader(LocalContext.current),
                     appearance = Embedded(RowStyle.FlatWithRadio.default),
+                    linkInlineCard = null,
+                    onLinkInlineCardAction = {},
                 )
             }
         }

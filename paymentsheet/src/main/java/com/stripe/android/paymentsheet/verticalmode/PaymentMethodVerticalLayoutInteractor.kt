@@ -7,12 +7,16 @@ import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.ui.LinkButtonState
+import com.stripe.android.link.ui.wallet.paymentOptionLabel
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineCardState
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineCardUi
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineList
 import com.stripe.android.paymentsheet.BaseSheetFormHelperFactory
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
@@ -69,7 +73,52 @@ internal interface PaymentMethodVerticalLayoutInteractor {
         val availableSavedPaymentMethodAction: SavedPaymentMethodAction,
         val mandate: ResolvableString?,
         val linkBrand: LinkBrand,
+        /**
+         * The inline Link verification card shown in place of the Link row, or null.
+         */
+        val linkInlineCard: LinkInlineCard?,
     )
+
+    /**
+     * The inline Link verification card and where it sits in the list.
+     */
+    data class LinkInlineCard(
+        val ui: EmbeddedLinkInlineCardUi,
+        /**
+         * The index of the Link row the card replaces in [State.displayablePaymentMethods].
+         */
+        val index: Int,
+        /**
+         * Whether the card is the first item in the list, with no saved payment method above it.
+         */
+        val isFirst: Boolean,
+        /**
+         * Whether the card is the last item in the list.
+         */
+        val isLast: Boolean,
+    ) {
+        companion object {
+            /**
+             * Null when the list has no Link row for the card to replace.
+             */
+            fun create(
+                ui: EmbeddedLinkInlineCardUi,
+                displayablePaymentMethods: List<DisplayablePaymentMethod>,
+                displayedSavedPaymentMethod: DisplayableSavedPaymentMethod?,
+            ): LinkInlineCard? {
+                val index = displayablePaymentMethods.indexOfFirst { it.code == PaymentMethod.Type.Link.code }
+                if (index < 0) {
+                    return null
+                }
+                return LinkInlineCard(
+                    ui = ui,
+                    index = index,
+                    isFirst = index == 0 && displayedSavedPaymentMethod == null,
+                    isLast = index == displayablePaymentMethods.lastIndex,
+                )
+            }
+        }
+    }
 
     sealed interface Selection {
         val isSaved: Boolean
@@ -78,7 +127,7 @@ internal interface PaymentMethodVerticalLayoutInteractor {
         object Saved : Selection
         data class New(
             val code: PaymentMethodCode,
-            val changeDetails: String? = null,
+            val changeDetails: ResolvableString? = null,
             val canBeChanged: Boolean = false,
         ) : Selection
     }
@@ -90,6 +139,16 @@ internal interface PaymentMethodVerticalLayoutInteractor {
         data class SavedPaymentMethodSelected(val savedPaymentMethod: PaymentMethod) : ViewAction
         data class UpdatePaymentMethodVisibility(val itemCode: String, val coordinates: LayoutCoordinates) : ViewAction
         data object CancelPaymentMethodVisibilityTracking : ViewAction
+
+        /**
+         * Interactions with the inline Link verification card.
+         */
+        sealed interface LinkInlineCardAction : ViewAction {
+            data object CodeTapped : LinkInlineCardAction
+            data object Close : LinkInlineCardAction
+            data object SwitchAccount : LinkInlineCardAction
+            data class ActionTapped(val action: EmbeddedLinkInlineCardState.Action) : LinkInlineCardAction
+        }
     }
 
     enum class SavedPaymentMethodAction {
@@ -128,6 +187,7 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
     private val onInitiallyDisplayedPaymentMethodVisibilitySnapshot: (List<String>, List<String>) -> Unit,
     private val updateMandateText: ((mandateText: ResolvableString?, showAbove: Boolean) -> Unit)?,
     private val linkAccount: StateFlow<LinkAccountUpdate.Value>,
+    private val linkInlineList: EmbeddedLinkInlineList,
     private val coroutineScope: CoroutineScope,
     mainDispatcher: CoroutineContext = Dispatchers.Main.immediate,
     private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
@@ -229,6 +289,7 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
                 },
                 updateMandateText = viewModel.mandateHandler::updateMandateText,
                 linkAccount = viewModel.linkAccountHolder.linkAccountInfo,
+                linkInlineList = EmbeddedLinkInlineList.Disabled,
                 coroutineScope = coroutineScope,
                 paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutions = featuredInstitutions,
@@ -284,8 +345,15 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         walletsState,
         paymentMethodIncentiveInteractor.displayedIncentive,
         expandedPaymentMethods,
-    ) { paymentMethods, walletsState, incentive, expandedPaymentMethods ->
-        getDisplayablePaymentMethods(paymentMethods, walletsState, incentive, expandedPaymentMethods)
+        linkInlineList.listOptions,
+    ) { paymentMethods, walletsState, incentive, expandedPaymentMethods, linkInlineListOptions ->
+        getDisplayablePaymentMethods(
+            paymentMethods = paymentMethods,
+            walletsState = walletsState,
+            incentive = incentive,
+            expandedPaymentMethods = expandedPaymentMethods,
+            placesLinkFirst = linkInlineListOptions.placesLinkFirst,
+        )
     }
 
     private val expectedItemsForVisibilityTracking = combineAsStateFlow(
@@ -300,6 +368,18 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         )
     }
 
+    private val linkRow = combineAsStateFlow(
+        linkAccount,
+        linkInlineList.listOptions,
+        linkInlineList.card,
+    ) { linkAccount, linkInlineListOptions, linkInlineCard ->
+        LinkRow(
+            linkBrand = paymentMethodMetadata.effectiveLinkBrand(linkAccount.account),
+            linkPickIsChangeable = linkInlineListOptions.linkPickIsChangeable,
+            linkInlineCard = linkInlineCard,
+        )
+    }
+
     override val state: StateFlow<PaymentMethodVerticalLayoutInteractor.State> = combineAsStateFlow(
         displayablePaymentMethods,
         processing,
@@ -308,9 +388,9 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         savedPaymentMethodSelectionState,
         availableSavedPaymentMethodAction,
         temporarySelection,
-        linkAccount,
+        linkRow,
     ) { displayablePaymentMethods, isProcessing, mostRecentSelection, displayedSavedPaymentMethod,
-        savedPaymentMethodSelectionState, action, temporarySelectionCode, linkAccount ->
+        savedPaymentMethodSelectionState, action, temporarySelectionCode, linkRow ->
         val temporarySelection = if (temporarySelectionCode != null) {
             val changeDetails = if (temporarySelectionCode == mostRecentSelection?.code()) {
                 (mostRecentSelection as? PaymentSelection.New?)?.changeDetails()
@@ -328,12 +408,21 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         PaymentMethodVerticalLayoutInteractor.State(
             displayablePaymentMethods = displayablePaymentMethods,
             isProcessing = isProcessing,
-            selection = temporarySelection ?: mostRecentSelection?.asVerticalSelection(),
+            selection = temporarySelection ?: mostRecentSelection?.asVerticalSelection(
+                linkPickIsChangeable = linkRow.linkPickIsChangeable,
+            ),
             displayedSavedPaymentMethod = displayedSavedPaymentMethod,
             savedPaymentMethodSelectionState = savedPaymentMethodSelectionState,
             availableSavedPaymentMethodAction = action,
             mandate = getMandate(temporarySelectionCode, mostRecentSelection),
-            linkBrand = paymentMethodMetadata.effectiveLinkBrand(linkAccount.account),
+            linkBrand = linkRow.linkBrand,
+            linkInlineCard = linkRow.linkInlineCard?.let { ui ->
+                PaymentMethodVerticalLayoutInteractor.LinkInlineCard.create(
+                    ui = ui,
+                    displayablePaymentMethods = displayablePaymentMethods,
+                    displayedSavedPaymentMethod = displayedSavedPaymentMethod,
+                )
+            },
         )
     }
 
@@ -420,6 +509,7 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         walletsState: WalletsState?,
         incentive: PaymentMethodIncentive?,
         expandedPaymentMethods: List<PaymentMethodCode>,
+        placesLinkFirst: Boolean,
     ): List<DisplayablePaymentMethod> {
         val lpms = supportedPaymentMethods.map { supportedPaymentMethod ->
             val paymentMethodIncentive = incentive?.takeIfMatches(supportedPaymentMethod.code)
@@ -442,7 +532,12 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
 
         val wallets = getInlineWalletDisplayablePaymentMethods(walletsState)
 
-        return wallets + lpms
+        val displayablePaymentMethods = wallets + lpms
+        return if (placesLinkFirst) {
+            displayablePaymentMethods.sortedByDescending { it.code == PaymentMethod.Type.Link.code }
+        } else {
+            displayablePaymentMethods
+        }
     }
 
     private fun getInlineWalletDisplayablePaymentMethods(
@@ -636,6 +731,16 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
             is ViewAction.CancelPaymentMethodVisibilityTracking -> {
                 cancelPaymentMethodVisibilityTracking()
             }
+            is ViewAction.LinkInlineCardAction -> handleLinkInlineCardAction(viewAction)
+        }
+    }
+
+    private fun handleLinkInlineCardAction(viewAction: ViewAction.LinkInlineCardAction) {
+        when (viewAction) {
+            ViewAction.LinkInlineCardAction.CodeTapped -> linkInlineList.onCodeTapped()
+            ViewAction.LinkInlineCardAction.Close -> linkInlineList.onClose()
+            ViewAction.LinkInlineCardAction.SwitchAccount -> linkInlineList.onSwitchAccount()
+            is ViewAction.LinkInlineCardAction.ActionTapped -> linkInlineList.onAction(viewAction.action)
         }
     }
 
@@ -683,10 +788,20 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         }
     }
 
-    private fun PaymentSelection.asVerticalSelection(): PaymentMethodVerticalLayoutInteractor.Selection = when (this) {
+    private fun PaymentSelection.asVerticalSelection(
+        linkPickIsChangeable: Boolean,
+    ): PaymentMethodVerticalLayoutInteractor.Selection = when (this) {
         is PaymentSelection.Saved -> PaymentMethodVerticalLayoutInteractor.Selection.Saved
         is PaymentSelection.GooglePay -> PaymentMethodVerticalLayoutInteractor.Selection.New("google_pay")
-        is PaymentSelection.Link -> PaymentMethodVerticalLayoutInteractor.Selection.New("link")
+        is PaymentSelection.Link -> {
+            // The payment details picked in the Link wallet replace the email until Link is deselected.
+            val pick = selectedPayment?.details?.takeIf { linkPickIsChangeable }
+            PaymentMethodVerticalLayoutInteractor.Selection.New(
+                code = PaymentMethod.Type.Link.code,
+                changeDetails = pick?.paymentOptionLabel,
+                canBeChanged = pick != null,
+            )
+        }
         is PaymentSelection.New -> PaymentMethodVerticalLayoutInteractor.Selection.New(
             code = paymentMethodCreateParams.typeCode,
             changeDetails = changeDetails(),
@@ -696,12 +811,12 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         is PaymentSelection.CustomPaymentMethod -> PaymentMethodVerticalLayoutInteractor.Selection.New(id)
     }
 
-    private fun PaymentSelection.New.changeDetails(): String? = when (this) {
+    private fun PaymentSelection.New.changeDetails(): ResolvableString? = when (this) {
         is PaymentSelection.New.Card -> {
             val cardBrand = brand.displayName.takeIf { brand != CardBrand.Unknown }
-            "${cardBrand?.plus(" ").orEmpty()}···· $last4"
+            "${cardBrand?.plus(" ").orEmpty()}···· $last4".resolvableString
         }
-        is PaymentSelection.New.USBankAccount -> label
+        is PaymentSelection.New.USBankAccount -> label.resolvableString
         else -> null
     }
 
@@ -714,4 +829,10 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
     override fun close() {
         coroutineScope.cancel()
     }
+
+    private data class LinkRow(
+        val linkBrand: LinkBrand,
+        val linkPickIsChangeable: Boolean,
+        val linkInlineCard: EmbeddedLinkInlineCardUi?,
+    )
 }
