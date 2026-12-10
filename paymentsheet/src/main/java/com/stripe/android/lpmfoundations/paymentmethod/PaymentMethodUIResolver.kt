@@ -60,7 +60,7 @@ private fun ResolvedPaymentMethod.uiDefinitionFactory(
     metadata: PaymentMethodMetadata,
 ): UiDefinitionFactory = when (this) {
     is ResolvedPaymentMethod.Native -> definition.uiDefinitionFactory(metadata)
-    is ResolvedPaymentMethod.ServerDriven -> ServerUiDefinitionFactory(code, display)
+    is ResolvedPaymentMethod.ServerDriven -> ServerUiDefinitionFactory(spec)
     is ResolvedPaymentMethod.External -> ExternalPaymentMethodUiDefinitionFactory(spec)
     is ResolvedPaymentMethod.Custom -> CustomPaymentMethodUiDefinitionFactory(configuration)
 }

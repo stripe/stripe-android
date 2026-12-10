@@ -99,7 +99,7 @@ internal class ElementsSessionLoaderTest {
     }
 
     private data class Scenario(
-        val loader: ElementsSessionLoader,
+        val loader: DefaultElementsSessionLoader,
         val elementsSessionRepository: FakeElementsSessionRepository,
     )
 
@@ -111,7 +111,7 @@ internal class ElementsSessionLoaderTest {
             error = null,
             linkSettings = null,
         )
-        val loader = ElementsSessionLoader(
+        val loader = DefaultElementsSessionLoader(
             elementsSessionRepository = elementsSessionRepository,
             context = ApplicationProvider.getApplicationContext(),
         )

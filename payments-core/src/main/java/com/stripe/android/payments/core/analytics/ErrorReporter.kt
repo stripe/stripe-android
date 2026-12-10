@@ -121,6 +121,9 @@ interface ErrorReporter : FraudDetectionErrorReporter {
         MOBILE_SESSION_DECODE_FAILED(
             eventName = "mc_mobile_session_decode_failed"
         ),
+        MOBILE_SESSION_PAYMENT_METHOD_DROPPED(
+            eventName = "mc_mobile_session_payment_method_dropped"
+        ),
         AUTH_WEB_VIEW_FAILURE(
             eventName = "payments.auth_web_view.failure"
         ),

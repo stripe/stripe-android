@@ -20,7 +20,7 @@ import com.stripe.android.model.ElementsSessionFixtures
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.MobileSession
-import com.stripe.android.paymentsheet.state.ElementsSessionLoader
+import com.stripe.android.paymentsheet.state.DefaultElementsSessionLoader
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.testing.AbsFakeStripeRepository
 import com.stripe.android.testing.FakeErrorReporter
@@ -215,7 +215,7 @@ internal class ElementsSessionMobileSessionRequestTest {
             errorReporter = errorReporter,
         )
         val elementsSession = if (configuration != null) {
-            ElementsSessionLoader(repository, context)(
+            DefaultElementsSessionLoader(repository, context)(
                 initializationMode = initializationMode,
                 configuration = configuration,
                 savedPaymentMethodSelection = null,

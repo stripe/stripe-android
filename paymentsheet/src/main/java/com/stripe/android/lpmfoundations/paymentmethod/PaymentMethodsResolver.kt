@@ -3,7 +3,6 @@ package com.stripe.android.lpmfoundations.paymentmethod
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
-import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.ui.core.elements.ExternalPaymentMethodSpec
 
 /** Payment methods available for a particular PaymentSheet or CustomerSheet configuration. */
@@ -18,6 +17,14 @@ internal interface PaymentMethodsResolver {
         get() = supportedTypes.mapNotNull(::resolve)
 
     val supportedSavedTypes: List<PaymentMethod.Type>
+
+    val unrenderableDescriptions: List<UnrenderableDescription>
+
+    data class UnrenderableDescription(
+        val code: PaymentMethodCode,
+        val reason: ServerPaymentMethodSpecFactory.Result.Invalid.Reason,
+        val usedFallback: Boolean,
+    )
 
     companion object {
         fun create(metadata: PaymentMethodMetadata): PaymentMethodsResolver {
@@ -38,10 +45,9 @@ internal sealed interface ResolvedPaymentMethod {
         override val code: PaymentMethodCode get() = definition.type.code
     }
 
-    data class ServerDriven(
-        override val code: PaymentMethodCode,
-        val display: MobileSession.PaymentMethodDisplay,
-    ) : ResolvedPaymentMethod
+    data class ServerDriven(val spec: ServerPaymentMethodSpec) : ResolvedPaymentMethod {
+        override val code: PaymentMethodCode get() = spec.code
+    }
 
     data class External(val spec: ExternalPaymentMethodSpec) : ResolvedPaymentMethod {
         override val code: PaymentMethodCode get() = spec.type

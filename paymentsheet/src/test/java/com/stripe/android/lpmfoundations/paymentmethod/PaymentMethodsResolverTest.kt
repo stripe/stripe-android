@@ -3,6 +3,7 @@ package com.stripe.android.lpmfoundations.paymentmethod
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
+import com.stripe.android.lpmfoundations.SupportedPaymentMethod
 import com.stripe.android.model.ConfirmPaymentIntentParams
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.paymentsheet.FormHelper
@@ -11,6 +12,7 @@ import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.ui.transformToPaymentSelection
 import com.stripe.android.testing.FeatureFlagTestRule
+import com.stripe.android.ui.core.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +97,48 @@ internal class PaymentMethodsResolverTest {
         assertThat(formType).isEqualTo(FormHelper.FormType.Empty)
     }
 
+    @Test
+    fun `empty light icons fall back to the native PayPal row in server order`() =
+        runEmptyLightIconScenario("paypal", fellBackToNative = true) { methods ->
+            assertThat(methods.map { it.code }).containsExactly("valid_pay", "paypal", "card").inOrder()
+            assertThat(methods[1].displayName)
+                .isEqualTo(R.string.stripe_paymentsheet_payment_method_paypal.resolvableString)
+        }
+
+    @Test
+    fun `empty light icons on an unknown method drop only that row`() =
+        runEmptyLightIconScenario("demo_pay", fellBackToNative = false) { methods ->
+            assertThat(methods.map { it.code }).containsExactly("valid_pay", "card").inOrder()
+        }
+
+    private fun runEmptyLightIconScenario(
+        type: String,
+        fellBackToNative: Boolean,
+        assertMethods: (List<SupportedPaymentMethod>) -> Unit,
+    ) {
+        val session = sessionWithMethods(
+            entry("valid_pay", label = "Valid Pay"),
+            entry(
+                type,
+                label = "Server label",
+                light = emptyList(),
+                dark = listOf(MobileSession.IconFile("https://example.com/dark.png", 1)),
+            ),
+            entry("card"),
+        )
+        val metadata = metadataFor(session)
+        val resolver = PaymentMethodsResolver.create(metadata)
+        assertMethods(PaymentMethodUIResolver(metadata, resolver).sortedSupportedPaymentMethods())
+
+        assertThat(resolver.unrenderableDescriptions).containsExactly(
+            PaymentMethodsResolver.UnrenderableDescription(
+                code = type,
+                reason = ServerPaymentMethodSpecFactory.Result.Invalid.Reason.NoLightIcon,
+                usedFallback = fellBackToNative,
+            )
+        )
+    }
+
     private fun metadataFor(session: MobileSession.Session?) = PaymentMethodMetadataFactory.create(
         stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(paymentMethodTypes = listOf("card")),
     ).copy(mobileSession = session)
@@ -107,15 +151,20 @@ internal class PaymentMethodsResolverTest {
         logMessages = null,
     )
 
-    private fun entry(type: String, label: String? = null) = MobileSession.PaymentMethodEntry(
+    private fun entry(
+        type: String,
+        label: String? = null,
+        light: List<MobileSession.IconFile> = listOf(MobileSession.IconFile("https://example.com/icon.png", 1)),
+        dark: List<MobileSession.IconFile>? = null,
+    ) = MobileSession.PaymentMethodEntry(
         type = type,
         display = label?.let {
             MobileSession.PaymentMethodDisplay(
                 label = it,
                 subtitle = null,
                 icon = MobileSession.PaymentMethodIcon(
-                    light = listOf(MobileSession.IconFile("https://example.com/icon.png", 1)),
-                    dark = null,
+                    light = light,
+                    dark = dark,
                     rendering = MobileSession.IconRendering.ORIGINAL,
                 ),
             )

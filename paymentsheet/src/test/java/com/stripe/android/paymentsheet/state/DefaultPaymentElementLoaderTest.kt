@@ -23,6 +23,7 @@ import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.model.CountryCode
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.DurationProvider
+import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.googlepaylauncher.GooglePayEnvironment
@@ -92,6 +93,7 @@ import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
 import com.stripe.android.paymentsheet.featuredinstitutions.NoOpFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.injection.FakeApiConfigurationResolver
 import com.stripe.android.paymentsheet.model.CheckoutSessionClientSecret
+import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.SavedSelection
 import com.stripe.android.paymentsheet.model.toSavedSelection
@@ -2016,6 +2018,73 @@ internal class DefaultPaymentElementLoaderTest {
 
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadFailedTurbine.awaitItem()).isNotNull()
+    }
+
+    @Test
+    fun `load reports an unusable PayPal server description`() =
+        runScenario(expectSuccessfulLoad = true) {
+            val errorReporter = FakeErrorReporter()
+            loadWithEmptyLightIcons("paypal", errorReporter).getOrThrow()
+
+            errorReporter.assertDroppedDescription("paypal", usedFallback = true)
+        }
+
+    @Test
+    fun `load reports the dropped description even when no methods remain`() = runScenario {
+        val errorReporter = FakeErrorReporter()
+        val result = loadWithEmptyLightIcons("demo_pay", errorReporter)
+
+        assertThat(result.exceptionOrNull())
+            .isInstanceOf(PaymentSheetLoadingException.NoPaymentMethodTypesAvailable::class.java)
+        errorReporter.assertDroppedDescription("demo_pay", usedFallback = false)
+        eventReporter.loadStartedTurbine.awaitItem()
+        eventReporter.loadFailedTurbine.awaitItem()
+    }
+
+    private suspend fun Scenario.loadWithEmptyLightIcons(
+        code: String,
+        errorReporter: FakeErrorReporter,
+    ): Result<PaymentElementLoader.State> {
+        val display = MobileSession.PaymentMethodDisplay(
+            label = "Server label",
+            subtitle = null,
+            icon = MobileSession.PaymentMethodIcon(emptyList(), null, MobileSession.IconRendering.ORIGINAL),
+        )
+        val session = MobileSession.Session(
+            paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
+                paymentMethods = listOf(MobileSession.PaymentMethodEntry(code, display)),
+                linkEnabled = false,
+            ),
+            logMessages = null,
+        )
+        val elementsSession = ElementsSession.createFromFallback(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
+            sessionsError = null,
+        ).copy(mobileSession = session)
+        serverPaymentMethodAvailabilityEnabled.setEnabled(true)
+        return try {
+            createPaymentElementLoader(
+                elementsSessionLoader = FakeElementsSessionLoader(elementsSession),
+                errorReporter = errorReporter,
+            ).load(
+                initializationMode = DEFAULT_INITIALIZATION_MODE,
+                paymentSheetConfiguration = PaymentSheet.Configuration("Merchant"),
+                metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+            )
+        } finally {
+            serverPaymentMethodAvailabilityEnabled.reset()
+        }
+    }
+
+    private suspend fun FakeErrorReporter.assertDroppedDescription(code: String, usedFallback: Boolean) {
+        val event = awaitCall()
+        assertThat(event.errorEvent.eventName).isEqualTo("mc_mobile_session_payment_method_dropped")
+        assertThat(event.additionalNonPiiParams).containsExactly(
+            "payment_method_type", code,
+            "unsupported_value", "icon:no_files",
+            "fell_back_to_native", usedFallback.toString(),
+        )
+        ensureAllEventsConsumed()
     }
 
     @Test
@@ -5533,6 +5602,10 @@ internal class DefaultPaymentElementLoaderTest {
         createLinkState: CreateLinkState? = null,
         loadStripeBalanceFinancialAccounts: LoadStripeBalanceFinancialAccounts =
             FakeLoadStripeBalanceFinancialAccounts(),
+        elementsSessionLoader: ElementsSessionLoader = DefaultElementsSessionLoader(
+            elementsSessionRepository,
+            context = mock(),
+        ),
     ): DefaultPaymentElementLoader {
         val retrieveCustomerEmailImpl = DefaultRetrieveCustomerEmail(
             customerRepo,
@@ -5584,10 +5657,7 @@ internal class DefaultPaymentElementLoaderTest {
             ),
             customerRepository = customerRepo,
             checkoutSessionLoader = CheckoutSessionLoader(),
-            elementsSessionLoader = ElementsSessionLoader(
-                elementsSessionRepository = elementsSessionRepository,
-                context = mock(),
-            ),
+            elementsSessionLoader = elementsSessionLoader,
             createCustomerMetadata = CreateCustomerMetadata(errorReporter),
             paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutionsHelper = featuredInstitutionsHelper,
