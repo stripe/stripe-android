@@ -20,36 +20,32 @@ open class LegacyAnalyticsRequestFactory(
     private val publishableKeyProvider: Provider<String>,
     private val networkTypeProvider: Provider<String?>,
     private val pluginTypeProvider: Provider<String?> = PLUGIN_TYPE_PROVIDER,
-) {
+) : AnalyticsRequest.Factory {
     /**
-     * Builds an Analytics request for the given [AnalyticsEvent],
-     * including common params + event-specific params defined in [AnalyticsEvent.params]
+     * Builds an Analytics request for the given event name,
+     * including common params + the [AnalyticsFields.EVENT] param.
      *
      * @param additionalParams any extra parameters that should be sent with this event.
      * Ensure this common parameters are not already included in [standardParams].
      *
      */
-    open fun createRequest(
-        event: AnalyticsEvent,
+    override fun createRequest(
+        eventName: String,
         additionalParams: Map<String, Any?>,
-        publishableKeyOverride: String? = null,
+        publishableKeyOverride: String?,
     ): LegacyAnalyticsRequest {
         return LegacyAnalyticsRequest(
-            eventName = event.eventName,
-            params = createParams(event, publishableKeyOverride) + additionalParams,
+            eventName = eventName,
+            params = createParams(eventName, publishableKeyOverride) + additionalParams,
             headers = RequestHeadersFactory.Analytics.create()
         )
     }
 
     private fun createParams(
-        event: AnalyticsEvent,
+        eventName: String,
         publishableKeyOverride: String?
     ): Map<String, Any> {
-        return standardParams(publishableKeyOverride) + appDataParams() + event.params()
-    }
-
-    private fun AnalyticsEvent.params(): Map<String, String> {
-        return mapOf(AnalyticsFields.EVENT to this.eventName)
+        return standardParams(publishableKeyOverride) + appDataParams() + mapOf(AnalyticsFields.EVENT to eventName)
     }
 
     private fun standardParams(publishableKeyOverride: String?): Map<String, Any> = mapOf(

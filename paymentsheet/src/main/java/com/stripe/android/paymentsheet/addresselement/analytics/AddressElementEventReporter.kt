@@ -2,6 +2,7 @@ package com.stripe.android.paymentsheet.addresselement.analytics
 
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.paymentsheet.addresselement.editDistance
 

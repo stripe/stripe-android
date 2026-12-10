@@ -4,6 +4,7 @@ import androidx.annotation.RestrictTo
 import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
+import com.stripe.android.core.networking.createRequest
 import javax.inject.Inject
 
 /**

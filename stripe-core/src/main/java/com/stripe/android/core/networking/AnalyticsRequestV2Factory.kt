@@ -28,8 +28,23 @@ class AnalyticsRequestV2Factory(
     private val clientId: String,
     private val origin: String,
     private val pluginType: String = PluginDetector.pluginType ?: PLUGIN_NATIVE
-) {
+) : AnalyticsRequest.Factory {
     private val appContext = context.applicationContext
+
+    /**
+     * Creates an [AnalyticsRequestV2] with the default SDK params included.
+     *
+     * @param publishableKeyOverride unused, [AnalyticsRequestV2] does not report a publishable key.
+     */
+    override fun createRequest(
+        eventName: String,
+        additionalParams: Map<String, Any?>,
+        publishableKeyOverride: String?,
+    ): AnalyticsRequestV2 = createRequest(
+        eventName = eventName,
+        additionalParams = additionalParams,
+        includeSDKParams = true,
+    )
 
     /**
      * Creates an [AnalyticsRequestV2] with parameters.
@@ -39,8 +54,8 @@ class AnalyticsRequestV2Factory(
     fun createRequest(
         eventName: String,
         additionalParams: Map<String, Any?> = mapOf(),
-        includeSDKParams: Boolean = true
-    ) = AnalyticsRequestV2.create(
+        includeSDKParams: Boolean,
+    ): AnalyticsRequestV2 = AnalyticsRequestV2.create(
         eventName = eventName,
         clientId = clientId,
         origin = origin,

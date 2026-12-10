@@ -3,6 +3,7 @@ package com.stripe.android.link.injection
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.analytics.LinkEvent
 import org.junit.Test

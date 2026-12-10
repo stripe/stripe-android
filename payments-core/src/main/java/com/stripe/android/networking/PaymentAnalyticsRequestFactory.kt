@@ -8,7 +8,6 @@ import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import com.stripe.android.Stripe
 import com.stripe.android.core.ApiConfiguration
-import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsFields
 import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
@@ -90,12 +89,12 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     )
 
     override fun createRequest(
-        event: AnalyticsEvent,
+        eventName: String,
         additionalParams: Map<String, Any?>,
         publishableKeyOverride: String?,
     ): LegacyAnalyticsRequest {
         return super.createRequest(
-            event = event,
+            eventName = eventName,
             additionalParams = defaultProductUsageTokens
                 .takeUnless { it.isEmpty() }?.let { mapOf(FIELD_PRODUCT_USAGE to it.joinToString(",")) }
                 .orEmpty()
@@ -250,7 +249,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
         publishableKeyOverride: String? = null
     ): LegacyAnalyticsRequest {
         return createRequest(
-            event,
+            event.eventName,
             additionalParams(
                 productUsageTokens = productUsageTokens,
                 sourceType = sourceType,

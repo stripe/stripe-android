@@ -5,6 +5,7 @@ package com.stripe.android.paymentmethodmessaging.element.analytics
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.paymentmethodmessaging.element.PaymentMethodMessagingContent
 import com.stripe.android.paymentmethodmessaging.element.PaymentMethodMessagingElement

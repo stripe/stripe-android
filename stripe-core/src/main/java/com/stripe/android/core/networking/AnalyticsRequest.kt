@@ -32,4 +32,37 @@ sealed class AnalyticsRequest : StripeRequest() {
      * Returns a copy of this request with [params] added to its existing params.
      */
     abstract fun withAddedParams(params: Map<String, *>): AnalyticsRequest
+
+    /**
+     * Creates [AnalyticsRequest]s for a given event.
+     */
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    interface Factory {
+        /**
+         * @param eventName an identifying name for this type of event.
+         * @param additionalParams any extra parameters that should be sent with this event.
+         * @param publishableKeyOverride a publishable key to report instead of the factory's default, if supported.
+         */
+        fun createRequest(
+            eventName: String,
+            additionalParams: Map<String, Any?>,
+            publishableKeyOverride: String? = null,
+        ): AnalyticsRequest
+    }
+}
+
+/**
+ * Creates an [AnalyticsRequest] for the given [AnalyticsEvent], using [AnalyticsEvent.eventName] as the event name.
+ */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+fun AnalyticsRequest.Factory.createRequest(
+    event: AnalyticsEvent,
+    additionalParams: Map<String, Any?>,
+    publishableKeyOverride: String? = null,
+): AnalyticsRequest {
+    return createRequest(
+        eventName = event.eventName,
+        additionalParams = additionalParams,
+        publishableKeyOverride = publishableKeyOverride,
+    )
 }

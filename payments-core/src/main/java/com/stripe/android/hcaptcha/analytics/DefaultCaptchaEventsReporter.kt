@@ -2,6 +2,7 @@ package com.stripe.android.hcaptcha.analytics
 
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.hcaptcha.HCaptchaException
