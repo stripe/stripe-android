@@ -5,6 +5,7 @@ NEXT_VERSION_BUMP: PATCH
 
 ### PaymentSheet
 * [FIXED] Fixed a crash that could occur in `EmbeddedPaymentElement` when its parent measured its intrinsic height.
+* [Changed] Updated the GoPay icon to the latest branding.
 
 ## 24.1.0 - 2026-12-07
 
