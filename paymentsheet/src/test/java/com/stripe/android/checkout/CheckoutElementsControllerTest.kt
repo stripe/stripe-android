@@ -17,6 +17,8 @@ import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutFetch
 import com.stripe.android.checkouttesting.checkoutInit
 import com.stripe.android.checkouttesting.checkoutUpdate
+import com.stripe.android.checkouttesting.promotionCodeApply
+import com.stripe.android.checkouttesting.promotionCodeRemove
 import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.model.parsers.StripeErrorJsonParser
 import com.stripe.android.core.strings.resolvableString
@@ -1387,10 +1389,7 @@ internal class CheckoutElementsControllerTest {
             assertThat(controller.clearPaymentOption())
                 .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
             expectNoEvents()
-            networkRule.checkoutUpdate(
-                bodyPart("promotion_code", "10OFF"),
-                responseFactory = successResponseFactory(inventory),
-            )
+            networkRule.promotionCodeApply("10OFF", responseFactory = successResponseFactory(inventory))
             assertThat(controller.applyPromotionCode("10OFF"))
                 .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
             assertThat(controller.session.value?.paymentOption).isNull()
@@ -1436,9 +1435,7 @@ internal class CheckoutElementsControllerTest {
     fun `clearPaymentOption waits for an in-flight mutation before clearing the selection`() =
         runMutationScenario(paymentSelection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION) {
             val holdResponse = CountDownLatch(1)
-            networkRule.checkoutUpdate(
-                bodyPart("promotion_code", "10OFF"),
-            ) { response ->
+            networkRule.promotionCodeApply("10OFF") { response ->
                 holdResponse.await(10, TimeUnit.SECONDS)
                 successResponseFactory().invoke(response)
             }
@@ -1517,10 +1514,7 @@ internal class CheckoutElementsControllerTest {
         assertThat(controller.session.value?.totals?.total?.minorUnitsAmount).isNotEqualTo(4099L)
         assertThat((committedState().paymentMethodMetadata?.stripeIntent as? PaymentIntent)?.amount)
             .isNotEqualTo(4099L)
-        networkRule.checkoutUpdate(
-            bodyPart("promotion_code", "10OFF"),
-            responseFactory = successResponseFactory(withTotal(4099)),
-        )
+        networkRule.promotionCodeApply("10OFF", responseFactory = successResponseFactory(withTotal(4099)))
 
         val result = fromBackgroundThread { controller.applyPromotionCode("10OFF") }
 
@@ -1533,10 +1527,7 @@ internal class CheckoutElementsControllerTest {
 
     @Test
     fun `applyPromotionCode trims whitespace from promotion code`() = runMutationScenario {
-        networkRule.checkoutUpdate(
-            bodyPart("promotion_code", "10OFF"),
-            responseFactory = successResponseFactory(),
-        )
+        networkRule.promotionCodeApply("10OFF", responseFactory = successResponseFactory())
 
         val result = controller.applyPromotionCode("  10OFF  ")
 
@@ -1562,10 +1553,9 @@ internal class CheckoutElementsControllerTest {
     }
 
     @Test
-    fun `removePromotionCode sends empty promotion code on success`() = runMutationScenario {
+    fun `removePromotionCode sends the remove operation on success`() = runMutationScenario {
         assertThat(controller.session.value?.totals?.total?.minorUnitsAmount).isNotEqualTo(8000L)
-        networkRule.checkoutUpdate(
-            bodyPart("promotion_code", ""),
+        networkRule.promotionCodeRemove(
             responseFactory = successResponseFactory(withTotal(8000)),
         )
 
@@ -2331,9 +2321,7 @@ internal class CheckoutElementsControllerTest {
             val firstRequest = Turbine<Unit>()
             val secondRequest = Turbine<Unit>()
             val releaseFirstResponse = CountDownLatch(1)
-            networkRule.checkoutUpdate(
-                bodyPart("promotion_code", "10OFF"),
-            ) { response ->
+            networkRule.promotionCodeApply("10OFF") { response ->
                 firstRequest.add(Unit)
                 check(releaseFirstResponse.await(10, TimeUnit.SECONDS)) {
                     "Timed out waiting to release the first mutation response"
@@ -2386,9 +2374,7 @@ internal class CheckoutElementsControllerTest {
             assertThat(controller.session.value?.totals?.total?.minorUnitsAmount).isNotEqualTo(4099L)
             val firstRequest = Turbine<Unit>()
             val releaseFirstResponse = CountDownLatch(1)
-            networkRule.checkoutUpdate(
-                bodyPart("promotion_code", "10OFF"),
-            ) { response ->
+            networkRule.promotionCodeApply("10OFF") { response ->
                 firstRequest.add(Unit)
                 check(releaseFirstResponse.await(10, TimeUnit.SECONDS)) {
                     "Timed out waiting to release the first mutation response"
@@ -2436,9 +2422,7 @@ internal class CheckoutElementsControllerTest {
     fun `configure is serialized behind an in-flight mutation and shares its loading window`() =
         runMutationScenario(assertLoadingConsumed = true) {
             val holdMutation = CountDownLatch(1)
-            networkRule.checkoutUpdate(
-                bodyPart("promotion_code", "10OFF"),
-            ) { response ->
+            networkRule.promotionCodeApply("10OFF") { response ->
                 holdMutation.await(10, TimeUnit.SECONDS)
                 successResponseFactory().invoke(response)
             }

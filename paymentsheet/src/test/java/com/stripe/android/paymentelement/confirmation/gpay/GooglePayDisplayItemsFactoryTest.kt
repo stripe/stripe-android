@@ -68,6 +68,7 @@ class GooglePayDisplayItemsFactoryTest {
                 taxExclusive = 0,
                 taxInclusive = 1066,
                 totalTaxAmounts = emptyList(),
+                totalDiscountAmounts = emptyList(),
             ),
         )
 
@@ -98,6 +99,7 @@ class GooglePayDisplayItemsFactoryTest {
                 taxExclusive = 0,
                 taxInclusive = 150,
                 totalTaxAmounts = listOf(tax),
+                totalDiscountAmounts = emptyList(),
             ),
         )
 

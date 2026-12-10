@@ -8,6 +8,8 @@ import com.stripe.android.checkouttesting.checkoutFetch
 import com.stripe.android.checkouttesting.checkoutInit
 import com.stripe.android.checkouttesting.checkoutPoll
 import com.stripe.android.checkouttesting.checkoutUpdate
+import com.stripe.android.checkouttesting.promotionCodeApply
+import com.stripe.android.checkouttesting.promotionCodeRemove
 import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
@@ -122,9 +124,9 @@ class CheckoutSessionRepositoryTest {
     }
 
     @Test
-    fun `applyPromotionCode sends the promotion code`() = runTest {
-        networkRule.checkoutUpdate(
-            bodyPart("promotion_code", "10OFF"),
+    fun `applyPromotionCode sends a nested apply operation with the code`() = runTest {
+        networkRule.promotionCodeApply(
+            "10OFF",
             bodyPart("client_secret", "cs_test_abc123_secret_test"),
         ) { response ->
             response.testBodyFromFile("checkout-session-init.json")
@@ -139,9 +141,8 @@ class CheckoutSessionRepositoryTest {
     }
 
     @Test
-    fun `removePromotionCode sends an empty promotion code`() = runTest {
-        networkRule.checkoutUpdate(
-            bodyPart("promotion_code", ""),
+    fun `removePromotionCode sends the nested remove operation`() = runTest {
+        networkRule.promotionCodeRemove(
             bodyPart("client_secret", "cs_test_abc123_secret_test"),
         ) { response ->
             response.testBodyFromFile("checkout-session-init.json")

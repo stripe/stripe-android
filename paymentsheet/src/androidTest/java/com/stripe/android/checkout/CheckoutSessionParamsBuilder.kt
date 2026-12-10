@@ -18,6 +18,7 @@ internal class CheckoutSessionParamsBuilder(
     private var customerId: String? = null
     private var automaticTax: Boolean = false
     private var paymentMethodSave: Boolean? = null
+    private var allowPromotionCodes: Boolean? = null
 
     fun customerId(
         customerId: String,
@@ -37,6 +38,12 @@ internal class CheckoutSessionParamsBuilder(
         this.paymentMethodSave = paymentMethodSave
     }
 
+    fun allowPromotionCodes(
+        allowPromotionCodes: Boolean,
+    ): CheckoutSessionParamsBuilder = apply {
+        this.allowPromotionCodes = allowPromotionCodes
+    }
+
     fun build(): JsonObject = buildJsonObject {
         put("ui_mode", "mobile_elements")
         put("currency", CURRENCY)
@@ -49,6 +56,7 @@ internal class CheckoutSessionParamsBuilder(
             put("billing_address_collection", "required")
         }
         paymentMethodSave?.let { putSavedPaymentMethodOptions(it) }
+        allowPromotionCodes?.let { put("allow_promotion_codes", it) }
     }
 }
 

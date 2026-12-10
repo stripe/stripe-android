@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Ignore
@@ -68,6 +69,25 @@ internal class CheckoutCardIntegrationTest {
             assertThat(result).isInstanceOf(CheckoutElementsController.Result.Failed::class.java)
             assertThat((result as CheckoutElementsController.Result.Failed).displayMessage)
                 .contains("Your card was declined")
+        },
+    )
+
+    @Test
+    fun testPromotionCodeDiscountsCardPayment() = runPlainScenario(
+        sessionParams = CheckoutSessionParamsBuilder(unitAmount = SUBTOTAL)
+            .allowPromotionCodes(true)
+            .build(),
+        setup = { controller ->
+            assertThat(controller.applyPromotionCode(PROMOTION_CODE))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(checkNotNull(controller.session.value).totals.total.minorUnitsAmount)
+                .isEqualTo(DISCOUNTED_TOTAL)
+            contentPage.clickOnLpm("card")
+            formPage.fillOutCardDetails(newCardNumber = "4242424242424242")
+            formPage.clickPrimaryButton()
+        },
+        check = { result ->
+            assertThat(result).isInstanceOf(CheckoutElementsController.Result.Completed::class.java)
         },
     )
 
@@ -138,6 +158,7 @@ internal class CheckoutCardIntegrationTest {
     }
 
     private fun runPlainScenario(
+        sessionParams: JsonObject = CheckoutSessionParamsBuilder(unitAmount = SUBTOTAL).build(),
         setup: suspend (CheckoutElementsController) -> Unit,
         check: (CheckoutElementsController.Result) -> Unit,
     ) = runBlocking {
@@ -147,7 +168,7 @@ internal class CheckoutCardIntegrationTest {
         )
         val result = runCheckoutIntegrationTest(
             backend = backend,
-            sessionParams = CheckoutSessionParamsBuilder(unitAmount = SUBTOTAL).build(),
+            sessionParams = sessionParams,
             configuration = configuration,
             setup = setup,
             handleNextAction = {},
@@ -254,6 +275,8 @@ internal class CheckoutCardIntegrationTest {
         const val TAX_MERCHANT = "us_tax"
         const val CUSTOMER_EMAIL = "checkout-e2e@example.com"
         const val SUBTOTAL = 1000L
+        const val PROMOTION_CODE = "JAY50"
+        const val DISCOUNTED_TOTAL = 500L
 
         val CALIFORNIA_ADDRESS = CheckoutElementsController.Address.State(
             line1 = "123 Main St",
