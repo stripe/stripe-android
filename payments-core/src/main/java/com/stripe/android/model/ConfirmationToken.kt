@@ -10,7 +10,7 @@ import kotlinx.parcelize.Parcelize
  * checkout state from Elements, then pass them to your server where you can use them to confirm
  * a PaymentIntent or SetupIntent.
  *
- * Confirmation Tokens are single-use and expire 15 minutes after creation.
+ * Confirmation Tokens are single-use and expire 12 hours after creation.
  *
  * Think of the ConfirmationToken as an immutable bag of data that serves two purposes:
  * 1. Transport checkout state collected by Elements needed to confirm an Intent
