@@ -22,7 +22,7 @@ import com.stripe.android.checkout.CheckoutElementsController.Session.PaymentOpt
 @Composable
 internal fun ConfirmationControls(
     paymentOption: PaymentOptionDisplayData?,
-    confirmationMessage: String?,
+    statusMessage: CheckoutElementsControllerExampleViewModel.StatusMessage?,
     isUpdating: Boolean,
     displayMandate: Boolean,
     isShippingAddressElementConfigured: Boolean,
@@ -35,8 +35,8 @@ internal fun ConfirmationControls(
     if (displayMandate) {
         paymentOption?.mandateText?.let { Text(text = it, style = MaterialTheme.typography.caption) }
     }
-    confirmationMessage?.let { message ->
-        Text(text = message, color = MaterialTheme.colors.error)
+    statusMessage?.let {
+        Text(text = it.text, color = if (it.isError) MaterialTheme.colors.error else Color.Unspecified)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(

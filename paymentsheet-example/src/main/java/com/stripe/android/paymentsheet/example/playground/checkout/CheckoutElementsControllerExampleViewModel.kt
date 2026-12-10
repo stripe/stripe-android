@@ -48,11 +48,8 @@ internal class CheckoutElementsControllerExampleViewModel(
     )
     val status: StateFlow<Status> = _status.asStateFlow()
 
-    private val _confirmationMessage = MutableStateFlow<String?>(null)
-    val confirmationMessage: StateFlow<String?> = _confirmationMessage.asStateFlow()
-
-    private val _operationMessage = MutableStateFlow<String?>(null)
-    val operationMessage: StateFlow<String?> = _operationMessage.asStateFlow()
+    private val _statusMessage = MutableStateFlow<StatusMessage?>(null)
+    val statusMessage: StateFlow<StatusMessage?> = _statusMessage.asStateFlow()
 
     private var activeSnapshot = settings.snapshot()
     private var configurationJob: Job? = null
@@ -77,27 +74,27 @@ internal class CheckoutElementsControllerExampleViewModel(
         configurationJob = null
         savedStateHandle[RUN_ACTIVE_KEY] = false
         _status.value = Status.Settings
-        clearMessages()
+        clearStatusMessage()
     }
 
     fun start() {
         if (settings.validationErrors().isNotEmpty()) return
         activeSnapshot = settings.snapshot().also { it.applyFeatureFlags() }
         savedStateHandle[RUN_ACTIVE_KEY] = false
-        clearMessages()
+        clearStatusMessage()
         _status.value = Status.Loading
         configure(activeSnapshot)
     }
 
     fun retry() {
         savedStateHandle[RUN_ACTIVE_KEY] = false
-        clearMessages()
+        clearStatusMessage()
         _status.value = Status.Loading
         configure(activeSnapshot)
     }
 
-    fun clearConfirmationMessage() {
-        _confirmationMessage.value = null
+    fun clearStatusMessage() {
+        _statusMessage.value = null
     }
 
     fun clearPaymentOption() {
@@ -159,24 +156,31 @@ internal class CheckoutElementsControllerExampleViewModel(
         operation: suspend () -> CheckoutElementsController.OperationResult,
     ) {
         viewModelScope.launch {
-            _operationMessage.value = when (val result = operation()) {
-                is CheckoutElementsController.OperationResult.Succeeded -> successMessage
-                is CheckoutElementsController.OperationResult.Failed -> result.displayMessage
+            _statusMessage.value = null
+            _statusMessage.value = when (val result = operation()) {
+                is CheckoutElementsController.OperationResult.Succeeded -> {
+                    StatusMessage(successMessage, isError = false)
+                }
+                is CheckoutElementsController.OperationResult.Failed -> {
+                    StatusMessage(result.displayMessage, isError = true)
+                }
             }
         }
     }
 
     private fun onConfirmationResult(result: CheckoutElementsController.Result) {
         Log.d(TAG, "Result: $result")
-        _confirmationMessage.value = when (result) {
+        _statusMessage.value = when (result) {
             is CheckoutElementsController.Result.Completed -> {
                 Toast.makeText(applicationContext, "Payment complete!", Toast.LENGTH_SHORT).show()
                 if (_status.value is Status.Configured) retry()
                 null
             }
-            is CheckoutElementsController.Result.Canceled -> "Confirmation canceled"
+            is CheckoutElementsController.Result.Canceled -> {
+                StatusMessage("Confirmation canceled", isError = false)
+            }
             is CheckoutElementsController.Result.Failed -> {
-                "Confirmation failed: ${result.displayMessage}"
+                StatusMessage("Confirmation failed: ${result.displayMessage}", isError = true)
             }
         }
     }
@@ -184,11 +188,6 @@ internal class CheckoutElementsControllerExampleViewModel(
     private fun showError(prefix: String, error: Throwable) {
         Log.e(TAG, prefix, error)
         _status.value = Status.Error(error.message ?: prefix)
-    }
-
-    private fun clearMessages() {
-        _confirmationMessage.value = null
-        _operationMessage.value = null
     }
 
     override fun onCleared() {
@@ -202,6 +201,8 @@ internal class CheckoutElementsControllerExampleViewModel(
         data object Configured : Status
         data class Error(val message: String) : Status
     }
+
+    data class StatusMessage(val text: String, val isError: Boolean)
 
     companion object {
         private const val TAG = "CheckoutElementsControllerExample"
