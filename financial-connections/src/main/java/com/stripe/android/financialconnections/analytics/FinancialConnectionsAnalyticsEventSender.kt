@@ -1,7 +1,7 @@
 package com.stripe.android.financialconnections.analytics
 
 import android.content.Context
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
+import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import com.stripe.android.financialconnections.FinancialConnectionsSheetConfiguration
 import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest
@@ -15,7 +15,7 @@ internal class DefaultFinancialConnectionsAnalyticsEventSender(
     configuration: FinancialConnectionsSheetConfiguration,
     locale: Locale,
     context: Context,
-    private val requestExecutor: AnalyticsRequestV2Executor
+    private val requestExecutor: AnalyticsRequestExecutor
 ) : FinancialConnectionsAnalyticsEventSender {
 
     private val requestFactory = AnalyticsRequestV2Factory(
@@ -50,6 +50,6 @@ internal class DefaultFinancialConnectionsAnalyticsEventSender(
             additionalParams = event.params.orEmpty() + commonParams,
             includeSDKParams = true
         )
-        requestExecutor.enqueue(request)
+        requestExecutor.executeAsync(request)
     }
 }

@@ -11,14 +11,14 @@ import com.stripe.android.core.injection.ENABLE_LOGGING
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.injection.StripeNetworkClientModule
 import com.stripe.android.core.injection.UIContext
+import com.stripe.android.core.networking.AnalyticsRequestBackgroundEnqueuer
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.AnalyticsRequestStorage
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
-import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
 import com.stripe.android.core.networking.NetworkTypeDetector
+import com.stripe.android.core.networking.RealAnalyticsRequestBackgroundEnqueuer
 import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.core.networking.toRequestOptions
 import com.stripe.android.core.utils.ContextUtils.packageInfo
@@ -81,15 +81,15 @@ internal interface FinancialConnectionsSheetSharedModule {
 
     @Binds
     @ActivityRetainedScope
-    fun bindsAnalyticsRequestV2Executor(impl: DefaultAnalyticsRequestV2Executor): AnalyticsRequestV2Executor
-
-    @Binds
-    @ActivityRetainedScope
     fun bindsConsumerSessionRepository(impl: RealConsumerSessionRepository): ConsumerSessionRepository
 
     @Binds
     @ActivityRetainedScope
     fun bindsConsumerSessionProvider(impl: RealConsumerSessionRepository): ConsumerSessionProvider
+
+    @Binds
+    @ActivityRetainedScope
+    fun bindsAnalyticsRequestExecutor(impl: DefaultAnalyticsRequestExecutor): AnalyticsRequestExecutor
 
     @Binds
     fun bindsIsLinkWithStripe(impl: RealIsLinkWithStripe): IsLinkWithStripe
@@ -158,7 +158,7 @@ internal interface FinancialConnectionsSheetSharedModule {
             context: Application,
             locale: Locale?,
             configuration: FinancialConnectionsSheetConfiguration,
-            requestExecutor: AnalyticsRequestV2Executor
+            requestExecutor: AnalyticsRequestExecutor
         ): FinancialConnectionsAnalyticsEventSender = DefaultFinancialConnectionsAnalyticsEventSender(
             context = context,
             configuration = configuration,
@@ -188,9 +188,15 @@ internal interface FinancialConnectionsSheetSharedModule {
 
         @Provides
         @ActivityRetainedScope
-        internal fun providesAnalyticsRequestExecutor(
-            executor: DefaultAnalyticsRequestExecutor
-        ): AnalyticsRequestExecutor = executor
+        internal fun providesAnalyticsRequestBackgroundEnqueuer(
+            context: Application,
+            storage: AnalyticsRequestStorage,
+            isWorkManagerAvailable: IsWorkManagerAvailable,
+        ): AnalyticsRequestBackgroundEnqueuer = RealAnalyticsRequestBackgroundEnqueuer(
+            context = context,
+            isWorkManagerAvailable = isWorkManagerAvailable,
+            storage = storage,
+        )
 
         @Provides
         @ActivityRetainedScope

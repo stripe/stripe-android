@@ -1,6 +1,7 @@
 package com.stripe.android.stripecardscan.di
 
 import android.app.Application
+import android.content.Context
 import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.ENABLE_LOGGING
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
@@ -10,6 +11,7 @@ import com.stripe.android.core.networking.NetworkTypeDetector
 import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.DefaultDurationProvider
 import com.stripe.android.core.utils.DurationProvider
+import com.stripe.android.payments.core.injection.AnalyticsRequestBackgroundEnqueuerModule
 import com.stripe.android.stripecardscan.BuildConfig
 import com.stripe.android.stripecardscan.cardscan.CardScanConfiguration
 import com.stripe.android.stripecardscan.cardscan.CardScanEventsReporter
@@ -20,8 +22,10 @@ import dagger.Provides
 import javax.inject.Named
 import javax.inject.Singleton
 
-@Module
+@Module(includes = [AnalyticsRequestBackgroundEnqueuerModule::class])
 internal interface CardScanModule {
+    @Binds
+    fun bindsContext(application: Application): Context
 
     @Binds
     @Singleton

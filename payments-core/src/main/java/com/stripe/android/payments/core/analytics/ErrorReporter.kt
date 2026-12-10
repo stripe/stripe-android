@@ -10,10 +10,9 @@ import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.frauddetection.FraudDetectionErrorReporter
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsEvent
-import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.AnalyticsRequestFactory
-import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
+import com.stripe.android.payments.core.injection.AnalyticsRequestExecutorModule
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
 import com.stripe.android.utils.filterNotNullValues
 import dagger.Binds
@@ -494,17 +493,12 @@ internal interface DefaultErrorReporterComponent {
     }
 }
 
-@Module
+@Module(includes = [AnalyticsRequestExecutorModule::class])
 internal interface DefaultErrorReporterModule {
     @Binds
     fun bindRealErrorReporter(
         errorReporter: RealErrorReporter
     ): ErrorReporter
-
-    @Binds
-    fun providesAnalyticsRequestExecutor(
-        executor: DefaultAnalyticsRequestExecutor
-    ): AnalyticsRequestExecutor
 
     @Binds
     fun providePaymentAnalyticsRequestFactory(

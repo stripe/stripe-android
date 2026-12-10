@@ -4,8 +4,8 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestV2
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
 import com.stripe.android.financialconnections.ApiKeyFixtures
 import com.stripe.android.financialconnections.FinancialConnectionsSheetConfiguration
 import com.stripe.android.financialconnections.ThemeMode
@@ -26,7 +26,7 @@ internal class DefaultFinancialConnectionsAnalyticsEventSenderTest {
 
     @Test
     fun `public event uses the analytics executor with the merchant payload and common parameters`() = runTest {
-        val requests = Turbine<AnalyticsRequestV2>()
+        val requests = Turbine<AnalyticsRequest>()
         val sender = createSender(requests)
         val manifest = ApiKeyFixtures.sessionManifest().copy(id = "fcsess_analytics")
         val event = FinancialConnectionsEvent(Name.OPEN, Metadata(), manifest.id)
@@ -37,6 +37,7 @@ internal class DefaultFinancialConnectionsAnalyticsEventSenderTest {
         )
 
         val request = requests.awaitItem()
+        assertThat(request).isInstanceOf(AnalyticsRequestV2::class.java)
         assertThat(request.eventName).isEqualTo("linked_accounts.external_on_event.emitted")
         val params = request.params
         assertThat(params.getValue("las_id")).isEqualTo(manifest.id)
@@ -56,20 +57,21 @@ internal class DefaultFinancialConnectionsAnalyticsEventSenderTest {
 
     @Test
     fun `existing analytics retains its name and event parameters`() = runTest {
-        val requests = Turbine<AnalyticsRequestV2>()
+        val requests = Turbine<AnalyticsRequest>()
         val sender = createSender(requests)
         val manifest = ApiKeyFixtures.sessionManifest()
 
         sender.send(FinancialConnectionsAnalyticsEvent.PaneLoaded(Pane.CONSENT), manifest)
 
         val request = requests.awaitItem()
+        assertThat(request).isInstanceOf(AnalyticsRequestV2::class.java)
         assertThat(request.eventName).isEqualTo("linked_accounts.pane.loaded")
         assertThat(request.params.getValue("pane")).isEqualTo("consent")
         assertThat(request.params.getValue("las_id")).isEqualTo(manifest.id)
         requests.ensureAllEventsConsumed()
     }
 
-    private fun createSender(requests: Turbine<AnalyticsRequestV2>) = DefaultFinancialConnectionsAnalyticsEventSender(
+    private fun createSender(requests: Turbine<AnalyticsRequest>) = DefaultFinancialConnectionsAnalyticsEventSender(
         configuration = FinancialConnectionsSheetConfiguration(
             financialConnectionsSessionClientSecret = ApiKeyFixtures.DEFAULT_FINANCIAL_CONNECTIONS_SESSION_SECRET,
             apiConfiguration = ApiKeyFixtures.DEFAULT_API_CONFIG,
@@ -78,6 +80,6 @@ internal class DefaultFinancialConnectionsAnalyticsEventSenderTest {
         ),
         locale = Locale.US,
         context = ApplicationProvider.getApplicationContext<Application>(),
-        requestExecutor = AnalyticsRequestV2Executor(requests::add)
+        requestExecutor = { request -> requests.add(request) }
     )
 }

@@ -3,7 +3,7 @@ package com.stripe.android.crypto.onramp.analytics
 import android.content.Context
 import com.stripe.android.common.di.MOBILE_SESSION_ID
 import com.stripe.android.core.injection.IOContext
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
+import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -28,7 +28,7 @@ internal interface OnrampAnalyticsService {
 internal class OnrampAnalyticsServiceImpl @AssistedInject constructor(
     context: Context,
     @Assisted override val elementsSessionId: String,
-    private val requestExecutor: AnalyticsRequestV2Executor,
+    private val requestExecutor: AnalyticsRequestExecutor,
     @IOContext private val workContext: CoroutineContext,
     @Named(MOBILE_SESSION_ID) private val mobileSessionIdProvider: Provider<String>,
 ) : OnrampAnalyticsService {
@@ -50,7 +50,7 @@ internal class OnrampAnalyticsServiceImpl @AssistedInject constructor(
                 },
                 includeSDKParams = true,
             )
-            requestExecutor.enqueue(request)
+            requestExecutor.executeAsync(request)
         }
     }
 
