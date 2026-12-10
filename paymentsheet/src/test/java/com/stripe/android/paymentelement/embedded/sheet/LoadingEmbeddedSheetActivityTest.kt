@@ -20,6 +20,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.ui.SHEET_LOADING_TEST_TAG
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.PaymentConfigurationTestRule
 import com.stripe.android.testing.createComposeCleanupRule
@@ -49,10 +50,10 @@ internal class LoadingEmbeddedSheetActivityTest {
     fun `loading without state survives recreation and can be cancelled`() = launch(
         presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
     ) { scenario ->
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
         scenario.recreate()
         onIdle()
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
 
         Espresso.pressBack()
         onIdle()
@@ -66,7 +67,7 @@ internal class LoadingEmbeddedSheetActivityTest {
     fun `failed intent closes loading sheet without state`() = launch(
         presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
     ) { scenario ->
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
         val failedIntent = EmbeddedSheetContract.createIntent(
             applicationContext,
             createArgs(
@@ -93,7 +94,7 @@ internal class LoadingEmbeddedSheetActivityTest {
     fun `loading renders and cancellation returns PaymentOptions`() = launch(
         presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
     ) { scenario ->
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
 
         Espresso.pressBack()
         onIdle()
@@ -112,7 +113,7 @@ internal class LoadingEmbeddedSheetActivityTest {
     fun `recreated loading activity remains loading`() = launch(
         presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
     ) { scenario ->
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
 
         scenario.recreate()
         onIdle()
@@ -120,7 +121,7 @@ internal class LoadingEmbeddedSheetActivityTest {
         scenario.onActivity { activity ->
             assertThat(activity.isFinishing).isFalse()
         }
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -141,7 +142,7 @@ internal class LoadingEmbeddedSheetActivityTest {
 
         scenario.recreate()
         onIdle()
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
 
         val initialBottomSheetNodeId = composeTestRule
             .onNodeWithTag(BottomSheetContentTestTag)
@@ -153,7 +154,7 @@ internal class LoadingEmbeddedSheetActivityTest {
         composeTestRule.waitForIdle()
 
         formPage.waitUntilVisible()
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertDoesNotExist()
         val currentBottomSheetNodeId = composeTestRule
             .onNodeWithTag(BottomSheetContentTestTag)
             .fetchSemanticsNode()
@@ -164,7 +165,7 @@ internal class LoadingEmbeddedSheetActivityTest {
         onIdle()
 
         formPage.waitUntilVisible()
-        composeTestRule.onNodeWithTag(EMBEDDED_SHEET_LOADING_TEST_TAG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertDoesNotExist()
     }
 
     private fun launch(

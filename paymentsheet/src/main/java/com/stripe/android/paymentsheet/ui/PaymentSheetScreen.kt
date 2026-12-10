@@ -435,9 +435,9 @@ private fun PrimaryButton(viewModel: BaseSheetViewModel) {
                     icon = state.icon,
                     enabled = state.enabled && processingState is PrimaryButtonProcessingState.Idle,
                     subduedWhileProcessing = false,
-                    modifier = Modifier.padding(
-                        top = dimensionResource(R.dimen.stripe_paymentsheet_button_container_spacing)
-                    ),
+                    modifier = Modifier
+                        .padding(top = dimensionResource(R.dimen.stripe_paymentsheet_button_container_spacing))
+                        .testTag(SHEET_PRIMARY_BUTTON_TEST_TAG),
                     processingState = processingState,
                     onProcessingCompleted = buyButtonState.onProcessingCompleted,
                     onClick = state.onClick,
