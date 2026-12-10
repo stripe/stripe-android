@@ -70,6 +70,7 @@ import com.stripe.android.identity.states.IdentityScanState
 import com.stripe.android.identity.utils.DefaultIdentityIO
 import com.stripe.android.identity.utils.IdentityIO
 import com.stripe.android.identity.utils.TestModeImage
+import com.stripe.android.identity.utils.UnreadableImageException
 import com.stripe.android.identity.viewmodel.IdentityViewModel.Companion.BACK
 import com.stripe.android.identity.viewmodel.IdentityViewModel.Companion.FRONT
 import com.stripe.android.mlcore.base.InterpreterInitializer
@@ -291,6 +292,53 @@ internal class IdentityViewModelTest {
     @Test
     fun `uploadManualResult back failure notifies _documentUploadedState`() {
         testUploadManualFailureResult(false)
+    }
+
+    @Test
+    fun `uploadManualResult with an unreadable image asks for another image without uploading`() =
+        runBlocking<Unit> {
+            whenever(
+                mockIdentityIO.resizeUriAndCreateFileToUpload(any(), any(), any(), any(), any(), any())
+            ).thenAnswer { throw UnreadableImageException() }
+
+            uploadManualResultFromFile(isFront = true)
+
+            assertThat(viewModel.showUnreadableImageError.value).isTrue()
+            assertThat(viewModel.documentFrontUploadedState.value).isEqualTo(SingleSideDocumentUploadState())
+            verify(mockIdentityRepository, never()).uploadImage(any(), any(), any(), any(), any())
+            verify(mockIdentityAnalyticsRequestFactory).genericError(
+                throwable = argWhere { it is UnreadableImageException },
+                additionalMetadata = any(),
+                overrideMessage = eq("Failed to read manual document image")
+            )
+
+            viewModel.dismissUnreadableImageError()
+
+            assertThat(viewModel.showUnreadableImageError.value).isFalse()
+        }
+
+    @Test
+    fun `uploadManualResult with another preparation failure shows the upload error`() {
+        whenever(
+            mockIdentityIO.resizeUriAndCreateFileToUpload(any(), any(), any(), any(), any(), any())
+        ).thenThrow(IllegalStateException("disk full"))
+
+        uploadManualResultFromFile(isFront = false)
+
+        assertThat(viewModel.showUnreadableImageError.value).isFalse()
+        assertThat(viewModel.documentBackUploadedState.value.highResResult.status)
+            .isEqualTo(Status.ERROR)
+    }
+
+    private fun uploadManualResultFromFile(isFront: Boolean) {
+        viewModel.uploadManualResult(
+            mock<Uri>(),
+            isFront,
+            true,
+            DOCUMENT_CAPTURE,
+            DocumentUploadParam.UploadMethod.FILEUPLOAD,
+            if (isFront) IdentityScanState.ScanType.DOC_FRONT else IdentityScanState.ScanType.DOC_BACK
+        )
     }
 
     @Test

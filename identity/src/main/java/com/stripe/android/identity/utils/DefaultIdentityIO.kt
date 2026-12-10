@@ -3,11 +3,13 @@ package com.stripe.android.identity.utils
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.graphics.Rect
 import android.net.Uri
 import android.util.Size
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.FileProvider
+import androidx.exifinterface.media.ExifInterface
 import com.stripe.android.camera.framework.image.constrainToSize
 import com.stripe.android.camera.framework.image.crop
 import com.stripe.android.camera.framework.image.cropCenter
@@ -19,6 +21,7 @@ import com.stripe.android.identity.ml.BoundingBox
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -54,33 +57,67 @@ internal class DefaultIdentityIO @Inject constructor(private val context: Contex
         maxDimension: Int,
         compressionQuality: Float
     ): File {
-        context.contentResolver.openInputStream(originalUri).use { inputStream ->
-            File(
-                context.filesDir,
-                StringBuilder().also { nameBuilder ->
-                    nameBuilder.append(verificationId)
-                    side?.let {
-                        nameBuilder.append("_$side")
-                    }
-                    if (isFullFrame) {
-                        nameBuilder.append("_full_frame")
-                    }
-                    nameBuilder.append(".jpeg")
-                }.toString()
-            ).let { fileToSave ->
-                FileOutputStream(fileToSave, false).use { fileOutputStream ->
-                    fileOutputStream.write(
-                        BitmapFactory.decodeStream(inputStream).constrainToSize(
-                            Size(
-                                maxDimension,
-                                maxDimension
-                            )
-                        ).toJpeg(quality = (compressionQuality * 100).toInt())
-                    )
+        val image = decodeUploadImage(originalUri, maxDimension)
+        File(
+            context.filesDir,
+            StringBuilder().also { nameBuilder ->
+                nameBuilder.append(verificationId)
+                side?.let {
+                    nameBuilder.append("_$side")
                 }
-                return fileToSave
+                if (isFullFrame) {
+                    nameBuilder.append("_full_frame")
+                }
+                nameBuilder.append(".jpeg")
+            }.toString()
+        ).let { fileToSave ->
+            FileOutputStream(fileToSave, false).use { fileOutputStream ->
+                fileOutputStream.write(image.toJpeg(quality = (compressionQuality * 100).toInt()))
+            }
+            return fileToSave
+        }
+    }
+
+    /**
+     * Decode the image at [uri] as it should be displayed, rotated and mirrored by its EXIF
+     * orientation, with its longer edge at most [maxDimension].
+     */
+    private fun decodeUploadImage(uri: Uri, maxDimension: Int): Bitmap {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        readImage(uri) { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw UnreadableImageException()
+
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize(max(bounds.outWidth, bounds.outHeight), maxDimension)
+        }
+        val decoded = readImage(uri) { BitmapFactory.decodeStream(it, null, options) }
+            ?: throw UnreadableImageException()
+
+        // The uploaded JPEG carries no EXIF, so the orientation must be applied to the pixels.
+        // Best effort: an image whose metadata can't be parsed uploads as stored, as it did before.
+        val exif = runCatching { readImage(uri) { ExifInterface(it) } }.getOrNull()
+        // One transform resizes and orients, so at most one more bitmap is allocated.
+        val transform = Matrix().apply {
+            val scale = maxDimension.toFloat() / max(decoded.width, decoded.height)
+            if (scale < 1f) postScale(scale, scale)
+            if (exif != null) {
+                // ExifInterface describes a mirrored orientation as a horizontal flip, then the rotation.
+                if (exif.isFlipped) postScale(-1f, 1f)
+                postRotate(exif.rotationDegrees.toFloat())
             }
         }
+        if (transform.isIdentity) return decoded
+        return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, transform, true)
+            .also { decoded.recycle() }
+    }
+
+    private fun <T> readImage(uri: Uri, read: (InputStream) -> T): T = try {
+        val stream = context.contentResolver.openInputStream(uri) ?: throw UnreadableImageException()
+        stream.use(read)
+    } catch (e: IOException) {
+        throw UnreadableImageException(e)
+    } catch (e: SecurityException) {
+        throw UnreadableImageException(e)
     }
 
     override fun resizeBitmapAndCreateFileToUpload(
@@ -230,6 +267,17 @@ internal class DefaultIdentityIO @Inject constructor(private val context: Contex
         private const val EXPANDED_TOP_SCALE = 0.80
         private const val EXPANDED_RIGHT_SCALE = 1.02
         private const val EXPANDED_BOTTOM_SCALE = 1.025
+
+        /**
+         * The largest power of two that decodes [longerEdge] to at least [maxDimension], so the
+         * resize after decoding still produces the full upload resolution.
+         */
+        @VisibleForTesting
+        fun sampleSize(longerEdge: Int, maxDimension: Int): Int {
+            var sampleSize = 1
+            while (longerEdge / (sampleSize * 2) >= maxDimension) sampleSize *= 2
+            return sampleSize
+        }
 
         /**
          * Returns web's MediaPipe selfie crop for a full-frame [face], in unrounded pixels.

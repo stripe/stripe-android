@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
@@ -90,7 +91,26 @@ internal fun UploadScreen(
         val collectedData by identityViewModel.collectedData.collectAsState()
         val missings by identityViewModel.missingRequirements.collectAsState()
         val cameraPermissionGranted by identityViewModel.cameraPermissionGranted.collectAsState()
+        val showUnreadableImageError by identityViewModel.showUnreadableImageError.collectAsState()
         val shouldShowChoosePhoto = !it.documentCapture.requireLiveCapture
+
+        if (showUnreadableImageError) {
+            AlertDialog(
+                onDismissRequest = identityViewModel::dismissUnreadableImageError,
+                confirmButton = {
+                    TextButton(onClick = identityViewModel::dismissUnreadableImageError) {
+                        Text(text = stringResource(id = R.string.stripe_ok))
+                    }
+                },
+                text = {
+                    // AlertDialog defaults to body2, which Identity's typography sets to 9sp.
+                    Text(
+                        text = stringResource(id = R.string.stripe_unreadable_image),
+                        style = MaterialTheme.typography.body1
+                    )
+                }
+            )
+        }
 
         LaunchedEffect(Unit) {
             launch {

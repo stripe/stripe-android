@@ -30,6 +30,8 @@ internal interface IdentityIO {
     /**
      * Read the image at uri, resize it with corresponding resolution, compress it and save it as a
      * [File] with proper name.
+     *
+     * @throws UnreadableImageException when the image at uri can't be opened or decoded.
      */
     fun resizeUriAndCreateFileToUpload(
         originalUri: Uri,
@@ -93,6 +95,13 @@ internal interface IdentityIO {
      */
     fun createCacheFile(): File
 }
+
+/**
+ * The user's image can't be opened or decoded, for example a corrupt file or a format this device
+ * can't decode.
+ */
+internal class UnreadableImageException(cause: Throwable? = null) :
+    Exception("Unable to read the selected image", cause)
 
 internal enum class TestModeImage {
     DOCUMENT_FRONT,

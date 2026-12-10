@@ -17,6 +17,7 @@ dependencies {
     implementation libs.androidx.browser
     implementation libs.androidx.constraintLayout
     implementation libs.androidx.coreKtx
+    implementation libs.androidx.exifInterface
     implementation libs.androidx.fragment
     implementation libs.androidx.lifecycle
     implementation libs.androidx.lifecycleCompose

@@ -95,6 +95,7 @@ import com.stripe.android.identity.ui.IndividualCollectedStates
 import com.stripe.android.identity.utils.IdentityIO
 import com.stripe.android.identity.utils.IdentityImageHandler
 import com.stripe.android.identity.utils.TestModeImage
+import com.stripe.android.identity.utils.UnreadableImageException
 import com.stripe.android.mlcore.base.InterpreterInitializer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -199,6 +200,9 @@ internal class IdentityViewModel(
         savedStateHandle[CAMERA_PERMISSION_GRANTED] ?: false
     )
     val cameraPermissionGranted: StateFlow<Boolean> = _cameraPermissionGranted
+
+    private val _showUnreadableImageError = MutableStateFlow(false)
+    val showUnreadableImageError: StateFlow<Boolean> = _showUnreadableImageError
 
     private val _visitedIndividualWelcomeScreen = MutableStateFlow(
         savedStateHandle[VISITED_INDIVIDUAL_WELCOME_PAGE] ?: run {
@@ -492,15 +496,35 @@ internal class IdentityViewModel(
                 compressionQuality = docCapturePage.highResImageCompressionQuality
             )
         }.onFailure {
-            postDocumentUploadPrepError(
-                isFront = isFront,
-                isHighRes = true,
-                scanType = scanType,
-                uploadMethod = uploadMethod,
-                message = "Failed to prepare manual document image for upload",
-                throwable = it
-            )
+            if (it is UnreadableImageException) {
+                // The user can pick another image, so the flow stays on the upload screen.
+                logError(
+                    message = "Failed to read manual document image",
+                    cause = it,
+                    additionalMetadata = documentUploadErrorMetadata(
+                        isFront = isFront,
+                        isHighRes = true,
+                        scanType = scanType,
+                        uploadMethod = uploadMethod,
+                        stage = IdentityAnalyticsRequestFactory.UPLOAD_STAGE_PREPARE
+                    )
+                )
+                _showUnreadableImageError.value = true
+            } else {
+                postDocumentUploadPrepError(
+                    isFront = isFront,
+                    isHighRes = true,
+                    scanType = scanType,
+                    uploadMethod = uploadMethod,
+                    message = "Failed to prepare manual document image for upload",
+                    throwable = it
+                )
+            }
         }
+    }
+
+    fun dismissUnreadableImageError() {
+        _showUnreadableImageError.value = false
     }
 
     /**

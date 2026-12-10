@@ -1,12 +1,14 @@
 package com.stripe.android.identity.ui
 
 import android.os.Build
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.MutableLiveData
 import androidx.navigation.NavController
@@ -56,6 +58,7 @@ class UploadScreenTest {
         MutableStateFlow(setOf(Requirement.IDDOCUMENTFRONT, Requirement.IDDOCUMENTBACK))
 
     private val cameraPermissionGranted = MutableStateFlow(true)
+    private val showUnreadableImageError = MutableStateFlow(false)
 
     private val documentCaptureRequireLiveCaptureMock =
         mock<VerificationPageStaticContentDocumentCapturePage> {
@@ -78,6 +81,7 @@ class UploadScreenTest {
         )
         on { imageHandler } doReturn mockImageHandler
         on { cameraPermissionGranted } doReturn cameraPermissionGranted
+        on { showUnreadableImageError } doReturn showUnreadableImageError
     }
 
     @Test
@@ -158,6 +162,25 @@ class UploadScreenTest {
         }
     }
 
+    @Test
+    fun `when an image can't be read, an error asks for another image and OK dismisses it`() {
+        showUnreadableImageError.update { true }
+        testUploadScreen {
+            onNodeWithText(UNREADABLE_IMAGE_MESSAGE).assertIsDisplayed()
+
+            onNodeWithText(OK).performClick()
+
+            verify(mockIdentityViewModel).dismissUnreadableImageError()
+        }
+    }
+
+    @Test
+    fun `when images are readable, no unreadable image error is shown`() {
+        testUploadScreen {
+            onNodeWithText(UNREADABLE_IMAGE_MESSAGE).assertDoesNotExist()
+        }
+    }
+
     // Test UploadImageDialog
     @Test
     fun `when shouldShowTakePhoto is true and shouldShowChoosePhoto is false UI is correct`() {
@@ -229,6 +252,9 @@ class UploadScreenTest {
     }
 
     private companion object {
+        const val UNREADABLE_IMAGE_MESSAGE = "We couldn't read this image. Please select another image."
+        const val OK = "OK"
+
         val UPLOADED_STATE = SingleSideDocumentUploadState(
             highResResult = Resource.success(mock()),
             lowResResult = Resource.success(mock())

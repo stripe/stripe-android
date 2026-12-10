@@ -270,6 +270,8 @@
   <string name="stripe_test_model_title">You\'re currently in testmode</string>
   <!-- Button to attempt to re-scan identity document image -->
   <string name="stripe_try_again">Try Again</string>
+  <!-- Error message when an identity document image cannot be read from a selected file -->
+  <string name="stripe_unreadable_image">We couldn\'t read this image. Please select another image.</string>
   <!-- Description to upload a photo -->
   <string name="stripe_upload_a_photo">Upload a photo</string>
   <!-- Title of dialog to upload back of driver license -->

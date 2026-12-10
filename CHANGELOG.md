@@ -3,6 +3,11 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### Identity
+* [FIXED] Fixed an issue where Identity uploaded photos taken or chosen on the file upload screen rotated or mirrored when the image stored its orientation as metadata.
+* [FIXED] Identity now asks the user to select another image when an image on the file upload screen can't be read, instead of showing a generic error and restarting the flow.
+* [FIXED] Fixed an issue where Identity could run out of memory when reading very large photos on the file upload screen.
+
 ## 24.1.0 - 2026-12-07
 
 ### Mobile Checkout Elements (private preview)

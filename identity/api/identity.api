@@ -121,7 +121,9 @@ public final class com/stripe/android/identity/ui/ComposableSingletons$IdentityT
 public final class com/stripe/android/identity/ui/ComposableSingletons$UploadScreenKt {
 	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$UploadScreenKt;
 	public fun <init> ()V
+	public final fun getLambda$-1823356669$identity_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-950606659$identity_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1656663868$identity_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/stripe/android/identity/utils/ContentUriResult {
