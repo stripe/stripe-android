@@ -13,7 +13,7 @@ import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.injection.StripeNetworkClientModule
 import com.stripe.android.core.injection.UIContext
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.RealUserFacingLogger
@@ -72,7 +72,7 @@ internal interface CustomerSheetViewModelModule {
     @Binds
     fun bindsAnalyticsRequestFactory(
         paymentAnalyticsRequestFactory: PaymentAnalyticsRequestFactory
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 
     @Binds
     fun bindsStripeIntentRepository(
@@ -110,7 +110,7 @@ internal interface CustomerSheetViewModelModule {
 
         @Provides
         internal fun providesErrorReporter(
-            analyticsRequestFactory: AnalyticsRequestFactory,
+            analyticsRequestFactory: LegacyAnalyticsRequestFactory,
             analyticsRequestExecutor: AnalyticsRequestExecutor
         ): ErrorReporter = RealErrorReporter(
             analyticsRequestFactory = analyticsRequestFactory,

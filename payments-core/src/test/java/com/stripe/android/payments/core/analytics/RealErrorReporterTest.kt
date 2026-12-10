@@ -6,7 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.core.StripeError
 import com.stripe.android.core.exception.StripeException
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.exception.CardException
 import com.stripe.android.testing.FakeAnalyticsRequestExecutor
@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 class RealErrorReporterTest {
     val analyticsRequestExecutor = FakeAnalyticsRequestExecutor()
     private val application = ApplicationProvider.getApplicationContext<Application>()
-    private val analyticsRequestFactory = AnalyticsRequestFactory(
+    private val analyticsRequestFactory = LegacyAnalyticsRequestFactory(
         packageManager = application.packageManager,
         packageName = application.packageName.orEmpty(),
         packageInfo = application.packageInfo,

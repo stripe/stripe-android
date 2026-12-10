@@ -11,9 +11,9 @@ import com.stripe.android.checkout.analytics.FakeCheckoutAnalyticsReporter
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutConfirm
 import com.stripe.android.core.exception.APIException
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.isInstanceOf
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
@@ -1181,7 +1181,7 @@ class CheckoutSessionConfirmationInterceptorTest {
         bodyPart("client_secret", "cs_test_abc123_secret_test"),
         bodyPart("locale", CheckoutStripeRepositoryFactory.clientParams().locale),
         not(hasBodyPart("timezone")),
-        bodyPart("mobile_session_id", AnalyticsRequestFactory.sessionId.toString()),
+        bodyPart("mobile_session_id", LegacyAnalyticsRequestFactory.sessionId.toString()),
         bodyPart("mobile_app_id", "com.stripe.android.paymentsheet.test"),
     )
 

@@ -5,8 +5,8 @@ import android.content.Context
 import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.ENABLE_LOGGING
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.NetworkTypeDetector
 import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.DefaultDurationProvider
@@ -43,7 +43,7 @@ internal interface CardScanModule {
         internal fun provideAnalyticsRequestFactory(
             application: Application,
             configuration: CardScanConfiguration,
-        ): AnalyticsRequestFactory = AnalyticsRequestFactory(
+        ): LegacyAnalyticsRequestFactory = LegacyAnalyticsRequestFactory(
             packageManager = application.packageManager,
             packageName = application.packageName.orEmpty(),
             packageInfo = application.packageInfo,

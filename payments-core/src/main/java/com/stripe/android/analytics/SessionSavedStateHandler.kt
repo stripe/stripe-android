@@ -4,7 +4,7 @@ import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import java.util.UUID
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -40,7 +40,7 @@ object SessionSavedStateHandler {
             session.also { storedSession ->
                 when (storedSession) {
                     is Session.Owner -> {
-                        AnalyticsRequestFactory.setSessionId(UUID.fromString(storedSession.id))
+                        LegacyAnalyticsRequestFactory.setSessionId(UUID.fromString(storedSession.id))
                         sessionLocked = true
                     }
                     is Session.Observer -> Unit
@@ -52,7 +52,7 @@ object SessionSavedStateHandler {
 
                 val id = UUID.randomUUID()
 
-                AnalyticsRequestFactory.setSessionId(id)
+                LegacyAnalyticsRequestFactory.setSessionId(id)
 
                 Session.Owner(id.toString())
             } else {
@@ -70,7 +70,7 @@ object SessionSavedStateHandler {
                     is Session.Owner -> {
                         val id = UUID.randomUUID()
 
-                        AnalyticsRequestFactory.setSessionId(id)
+                        LegacyAnalyticsRequestFactory.setSessionId(id)
 
                         savedStateHandle[SESSION_KEY] = Session.Owner(id.toString())
                     }

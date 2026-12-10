@@ -1,7 +1,7 @@
 package com.stripe.android.hcaptcha.analytics
 
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.hcaptcha.HCaptchaException
@@ -11,7 +11,7 @@ import kotlin.time.DurationUnit
 
 internal class DefaultCaptchaEventsReporter @Inject constructor(
     private val analyticsRequestExecutor: AnalyticsRequestExecutor,
-    private val analyticsRequestFactory: AnalyticsRequestFactory,
+    private val analyticsRequestFactory: LegacyAnalyticsRequestFactory,
     private val durationProvider: DurationProvider,
     private val errorReporter: ErrorReporter
 ) : CaptchaEventsReporter {

@@ -8,8 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.AppInfo
 import com.stripe.android.core.networking.AnalyticsFields
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.HEADER_X_STRIPE_USER_AGENT
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.Source
@@ -94,7 +94,7 @@ class PaymentAnalyticsRequestFactoryTest {
             loggingParams[AnalyticsFields.EVENT]
         )
         assertEquals(
-            AnalyticsRequestFactory.ANALYTICS_UA,
+            LegacyAnalyticsRequestFactory.ANALYTICS_UA,
             loggingParams[AnalyticsFields.ANALYTICS_UA]
         )
     }
@@ -126,7 +126,7 @@ class PaymentAnalyticsRequestFactoryTest {
                 "product_usage" to ATTRIBUTION.joinToString(","),
                 "source_type" to "card",
                 "is_development" to true,
-                "session_id" to AnalyticsRequestFactory.sessionId,
+                "session_id" to LegacyAnalyticsRequestFactory.sessionId,
                 "timestamp" to timestamp,
                 "network_type" to "2G",
                 "locale" to "en_US",
@@ -161,7 +161,7 @@ class PaymentAnalyticsRequestFactoryTest {
                 "product_usage" to ATTRIBUTION.joinToString(","),
                 "source_type" to "card",
                 "is_development" to true,
-                "session_id" to AnalyticsRequestFactory.sessionId,
+                "session_id" to LegacyAnalyticsRequestFactory.sessionId,
                 "timestamp" to timestamp,
                 "network_type" to "2G",
                 "locale" to "en_US",
@@ -184,7 +184,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertThat(loggingParams[AnalyticsFields.EVENT])
             .isEqualTo(PaymentAnalyticsEvent.PaymentIntentConfirm.toString())
         assertThat(loggingParams[AnalyticsFields.ANALYTICS_UA])
-            .isEqualTo(AnalyticsRequestFactory.ANALYTICS_UA)
+            .isEqualTo(LegacyAnalyticsRequestFactory.ANALYTICS_UA)
         assertThat(loggingParams[PaymentAnalyticsRequestFactory.FIELD_ERROR_MESSAGE])
             .isNull()
     }
@@ -204,7 +204,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertThat(loggingParams[AnalyticsFields.EVENT])
             .isEqualTo(PaymentAnalyticsEvent.PaymentIntentConfirm.toString())
         assertThat(loggingParams[AnalyticsFields.ANALYTICS_UA])
-            .isEqualTo(AnalyticsRequestFactory.ANALYTICS_UA)
+            .isEqualTo(LegacyAnalyticsRequestFactory.ANALYTICS_UA)
         assertThat(loggingParams[PaymentAnalyticsRequestFactory.FIELD_ERROR_MESSAGE])
             .isEqualTo("connectionError")
     }
@@ -223,7 +223,7 @@ class PaymentAnalyticsRequestFactoryTest {
             loggingParams[AnalyticsFields.EVENT]
         )
         assertEquals(
-            AnalyticsRequestFactory.ANALYTICS_UA,
+            LegacyAnalyticsRequestFactory.ANALYTICS_UA,
             loggingParams[AnalyticsFields.ANALYTICS_UA]
         )
     }
@@ -258,7 +258,7 @@ class PaymentAnalyticsRequestFactoryTest {
     fun getEventLoggingParams_withProductUsage_createsAllFields() {
         // Correctness of these methods will be tested elsewhere. Assume validity for this test.
         val expectedEventName = PaymentAnalyticsEvent.TokenCreate.toString()
-        val expectedUaName = AnalyticsRequestFactory.ANALYTICS_UA
+        val expectedUaName = LegacyAnalyticsRequestFactory.ANALYTICS_UA
 
         val versionCode = 20
         val packageName = BuildConfig.LIBRARY_PACKAGE_NAME
@@ -305,7 +305,7 @@ class PaymentAnalyticsRequestFactoryTest {
     fun getEventLoggingParams_withoutProductUsage_createsOnlyNeededFields() {
         // Correctness of these methods will be tested elsewhere. Assume validity for this test.
         val expectedEventName = PaymentAnalyticsEvent.SourceCreate.toString()
-        val expectedUaName = AnalyticsRequestFactory.ANALYTICS_UA
+        val expectedUaName = LegacyAnalyticsRequestFactory.ANALYTICS_UA
 
         val params = analyticsRequestFactory.createSourceCreation(
             Source.SourceType.CARD
@@ -390,7 +390,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertThat(url).contains("app_version=0")
         assertThat(url).contains("bindings_version=$sdkVersion")
         assertThat(url).contains("os_version=30")
-        assertThat(url).contains("session_id=${AnalyticsRequestFactory.sessionId}")
+        assertThat(url).contains("session_id=${LegacyAnalyticsRequestFactory.sessionId}")
         assertThat(url).contains("os_release=11")
         assertThat(url).contains("device_type=robolectric_robolectric_robolectric")
         assertThat(url).contains("source_type=card")

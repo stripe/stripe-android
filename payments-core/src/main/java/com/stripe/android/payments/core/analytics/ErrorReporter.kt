@@ -10,7 +10,7 @@ import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.frauddetection.FraudDetectionErrorReporter
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsEvent
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import com.stripe.android.payments.core.injection.AnalyticsRequestExecutorModule
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
@@ -503,7 +503,7 @@ internal interface DefaultErrorReporterModule {
     @Binds
     fun providePaymentAnalyticsRequestFactory(
         requestFactory: PaymentAnalyticsRequestFactory
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 
     companion object {
         @Provides

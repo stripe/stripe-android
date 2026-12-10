@@ -3,7 +3,7 @@ package com.stripe.android.financialconnections.analytics
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.financialconnections.ApiKeyFixtures
 import com.stripe.android.financialconnections.launcher.FinancialConnectionsSheetActivityResult
 import com.stripe.android.financialconnections.model.FinancialConnectionsAccountList
@@ -24,7 +24,7 @@ class DefaultConnectionsEventReportTest {
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private val analyticsRequestExecutor = mock<AnalyticsRequestExecutor>()
-    private val analyticsRequestFactory = AnalyticsRequestFactory(
+    private val analyticsRequestFactory = LegacyAnalyticsRequestFactory(
         packageManager = application.packageManager,
         packageName = application.packageName.orEmpty(),
         packageInfo = application.packageManager.getPackageInfo(application.packageName, 0),

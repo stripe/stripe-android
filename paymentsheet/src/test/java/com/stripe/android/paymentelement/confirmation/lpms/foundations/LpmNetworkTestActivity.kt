@@ -17,7 +17,7 @@ import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.ENABLE_LOGGING
 import com.stripe.android.core.injection.IOContext
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.core.utils.requireApplication
@@ -166,7 +166,7 @@ internal interface LpmNetworkTestViewModelComponent {
 @Module
 internal interface LpmNetworkTestModule {
     @Binds
-    fun bindsAnalyticsRequestFactory(factory: PaymentAnalyticsRequestFactory): AnalyticsRequestFactory
+    fun bindsAnalyticsRequestFactory(factory: PaymentAnalyticsRequestFactory): LegacyAnalyticsRequestFactory
 
     companion object {
         @Provides

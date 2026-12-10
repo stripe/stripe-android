@@ -2,7 +2,7 @@ package com.stripe.android.hcaptcha
 
 import androidx.annotation.RestrictTo
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.hcaptcha.analytics.CaptchaEventsReporter
 import com.stripe.android.hcaptcha.analytics.DefaultCaptchaEventsReporter
@@ -44,7 +44,7 @@ object HCaptchaModule {
     @Provides
     internal fun provideChallengeEventsReporter(
         analyticsRequestExecutor: AnalyticsRequestExecutor,
-        analyticsRequestFactory: AnalyticsRequestFactory,
+        analyticsRequestFactory: LegacyAnalyticsRequestFactory,
         durationProvider: DurationProvider,
         errorReporter: ErrorReporter
     ): CaptchaEventsReporter {

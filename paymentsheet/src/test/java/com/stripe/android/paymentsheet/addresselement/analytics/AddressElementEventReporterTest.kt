@@ -1,7 +1,7 @@
 package com.stripe.android.paymentsheet.addresselement.analytics
 
 import com.google.common.truth.Truth.assertThat
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.testing.FakeAnalyticsRequestExecutor
@@ -227,7 +227,7 @@ internal class AddressElementEventReporterTest {
             standaloneReporter = StandaloneAddressElementEventReporter(addressLauncherEventReporter),
             checkoutShippingReporter = CheckoutShippingAddressElementEventReporter(
                 analyticsRequestExecutor = analyticsRequestExecutor,
-                analyticsRequestFactory = AnalyticsRequestFactory(
+                analyticsRequestFactory = LegacyAnalyticsRequestFactory(
                     packageManager = null,
                     packageInfo = null,
                     packageName = "",

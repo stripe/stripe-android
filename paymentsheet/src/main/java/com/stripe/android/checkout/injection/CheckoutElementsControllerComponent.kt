@@ -30,7 +30,7 @@ import com.stripe.android.common.taptoadd.TapToAddConnectionModule
 import com.stripe.android.core.injection.CoreCommonModule
 import com.stripe.android.core.injection.CoroutineContextModule
 import com.stripe.android.core.injection.ViewModelScope
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.RealUserFacingLogger
@@ -233,7 +233,7 @@ internal interface CheckoutElementsControllerModule {
     @Binds
     fun bindsPaymentAnalyticsRequestFactory(
         factory: PaymentAnalyticsRequestFactory
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 
     @Binds
     fun bindsEmbeddedSelectionChooser(impl: CheckoutSelectionChooser): EmbeddedSelectionChooser

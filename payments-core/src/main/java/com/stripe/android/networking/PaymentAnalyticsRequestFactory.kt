@@ -10,8 +10,8 @@ import com.stripe.android.Stripe
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsFields
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.LegacyAnalyticsRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.NetworkTypeDetector
 import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.model.PaymentMethodCode
@@ -33,7 +33,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     publishableKeyProvider: Provider<String>,
     networkTypeProvider: Provider<String?>,
     internal val defaultProductUsageTokens: Set<String> = emptySet(),
-) : AnalyticsRequestFactory(
+) : LegacyAnalyticsRequestFactory(
     packageManager,
     packageInfo,
     packageName,

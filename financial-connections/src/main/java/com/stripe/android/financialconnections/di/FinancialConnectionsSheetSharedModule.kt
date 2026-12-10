@@ -13,10 +13,10 @@ import com.stripe.android.core.injection.StripeNetworkClientModule
 import com.stripe.android.core.injection.UIContext
 import com.stripe.android.core.networking.AnalyticsRequestBackgroundEnqueuer
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.AnalyticsRequestStorage
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.NetworkTypeDetector
 import com.stripe.android.core.networking.RealAnalyticsRequestBackgroundEnqueuer
 import com.stripe.android.core.networking.RealAnalyticsRequestStorage
@@ -203,8 +203,8 @@ internal interface FinancialConnectionsSheetSharedModule {
         internal fun provideAnalyticsRequestFactory(
             application: Application,
             apiConfigurationProvider: Provider<ApiConfiguration.State>
-        ): AnalyticsRequestFactory {
-            return AnalyticsRequestFactory(
+        ): LegacyAnalyticsRequestFactory {
+            return LegacyAnalyticsRequestFactory(
                 packageManager = application.packageManager,
                 packageName = application.packageName.orEmpty(),
                 packageInfo = application.packageInfo,

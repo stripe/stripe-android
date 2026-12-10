@@ -5,7 +5,7 @@ import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.model.StripeJsonUtils
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.TestFactory
@@ -30,7 +30,7 @@ internal class PopupPayloadTest {
 
     @Test
     fun testJsonSerialization() {
-        val currentSessionId = AnalyticsRequestFactory.sessionId
+        val currentSessionId = LegacyAnalyticsRequestFactory.sessionId
         val json = PopupPayload.PopupPayloadJson.encodeToString(
             serializer = PopupPayload.serializer(),
             value = createPayload(),
@@ -43,7 +43,7 @@ internal class PopupPayloadTest {
 
     @Test
     fun testToUrl() {
-        AnalyticsRequestFactory.setSessionId(UUID.fromString("537a88ff-a54f-42cc-ba52-c7c5623730b6"))
+        LegacyAnalyticsRequestFactory.setSessionId(UUID.fromString("537a88ff-a54f-42cc-ba52-c7c5623730b6"))
 
         assertThat(createPayload().toUrl()).isEqualTo("https://checkout.link.com/#eyJwdWJsaXNoYWJsZUtleSI6InBrX3Rlc3RfYWJjIiwic3RyaXBlQWNjb3VudCI6IjEyMyIsIm1lcmNoYW50SW5mbyI6eyJidXNpbmVzc05hbWUiOiJKYXkncyBUYWNvIFN0YW5kIiwiY291bnRyeSI6IlVTIn0sImN1c3RvbWVySW5mbyI6eyJlbWFpbCI6ImpheXN0YWNvc3RhbmRmYWtlQHN0cmlwZS5jb20iLCJjb3VudHJ5IjoiVVMifSwicGF5bWVudEluZm8iOnsiY3VycmVuY3kiOiJVU0QiLCJhbW91bnQiOjU1NTV9LCJhcHBJZCI6ImV4YW1wbGUuc3RyaXBlLnVuaXR0ZXN0IiwibG9jYWxlIjoiVVMiLCJwYXltZW50VXNlckFnZW50IjoidGVzdCIsInBheW1lbnRPYmplY3QiOiJsaW5rX3BheW1lbnRfbWV0aG9kIiwiaW50ZW50TW9kZSI6InBheW1lbnQiLCJzZXR1cEZ1dHVyZVVzYWdlIjp0cnVlLCJjYXJkQnJhbmRDaG9pY2UiOnsiaXNNZXJjaGFudEVsaWdpYmxlRm9yQ0JDIjp0cnVlLCJzdHJpcGVQcmVmZXJyZWROZXR3b3JrcyI6WyJjYXJ0ZXNfYmFuY2FpcmVzIl19LCJmbGFncyI6eyJsaW5rX2F1dGhlbnRpY2F0ZWRfY2hhbmdlX2V2ZW50X2VuYWJsZWQiOmZhbHNlLCJsaW5rX2JhbmtfaW5jZW50aXZlc19lbmFibGVkIjpmYWxzZSwibGlua19iYW5rX29uYm9hcmRpbmdfZW5hYmxlZCI6ZmFsc2UsImxpbmtfZW1haWxfdmVyaWZpY2F0aW9uX2xvZ2luX2VuYWJsZWQiOmZhbHNlLCJsaW5rX2ZpbmFuY2lhbF9pbmNlbnRpdmVzX2V4cGVyaW1lbnRfZW5hYmxlZCI6ZmFsc2UsImxpbmtfbG9jYWxfc3RvcmFnZV9sb2dpbl9lbmFibGVkIjp0cnVlLCJsaW5rX29ubHlfZm9yX3BheW1lbnRfbWV0aG9kX3R5cGVzX2VuYWJsZWQiOmZhbHNlLCJsaW5rX3Bhc3N0aHJvdWdoX21vZGVfZW5hYmxlZCI6dHJ1ZX0sImxpbmtGdW5kaW5nU291cmNlcyI6WyJDQVJEIl0sImNsaWVudEF0dHJpYnV0aW9uTWV0YWRhdGEiOnsibWVyY2hhbnRfaW50ZWdyYXRpb25fc291cmNlIjoiZWxlbWVudHMiLCJtZXJjaGFudF9pbnRlZ3JhdGlvbl9zdWJ0eXBlIjoibW9iaWxlIiwibWVyY2hhbnRfaW50ZWdyYXRpb25fdmVyc2lvbiI6InN0cmlwZS1hbmRyb2lkLzIxLjI4LjIiLCJjbGllbnRfc2Vzc2lvbl9pZCI6IjUzN2E4OGZmLWE1NGYtNDJjYy1iYTUyLWM3YzU2MjM3MzBiNiIsInBheW1lbnRfbWV0aG9kX3NlbGVjdGlvbl9mbG93IjoiYXV0b21hdGljIiwicGF5bWVudF9pbnRlbnRfY3JlYXRpb25fZmxvdyI6InN0YW5kYXJkIiwiZWxlbWVudHNfc2Vzc2lvbl9jb25maWdfaWQiOiJlOTYxNzkwZi00M2VkLTRmY2MtYTUzNC03NGVlY2EyOGQwNDIifSwicGF0aCI6Im1vYmlsZV9wYXkiLCJpbnRlZ3JhdGlvblR5cGUiOiJtb2JpbGUiLCJsb2dnZXJNZXRhZGF0YSI6eyJtb2JpbGVfc2Vzc2lvbl9pZCI6IjUzN2E4OGZmLWE1NGYtNDJjYy1iYTUyLWM3YzU2MjM3MzBiNiJ9LCJleHBlcmltZW50cyI6e319")
     }

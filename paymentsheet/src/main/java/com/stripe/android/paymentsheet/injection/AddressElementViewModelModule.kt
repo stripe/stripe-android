@@ -6,8 +6,8 @@ import com.stripe.android.checkout.CheckoutSessionTaxRegionUpdater
 import com.stripe.android.checkout.analytics.CheckoutAnalyticsEvent.InvocationSource
 import com.stripe.android.checkout.toCheckoutAddress
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.StripeNetworkClient
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
@@ -45,7 +45,7 @@ internal class AddressElementViewModelModule {
     fun provideElementsSessionClientParams(context: Context): ElementsSessionClientParams =
         ElementsSessionClientParams(
             mobileAppId = context.packageName,
-            mobileSessionIdProvider = { AnalyticsRequestFactory.sessionId.toString() },
+            mobileSessionIdProvider = { LegacyAnalyticsRequestFactory.sessionId.toString() },
         )
 
     @Provides
@@ -74,7 +74,7 @@ internal class AddressElementViewModelModule {
         args: AddressElementActivityContract.Args,
         addressLauncherEventReporter: AddressLauncherEventReporter,
         analyticsRequestExecutor: AnalyticsRequestExecutor,
-        analyticsRequestFactory: AnalyticsRequestFactory,
+        analyticsRequestFactory: LegacyAnalyticsRequestFactory,
     ): AddressElementEventReporter = when (args) {
         is AddressElementActivityContract.Args.Standalone -> {
             StandaloneAddressElementEventReporter(addressLauncherEventReporter)

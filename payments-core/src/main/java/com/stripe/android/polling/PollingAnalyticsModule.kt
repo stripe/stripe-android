@@ -1,7 +1,7 @@
 package com.stripe.android.polling
 
 import androidx.annotation.RestrictTo
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import dagger.Binds
 import dagger.Module
@@ -18,5 +18,5 @@ interface PollingAnalyticsModule {
     @Binds
     fun bindsAnalyticsRequestFactory(
         impl: PaymentAnalyticsRequestFactory
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 }

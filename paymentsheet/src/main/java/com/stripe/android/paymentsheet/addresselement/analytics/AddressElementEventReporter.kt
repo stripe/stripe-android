@@ -1,7 +1,7 @@
 package com.stripe.android.paymentsheet.addresselement.analytics
 
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.paymentsheet.addresselement.editDistance
 
@@ -68,7 +68,7 @@ internal class StandaloneAddressElementEventReporter(
 
 internal class CheckoutShippingAddressElementEventReporter(
     private val analyticsRequestExecutor: AnalyticsRequestExecutor,
-    private val analyticsRequestFactory: AnalyticsRequestFactory,
+    private val analyticsRequestFactory: LegacyAnalyticsRequestFactory,
     private val checkoutSessionId: String,
 ) : AddressElementEventReporter {
     override fun onShown(country: String?) {

@@ -1,6 +1,6 @@
 package com.stripe.android.googlepaylauncher.injection
 
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.googlepaylauncher.DefaultGooglePayRepository
 import com.stripe.android.googlepaylauncher.DefaultPaymentsClientFactory
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
@@ -35,7 +35,7 @@ internal abstract class GooglePayPaymentMethodLauncherModule {
     @Singleton
     abstract fun bindsAnalyticsRequestFactory(
         paymentAnalyticsRequestFactory: PaymentAnalyticsRequestFactory,
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 
     @Binds
     @Singleton

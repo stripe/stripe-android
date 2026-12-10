@@ -23,7 +23,7 @@ import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.core.Logger
 import com.stripe.android.core.StripeError
 import com.stripe.android.core.exception.APIException
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncher
 import com.stripe.android.isInstanceOf
@@ -214,11 +214,11 @@ internal class PaymentSheetViewModelTest {
 
     @Test
     fun `creating viewmodel should regenerate analytics session ID`() {
-        val beforeSessionId = AnalyticsRequestFactory.sessionId
+        val beforeSessionId = LegacyAnalyticsRequestFactory.sessionId
         createViewModel()
 
         // Creating the view model should regenerate the analytics sessionId.
-        assertThat(beforeSessionId).isNotEqualTo(AnalyticsRequestFactory.sessionId)
+        assertThat(beforeSessionId).isNotEqualTo(LegacyAnalyticsRequestFactory.sessionId)
     }
 
     @Test

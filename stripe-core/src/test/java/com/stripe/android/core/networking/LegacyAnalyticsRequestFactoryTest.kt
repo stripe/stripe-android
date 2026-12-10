@@ -18,7 +18,7 @@ import java.util.Locale
 import javax.inject.Provider
 
 @RunWith(RobolectricTestRunner::class)
-class AnalyticsRequestFactoryTest : TestCase() {
+class LegacyAnalyticsRequestFactoryTest : TestCase() {
 
     private val packageManager = mock<PackageManager>()
     private val packageName = "com.stripe.android.test"
@@ -31,7 +31,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
     @Test
     fun `when publishable key is unavailable, create params with undefined key`() {
         val exception = APIException(RuntimeException())
-        val factory = AnalyticsRequestFactory(
+        val factory = LegacyAnalyticsRequestFactory(
             mock(),
             null,
             packageName,
@@ -48,7 +48,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
     @Test
     fun `when publishable key is a user key, it is redacted`() {
         val exception = APIException(RuntimeException())
-        val factory = AnalyticsRequestFactory(
+        val factory = LegacyAnalyticsRequestFactory(
             mock(),
             null,
             packageName,
@@ -64,7 +64,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
 
     @Test
     fun `when publishable key override is a user key, it is redacted`() {
-        val factory = AnalyticsRequestFactory(
+        val factory = LegacyAnalyticsRequestFactory(
             mock(),
             null,
             packageName,
@@ -84,7 +84,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
 
     @Test
     fun getEventLoggingParams_withProductUsage_createsAllFields() {
-        val expectedUaName = AnalyticsRequestFactory.ANALYTICS_UA
+        val expectedUaName = LegacyAnalyticsRequestFactory.ANALYTICS_UA
 
         val versionCode = 20
         val packageName = BuildConfig.LIBRARY_PACKAGE_NAME
@@ -93,7 +93,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
             it.packageName = BuildConfig.LIBRARY_PACKAGE_NAME
         }
 
-        val factory = AnalyticsRequestFactory(
+        val factory = LegacyAnalyticsRequestFactory(
             packageManager,
             packageInfo,
             packageName,
@@ -121,7 +121,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
     @Test
     fun createAppDataParams_whenPackageInfoNotFound_returnsEmptyMap() {
         val packageName = "fake_package"
-        val factory = AnalyticsRequestFactory(
+        val factory = LegacyAnalyticsRequestFactory(
             mock(),
             null,
             packageName,
@@ -133,7 +133,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
 
     @Test
     fun createAppDataParams_whenPackageNameIsEmpty_returnsEmptyMap() {
-        val factory = AnalyticsRequestFactory(
+        val factory = LegacyAnalyticsRequestFactory(
             null,
             null,
             "",
@@ -162,7 +162,7 @@ class AnalyticsRequestFactoryTest : TestCase() {
     fun `Adds correct locale to request`() {
         val locales = listOf(Locale.US, Locale.CANADA, Locale.GERMANY)
 
-        val factory = AnalyticsRequestFactory(
+        val factory = LegacyAnalyticsRequestFactory(
             packageManager = null,
             packageInfo = null,
             packageName = "",
@@ -214,8 +214,8 @@ class AnalyticsRequestFactoryTest : TestCase() {
 
     private fun createFakeAnalyticsRequestFactory(
         pluginTypeProvider: Provider<String?> = Provider { null }
-    ): AnalyticsRequestFactory {
-        return AnalyticsRequestFactory(
+    ): LegacyAnalyticsRequestFactory {
+        return LegacyAnalyticsRequestFactory(
             mock(),
             null,
             "fake_package",

@@ -11,9 +11,9 @@ import com.stripe.android.checkouttesting.checkoutUpdate
 import com.stripe.android.checkouttesting.promotionCodeApply
 import com.stripe.android.checkouttesting.promotionCodeRemove
 import com.stripe.android.core.exception.APIException
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.networktesting.NetworkRule
@@ -38,7 +38,7 @@ class CheckoutSessionRepositoryTest {
 
     private val clientParams = ElementsSessionClientParams(
         mobileAppId = "com.stripe.android.paymentsheet.test",
-        mobileSessionIdProvider = { AnalyticsRequestFactory.sessionId.toString() },
+        mobileSessionIdProvider = { LegacyAnalyticsRequestFactory.sessionId.toString() },
     )
 
     private val checkoutSessionResponse = CheckoutAnalyticsTestFixtures.sessionResponse(
@@ -60,7 +60,7 @@ class CheckoutSessionRepositoryTest {
 
     @Test
     fun `init sends CheckoutClient common params`() = runTest {
-        val expectedSessionId = AnalyticsRequestFactory.sessionId.toString()
+        val expectedSessionId = LegacyAnalyticsRequestFactory.sessionId.toString()
         networkRule.checkoutInit(
             bodyPart("client_secret", "cs_test_abc123_secret_test"),
             bodyPart("adaptive_pricing[allowed]", "true"),
@@ -83,7 +83,7 @@ class CheckoutSessionRepositoryTest {
 
     @Test
     fun `fetch sends CheckoutClient common params`() = runTest {
-        val expectedSessionId = AnalyticsRequestFactory.sessionId.toString()
+        val expectedSessionId = LegacyAnalyticsRequestFactory.sessionId.toString()
         networkRule.checkoutFetch(
             query("client_secret", "cs_test_abc123_secret_test"),
             query("locale", clientParams.locale),
@@ -103,7 +103,7 @@ class CheckoutSessionRepositoryTest {
 
     @Test
     fun `detach sends CheckoutClient common params`() = runTest {
-        val expectedSessionId = AnalyticsRequestFactory.sessionId.toString()
+        val expectedSessionId = LegacyAnalyticsRequestFactory.sessionId.toString()
         networkRule.checkoutUpdate(
             bodyPart("payment_method_to_detach", "pm_123"),
             not(hasBodyPart("timezone")),

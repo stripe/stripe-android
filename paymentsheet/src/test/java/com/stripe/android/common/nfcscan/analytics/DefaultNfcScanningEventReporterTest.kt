@@ -2,7 +2,7 @@ package com.stripe.android.common.nfcscan.analytics
 
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.nfcscan.scanner.GenericNfcScanningError
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.testing.FakeAnalyticsRequestExecutor
@@ -142,7 +142,7 @@ internal class DefaultNfcScanningEventReporterTest {
         val reporter = DefaultNfcScanningEventReporter(
             durationProvider = durationProvider,
             analyticsRequestExecutor = analyticsRequestExecutor,
-            analyticsRequestFactory = AnalyticsRequestFactory(
+            analyticsRequestFactory = LegacyAnalyticsRequestFactory(
                 packageManager = null,
                 packageInfo = null,
                 packageName = "",

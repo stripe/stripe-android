@@ -7,9 +7,9 @@ import com.stripe.android.checkout.analytics.FakeCheckoutAnalyticsReporter
 import com.stripe.android.checkout.analytics.LocalOperation
 import com.stripe.android.checkouttesting.checkoutUpdate
 import com.stripe.android.common.exception.stripeErrorMessage
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.RequestMatchers.bodyPart
@@ -356,7 +356,7 @@ class AddressElementViewModelModuleTest {
         addressLauncherEventReporter.validate()
     }
 
-    private fun createAnalyticsRequestFactory() = AnalyticsRequestFactory(
+    private fun createAnalyticsRequestFactory() = LegacyAnalyticsRequestFactory(
         packageManager = null,
         packageInfo = null,
         packageName = "",

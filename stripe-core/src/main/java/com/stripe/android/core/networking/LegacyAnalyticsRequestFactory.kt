@@ -13,7 +13,7 @@ import java.util.UUID
 import javax.inject.Provider
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-open class AnalyticsRequestFactory(
+open class LegacyAnalyticsRequestFactory(
     private val packageManager: PackageManager?,
     private val packageInfo: PackageInfo?,
     private val packageName: String,

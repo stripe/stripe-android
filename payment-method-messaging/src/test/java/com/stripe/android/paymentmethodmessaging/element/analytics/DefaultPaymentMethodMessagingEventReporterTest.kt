@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.model.PaymentMethod
@@ -193,7 +193,7 @@ class DefaultPaymentMethodMessagingEventReporterTest {
         val durationProvider = FakeDurationProvider()
         val application = ApplicationProvider.getApplicationContext<Application>()
         val analyticsRequestExecutor = FakeAnalyticsRequestExecutor()
-        val analyticsRequestFactory = AnalyticsRequestFactory(
+        val analyticsRequestFactory = LegacyAnalyticsRequestFactory(
             packageManager = application.packageManager,
             packageName = application.packageName.orEmpty(),
             packageInfo = application.packageInfo,

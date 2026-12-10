@@ -130,7 +130,7 @@
     <ID>TooManyFunctions:CardInputWidget.kt:CardInputWidget : LinearLayoutCardWidget</ID>
     <ID>TooManyFunctions:CardMultilineWidget.kt:CardMultilineWidget : LinearLayoutCardWidget</ID>
     <ID>TooManyFunctions:CountryTextInputLayout.kt:CountryTextInputLayout : TextInputLayout</ID>
-    <ID>TooManyFunctions:PaymentAnalyticsRequestFactory.kt:PaymentAnalyticsRequestFactory : AnalyticsRequestFactory</ID>
+    <ID>TooManyFunctions:PaymentAnalyticsRequestFactory.kt:PaymentAnalyticsRequestFactory : LegacyAnalyticsRequestFactory</ID>
     <ID>TooManyFunctions:PaymentController.kt:PaymentController</ID>
     <ID>TooManyFunctions:PaymentMethod.kt:PaymentMethod$Builder</ID>
     <ID>TooManyFunctions:PaymentMethodCreateParams.kt:PaymentMethodCreateParams$Companion</ID>

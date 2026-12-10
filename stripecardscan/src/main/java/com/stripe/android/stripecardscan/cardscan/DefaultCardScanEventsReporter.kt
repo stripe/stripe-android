@@ -4,7 +4,7 @@ import androidx.annotation.MainThread
 import com.stripe.android.core.exception.safeAnalyticsMessage
 import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.stripecardscan.scanui.CancellationReason
 import javax.inject.Inject
@@ -14,7 +14,7 @@ import kotlin.time.DurationUnit
 @MainThread
 internal class DefaultCardScanEventsReporter @Inject constructor(
     private val analyticsRequestExecutor: AnalyticsRequestExecutor,
-    private val analyticsRequestFactory: AnalyticsRequestFactory,
+    private val analyticsRequestFactory: LegacyAnalyticsRequestFactory,
     private val durationProvider: DurationProvider,
     private val cardScanConfiguration: CardScanConfiguration
 ) : CardScanEventsReporter {
