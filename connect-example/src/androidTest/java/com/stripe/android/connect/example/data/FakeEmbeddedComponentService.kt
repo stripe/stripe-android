@@ -42,4 +42,13 @@ class FakeEmbeddedComponentService @Inject constructor() : EmbeddedComponentServ
     override suspend fun fetchClientSecret(account: String): String {
         return "secret"
     }
+
+    override suspend fun getAccountRequirements(account: String): AccountRequirementsResponse {
+        return AccountRequirementsResponse(
+            disabledReason = null,
+            currentlyDue = emptyList(),
+            pastDue = emptyList(),
+            pendingVerification = emptyList(),
+        )
+    }
 }
