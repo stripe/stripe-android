@@ -366,8 +366,12 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         val prefetchedPaymentMethods = prefetchPaymentMethodsForLegacyEphemeralKey(configuration, apiConfiguration)
 
         val savedPaymentMethodSelection = retrieveSavedPaymentMethodSelection(configuration)
+        val integrationMetadata = initializationMode.integrationMetadata(
+            paymentElementCallbacks = PaymentElementCallbackReferences[paymentElementCallbackIdentifier]
+        )
         val elementsSession = loadSession(
             initializationMode = initializationMode,
+            integrationMetadata = integrationMetadata,
             configuration = configuration,
             savedPaymentMethodSelection = savedPaymentMethodSelection,
             apiConfiguration = apiConfiguration,
@@ -458,6 +462,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
                     isGooglePayReady = isGooglePayReady,
                     isGooglePaySupported = isGooglePaySupported,
                     initializationMode = initializationMode,
+                    integrationMetadata = integrationMetadata,
                     customerMetadata = customerMetadata,
                     clientAttributionMetadata = clientAttributionMetadata,
                     apiConfiguration = apiConfiguration,
@@ -583,6 +588,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
 
     private suspend fun loadSession(
         initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
         configuration: CommonConfiguration,
         savedPaymentMethodSelection: SavedSelection.PaymentMethod?,
         apiConfiguration: ApiConfiguration.State,
@@ -595,6 +601,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             } else {
                 elementsSessionLoader(
                     initializationMode = initializationMode,
+                    integrationMetadata = integrationMetadata,
                     configuration = configuration,
                     savedPaymentMethodSelection = savedPaymentMethodSelection,
                     apiConfiguration = apiConfiguration,
@@ -636,6 +643,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         isGooglePayReady: Boolean,
         isGooglePaySupported: Boolean,
         initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
         customerMetadata: CustomerMetadata?,
         clientAttributionMetadata: ClientAttributionMetadata,
         apiConfiguration: ApiConfiguration.State,
@@ -651,10 +659,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         )
 
         logCustomPaymentMethodErrors(elementsSession.customPaymentMethods)
-
-        val integrationMetadata = initializationMode.integrationMetadata(
-            paymentElementCallbacks = PaymentElementCallbackReferences[paymentElementCallbackIdentifier]
-        )
 
         val isTapToAddAvailable = tapToAddAvailabilityFactory.isAvailable(
             elementsSession,

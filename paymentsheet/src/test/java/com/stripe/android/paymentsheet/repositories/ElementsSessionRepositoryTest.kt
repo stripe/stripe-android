@@ -11,6 +11,7 @@ import com.stripe.android.core.networking.StripeNetworkClient
 import com.stripe.android.core.networking.StripeRequest
 import com.stripe.android.core.networking.StripeResponse
 import com.stripe.android.core.strings.resolvableString
+import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.model.ElementsSessionFixtures
 import com.stripe.android.model.PaymentIntentFixtures
@@ -65,6 +66,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG.copy(betas = setOf("elements_beta=v1")),
             mobileSessionConfig = null,
+            integrationMetadata = null,
         ).getOrThrow()
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -94,6 +96,7 @@ internal class ElementsSessionRepositoryTest {
                 countryOverride = null,
                 apiConfiguration = DEFAULT_API_CONFIG,
                 mobileSessionConfig = null,
+                integrationMetadata = null,
             ).getOrThrow()
         }
 
@@ -129,6 +132,7 @@ internal class ElementsSessionRepositoryTest {
                     countryOverride = null,
                     apiConfiguration = DEFAULT_API_CONFIG,
                     mobileSessionConfig = null,
+                    integrationMetadata = null,
                 ).getOrThrow()
             }
 
@@ -159,6 +163,7 @@ internal class ElementsSessionRepositoryTest {
                     countryOverride = null,
                     apiConfiguration = DEFAULT_API_CONFIG,
                     mobileSessionConfig = null,
+                    integrationMetadata = null,
                 ).getOrThrow()
             }
 
@@ -191,6 +196,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         ).getOrThrow()
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -234,6 +240,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         assertThat(session.isSuccess).isTrue()
@@ -257,6 +264,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(any())
@@ -280,6 +288,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(any())
@@ -319,6 +328,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         assertThat(session.isSuccess).isTrue()
@@ -358,6 +368,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         assertThat(session.isSuccess).isTrue()
@@ -394,6 +405,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -431,6 +443,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -465,6 +478,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -515,6 +529,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -564,6 +579,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -617,6 +633,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -660,6 +677,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -711,6 +729,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         ).getOrThrow()
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -750,6 +769,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         ).getOrThrow()
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -781,6 +801,7 @@ internal class ElementsSessionRepositoryTest {
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
             linkDisallowedFundingSourceCreation = setOf("somethingThatsNotAllowed"),
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -806,6 +827,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -830,6 +852,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -859,6 +882,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -896,6 +920,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -911,6 +936,67 @@ internal class ElementsSessionRepositoryTest {
         assertThat(params["deferred_intent[allowed_payment_method_types][1]"]).isEqualTo("link")
         assertThat(params).doesNotContainKey("deferred_intent[payment_method_types][0]")
         assertThat(params).doesNotContainKey("deferred_intent[excluded_payment_method_types][0]")
+    }
+
+    @Test
+    fun `Deferred intent params send payment_method_creation_manual false for ConfirmationToken`() = runTest {
+        val params = deferredIntentRequestParams(
+            integrationMetadata = IntegrationMetadata.DeferredIntent.WithConfirmationToken(
+                DEFERRED_INTENT_CONFIGURATION
+            ),
+        )
+
+        assertThat(params["deferred_intent[payment_method_creation_manual]"]).isEqualTo(false)
+    }
+
+    @Test
+    fun `Deferred intent params omit payment_method_creation_manual for PaymentMethod`() = runTest {
+        val params = deferredIntentRequestParams(
+            integrationMetadata = IntegrationMetadata.DeferredIntent.WithPaymentMethod(DEFERRED_INTENT_CONFIGURATION),
+        )
+
+        assertThat(params).doesNotContainKey("deferred_intent[payment_method_creation_manual]")
+    }
+
+    @Test
+    fun `Deferred intent params omit payment_method_creation_manual for SharedPaymentToken`() = runTest {
+        val params = deferredIntentRequestParams(
+            integrationMetadata = IntegrationMetadata.DeferredIntent.WithSharedPaymentToken(
+                DEFERRED_INTENT_CONFIGURATION
+            ),
+        )
+
+        assertThat(params).doesNotContainKey("deferred_intent[payment_method_creation_manual]")
+    }
+
+    @Test
+    fun `Deferred intent params omit payment_method_creation_manual without integration metadata`() = runTest {
+        val params = deferredIntentRequestParams(integrationMetadata = null)
+
+        assertThat(params).doesNotContainKey("deferred_intent[payment_method_creation_manual]")
+    }
+
+    private suspend fun deferredIntentRequestParams(
+        integrationMetadata: IntegrationMetadata?,
+    ): Map<String, *> {
+        whenever(stripeNetworkClient.executeRequest(any())).thenReturn(
+            StripeResponse(200, ElementsSessionFixtures.DEFERRED_INTENT_JSON.toString(), emptyMap())
+        )
+
+        createRepository().get(
+            initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(DEFERRED_INTENT_CONFIGURATION),
+            customer = null,
+            externalPaymentMethods = emptyList(),
+            customPaymentMethods = emptyList(),
+            savedPaymentMethodSelectionId = null,
+            countryOverride = null,
+            apiConfiguration = DEFAULT_API_CONFIG,
+            mobileSessionConfig = null,
+            integrationMetadata = integrationMetadata,
+        )
+
+        verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
+        return requireNotNull((requestCaptor.firstValue as ApiRequest).params)
     }
 
     @Test
@@ -934,6 +1020,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -963,6 +1050,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         ).getOrThrow()
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -994,6 +1082,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         ).getOrThrow()
 
         assertThat(session.stripeIntent.paymentMethodTypes).containsExactly("card")
@@ -1017,6 +1106,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1042,6 +1132,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1067,6 +1158,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1092,6 +1184,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1123,6 +1216,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1149,6 +1243,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG,
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1174,6 +1269,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG.copy(publishableKey = "uk_12345"),
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1202,6 +1298,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG.copy(publishableKey = "uk_12345"),
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1238,6 +1335,7 @@ internal class ElementsSessionRepositoryTest {
             countryOverride = null,
             apiConfiguration = DEFAULT_API_CONFIG.copy(publishableKey = "uk_12345"),
             mobileSessionConfig = null,
+            integrationMetadata = null,
         )
 
         verify(stripeNetworkClient).executeRequest(requestCaptor.capture())
@@ -1268,6 +1366,13 @@ internal class ElementsSessionRepositoryTest {
     companion object {
         private const val APP_ID = "com.app.id"
         private const val MOBILE_SESSION_ID = "session_123"
+        private val DEFERRED_INTENT_CONFIGURATION = PaymentSheet.IntentConfiguration(
+            mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                amount = 2000,
+                currency = "usd",
+                captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+            ),
+        ).build()
         private val TEST_CLIENT_PARAMS = ElementsSessionClientParams(
             mobileAppId = APP_ID,
             mobileSessionIdProvider = { MOBILE_SESSION_ID },

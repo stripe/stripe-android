@@ -132,12 +132,13 @@ internal class PaymentSheetConfirmationTokenTest(
         paymentMethodType: PaymentMethodType,
         isPayment: Boolean = true,
     ) {
+        val nonManualCreation = query("deferred_intent[payment_method_creation_manual]", "false")
         if (paymentMethodType == PaymentMethodType.SavedCardWithCvcRecollection) {
-            networkRule.elementsSession { response ->
+            networkRule.elementsSession(nonManualCreation) { response ->
                 response.testBodyFromFile("elements-sessions-requires_cvc_recollection.json")
             }
         } else {
-            networkRule.elementsSession { response ->
+            networkRule.elementsSession(nonManualCreation) { response ->
                 response.testBodyFromFile("elements-sessions-deferred_payment_intent_no_link.json")
             }
         }

@@ -2405,6 +2405,11 @@ internal class DefaultPaymentElementLoaderTest {
 
     @Test
     fun `Emits correct events when loading fails for deferred intent`() = runScenario {
+        PaymentElementCallbackReferences[PAYMENT_ELEMENT_CALLBACKS_IDENTIFIER] = PaymentElementCallbacks.Builder()
+            .createIntentCallback { _ ->
+                error("Should not be called.")
+            }
+            .build()
         val error = PaymentIntentInTerminalState(Canceled)
         val loader = createPaymentElementLoader(error = error)
 
@@ -5035,6 +5040,44 @@ internal class DefaultPaymentElementLoaderTest {
         analyticsMetadataFactory.validate()
 
         consumeLoadingEvents()
+
+        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
+        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
+    }
+
+    @Test
+    fun `Passes the resolved integration metadata to the elements session request`() = runScenario {
+        PaymentElementCallbackReferences[PAYMENT_ELEMENT_CALLBACKS_IDENTIFIER] = PaymentElementCallbacks.Builder()
+            .createIntentCallback { _ ->
+                error("Should not be called.")
+            }
+            .build()
+        val elementsSessionRepository = FakeElementsSessionRepository(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
+            error = null,
+            linkSettings = null,
+        )
+        val loader = createPaymentElementLoader(elementsSessionRepository = elementsSessionRepository)
+        val initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
+            intentConfiguration = PaymentSheet.IntentConfiguration(
+                mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                    amount = 5000,
+                    currency = "USD",
+                    captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+                ),
+            ).build(),
+        )
+
+        val state = loader.load(
+            initializationMode = initializationMode,
+            paymentSheetConfiguration = PaymentSheet.Configuration(merchantDisplayName = "Merchant"),
+            metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+        ).getOrThrow()
+
+        val expectedIntegrationMetadata =
+            IntegrationMetadata.DeferredIntent.WithConfirmationToken(initializationMode.intentConfiguration)
+        assertThat(elementsSessionRepository.lastParams?.integrationMetadata).isEqualTo(expectedIntegrationMetadata)
+        assertThat(state.paymentMethodMetadata.integrationMetadata).isEqualTo(expectedIntegrationMetadata)
 
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()

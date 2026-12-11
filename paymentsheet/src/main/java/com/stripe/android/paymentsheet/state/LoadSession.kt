@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.utils.FeatureFlags
+import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.payments.financialconnections.DefaultIsFinancialConnectionsAvailable
 import com.stripe.android.paymentsheet.model.SavedSelection
@@ -33,6 +34,7 @@ internal class CheckoutSessionLoader @Inject constructor() {
 internal fun interface ElementsSessionLoader {
     suspend operator fun invoke(
         initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
         configuration: CommonConfiguration,
         savedPaymentMethodSelection: SavedSelection.PaymentMethod?,
         apiConfiguration: ApiConfiguration.State,
@@ -45,6 +47,7 @@ internal class DefaultElementsSessionLoader @Inject constructor(
 ) : ElementsSessionLoader {
     override suspend fun invoke(
         initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
         configuration: CommonConfiguration,
         savedPaymentMethodSelection: SavedSelection.PaymentMethod?,
         apiConfiguration: ApiConfiguration.State,
@@ -70,6 +73,7 @@ internal class DefaultElementsSessionLoader @Inject constructor(
             apiConfiguration = apiConfiguration,
             mobileSessionConfig = mobileSessionConfig,
             linkDisallowedFundingSourceCreation = configuration.link.disallowFundingSourceCreation,
+            integrationMetadata = integrationMetadata,
         ).getOrThrow()
     }
 }

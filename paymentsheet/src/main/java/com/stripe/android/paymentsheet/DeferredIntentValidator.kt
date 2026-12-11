@@ -21,7 +21,7 @@ internal object DeferredIntentValidator {
         allowsManualConfirmation: Boolean,
         paymentMethod: PaymentMethod
     ): StripeIntent {
-        val params = intentConfiguration.toDeferredIntentParams()
+        val params = intentConfiguration.toDeferredIntentParams(paymentMethodCreationManual = null)
 
         when (stripeIntent) {
             is PaymentIntent -> {
