@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.annotation.ColorInt
 import androidx.annotation.VisibleForTesting
 import androidx.core.os.bundleOf
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.view.ActivityStarter
 import kotlinx.parcelize.Parcelize
@@ -25,8 +26,7 @@ internal class PaymentSheetContract :
         resultCode: Int,
         intent: Intent?
     ): PaymentSheetResult {
-        @Suppress("DEPRECATION")
-        val paymentResult = intent?.getParcelableExtra<Result>(EXTRA_RESULT)?.paymentSheetResult
+        val paymentResult = intent?.getParcelableResultExtra(EXTRA_RESULT, Result::class.java)?.paymentSheetResult
         return paymentResult ?: PaymentSheetResult.Failed(
             IllegalArgumentException("Failed to retrieve a PaymentSheetResult.")
         )

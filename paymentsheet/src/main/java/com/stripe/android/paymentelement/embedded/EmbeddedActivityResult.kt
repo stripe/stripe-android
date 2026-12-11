@@ -3,7 +3,7 @@ package com.stripe.android.paymentelement.embedded
 import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
-import androidx.core.os.BundleCompat
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
@@ -47,9 +47,7 @@ internal sealed interface EmbeddedActivityResult : Parcelable {
         }
 
         fun fromIntent(intent: Intent?): EmbeddedActivityResult {
-            val result = intent?.extras?.let { bundle ->
-                BundleCompat.getParcelable(bundle, EXTRA_RESULT, EmbeddedActivityResult::class.java)
-            }
+            val result = intent?.getParcelableResultExtra(EXTRA_RESULT, EmbeddedActivityResult::class.java)
             return result ?: Error(launchMode = EmbeddedLaunchMode.Manage)
         }
     }

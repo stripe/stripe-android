@@ -3,6 +3,7 @@ package com.stripe.android.paymentsheet.ui
 import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.view.ActivityStarter
 import kotlinx.parcelize.Parcelize
@@ -21,8 +22,8 @@ internal class SepaMandateContract :
         resultCode: Int,
         intent: Intent?
     ): SepaMandateResult {
-        @Suppress("DEPRECATION")
-        return intent?.getParcelableExtra(EXTRA_RESULT) ?: SepaMandateResult.Canceled
+        return intent?.getParcelableResultExtra(EXTRA_RESULT, SepaMandateResult::class.java)
+            ?: SepaMandateResult.Canceled
     }
 
     @Parcelize

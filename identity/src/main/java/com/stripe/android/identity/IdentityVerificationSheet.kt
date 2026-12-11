@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import com.stripe.android.core.utils.getParcelableResultExtra
 import kotlinx.parcelize.Parcelize
 
 interface IdentityVerificationSheet {
@@ -122,7 +123,7 @@ interface IdentityVerificationSheet {
             internal const val EXTRA = "extra_args"
 
             fun fromIntent(intent: Intent?): VerificationFlowResult {
-                return intent?.getParcelableExtra(EXTRA)
+                return intent?.getParcelableResultExtra(EXTRA, VerificationFlowResult::class.java)
                     ?: Failed(IllegalStateException("Failed to get VerificationFlowResult from Intent"))
             }
         }

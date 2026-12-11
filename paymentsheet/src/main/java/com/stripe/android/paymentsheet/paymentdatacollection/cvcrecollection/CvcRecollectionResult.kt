@@ -2,7 +2,7 @@ package com.stripe.android.paymentsheet.paymentdatacollection.cvcrecollection
 
 import android.content.Intent
 import android.os.Parcelable
-import androidx.core.os.BundleCompat
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.view.ActivityStarter
 import kotlinx.parcelize.Parcelize
 
@@ -22,9 +22,7 @@ internal sealed interface CvcRecollectionResult : Parcelable {
         }
 
         fun fromIntent(intent: Intent?): CvcRecollectionResult {
-            val result = intent?.extras?.let { bundle ->
-                BundleCompat.getParcelable(bundle, EXTRA_RESULT, CvcRecollectionResult::class.java)
-            }
+            val result = intent?.getParcelableResultExtra(EXTRA_RESULT, CvcRecollectionResult::class.java)
             return result ?: Cancelled
         }
     }

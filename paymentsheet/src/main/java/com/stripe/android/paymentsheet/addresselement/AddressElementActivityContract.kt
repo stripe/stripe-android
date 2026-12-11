@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.view.ActivityStarter
 import kotlinx.parcelize.Parcelize
@@ -19,13 +20,8 @@ internal object AddressElementActivityContract {
         }
 
         override fun parseResult(resultCode: Int, intent: Intent?): AddressLauncherResult {
-            val result = intent?.extras?.let {
-                BundleCompat.getParcelable(
-                    it,
-                    EXTRA_RESULT,
-                    StandaloneResult::class.java,
-                )
-            } ?: Result.Canceled
+            val result = intent?.getParcelableResultExtra(EXTRA_RESULT, StandaloneResult::class.java)
+                ?: Result.Canceled
             return when (result) {
                 Result.Canceled -> AddressLauncherResult.Canceled()
                 is Result.StandaloneSucceeded -> AddressLauncherResult.Succeeded(result.address)
@@ -40,13 +36,8 @@ internal object AddressElementActivityContract {
         }
 
         override fun parseResult(resultCode: Int, intent: Intent?): CheckoutShippingResult {
-            return intent?.extras?.let {
-                BundleCompat.getParcelable(
-                    it,
-                    EXTRA_RESULT,
-                    CheckoutShippingResult::class.java,
-                )
-            } ?: Result.Canceled
+            return intent?.getParcelableResultExtra(EXTRA_RESULT, CheckoutShippingResult::class.java)
+                ?: Result.Canceled
         }
     }
 

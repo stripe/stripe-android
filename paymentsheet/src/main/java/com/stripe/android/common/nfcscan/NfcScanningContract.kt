@@ -5,9 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.view.ActivityStarter
 import kotlinx.parcelize.Parcelize
@@ -35,9 +35,7 @@ internal object NfcScanningContract : ActivityResultContract<NfcScanningContract
     }
 
     override fun parseResult(resultCode: Int, intent: Intent?): Result {
-        return intent?.let {
-            IntentCompat.getParcelableExtra(it, EXTRA_RESULT, Result::class.java)
-        } ?: Result.Canceled
+        return intent?.getParcelableResultExtra(EXTRA_RESULT, Result::class.java) ?: Result.Canceled
     }
 
     internal sealed interface Result : ActivityStarter.Result {

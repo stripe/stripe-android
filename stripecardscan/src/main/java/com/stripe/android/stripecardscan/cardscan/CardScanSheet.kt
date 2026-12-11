@@ -11,6 +11,7 @@ import androidx.annotation.RestrictTo
 import androidx.fragment.app.Fragment
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.stripecardscan.cardscan.exception.UnknownScanException
 import com.stripe.android.stripecardscan.payment.card.ScannedCard
 import com.stripe.android.stripecardscan.scanui.CancellationReason
@@ -119,7 +120,7 @@ class CardScanSheet private constructor() {
                 .putExtra(INTENT_PARAM_REQUEST, input)
 
         private fun parseResult(intent: Intent?): CardScanSheetResult =
-            intent?.getParcelableExtra(INTENT_PARAM_RESULT)
+            intent?.getParcelableResultExtra(INTENT_PARAM_RESULT, CardScanSheetResult::class.java)
                 ?: CardScanSheetResult.Failed(
                     UnknownScanException("No data in the result intent")
                 )

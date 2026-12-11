@@ -13,6 +13,9 @@ NEXT_VERSION_BUMP: MINOR
 ### Financial Connections
 * [ADDED] Support for instant micro-deposit verification of manually entered US bank accounts. When enabled for a session, customers can verify their bank account without leaving the flow by entering the amounts of two micro-deposits sent over instant rails.
 
+### Payments
+* [FIXED] Fixed a crash when a result from a Stripe screen, such as `PaymentLauncher`, `PaymentSheet`, or `CustomerSheet`, is delivered after the host activity is restored from saved state. If a `PaymentLauncher` or `CustomerSheet` result still cannot be read, the callback now receives a failure.
+
 ## 24.1.0 - 2026-12-07
 
 ### Mobile Checkout Elements (private preview)

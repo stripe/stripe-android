@@ -3,8 +3,8 @@ package com.stripe.android.challenge.confirmation
 import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.core.os.BundleCompat
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.model.StripeIntent
 
 internal class IntentConfirmationChallengeActivityContract :
@@ -30,13 +30,10 @@ internal class IntentConfirmationChallengeActivityContract :
     }
 
     override fun parseResult(resultCode: Int, intent: Intent?): IntentConfirmationChallengeActivityResult {
-        val result = intent?.extras?.let {
-            BundleCompat.getParcelable(
-                it,
-                EXTRA_RESULT,
-                IntentConfirmationChallengeActivityResult::class.java
-            )
-        }
+        val result = intent?.getParcelableResultExtra(
+            EXTRA_RESULT,
+            IntentConfirmationChallengeActivityResult::class.java
+        )
         return result ?: IntentConfirmationChallengeActivityResult.Failed(
             clientSecret = null,
             error = Throwable("No result")

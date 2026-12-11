@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.core.os.BundleCompat
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.networking.RequestSurface
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import javax.inject.Inject
@@ -43,9 +43,10 @@ internal class NativeLinkActivityContract @Inject constructor(
             }
 
             LinkActivity.RESULT_COMPLETE -> {
-                val result = intent?.extras?.let {
-                    BundleCompat.getParcelable(it, LinkActivityContract.EXTRA_RESULT, LinkActivityResult::class.java)
-                }
+                val result = intent?.getParcelableResultExtra(
+                    LinkActivityContract.EXTRA_RESULT,
+                    LinkActivityResult::class.java
+                )
                 return result ?: LinkActivityResult.Canceled(
                     linkAccountUpdate = LinkAccountUpdate.None
                 )

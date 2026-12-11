@@ -12,6 +12,7 @@ import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.GooglePayJsonFactory
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.PaymentMethod
 import kotlinx.parcelize.Parcelize
@@ -29,7 +30,7 @@ class GooglePayPaymentMethodLauncherContractV2 :
         resultCode: Int,
         intent: Intent?
     ): GooglePayPaymentMethodLauncher.Result {
-        return intent?.getParcelableExtra(EXTRA_RESULT)
+        return intent?.getParcelableResultExtra(EXTRA_RESULT, GooglePayPaymentMethodLauncher.Result::class.java)
             ?: GooglePayPaymentMethodLauncher.Result.Failed(
                 IllegalArgumentException("Could not parse a valid result."),
                 GooglePayPaymentMethodLauncher.INTERNAL_ERROR

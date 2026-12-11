@@ -3,6 +3,7 @@ package com.stripe.android.payments.paymentlauncher
 import android.content.Intent
 import android.os.Parcelable
 import androidx.core.os.bundleOf
+import com.stripe.android.core.utils.getParcelableResultExtra
 import kotlinx.parcelize.Parcelize
 
 /**
@@ -26,7 +27,7 @@ sealed class PaymentResult : Parcelable {
 
         @JvmSynthetic
         fun fromIntent(intent: Intent?): PaymentResult {
-            return intent?.getParcelableExtra(EXTRA)
+            return intent?.getParcelableResultExtra(EXTRA, PaymentResult::class.java)
                 ?: Failed(IllegalStateException("Failed to get PaymentResult from Intent"))
         }
     }

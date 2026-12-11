@@ -13,8 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.IntentCompat
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.stripecardscan.cardscan.CardScanConfiguration
 import com.stripe.android.stripecardscan.cardscan.CardScanSheet
 import com.stripe.android.stripecardscan.cardscan.CardScanSheetParams
@@ -70,9 +70,10 @@ internal class CardScanStripeLauncher(
     }
 
     internal fun parseActivityResult(intent: Intent?): CardScanResult {
-        val sheetResult: CardScanSheetResult = intent?.let {
-            IntentCompat.getParcelableExtra(it, INTENT_PARAM_RESULT, CardScanSheetResult::class.java)
-        } ?: CardScanSheetResult.Failed(UnknownScanException("No data in the result intent"))
+        val sheetResult: CardScanSheetResult = intent?.getParcelableResultExtra(
+            INTENT_PARAM_RESULT,
+            CardScanSheetResult::class.java
+        ) ?: CardScanSheetResult.Failed(UnknownScanException("No data in the result intent"))
 
         val scanResult = when (sheetResult) {
             is CardScanSheetResult.Completed -> {

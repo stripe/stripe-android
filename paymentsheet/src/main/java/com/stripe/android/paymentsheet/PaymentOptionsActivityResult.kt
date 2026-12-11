@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.core.os.bundleOf
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.model.Address
 import com.stripe.android.model.PaymentMethod
@@ -51,8 +52,7 @@ internal sealed class PaymentOptionsActivityResult(
 
         @JvmSynthetic
         internal fun fromIntent(intent: Intent?): PaymentOptionsActivityResult? {
-            @Suppress("DEPRECATION")
-            return intent?.getParcelableExtra(EXTRA_RESULT)
+            return intent?.getParcelableResultExtra(EXTRA_RESULT, PaymentOptionsActivityResult::class.java)
         }
     }
 }

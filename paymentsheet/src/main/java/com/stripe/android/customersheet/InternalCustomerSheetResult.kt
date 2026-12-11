@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.core.os.bundleOf
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.view.ActivityStarter
@@ -74,9 +75,13 @@ internal sealed interface InternalCustomerSheetResult : Parcelable {
         private const val EXTRA_RESULT = ActivityStarter.Result.EXTRA
 
         @JvmSynthetic
+        @Suppress("TooGenericExceptionCaught")
         internal fun fromIntent(intent: Intent?): InternalCustomerSheetResult? {
-            @Suppress("DEPRECATION")
-            return intent?.getParcelableExtra(EXTRA_RESULT)
+            return try {
+                intent?.getParcelableResultExtra(EXTRA_RESULT, InternalCustomerSheetResult::class.java)
+            } catch (cause: Exception) {
+                Error(IllegalStateException("Failed to read CustomerSheet result from Intent", cause))
+            }
         }
     }
 
