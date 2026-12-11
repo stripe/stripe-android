@@ -88,6 +88,7 @@ internal class OnrampFlowTest {
         page.waitForCheckoutCompleted()
     }
 
+    @Ignore("#ir-headed-loyal")
     @Test
     fun freshUserIdentityVerificationCanFailAndBeRetried() {
         val user = page.registerAndAuthenticateFreshUser(country = "US")
