@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodMessage
@@ -194,9 +193,7 @@ class DefaultPaymentMethodMessagingEventReporterTest {
         val application = ApplicationProvider.getApplicationContext<Application>()
         val analyticsRequestExecutor = FakeAnalyticsRequestExecutor()
         val analyticsRequestFactory = LegacyAnalyticsRequestFactory(
-            packageManager = application.packageManager,
-            packageName = application.packageName.orEmpty(),
-            packageInfo = application.packageInfo,
+            context = application,
             publishableKeyProvider = { "pk_test_123" },
             networkTypeProvider = { "5G" },
         )

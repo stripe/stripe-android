@@ -1,5 +1,6 @@
 package com.stripe.android.challenge.confirmation.analytics
 
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
@@ -117,9 +118,7 @@ internal class DefaultIntentConfirmationChallengeAnalyticsEventsReporterTest {
         val eventsReporter = DefaultIntentConfirmationChallengeAnalyticsEventReporter(
             analyticsRequestExecutor = analyticsRequestExecutor,
             analyticsRequestFactory = LegacyAnalyticsRequestFactory(
-                packageManager = null,
-                packageInfo = null,
-                packageName = "",
+                context = ApplicationProvider.getApplicationContext(),
                 publishableKeyProvider = { "" },
                 networkTypeProvider = { "" },
                 pluginTypeProvider = { null }

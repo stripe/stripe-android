@@ -1,8 +1,11 @@
 package com.stripe.android.core.networking
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.BuildConfig
 import com.stripe.android.core.exception.APIException
@@ -13,6 +16,7 @@ import junit.framework.TestCase
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
 import javax.inject.Provider
@@ -32,9 +36,7 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
     fun `when publishable key is unavailable, create params with undefined key`() {
         val exception = APIException(RuntimeException())
         val factory = LegacyAnalyticsRequestFactory(
-            mock(),
-            null,
-            packageName,
+            createContext(packageName),
             { throw exception },
             { "5G" },
         )
@@ -49,9 +51,7 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
     fun `when publishable key is a user key, it is redacted`() {
         val exception = APIException(RuntimeException())
         val factory = LegacyAnalyticsRequestFactory(
-            mock(),
-            null,
-            packageName,
+            createContext(packageName),
             { "uk_123" },
             { "5G" },
         )
@@ -65,9 +65,7 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
     @Test
     fun `when publishable key override is a user key, it is redacted`() {
         val factory = LegacyAnalyticsRequestFactory(
-            mock(),
-            null,
-            packageName,
+            createContext(packageName),
             { "pk_123" },
             { "5G" },
         )
@@ -93,10 +91,10 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
             it.packageName = BuildConfig.LIBRARY_PACKAGE_NAME
         }
 
+        whenever(packageManager.getPackageInfo(packageName, 0)).thenReturn(packageInfo)
+
         val factory = LegacyAnalyticsRequestFactory(
-            packageManager,
-            packageInfo,
-            packageName,
+            createContext(packageName),
             { apiKey },
             { "5G" },
         )
@@ -122,9 +120,7 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
     fun createAppDataParams_whenPackageInfoNotFound_returnsEmptyMap() {
         val packageName = "fake_package"
         val factory = LegacyAnalyticsRequestFactory(
-            mock(),
-            null,
-            packageName,
+            createContext(packageName),
             { apiKey },
             { "5G" },
         )
@@ -134,9 +130,7 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
     @Test
     fun createAppDataParams_whenPackageNameIsEmpty_returnsEmptyMap() {
         val factory = LegacyAnalyticsRequestFactory(
-            null,
-            null,
-            "",
+            createContext(""),
             { apiKey },
             { "5G" },
         )
@@ -163,9 +157,7 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
         val locales = listOf(Locale.US, Locale.CANADA, Locale.GERMANY)
 
         val factory = LegacyAnalyticsRequestFactory(
-            packageManager = null,
-            packageInfo = null,
-            packageName = "",
+            context = createContext(packageName),
             publishableKeyProvider = { apiKey },
             networkTypeProvider = { "5G" },
         )
@@ -212,13 +204,25 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
         }
     }
 
+    private fun createContext(packageName: String): Context {
+        return FakePackageContext(ApplicationProvider.getApplicationContext(), packageManager, packageName)
+    }
+
+    private class FakePackageContext(
+        base: Context,
+        private val packageManager: PackageManager,
+        private val packageName: String,
+    ) : ContextWrapper(base) {
+        override fun getApplicationContext(): Context = this
+        override fun getPackageManager(): PackageManager = packageManager
+        override fun getPackageName(): String = packageName
+    }
+
     private fun createFakeAnalyticsRequestFactory(
         pluginTypeProvider: Provider<String?> = Provider { null }
     ): LegacyAnalyticsRequestFactory {
         return LegacyAnalyticsRequestFactory(
-            mock(),
-            null,
-            "fake_package",
+            createContext("fake_package"),
             { apiKey },
             { "5G" },
             pluginTypeProvider,

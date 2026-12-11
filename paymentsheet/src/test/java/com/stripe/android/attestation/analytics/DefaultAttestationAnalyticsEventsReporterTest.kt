@@ -1,5 +1,6 @@
 package com.stripe.android.attestation.analytics
 
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
@@ -134,9 +135,7 @@ internal class DefaultAttestationAnalyticsEventsReporterTest {
         val eventsReporter = DefaultAttestationAnalyticsEventsReporter(
             analyticsRequestExecutor = analyticsRequestExecutor,
             analyticsRequestFactory = LegacyAnalyticsRequestFactory(
-                packageManager = null,
-                packageInfo = null,
-                packageName = "",
+                context = ApplicationProvider.getApplicationContext(),
                 publishableKeyProvider = { "" },
                 networkTypeProvider = { "" },
                 pluginTypeProvider = { null }

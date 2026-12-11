@@ -25,9 +25,7 @@ class DefaultConnectionsEventReportTest {
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private val analyticsRequestExecutor = mock<AnalyticsRequestExecutor>()
     private val analyticsRequestFactory = LegacyAnalyticsRequestFactory(
-        packageManager = application.packageManager,
-        packageName = application.packageName.orEmpty(),
-        packageInfo = application.packageManager.getPackageInfo(application.packageName, 0),
+        context = application,
         publishableKeyProvider = { ApiKeyFixtures.DEFAULT_PUBLISHABLE_KEY },
         networkTypeProvider = { "5G" },
     )

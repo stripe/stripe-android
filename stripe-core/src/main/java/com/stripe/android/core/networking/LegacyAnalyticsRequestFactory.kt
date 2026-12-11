@@ -1,11 +1,11 @@
 package com.stripe.android.core.networking
 
-import android.content.pm.PackageInfo
-import android.content.pm.PackageManager
+import android.content.Context
 import android.os.Build
 import androidx.annotation.RestrictTo
 import com.stripe.android.core.BuildConfig
 import com.stripe.android.core.reactnative.ReactNativeAnalytics
+import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.PluginDetector
 import com.stripe.android.core.version.StripeSdkVersion
 import java.util.Locale
@@ -14,13 +14,14 @@ import javax.inject.Provider
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 open class LegacyAnalyticsRequestFactory(
-    private val packageManager: PackageManager?,
-    private val packageInfo: PackageInfo?,
-    private val packageName: String,
+    context: Context,
     private val publishableKeyProvider: Provider<String>,
     private val networkTypeProvider: Provider<String?>,
     private val pluginTypeProvider: Provider<String?> = PLUGIN_TYPE_PROVIDER,
 ) : AnalyticsRequest.Factory {
+    private val appContext = context.applicationContext
+    private val packageInfo by lazy { appContext.packageInfo }
+
     /**
      * Builds an Analytics request for the given event name,
      * including common params + the [AnalyticsFields.EVENT] param.
@@ -92,24 +93,15 @@ open class LegacyAnalyticsRequestFactory(
     }
 
     internal fun appDataParams(): Map<String, Any> {
-        return when {
-            packageManager != null && packageInfo != null -> {
-                mapOf(
-                    AnalyticsFields.APP_NAME to getAppName(packageInfo, packageManager),
-                    AnalyticsFields.APP_VERSION to packageInfo.versionCode
-                )
-            }
-            else -> emptyMap()
-        }
-    }
-
-    private fun getAppName(
-        packageInfo: PackageInfo?,
-        packageManager: PackageManager
-    ): CharSequence {
-        return packageInfo?.applicationInfo?.loadLabel(packageManager).takeUnless {
+        val packageInfo = packageInfo ?: return emptyMap()
+        val appName = packageInfo.applicationInfo?.loadLabel(appContext.packageManager).takeUnless {
             it.isNullOrBlank()
-        } ?: packageName
+        } ?: appContext.packageName.orEmpty()
+
+        return mapOf(
+            AnalyticsFields.APP_NAME to appName,
+            AnalyticsFields.APP_VERSION to packageInfo.versionCode,
+        )
     }
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)

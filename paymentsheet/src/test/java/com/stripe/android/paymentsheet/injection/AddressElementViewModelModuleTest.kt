@@ -1,5 +1,6 @@
 package com.stripe.android.paymentsheet.injection
 
+import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkout.CheckoutSessionTaxRegionUpdater
@@ -357,9 +358,7 @@ class AddressElementViewModelModuleTest {
     }
 
     private fun createAnalyticsRequestFactory() = LegacyAnalyticsRequestFactory(
-        packageManager = null,
-        packageInfo = null,
-        packageName = "",
+        context = ApplicationProvider.getApplicationContext(),
         publishableKeyProvider = { "" },
         networkTypeProvider = { "" },
         pluginTypeProvider = { null },

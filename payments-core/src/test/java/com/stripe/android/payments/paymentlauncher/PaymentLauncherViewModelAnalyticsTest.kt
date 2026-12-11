@@ -68,9 +68,7 @@ class PaymentLauncherViewModelAnalyticsTest {
     )
 
     private val analyticsRequestFactory = PaymentAnalyticsRequestFactory(
-        packageManager = null,
-        packageInfo = null,
-        packageName = "com.stripe.test",
+        context = ApplicationProvider.getApplicationContext(),
         publishableKeyProvider = { ApiKeyFixtures.FAKE_PUBLISHABLE_KEY },
         networkTypeProvider = { null },
     )

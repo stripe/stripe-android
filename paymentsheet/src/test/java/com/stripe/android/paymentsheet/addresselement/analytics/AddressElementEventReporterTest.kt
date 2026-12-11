@@ -1,5 +1,6 @@
 package com.stripe.android.paymentsheet.addresselement.analytics
 
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -7,7 +8,10 @@ import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.testing.FakeAnalyticsRequestExecutor
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 internal class AddressElementEventReporterTest {
     @Test
     fun `standalone onShown reports the form country`() = runScenario {
@@ -228,9 +232,7 @@ internal class AddressElementEventReporterTest {
             checkoutShippingReporter = CheckoutShippingAddressElementEventReporter(
                 analyticsRequestExecutor = analyticsRequestExecutor,
                 analyticsRequestFactory = LegacyAnalyticsRequestFactory(
-                    packageManager = null,
-                    packageInfo = null,
-                    packageName = "",
+                    context = ApplicationProvider.getApplicationContext(),
                     publishableKeyProvider = { "" },
                     networkTypeProvider = { "" },
                     pluginTypeProvider = { null },

@@ -8,7 +8,6 @@ import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.NetworkTypeDetector
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.DefaultDurationProvider
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.payments.core.injection.AnalyticsRequestBackgroundEnqueuerModule
@@ -44,9 +43,7 @@ internal interface CardScanModule {
             application: Application,
             configuration: CardScanConfiguration,
         ): LegacyAnalyticsRequestFactory = LegacyAnalyticsRequestFactory(
-            packageManager = application.packageManager,
-            packageName = application.packageName.orEmpty(),
-            packageInfo = application.packageInfo,
+            context = application,
             publishableKeyProvider = {
                 requireNotNull(configuration.apiConfiguration?.publishableKey)
             },

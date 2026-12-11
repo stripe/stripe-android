@@ -1,6 +1,7 @@
 package com.stripe.android
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
@@ -18,6 +19,7 @@ import com.stripe.android.networking.PaymentAnalyticsEvent
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -266,11 +268,10 @@ class PaymentAnalyticsRequestFactoryTest {
             it.versionCode = versionCode
             it.packageName = BuildConfig.LIBRARY_PACKAGE_NAME
         }
+        whenever(packageManager.getPackageInfo(packageName, 0)).thenReturn(packageInfo)
 
         val factory = PaymentAnalyticsRequestFactory(
-            packageManager = packageManager,
-            packageInfo = packageInfo,
-            packageName = packageName,
+            context = FakePackageContext(context, packageManager, packageName),
             publishableKeyProvider = { API_KEY },
             networkTypeProvider = { "5G" },
         )
@@ -493,6 +494,16 @@ class PaymentAnalyticsRequestFactoryTest {
         } finally {
             Stripe.appInfo = originalAppInfo
         }
+    }
+
+    private class FakePackageContext(
+        base: Context,
+        private val packageManager: PackageManager,
+        private val packageName: String,
+    ) : ContextWrapper(base) {
+        override fun getApplicationContext(): Context = this
+        override fun getPackageManager(): PackageManager = packageManager
+        override fun getPackageName(): String = packageName
     }
 
     private companion object {

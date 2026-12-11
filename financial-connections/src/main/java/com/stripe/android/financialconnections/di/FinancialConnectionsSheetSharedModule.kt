@@ -21,7 +21,6 @@ import com.stripe.android.core.networking.NetworkTypeDetector
 import com.stripe.android.core.networking.RealAnalyticsRequestBackgroundEnqueuer
 import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.core.networking.toRequestOptions
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.IsWorkManagerAvailable
 import com.stripe.android.core.utils.RealIsWorkManagerAvailable
 import com.stripe.android.financialconnections.FinancialConnectionsSheetConfiguration
@@ -205,9 +204,7 @@ internal interface FinancialConnectionsSheetSharedModule {
             apiConfigurationProvider: Provider<ApiConfiguration.State>
         ): LegacyAnalyticsRequestFactory {
             return LegacyAnalyticsRequestFactory(
-                packageManager = application.packageManager,
-                packageName = application.packageName.orEmpty(),
-                packageInfo = application.packageInfo,
+                context = application,
                 publishableKeyProvider = { apiConfigurationProvider.get().publishableKey },
                 networkTypeProvider = NetworkTypeDetector(application)::invoke,
             )

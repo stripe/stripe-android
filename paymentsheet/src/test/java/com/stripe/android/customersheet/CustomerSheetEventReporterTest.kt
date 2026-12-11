@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.customersheet.analytics.CustomerSheetEvent
 import com.stripe.android.customersheet.analytics.CustomerSheetEvent.Companion.CS_ADD_PAYMENT_METHOD_SCREEN_PRESENTED
 import com.stripe.android.customersheet.analytics.CustomerSheetEvent.Companion.CS_ADD_PAYMENT_METHOD_VIA_CREATE_ATTACH_FAILED
@@ -62,9 +61,7 @@ class CustomerSheetEventReporterTest {
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private val analyticsRequestExecutor = mock<AnalyticsRequestExecutor>()
     private val analyticsRequestFactory = LegacyAnalyticsRequestFactory(
-        packageManager = application.packageManager,
-        packageName = application.packageName.orEmpty(),
-        packageInfo = application.packageInfo,
+        context = application,
         publishableKeyProvider = { ApiKeyFixtures.DEFAULT_PUBLISHABLE_KEY },
         networkTypeProvider = { "5G" },
     )

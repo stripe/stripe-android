@@ -1,5 +1,6 @@
 package com.stripe.android.hcaptcha.analytics
 
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
@@ -196,9 +197,7 @@ internal class DefaultCaptchaEventsReporterTest {
         val eventsReporter = DefaultCaptchaEventsReporter(
             analyticsRequestExecutor = analyticsRequestExecutor,
             analyticsRequestFactory = LegacyAnalyticsRequestFactory(
-                packageManager = null,
-                packageInfo = null,
-                packageName = "",
+                context = ApplicationProvider.getApplicationContext(),
                 publishableKeyProvider = { "" },
                 networkTypeProvider = { "" },
                 pluginTypeProvider = { null }
