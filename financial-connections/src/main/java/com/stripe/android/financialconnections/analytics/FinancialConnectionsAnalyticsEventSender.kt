@@ -47,8 +47,7 @@ internal class DefaultFinancialConnectionsAnalyticsEventSender(
         )
         val request = requestFactory.createRequest(
             eventName = event.eventName,
-            additionalParams = event.params.orEmpty() + commonParams,
-            includeSDKParams = true
+            additionalParams = event.params.orEmpty() + commonParams
         )
         requestExecutor.executeAsync(request)
     }

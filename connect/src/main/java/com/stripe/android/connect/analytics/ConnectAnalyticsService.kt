@@ -54,7 +54,6 @@ internal class DefaultConnectAnalyticsService @AssistedInject constructor(
         val request = requestFactory.createRequest(
             eventName = eventName,
             additionalParams = params,
-            includeSDKParams = true,
         )
         requestExecutor.executeAsync(request)
     }

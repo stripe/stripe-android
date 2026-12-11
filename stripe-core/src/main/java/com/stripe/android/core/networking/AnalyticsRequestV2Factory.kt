@@ -11,8 +11,7 @@ import com.stripe.android.core.utils.PluginDetector
 import com.stripe.android.core.version.StripeSdkVersion
 
 /**
- * Factory to generate [AnalyticsRequestV2], can be optionally configured to add the following
- * standard SDK specific parameters.
+ * Factory to generate [AnalyticsRequestV2] with the following standard SDK specific parameters.
  *   os_version - Android version
  *   sdk_platform - always "android"
  *   sdk_version - current SDK version
@@ -40,30 +39,11 @@ class AnalyticsRequestV2Factory(
         eventName: String,
         additionalParams: Map<String, Any?>,
         publishableKeyOverride: String?,
-    ): AnalyticsRequestV2 = createRequest(
-        eventName = eventName,
-        additionalParams = additionalParams,
-        includeSDKParams = true,
-    )
-
-    /**
-     * Creates an [AnalyticsRequestV2] with parameters.
-     *
-     * @param includeSDKParams - whether to include default SDK params.
-     */
-    fun createRequest(
-        eventName: String,
-        additionalParams: Map<String, Any?> = mapOf(),
-        includeSDKParams: Boolean,
     ): AnalyticsRequestV2 = AnalyticsRequestV2.create(
         eventName = eventName,
         clientId = clientId,
         origin = origin,
-        params = if (includeSDKParams) {
-            additionalParams + sdkParams()
-        } else {
-            additionalParams
-        }
+        params = additionalParams + sdkParams(),
     )
 
     // Common SDK related parameters, need dedicated ingestion logic on server side.

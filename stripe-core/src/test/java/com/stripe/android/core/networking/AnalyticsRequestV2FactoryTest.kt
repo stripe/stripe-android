@@ -49,7 +49,7 @@ class AnalyticsRequestV2FactoryTest {
     fun `verify clientId and origin`() {
         val request = factory.createRequest(
             "EVENT_NAME",
-            includeSDKParams = true
+            emptyMap()
         )
 
         assertThat(request.postParameters.toMap()[PARAM_CLIENT_ID]).isEqualTo(CLIENT_ID)
@@ -60,26 +60,12 @@ class AnalyticsRequestV2FactoryTest {
     fun `verify SDKParams are included`() {
         val request = factory.createRequest(
             "EVENT_NAME",
-            includeSDKParams = true
+            emptyMap()
         )
 
         request.postParameters.toMap().let { paramsMap ->
             sdkParamKeys.forEach {
                 assertThat(paramsMap).containsKey(it)
-            }
-        }
-    }
-
-    @Test
-    fun `SDKParams are not included`() {
-        val request = factory.createRequest(
-            "EVENT_NAME",
-            includeSDKParams = false
-        )
-
-        request.postParameters.toMap().let { paramsMap ->
-            sdkParamKeys.forEach {
-                assertThat(paramsMap).doesNotContainKey(it)
             }
         }
     }
@@ -110,8 +96,7 @@ class AnalyticsRequestV2FactoryTest {
                 ),
                 "param4" to null,
                 "param5" to ""
-            ),
-            includeSDKParams = true
+            )
         )
 
         request.postParameters.toMap().let { paramsMap ->
@@ -149,7 +134,7 @@ class AnalyticsRequestV2FactoryTest {
     fun `react native fields are absent by default`() {
         val request = factory.createRequest(
             "EVENT_NAME",
-            includeSDKParams = true
+            emptyMap()
         )
 
         request.postParameters.toMap().let { paramsMap ->
@@ -167,7 +152,7 @@ class AnalyticsRequestV2FactoryTest {
         try {
             val request = factory.createRequest(
                 "EVENT_NAME",
-                includeSDKParams = true
+                emptyMap()
             )
 
             request.postParameters.toMap().let { paramsMap ->

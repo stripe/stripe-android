@@ -48,7 +48,6 @@ internal class OnrampAnalyticsServiceImpl @AssistedInject constructor(
                     put("mobile_session_id", mobileSessionIdProvider.get())
                     event.params?.let { putAll(it) }
                 },
-                includeSDKParams = true,
             )
             requestExecutor.executeAsync(request)
         }
