@@ -4,8 +4,6 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.RestrictTo
 import com.stripe.android.core.BuildConfig
-import com.stripe.android.core.reactnative.ReactNativeAnalytics
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.PluginDetector
 import com.stripe.android.core.version.StripeSdkVersion
 import java.util.Locale
@@ -17,10 +15,12 @@ open class LegacyAnalyticsRequestFactory(
     context: Context,
     private val publishableKeyProvider: Provider<String>,
     private val networkTypeProvider: Provider<String?>,
-    private val pluginTypeProvider: Provider<String?> = PLUGIN_TYPE_PROVIDER,
+    pluginTypeProvider: Provider<String?> = PLUGIN_TYPE_PROVIDER,
 ) : AnalyticsRequest.Factory {
-    private val appContext = context.applicationContext
-    private val packageInfo by lazy { appContext.packageInfo }
+    private val standardSdkParamsFactory = StandardSdkAnalyticsParamsFactory(
+        context = context,
+        pluginTypeProvider = pluginTypeProvider,
+    )
 
     /**
      * Builds an Analytics request for the given event name,
@@ -46,7 +46,7 @@ open class LegacyAnalyticsRequestFactory(
         eventName: String,
         publishableKeyOverride: String?
     ): Map<String, Any> {
-        return standardParams(publishableKeyOverride) + appDataParams() + mapOf(AnalyticsFields.EVENT to eventName)
+        return standardParams(publishableKeyOverride) + mapOf(AnalyticsFields.EVENT to eventName)
     }
 
     private fun standardParams(publishableKeyOverride: String?): Map<String, Any> = mapOf(
@@ -61,47 +61,16 @@ open class LegacyAnalyticsRequestFactory(
         }.getOrDefault(ApiRequest.Options.UNDEFINED_PUBLISHABLE_KEY),
         AnalyticsFields.OS_NAME to Build.VERSION.CODENAME,
         AnalyticsFields.OS_RELEASE to Build.VERSION.RELEASE,
-        AnalyticsFields.OS_VERSION to Build.VERSION.SDK_INT,
-        AnalyticsFields.DEVICE_TYPE to DEVICE_TYPE,
         AnalyticsFields.BINDINGS_VERSION to StripeSdkVersion.VERSION_NAME,
         AnalyticsFields.IS_DEVELOPMENT to BuildConfig.DEBUG,
         AnalyticsFields.SESSION_ID to sessionId,
         AnalyticsFields.TIMESTAMP to System.currentTimeMillis() / MILLIS_TO_SECONDS,
         AnalyticsFields.LOCALE to Locale.getDefault().toString(),
-    ) + networkType() + pluginType() + reactNativeParams()
+    ) + standardSdkParamsFactory.create() + networkType()
 
     private fun networkType(): Map<String, String> {
         val networkType = networkTypeProvider.get() ?: return emptyMap()
         return mapOf(AnalyticsFields.NETWORK_TYPE to networkType)
-    }
-
-    private fun pluginType(): Map<String, String> {
-        return pluginTypeProvider.get()?.let { pluginType ->
-            mapOf(AnalyticsFields.PLUGIN_TYPE to pluginType)
-        } ?: emptyMap()
-    }
-
-    private fun reactNativeParams(): Map<String, Any> {
-        val params = mutableMapOf<String, Any>()
-        ReactNativeAnalytics.isNewArchitecture?.let {
-            params[AnalyticsFields.REACT_NATIVE_IS_NEW_ARCHITECTURE] = it
-        }
-        ReactNativeAnalytics.reactNativeVersion?.let {
-            params[AnalyticsFields.REACT_NATIVE_VERSION] = it
-        }
-        return params
-    }
-
-    internal fun appDataParams(): Map<String, Any> {
-        val packageInfo = packageInfo ?: return emptyMap()
-        val appName = packageInfo.applicationInfo?.loadLabel(appContext.packageManager).takeUnless {
-            it.isNullOrBlank()
-        } ?: appContext.packageName.orEmpty()
-
-        return mapOf(
-            AnalyticsFields.APP_NAME to appName,
-            AnalyticsFields.APP_VERSION to packageInfo.versionCode,
-        )
     }
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -114,8 +83,6 @@ open class LegacyAnalyticsRequestFactory(
         private const val ANALYTICS_NAME = "stripe_android"
         private const val ANALYTICS_VERSION = "1.0"
         private const val MILLIS_TO_SECONDS = 1000.0
-
-        private val DEVICE_TYPE: String = "${Build.MANUFACTURER}_${Build.BRAND}_${Build.MODEL}"
 
         const val ANALYTICS_UA = "$ANALYTICS_PREFIX.$ANALYTICS_NAME-$ANALYTICS_VERSION"
 

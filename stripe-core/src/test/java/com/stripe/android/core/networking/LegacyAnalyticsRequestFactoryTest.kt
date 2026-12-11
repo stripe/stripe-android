@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.BuildConfig
@@ -117,24 +118,50 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
     }
 
     @Test
-    fun createAppDataParams_whenPackageInfoNotFound_returnsEmptyMap() {
+    fun createRequest_whenPackageInfoNotFound_onlyIncludesAppName() {
         val packageName = "fake_package"
         val factory = LegacyAnalyticsRequestFactory(
             createContext(packageName),
             { apiKey },
             { "5G" },
         )
-        assertThat(factory.appDataParams()).isEmpty()
+        val params = factory.createRequest(mockEvent, emptyMap()).params
+
+        assertThat(params[AnalyticsFields.APP_NAME]).isEqualTo(packageName)
+        assertThat(params).doesNotContainKey(AnalyticsFields.APP_VERSION)
+        assertThat(params).doesNotContainKey(AnalyticsFields.APP_MIN_OS_VERSION)
     }
 
     @Test
-    fun createAppDataParams_whenPackageNameIsEmpty_returnsEmptyMap() {
+    fun createRequest_whenPackageNameIsEmpty_includesEmptyAppName() {
         val factory = LegacyAnalyticsRequestFactory(
             createContext(""),
             { apiKey },
             { "5G" },
         )
-        assertThat(factory.appDataParams()).isEmpty()
+        val params = factory.createRequest(mockEvent, emptyMap()).params
+
+        assertThat(params[AnalyticsFields.APP_NAME]).isEqualTo("")
+        assertThat(params).doesNotContainKey(AnalyticsFields.APP_VERSION)
+        assertThat(params).doesNotContainKey(AnalyticsFields.APP_MIN_OS_VERSION)
+    }
+
+    @Test
+    fun `android id is not included in params or request url`() {
+        val context = createContext(packageName)
+        Settings.Secure.putString(context.contentResolver, Settings.Secure.ANDROID_ID, ANDROID_ID)
+
+        val factory = LegacyAnalyticsRequestFactory(
+            context,
+            { apiKey },
+            { "5G" },
+        )
+
+        val request = factory.createRequest(mockEvent, emptyMap())
+
+        assertThat(request.params).doesNotContainKey(AnalyticsFields.DEVICE_ID)
+        assertThat(request.url).doesNotContain(AnalyticsFields.DEVICE_ID)
+        assertThat(request.url).doesNotContain(ANDROID_ID)
     }
 
     @Test
@@ -202,6 +229,10 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
             ReactNativeAnalytics.isNewArchitecture = null
             ReactNativeAnalytics.reactNativeVersion = null
         }
+    }
+
+    private companion object {
+        const val ANDROID_ID = "test_android_id"
     }
 
     private fun createContext(packageName: String): Context {

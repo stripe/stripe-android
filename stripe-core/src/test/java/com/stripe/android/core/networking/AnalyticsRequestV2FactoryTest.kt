@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_CLIENT_ID
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory.Companion.PARAM_PLATFORM_INFO
-import com.stripe.android.core.networking.AnalyticsRequestV2Factory.Companion.PARAM_PLUGIN_TYPE
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory.Companion.PARAM_SDK_PLATFORM
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory.Companion.PARAM_SDK_VERSION
 import com.stripe.android.core.reactnative.ReactNativeAnalytics
@@ -15,9 +14,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.net.URLEncoder
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30])
 class AnalyticsRequestV2FactoryTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
@@ -34,15 +35,16 @@ class AnalyticsRequestV2FactoryTest {
         AnalyticsFields.DEVICE_TYPE,
         AnalyticsFields.APP_NAME,
         AnalyticsFields.APP_VERSION,
+        AnalyticsFields.APP_MIN_OS_VERSION,
         AnalyticsFields.DEVICE_ID,
-        PARAM_PLUGIN_TYPE,
+        AnalyticsFields.PLUGIN_TYPE,
         PARAM_PLATFORM_INFO
     )
 
     @Before
     fun setup() {
         // set the android_id to a known value for testing
-        Settings.Secure.putString(context.contentResolver, Settings.Secure.ANDROID_ID, "android_id")
+        Settings.Secure.putString(context.contentResolver, Settings.Secure.ANDROID_ID, ANDROID_ID)
     }
 
     @Test
@@ -68,6 +70,17 @@ class AnalyticsRequestV2FactoryTest {
                 assertThat(paramsMap).containsKey(it)
             }
         }
+    }
+
+    @Test
+    fun `android id is included as device id`() {
+        val request = factory.createRequest(
+            "EVENT_NAME",
+            emptyMap()
+        )
+
+        assertThat(request.params[AnalyticsFields.DEVICE_ID]).isEqualTo(ANDROID_ID)
+        assertThat(request.postParameters.toMap()[AnalyticsFields.DEVICE_ID]).isEqualTo(ANDROID_ID)
     }
 
     @Test
@@ -178,5 +191,6 @@ class AnalyticsRequestV2FactoryTest {
     private companion object {
         const val CLIENT_ID = "test-client-id"
         const val ORIGIN = "test-origin"
+        const val ANDROID_ID = "test_android_id"
     }
 }

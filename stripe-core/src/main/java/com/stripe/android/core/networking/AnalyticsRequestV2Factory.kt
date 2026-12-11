@@ -2,33 +2,31 @@ package com.stripe.android.core.networking
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RestrictTo
-import com.stripe.android.core.reactnative.ReactNativeAnalytics
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.PluginDetector
 import com.stripe.android.core.version.StripeSdkVersion
 
 /**
  * Factory to generate [AnalyticsRequestV2] with the following standard SDK specific parameters.
- *   os_version - Android version
  *   sdk_platform - always "android"
  *   sdk_version - current SDK version
- *   device_type - MANUFACTURER, brand and model
- *   app_name - the host application name
- *   app_version - the host app version
- *   plugin_type - whether SDK is integrated natively or through other wrappers(e.g react native)
+ *   device_id - the Android ID of the device
  *   platform_info - information about current platform
+ *   the shared parameters built by [StandardSdkAnalyticsParamsFactory]
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 class AnalyticsRequestV2Factory(
     context: Context,
     private val clientId: String,
     private val origin: String,
-    private val pluginType: String = PluginDetector.pluginType ?: PLUGIN_NATIVE
+    pluginType: String = PluginDetector.pluginType ?: PLUGIN_NATIVE
 ) : AnalyticsRequest.Factory {
     private val appContext = context.applicationContext
+    private val standardSdkParamsFactory = StandardSdkAnalyticsParamsFactory(
+        context = context,
+        pluginTypeProvider = { pluginType },
+    )
 
     /**
      * Creates an [AnalyticsRequestV2] with the default SDK params included.
@@ -48,28 +46,14 @@ class AnalyticsRequestV2Factory(
 
     // Common SDK related parameters, need dedicated ingestion logic on server side.
     @SuppressLint("HardwareIds")
-    private fun sdkParams() = mapOf(
-        AnalyticsFields.OS_VERSION to Build.VERSION.SDK_INT,
+    private fun sdkParams(): Map<String, Any?> = standardSdkParamsFactory.create() + mapOf(
         PARAM_SDK_PLATFORM to "android",
         PARAM_SDK_VERSION to StripeSdkVersion.VERSION_NAME,
-        AnalyticsFields.DEVICE_TYPE to "${Build.MANUFACTURER}_${Build.BRAND}_${Build.MODEL}",
-        AnalyticsFields.APP_NAME to getAppName(),
-        AnalyticsFields.APP_VERSION to appContext.packageInfo?.versionCode,
         AnalyticsFields.DEVICE_ID to Settings.Secure.getString(appContext.contentResolver, Settings.Secure.ANDROID_ID),
-        PARAM_PLUGIN_TYPE to pluginType,
-        AnalyticsFields.REACT_NATIVE_IS_NEW_ARCHITECTURE to ReactNativeAnalytics.isNewArchitecture,
-        AnalyticsFields.REACT_NATIVE_VERSION to ReactNativeAnalytics.reactNativeVersion,
         PARAM_PLATFORM_INFO to mapOf(
             PARAM_PACKAGE_NAME to appContext.packageName
         )
     )
-
-    private fun getAppName(): CharSequence {
-        return appContext.packageInfo?.applicationInfo?.loadLabel(appContext.packageManager)
-            .takeUnless {
-                it.isNullOrBlank()
-            } ?: appContext.packageName
-    }
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     companion object {
@@ -77,7 +61,6 @@ class AnalyticsRequestV2Factory(
 
         internal const val PARAM_SDK_PLATFORM = "sdk_platform"
         internal const val PARAM_SDK_VERSION = "sdk_version"
-        internal const val PARAM_PLUGIN_TYPE = "plugin_type"
         internal const val PARAM_PLATFORM_INFO = "platform_info"
         internal const val PARAM_PACKAGE_NAME = "package_name"
     }

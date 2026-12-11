@@ -2,6 +2,7 @@ package com.stripe.android
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
@@ -125,6 +126,7 @@ class PaymentAnalyticsRequestFactoryTest {
                 "bindings_version" to StripeSdkVersion.VERSION_NAME,
                 "app_name" to "com.stripe.android.test",
                 "app_version" to 0,
+                "app_min_os_version" to 24,
                 "product_usage" to ATTRIBUTION.joinToString(","),
                 "source_type" to "card",
                 "is_development" to true,
@@ -160,6 +162,7 @@ class PaymentAnalyticsRequestFactoryTest {
                 "bindings_version" to StripeSdkVersion.VERSION_NAME,
                 "app_name" to "com.stripe.android.test",
                 "app_version" to 0,
+                "app_min_os_version" to 24,
                 "product_usage" to ATTRIBUTION.joinToString(","),
                 "source_type" to "card",
                 "is_development" to true,
@@ -267,6 +270,9 @@ class PaymentAnalyticsRequestFactoryTest {
         val packageInfo = PackageInfo().also {
             it.versionCode = versionCode
             it.packageName = BuildConfig.LIBRARY_PACKAGE_NAME
+            it.applicationInfo = ApplicationInfo().apply {
+                minSdkVersion = 26
+            }
         }
         whenever(packageManager.getPackageInfo(packageName, 0)).thenReturn(packageInfo)
 
@@ -289,6 +295,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertNotNull(params[AnalyticsFields.OS_RELEASE])
         assertNotNull(params[AnalyticsFields.OS_NAME])
         assertEquals(versionCode, params[AnalyticsFields.APP_VERSION])
+        assertEquals(26, params[AnalyticsFields.APP_MIN_OS_VERSION])
         assertThat(params[AnalyticsFields.APP_NAME]).isEqualTo(BuildConfig.LIBRARY_PACKAGE_NAME)
         assertThat(params[AnalyticsFields.NETWORK_TYPE]).isEqualTo("5G")
 
@@ -515,6 +522,7 @@ class PaymentAnalyticsRequestFactoryTest {
             AnalyticsFields.ANALYTICS_UA,
             AnalyticsFields.APP_NAME,
             AnalyticsFields.APP_VERSION,
+            AnalyticsFields.APP_MIN_OS_VERSION,
             AnalyticsFields.BINDINGS_VERSION,
             AnalyticsFields.IS_DEVELOPMENT,
             AnalyticsFields.DEVICE_TYPE,
