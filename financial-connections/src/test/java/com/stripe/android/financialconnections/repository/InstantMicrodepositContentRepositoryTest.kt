@@ -3,6 +3,7 @@ package com.stripe.android.financialconnections.repository
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest.Pane
 import com.stripe.android.financialconnections.model.GenericScreenPane
 import com.stripe.android.financialconnections.model.InstantMicrodepositTestScreens
 import com.stripe.android.financialconnections.model.TextUpdate
@@ -65,6 +66,43 @@ internal class InstantMicrodepositContentRepositoryTest {
         assertThat(state.amountsVerificationPane).isEqualTo(amountsScreen)
         assertThat(state.havingTroubleClicks).isEqualTo(1)
         assertThat(state.verified).isTrue()
+    }
+
+    @Test
+    fun `start - records the entry pane and stores the content`() {
+        val repository = InstantMicrodepositContentRepository(SavedStateHandle())
+
+        repository.start(
+            entryPane = Pane.LINK_ACCOUNT_PICKER,
+            text = TextUpdate(manualEntrySendingMicrodepositPane = GenericScreenPane(sendingScreen)),
+        )
+
+        val state = repository.get()
+        assertThat(state.entryPane).isEqualTo(Pane.LINK_ACCOUNT_PICKER)
+        assertThat(state.sendingPane).isEqualTo(sendingScreen)
+    }
+
+    @Test
+    fun `start - discards the state of the previous flow`() {
+        val repository = InstantMicrodepositContentRepository(SavedStateHandle())
+        repository.start(
+            entryPane = Pane.MANUAL_ENTRY,
+            text = TextUpdate(manualEntryFailedPane = GenericScreenPane(deferredScreen)),
+        )
+        repository.incrementHavingTroubleClicks()
+        repository.markVerified()
+
+        repository.start(
+            entryPane = Pane.LINK_ACCOUNT_PICKER,
+            text = TextUpdate(manualEntrySendingMicrodepositPane = GenericScreenPane(sendingScreen)),
+        )
+
+        assertThat(repository.get()).isEqualTo(
+            InstantMicrodepositContentRepository.State.EMPTY.copy(
+                sendingPane = sendingScreen,
+                entryPane = Pane.LINK_ACCOUNT_PICKER,
+            )
+        )
     }
 
     @Test

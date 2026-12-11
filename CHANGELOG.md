@@ -1,11 +1,14 @@
 # CHANGELOG
 
-NEXT_VERSION_BUMP: PATCH
+NEXT_VERSION_BUMP: MINOR
 ## XX.XX.XX - 20XX-XX-XX
 
 ### PaymentSheet
 * [FIXED] Fixed a crash that could occur in `EmbeddedPaymentElement` when its parent measured its intrinsic height.
 * [Changed] Updated the GoPay icon to the latest branding.
+
+### Financial Connections
+* [ADDED] Support for instant micro-deposit verification of manually entered US bank accounts. When enabled for a session, customers can verify their bank account without leaving the flow by entering the amounts of two micro-deposits sent over instant rails.
 
 ## 24.1.0 - 2026-12-07
 

@@ -25,6 +25,10 @@ import com.stripe.android.financialconnections.features.genericerror.GenericErro
 import com.stripe.android.financialconnections.features.institutionpicker.InstitutionPickerScreen
 import com.stripe.android.financialconnections.features.linkaccountpicker.LinkAccountPickerScreen
 import com.stripe.android.financialconnections.features.manualentry.ManualEntryScreen
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntryAmountsVerificationScreen
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntryFailedScreen
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntryHavingTroubleSheet
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntrySendingMicrodepositScreen
 import com.stripe.android.financialconnections.features.manualentrysuccess.ManualEntrySuccessScreen
 import com.stripe.android.financialconnections.features.networkinglinkloginwarmup.NetworkingLinkLoginWarmupScreen
 import com.stripe.android.financialconnections.features.networkinglinksignup.NetworkingLinkSignupScreen
@@ -268,7 +272,37 @@ internal sealed class Destination(
     data object ManualEntrySuccess : Destination(
         route = Pane.MANUAL_ENTRY_SUCCESS.value,
         logPaneLaunched = true,
-        composable = { ManualEntrySuccessScreen() }
+        composable = { ManualEntrySuccessScreen(pane = Pane.MANUAL_ENTRY_SUCCESS) }
+    )
+
+    data object ManualEntrySendingMicrodeposit : Destination(
+        route = Pane.MANUAL_ENTRY_SENDING_MICRODEPOSIT_PANE.value,
+        logPaneLaunched = true,
+        composable = { ManualEntrySendingMicrodepositScreen() }
+    )
+
+    data object ManualEntryAmountsVerification : Destination(
+        route = Pane.MANUAL_ENTRY_AMOUNTS_VERIFICATION_PANE.value,
+        logPaneLaunched = true,
+        composable = { ManualEntryAmountsVerificationScreen() }
+    )
+
+    data object ManualEntryHavingTroubleDrawer : Destination(
+        route = Pane.MANUAL_ENTRY_HAVING_TROUBLE_DRAWER.value,
+        logPaneLaunched = false,
+        composable = { ManualEntryHavingTroubleSheet() }
+    )
+
+    data object ManualEntryFailed : Destination(
+        route = Pane.MANUAL_ENTRY_FAILED_PANE.value,
+        logPaneLaunched = true,
+        composable = { ManualEntryFailedScreen() }
+    )
+
+    data object ManualEntrySuccessPane : Destination(
+        route = Pane.MANUAL_ENTRY_SUCCESS_PANE.value,
+        logPaneLaunched = true,
+        composable = { ManualEntrySuccessScreen(pane = Pane.MANUAL_ENTRY_SUCCESS_PANE) }
     )
 
     companion object {

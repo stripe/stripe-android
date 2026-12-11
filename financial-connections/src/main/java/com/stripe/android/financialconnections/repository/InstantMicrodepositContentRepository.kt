@@ -4,6 +4,7 @@ import FinancialConnectionsGenericInfoScreen
 import android.os.Parcelable
 import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.financialconnections.di.ActivityRetainedScope
+import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest.Pane
 import com.stripe.android.financialconnections.model.TextUpdate
 import com.stripe.android.financialconnections.repository.InstantMicrodepositContentRepository.State
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,14 @@ internal class InstantMicrodepositContentRepository @Inject constructor(
         get() = savedStateHandle.getStateFlow(KEY, State.EMPTY)
 
     fun get(): State = savedStateHandle[KEY] ?: State.EMPTY
+
+    /**
+     * Starts a new instant microdeposit flow from [entryPane], discarding the state of any previous one.
+     */
+    fun start(entryPane: Pane, text: TextUpdate?) {
+        savedStateHandle[KEY] = State.EMPTY.copy(entryPane = entryPane)
+        merge(text)
+    }
 
     /**
      * Shallow-merges the instant microdeposit content present in [text] into the current state.
@@ -66,6 +75,10 @@ internal class InstantMicrodepositContentRepository @Inject constructor(
          * Whether the bank account was successfully verified with instant microdeposits in this session.
          */
         val verified: Boolean,
+        /**
+         * The pane that started the flow, i.e. the pane right before the sending pane in the back stack.
+         */
+        val entryPane: Pane?,
     ) : Parcelable {
         companion object {
             val EMPTY = State(
@@ -74,6 +87,7 @@ internal class InstantMicrodepositContentRepository @Inject constructor(
                 failedPane = null,
                 havingTroubleClicks = 0,
                 verified = false,
+                entryPane = null,
             )
         }
     }

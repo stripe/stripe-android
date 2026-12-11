@@ -256,6 +256,19 @@ public final class com/stripe/android/financialconnections/features/manualentry/
 	public final fun getLambda$-1128705666$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 }
 
+public final class com/stripe/android/financialconnections/features/manualentry/instantmicrodeposits/ComposableSingletons$ManualEntryHavingTroubleSheetKt {
+	public static final field INSTANCE Lcom/stripe/android/financialconnections/features/manualentry/instantmicrodeposits/ComposableSingletons$ManualEntryHavingTroubleSheetKt;
+	public fun <init> ()V
+	public final fun getLambda$-1737227523$financial_connections_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$712850959$financial_connections_release ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class com/stripe/android/financialconnections/features/manualentry/instantmicrodeposits/ComposableSingletons$ManualEntrySendingMicrodepositScreenKt {
+	public static final field INSTANCE Lcom/stripe/android/financialconnections/features/manualentry/instantmicrodeposits/ComposableSingletons$ManualEntrySendingMicrodepositScreenKt;
+	public fun <init> ()V
+	public final fun getLambda$684568047$financial_connections_release ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class com/stripe/android/financialconnections/features/networkinglinkloginwarmup/ComposableSingletons$NetworkingLinkLoginWarmupScreenKt {
 	public static final field INSTANCE Lcom/stripe/android/financialconnections/features/networkinglinkloginwarmup/ComposableSingletons$NetworkingLinkLoginWarmupScreenKt;
 	public fun <init> ()V
@@ -374,6 +387,7 @@ public final class com/stripe/android/financialconnections/navigation/Composable
 	public final fun getLambda$-1040114807$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1053306213$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1533051144$financial_connections_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1648515166$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1823417641$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-247343796$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-258743460$financial_connections_release ()Lkotlin/jvm/functions/Function3;
@@ -387,15 +401,19 @@ public final class com/stripe/android/financialconnections/navigation/Composable
 	public final fun getLambda$1079878273$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1233481887$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1251583312$financial_connections_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1292850698$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1350225286$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1516541222$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1566466455$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1575816320$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1970641677$financial_connections_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$2050496439$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$256068251$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$528080184$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$554929450$financial_connections_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$584604025$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$633501636$financial_connections_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$640631326$financial_connections_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/stripe/android/financialconnections/navigation/bottomsheet/ComposableSingletons$BottomSheetNavigationKt {

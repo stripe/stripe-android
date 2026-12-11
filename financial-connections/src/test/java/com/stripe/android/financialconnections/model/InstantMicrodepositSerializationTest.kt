@@ -61,6 +61,8 @@ internal class InstantMicrodepositSerializationTest {
             """.trimIndent()
         )
 
+        assertThat(paymentAccount.nextPane)
+            .isEqualTo(FinancialConnectionsSessionManifest.Pane.MANUAL_ENTRY_SENDING_MICRODEPOSIT_PANE)
         val display = requireNotNull(paymentAccount.display)
         val sendingScreen = requireNotNull(display.manualEntrySendingMicrodepositPane).screen
         assertThat(sendingScreen.header?.title).isEqualTo("Sending deposits")

@@ -52,14 +52,15 @@ internal class ManualEntrySuccessViewModel @AssistedInject constructor(
                 content = content,
                 skipSuccessPane = false
             ).also {
-                eventTracker.track(PaneLoaded(Pane.MANUAL_ENTRY_SUCCESS))
+                eventTracker.track(PaneLoaded(initialState.pane))
             }
         }.execute { copy(payload = it) }
     }
 
     override fun updateTopAppBar(state: ManualEntrySuccessState): TopAppBarStateUpdate {
         return TopAppBarStateUpdate(
-            pane = Pane.MANUAL_ENTRY_SUCCESS,
+            // Read from the state: this is called while the base class is initialized.
+            pane = state.pane,
             allowBackNavigation = false,
             error = state.payload.error,
             canCloseWithoutConfirmation = true,
@@ -69,7 +70,7 @@ internal class ManualEntrySuccessViewModel @AssistedInject constructor(
     fun onSubmit() {
         viewModelScope.launch {
             setState { copy(completeSession = Loading()) }
-            eventTracker.track(ClickDone(Pane.MANUAL_ENTRY_SUCCESS))
+            eventTracker.track(ClickDone(stateFlow.value.pane))
             nativeAuthFlowCoordinator().emit(NativeAuthFlowCoordinator.Message.Complete())
         }
     }
@@ -81,16 +82,23 @@ internal class ManualEntrySuccessViewModel @AssistedInject constructor(
 
     companion object {
 
-        fun factory(parentComponent: FinancialConnectionsSheetNativeComponent): ViewModelProvider.Factory =
+        fun factory(
+            parentComponent: FinancialConnectionsSheetNativeComponent,
+            pane: Pane,
+        ): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
-                    parentComponent.manualEntrySuccessViewModelFactory.create(ManualEntrySuccessState())
+                    parentComponent.manualEntrySuccessViewModelFactory.create(ManualEntrySuccessState(pane = pane))
                 }
             }
     }
 }
 
 internal data class ManualEntrySuccessState(
+    /**
+     * The pane this success screen is shown as: [Pane.MANUAL_ENTRY_SUCCESS] or [Pane.MANUAL_ENTRY_SUCCESS_PANE].
+     */
+    val pane: Pane,
     val payload: Async<SuccessState.Payload> = Uninitialized,
     val completeSession: Async<FinancialConnectionsSession> = Uninitialized
 )

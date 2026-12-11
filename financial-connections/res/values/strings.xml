@@ -55,6 +55,8 @@
   <string name="stripe_manualentry_account">Account number</string>
   <string name="stripe_manualentry_accountconfirm">Confirm account number</string>
   <string name="stripe_manualentry_cta">Submit</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Deposit amount</string>
   <string name="stripe_manualentry_microdeposits_desc">Your bank information will be verified via micro-deposits to your account, typically within 1–2 business days. Only checking accounts are supported.</string>
   <string name="stripe_manualentry_routing">Routing number</string>
   <string name="stripe_manualentry_test_banner">Use test account</string>
