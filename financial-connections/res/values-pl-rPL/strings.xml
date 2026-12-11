@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Wprowadź numer konta i rozliczeniowy.</string>
   <string name="stripe_institutionpicker_manual_entry_title">Nie widzisz swojego banku?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Spróbuj wyszukać inny bank</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Spróbuj wyszukać inny bank lub </string>
   <string name="stripe_institutionpicker_pane_error_title">Brak wyników</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Wybierz bank</string>

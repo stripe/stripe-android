@@ -70,7 +70,7 @@ internal class InstitutionPickerPreviewParameterProvider :
         initialScroll = 0
     )
 
-    private fun searchNoResults() = InstitutionPreviewState(
+    internal fun searchNoResults() = InstitutionPreviewState(
         state = InstitutionPickerState(
             previewText = "Some query",
             payload = Success(payload()),

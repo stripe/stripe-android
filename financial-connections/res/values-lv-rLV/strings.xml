@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Ievadiet savu kontu un maršrutēšanas numurus</string>
   <string name="stripe_institutionpicker_manual_entry_title">Neredzat savu banku?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Mēģiniet sameklēt citu banku</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Mēģiniet sameklēt citu banku vai</string>
   <string name="stripe_institutionpicker_pane_error_title">Nav rezultātu</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Atlasīt banku</string>

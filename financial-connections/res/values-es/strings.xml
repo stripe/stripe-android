@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Introduce tus números de cuenta y de ruta</string>
   <string name="stripe_institutionpicker_manual_entry_title">¿No ves tu banco?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Prueba a buscar otro banco</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Prueba a buscar otro banco o </string>
   <string name="stripe_institutionpicker_pane_error_title">No hay resultados</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Elige el banco</string>

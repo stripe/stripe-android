@@ -39,7 +39,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">輸入您的帳號和路徑號碼</string>
   <string name="stripe_institutionpicker_manual_entry_title">看不到您的銀行？</string>
   <string name="stripe_institutionpicker_pane_error_desc">嘗試搜尋另一銀行</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">嘗試搜尋另一銀行或 </string>
   <string name="stripe_institutionpicker_pane_error_title">沒有結果</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">選擇銀行</string>

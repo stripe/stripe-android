@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Adja meg a számlaszámait és a bankazonosítóit</string>
   <string name="stripe_institutionpicker_manual_entry_title">Nem látja a bankját?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Másik bank keresése</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Próbáljon meg másik bankot keresni, vagy </string>
   <string name="stripe_institutionpicker_pane_error_title">Nincs találat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Bank kiválasztása</string>

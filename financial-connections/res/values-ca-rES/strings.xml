@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Introduïu el número de compte i d\'encaminament</string>
   <string name="stripe_institutionpicker_manual_entry_title">No veieu el vostre banc?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Proveu de cercar un altre banc</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Proveu de cercar un altre banc o </string>
   <string name="stripe_institutionpicker_pane_error_title">Cap resultat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Seleccioneu el banc</string>

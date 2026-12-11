@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Voer je rekening- en routingnummer in</string>
   <string name="stripe_institutionpicker_manual_entry_title">Staat je bank er niet bij?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Andere bank zoeken</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Zoek naar een andere bank of </string>
   <string name="stripe_institutionpicker_pane_error_title">Geen resultaten</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Bank selecteren</string>

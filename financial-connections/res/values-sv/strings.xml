@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Ange ditt konto- och clearingnummer</string>
   <string name="stripe_institutionpicker_manual_entry_title">Kan du inte se din bank?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Försök söka efter en annan bank</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Försök söka efter en annan bank eller</string>
   <string name="stripe_institutionpicker_pane_error_title">Inga resultat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Välj bank</string>

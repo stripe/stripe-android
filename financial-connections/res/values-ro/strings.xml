@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Introduceți contul dvs. și numerele de rutare</string>
   <string name="stripe_institutionpicker_manual_entry_title">Banca dvs. nu este afișată?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Încercați să căutați o altă bancă</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Încercați să căutați o altă bancă sau </string>
   <string name="stripe_institutionpicker_pane_error_title">Nu există rezultate</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Selectare bancă</string>

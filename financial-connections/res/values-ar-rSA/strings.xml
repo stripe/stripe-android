@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">أدخل رقمي حسابك والتوجيه</string>
   <string name="stripe_institutionpicker_manual_entry_title">ألا يمكنك رؤية البنك الذي تتعامل معه؟</string>
   <string name="stripe_institutionpicker_pane_error_desc">حاول البحث في بنك آخر</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">حاول البحث عن بنك آخر أو </string>
   <string name="stripe_institutionpicker_pane_error_title">لا توجد نتائج</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">حدد البنك</string>

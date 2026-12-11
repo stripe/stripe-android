@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">输入您的账号和路径号码</string>
   <string name="stripe_institutionpicker_manual_entry_title">看不到您的银行？</string>
   <string name="stripe_institutionpicker_pane_error_desc">尝试搜索另一银行</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">尝试搜索另一银行或 </string>
   <string name="stripe_institutionpicker_pane_error_title">没有结果</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">选择银行</string>

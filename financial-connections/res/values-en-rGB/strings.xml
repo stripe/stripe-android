@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Enter your account and routing </string>
   <string name="stripe_institutionpicker_manual_entry_title">Don’t see your bank?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Try searching another bank</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Try searching another bank or </string>
   <string name="stripe_institutionpicker_pane_error_title">No results</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Select bank</string>

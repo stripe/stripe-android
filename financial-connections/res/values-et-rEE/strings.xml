@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Sisestage oma konto- ja marsruutimisnumber</string>
   <string name="stripe_institutionpicker_manual_entry_title">Kas te ei näe oma panka?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Proovige otsida mõnda muud panka</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Proovige otsida mõnda muud panka või </string>
   <string name="stripe_institutionpicker_pane_error_title">Tulemusi ei leitud</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Vali pank</string>

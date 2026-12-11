@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">ป้อนบัญชีและ Routing Number</string>
   <string name="stripe_institutionpicker_manual_entry_title">หากไม่เห็นธนาคารของคุณ</string>
   <string name="stripe_institutionpicker_pane_error_desc">ลองค้นหาธนาคารอื่น</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">ลองค้นหาธนาคารอื่นหรือ </string>
   <string name="stripe_institutionpicker_pane_error_title">ไม่มีผลลัพธ์</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">เลือกธนาคาร</string>

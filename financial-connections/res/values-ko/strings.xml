@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">계정 및 라우팅 번호 입력</string>
   <string name="stripe_institutionpicker_manual_entry_title">은행이 보이지 않으십니까?</string>
   <string name="stripe_institutionpicker_pane_error_desc">다른 은행 검색 시도</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">다른 은행 검색 시도 또는 </string>
   <string name="stripe_institutionpicker_pane_error_title">결과 없음</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">은행 선택</string>

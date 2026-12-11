@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Saisissez vos numéros de compte et d\'acheminement</string>
   <string name="stripe_institutionpicker_manual_entry_title">Vous ne trouvez pas votre institution financière?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Essayez de rechercher une autre institution financière</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Essayez de rechercher une autre institution financière ou</string>
   <string name="stripe_institutionpicker_pane_error_title">Aucun résultat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Choisir l\'institution financière</string>

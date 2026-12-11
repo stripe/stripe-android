@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Rhowch rif eich cyfrif a\'ch rhif llwybro</string>
   <string name="stripe_institutionpicker_manual_entry_title">Ddim yn gweld eich banc?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Ceisiwch chwilio am fanc arall</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Ceisiwch chwilio am fanc arall neu </string>
   <string name="stripe_institutionpicker_pane_error_title">Dim canlyniadau</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Dewiswch gyfrif banc</string>

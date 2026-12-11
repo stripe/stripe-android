@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: MINOR
 ## XX.XX.XX - 20XX-XX-XX
 
+### Financial Connections
+* [FIXED] Fixed an issue where the institution picker did not offer manual bank account entry when a search returned no results or failed.
+
 ### PaymentSheet
 * [FIXED] Fixed a crash that could occur in `EmbeddedPaymentElement` when its parent measured its intrinsic height.
 * [Changed] Updated the GoPay icon to the latest branding.

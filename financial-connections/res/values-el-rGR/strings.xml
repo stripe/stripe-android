@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Εισαγάγετε τον αριθμό λογαριασμού και το routing number σας</string>
   <string name="stripe_institutionpicker_manual_entry_title">Δεν βλέπετε την τράπεζά σας;</string>
   <string name="stripe_institutionpicker_pane_error_desc">Δοκιμάστε να αναζητήσετε άλλη τράπεζα</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Δοκιμάστε να αναζητήσετε άλλη τράπεζα ή </string>
   <string name="stripe_institutionpicker_pane_error_title">Δεν υπάρχουν αποτελέσματα</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Επιλογή τράπεζας</string>

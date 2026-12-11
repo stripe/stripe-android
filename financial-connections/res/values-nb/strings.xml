@@ -41,7 +41,6 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Skriv inn konto- og rutingnumre</string>
   <string name="stripe_institutionpicker_manual_entry_title">Ser du ikke banken din?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Prøv å søke en annen bank</string>
-  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Prøv å søke en annen bank eller</string>
   <string name="stripe_institutionpicker_pane_error_title">Ingen resultater</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Velg bank</string>
