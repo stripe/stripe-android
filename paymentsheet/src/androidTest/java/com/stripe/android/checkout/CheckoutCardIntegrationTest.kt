@@ -15,7 +15,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,7 +90,6 @@ internal class CheckoutCardIntegrationTest {
         },
     )
 
-    @Ignore("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5215)")
     @Test
     fun testSavedCardIsReusedWithBillingTaxInAnotherSession() = runTaxScenario {
         runSession(paymentMethodSave = true) { controller ->
@@ -123,7 +121,6 @@ internal class CheckoutCardIntegrationTest {
         }
     }
 
-    @Ignore("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5216)")
     @Test
     fun testChangingNewCardBillingAddressUpdatesTaxAndCompletesPayment() = runTaxScenario {
         runSession(paymentMethodSave = false) { controller ->
