@@ -70,6 +70,7 @@ internal class EmbeddedComponentCoordinator @Inject constructor(
             append("https://connect-js.stripe.com/v1.0/android_webview.html")
             append("#component=${component.componentName}")
             append("&publicKey=$publishableKey")
+            if (component.isInline) append("&mobileInline=true")
         }
     }
 

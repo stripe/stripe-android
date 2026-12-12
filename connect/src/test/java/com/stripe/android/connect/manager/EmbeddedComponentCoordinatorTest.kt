@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.connect.FetchClientSecret
+import com.stripe.android.connect.StripeEmbeddedComponent
 import com.stripe.android.connect.appearance.Appearance
 import com.stripe.android.core.Logger
 import com.stripe.android.financialconnections.FinancialConnectionsSheetResult
@@ -53,6 +54,17 @@ class EmbeddedComponentCoordinatorTest {
                 customFonts = emptyList(),
             )
         testActivityController = Robolectric.buildActivity(ComponentActivity::class.java).create()
+    }
+
+    @Test
+    fun `getStripeURL marks inline components`() {
+        assertThat(coordinator.getStripeURL(StripeEmbeddedComponent.NOTIFICATION_BANNER)).isEqualTo(
+            "https://connect-js.stripe.com/v1.0/android_webview.html" +
+                "#component=notification-banner&publicKey=pk_test_123&mobileInline=true"
+        )
+        assertThat(coordinator.getStripeURL(StripeEmbeddedComponent.PAYOUTS)).isEqualTo(
+            "https://connect-js.stripe.com/v1.0/android_webview.html#component=payouts&publicKey=pk_test_123"
+        )
     }
 
     @Test

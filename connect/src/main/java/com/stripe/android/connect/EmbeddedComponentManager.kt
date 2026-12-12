@@ -124,7 +124,6 @@ class EmbeddedComponentManager @JvmOverloads constructor(
      * @param props Optional [NotificationBannerProps] to use for configuring the view.
      * @param cacheKey Key to use for caching the internal WebView within an Activity across configuration changes.
      */
-    @PrivatePreviewConnectSDK
     fun createNotificationBannerView(
         context: Context,
         listener: NotificationBannerListener? = null,

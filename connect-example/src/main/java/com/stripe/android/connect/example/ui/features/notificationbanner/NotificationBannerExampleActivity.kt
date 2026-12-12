@@ -22,7 +22,6 @@ import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import com.stripe.android.connect.EmbeddedComponentManager
 import com.stripe.android.connect.NotificationBannerListener
-import com.stripe.android.connect.PrivatePreviewConnectSDK
 import com.stripe.android.connect.example.R
 import com.stripe.android.connect.example.data.AccountRequirementsResponse
 import com.stripe.android.connect.example.data.EmbeddedComponentService
@@ -40,7 +39,6 @@ import kotlin.math.roundToInt
  * Debug details under the banner tell testers what it should show for the account.
  */
 @AndroidEntryPoint
-@OptIn(PrivatePreviewConnectSDK::class)
 @Suppress("MagicNumber")
 class NotificationBannerExampleActivity : BasicExampleComponentActivity() {
     override val titleRes: Int = R.string.notification_banner_home

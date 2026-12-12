@@ -245,7 +245,7 @@ private enum class MenuItem(
     NotificationBanner(
         title = R.string.notification_banner,
         subtitle = R.string.notification_banner_menu_subtitle,
-        isPrivatePreview = true,
+        isPrivatePreview = false,
     ),
 }
 
