@@ -146,6 +146,7 @@ internal class EmbeddedInitialScreenFactoryTest {
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val linkAccountHolder = LinkAccountHolder(savedStateHandle)
         val walletsInteractor = PaymentOptionsWalletsInteractor(
+            editing = stateFlowOf(false),
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,

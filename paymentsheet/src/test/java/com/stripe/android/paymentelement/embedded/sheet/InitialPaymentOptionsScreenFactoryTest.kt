@@ -44,6 +44,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -57,6 +58,27 @@ internal class InitialPaymentOptionsScreenFactoryTest {
     @get:Rule
     val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
         .around(coroutineScopeCleanupRule)
+
+    @Test
+    fun `returning from Manage to vertical payment options ends editing`() = testScenario(
+        customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = PaymentMethodFixtures.createCards(2),
+        ),
+    ) {
+        factory.createInitialScreen()
+        navigator.performAction(
+            EmbeddedNavigator.Action.GoToScreen(EmbeddedNavigator.Screen.ManageAll(FakeManageScreenInteractor()))
+        )
+        testScope.advanceUntilIdle()
+        assertThat(eventReporter.showManageSavedPaymentMethods.awaitItem()).isEqualTo(Unit)
+        savedPaymentMethodMutator.toggleEditing()
+        assertThat(savedPaymentMethodMutator.editing.value).isTrue()
+
+        navigator.performAction(EmbeddedNavigator.Action.Back)
+        testScope.runCurrent()
+
+        assertThat(savedPaymentMethodMutator.editing.value).isFalse()
+    }
 
     @Test
     fun `vertical layout with one payment method and no saved methods opens form directly`() = testScenario(
@@ -560,6 +582,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         }
         val linkAccountHolder = LinkAccountHolder(SavedStateHandle())
         val walletsInteractor = PaymentOptionsWalletsInteractor(
+            editing = stateFlowOf(false),
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
@@ -658,6 +681,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
 
         Scenario(
             factory = factory,
+            savedPaymentMethodMutator = savedPaymentMethodMutator,
             selectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             navigator = navigator,
@@ -674,6 +698,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
 
     private class Scenario(
         val factory: InitialPaymentOptionsScreenFactory,
+        val savedPaymentMethodMutator: SavedPaymentMethodMutator,
         val selectionHolder: EmbeddedSelectionHolder,
         val customerStateHolder: CustomerStateHolder,
         val navigator: EmbeddedNavigator,

@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Provider
@@ -293,6 +294,10 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     // Keep the screen inactive until then so its interactor doesn't overwrite the restored selection.
     private inline fun <reified T : EmbeddedNavigator.Screen> isCurrentScreen(): StateFlow<Boolean> = flow {
         emitAll(embeddedNavigatorProvider.get().screen)
+    }.onEach { screen ->
+        if (screen is EmbeddedNavigator.Screen.VerticalPaymentOptions && savedPaymentMethodMutator.editing.value) {
+            savedPaymentMethodMutator.toggleEditing()
+        }
     }.map { screen ->
         screen is T
     }.stateIn(
