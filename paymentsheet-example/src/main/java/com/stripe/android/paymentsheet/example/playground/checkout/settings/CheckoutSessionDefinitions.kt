@@ -147,6 +147,11 @@ internal object CheckoutSessionDefinitions {
         displayName = "Invoice creation",
         defaultValue = false,
     )
+    val allowPromotionCodes = boolean(
+        key = "session.allow_promotion_codes",
+        displayName = "Allow promotion codes",
+        defaultValue = false,
+    )
     val configuration: CheckoutPlaygroundSettingDefinition.Configuration = configuration(
         key = "session",
         displayName = "Server side config",
@@ -170,6 +175,7 @@ internal object CheckoutSessionDefinitions {
             shippingAddressCollection,
             billingAddressCollection,
             invoiceCreation,
+            allowPromotionCodes,
         ),
     )
 }

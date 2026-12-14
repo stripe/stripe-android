@@ -6,7 +6,9 @@ import com.stripe.android.model.StripeIntent
 import com.stripe.android.paymentelement.PaymentMethodOptionsSetupFutureUsagePreview
 import com.stripe.android.paymentsheet.paymentmethodoptions.setupfutureusage.toJsonObjectString
 
-internal fun PaymentSheet.IntentConfiguration.State.toDeferredIntentParams(): DeferredIntentParams {
+internal fun PaymentSheet.IntentConfiguration.State.toDeferredIntentParams(
+    paymentMethodCreationManual: Boolean?,
+): DeferredIntentParams {
     return DeferredIntentParams(
         mode = mode.toDeferredIntentMode(requireCvcRecollection),
         paymentMethodTypes = paymentMethodTypes,
@@ -14,6 +16,7 @@ internal fun PaymentSheet.IntentConfiguration.State.toDeferredIntentParams(): De
         excludedPaymentMethodTypes = excludedPaymentMethodTypes,
         onBehalfOf = onBehalfOf,
         paymentMethodConfigurationId = paymentMethodConfigurationId,
+        paymentMethodCreationManual = paymentMethodCreationManual,
     )
 }
 

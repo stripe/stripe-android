@@ -23,6 +23,7 @@ import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.model.CountryCode
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.DurationProvider
+import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.googlepaylauncher.GooglePayEnvironment
@@ -92,6 +93,7 @@ import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
 import com.stripe.android.paymentsheet.featuredinstitutions.NoOpFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.injection.FakeApiConfigurationResolver
 import com.stripe.android.paymentsheet.model.CheckoutSessionClientSecret
+import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.SavedSelection
 import com.stripe.android.paymentsheet.model.toSavedSelection
@@ -2019,6 +2021,73 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
+    fun `load reports an unusable PayPal server description`() =
+        runScenario(expectSuccessfulLoad = true) {
+            val errorReporter = FakeErrorReporter()
+            loadWithEmptyLightIcons("paypal", errorReporter).getOrThrow()
+
+            errorReporter.assertDroppedDescription("paypal", usedFallback = true)
+        }
+
+    @Test
+    fun `load reports the dropped description even when no methods remain`() = runScenario {
+        val errorReporter = FakeErrorReporter()
+        val result = loadWithEmptyLightIcons("demo_pay", errorReporter)
+
+        assertThat(result.exceptionOrNull())
+            .isInstanceOf(PaymentSheetLoadingException.NoPaymentMethodTypesAvailable::class.java)
+        errorReporter.assertDroppedDescription("demo_pay", usedFallback = false)
+        eventReporter.loadStartedTurbine.awaitItem()
+        eventReporter.loadFailedTurbine.awaitItem()
+    }
+
+    private suspend fun Scenario.loadWithEmptyLightIcons(
+        code: String,
+        errorReporter: FakeErrorReporter,
+    ): Result<PaymentElementLoader.State> {
+        val display = MobileSession.PaymentMethodDisplay(
+            label = "Server label",
+            subtitle = null,
+            icon = MobileSession.PaymentMethodIcon(emptyList(), null, MobileSession.IconRendering.ORIGINAL),
+        )
+        val session = MobileSession.Session(
+            paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
+                paymentMethods = listOf(MobileSession.PaymentMethodEntry(code, display)),
+                linkEnabled = false,
+            ),
+            logMessages = null,
+        )
+        val elementsSession = ElementsSession.createFromFallback(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
+            sessionsError = null,
+        ).copy(mobileSession = session)
+        serverPaymentMethodAvailabilityEnabled.setEnabled(true)
+        return try {
+            createPaymentElementLoader(
+                elementsSessionLoader = FakeElementsSessionLoader(elementsSession),
+                errorReporter = errorReporter,
+            ).load(
+                initializationMode = DEFAULT_INITIALIZATION_MODE,
+                paymentSheetConfiguration = PaymentSheet.Configuration("Merchant"),
+                metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+            )
+        } finally {
+            serverPaymentMethodAvailabilityEnabled.reset()
+        }
+    }
+
+    private suspend fun FakeErrorReporter.assertDroppedDescription(code: String, usedFallback: Boolean) {
+        val event = awaitCall()
+        assertThat(event.errorEvent.eventName).isEqualTo("mc_mobile_session_payment_method_dropped")
+        assertThat(event.additionalNonPiiParams).containsExactly(
+            "payment_method_type", code,
+            "unsupported_value", "icon:no_files",
+            "fell_back_to_native", usedFallback.toString(),
+        )
+        ensureAllEventsConsumed()
+    }
+
+    @Test
     fun `Returns failure if configuring deferred intent with negative amounts`() = runScenario {
         assertFailsWith<IllegalArgumentException>("Payment IntentConfiguration requires a positive amount.") {
             PaymentElementLoader.InitializationMode.DeferredIntent(
@@ -2336,6 +2405,11 @@ internal class DefaultPaymentElementLoaderTest {
 
     @Test
     fun `Emits correct events when loading fails for deferred intent`() = runScenario {
+        PaymentElementCallbackReferences[PAYMENT_ELEMENT_CALLBACKS_IDENTIFIER] = PaymentElementCallbacks.Builder()
+            .createIntentCallback { _ ->
+                error("Should not be called.")
+            }
+            .build()
         val error = PaymentIntentInTerminalState(Canceled)
         val loader = createPaymentElementLoader(error = error)
 
@@ -4972,6 +5046,44 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
+    fun `Passes the resolved integration metadata to the elements session request`() = runScenario {
+        PaymentElementCallbackReferences[PAYMENT_ELEMENT_CALLBACKS_IDENTIFIER] = PaymentElementCallbacks.Builder()
+            .createIntentCallback { _ ->
+                error("Should not be called.")
+            }
+            .build()
+        val elementsSessionRepository = FakeElementsSessionRepository(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
+            error = null,
+            linkSettings = null,
+        )
+        val loader = createPaymentElementLoader(elementsSessionRepository = elementsSessionRepository)
+        val initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(
+            intentConfiguration = PaymentSheet.IntentConfiguration(
+                mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                    amount = 5000,
+                    currency = "USD",
+                    captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+                ),
+            ).build(),
+        )
+
+        val state = loader.load(
+            initializationMode = initializationMode,
+            paymentSheetConfiguration = PaymentSheet.Configuration(merchantDisplayName = "Merchant"),
+            metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+        ).getOrThrow()
+
+        val expectedIntegrationMetadata =
+            IntegrationMetadata.DeferredIntent.WithConfirmationToken(initializationMode.intentConfiguration)
+        assertThat(elementsSessionRepository.lastParams?.integrationMetadata).isEqualTo(expectedIntegrationMetadata)
+        assertThat(state.paymentMethodMetadata.integrationMetadata).isEqualTo(expectedIntegrationMetadata)
+
+        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
+        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
+    }
+
+    @Test
     fun `analyticsMetadataFactory is called with correct parameters without customer`() = runScenario {
         PaymentElementCallbackReferences[PAYMENT_ELEMENT_CALLBACKS_IDENTIFIER] = PaymentElementCallbacks.Builder()
             .createIntentCallback { _ ->
@@ -5533,6 +5645,10 @@ internal class DefaultPaymentElementLoaderTest {
         createLinkState: CreateLinkState? = null,
         loadStripeBalanceFinancialAccounts: LoadStripeBalanceFinancialAccounts =
             FakeLoadStripeBalanceFinancialAccounts(),
+        elementsSessionLoader: ElementsSessionLoader = DefaultElementsSessionLoader(
+            elementsSessionRepository,
+            context = mock(),
+        ),
     ): DefaultPaymentElementLoader {
         val retrieveCustomerEmailImpl = DefaultRetrieveCustomerEmail(
             customerRepo,
@@ -5584,10 +5700,7 @@ internal class DefaultPaymentElementLoaderTest {
             ),
             customerRepository = customerRepo,
             checkoutSessionLoader = CheckoutSessionLoader(),
-            elementsSessionLoader = ElementsSessionLoader(
-                elementsSessionRepository = elementsSessionRepository,
-                context = mock(),
-            ),
+            elementsSessionLoader = elementsSessionLoader,
             createCustomerMetadata = CreateCustomerMetadata(errorReporter),
             paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutionsHelper = featuredInstitutionsHelper,

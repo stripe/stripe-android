@@ -2,7 +2,7 @@ package com.stripe.android.challenge.passive
 
 import com.stripe.android.BuildConfig
 import com.stripe.android.core.injection.ENABLE_LOGGING
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
@@ -23,7 +23,7 @@ internal abstract class PassiveChallengeModule {
     @Binds
     abstract fun bindsAnalyticsRequestFactory(
         paymentAnalyticsRequestFactory: PaymentAnalyticsRequestFactory
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 
     companion object {
         @Provides

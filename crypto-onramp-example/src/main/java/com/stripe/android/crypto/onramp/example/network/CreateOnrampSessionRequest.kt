@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CreateOnrampSessionRequest(
-    @SerialName("ui_mode")
-    val uiMode: String,
+    @SerialName("crypto_customer_id")
+    val cryptoCustomerId: String,
     @SerialName("payment_token")
     val paymentToken: String,
     @SerialName("source_amount")
@@ -19,8 +19,6 @@ data class CreateOnrampSessionRequest(
     val destinationNetwork: String,
     @SerialName("wallet_address")
     val walletAddress: String,
-    @SerialName("customer_ip_address")
-    val customerIpAddress: String,
     @SerialName("settlement_speed")
     val settlementSpeed: SettlementSpeed
 )

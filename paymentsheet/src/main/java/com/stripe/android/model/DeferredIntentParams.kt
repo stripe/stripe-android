@@ -14,6 +14,7 @@ internal data class DeferredIntentParams(
     val excludedPaymentMethodTypes: List<String>,
     val paymentMethodConfigurationId: String?,
     val onBehalfOf: String?,
+    val paymentMethodCreationManual: Boolean?,
 ) : StripeModel {
 
     sealed interface Mode : Parcelable {
@@ -44,6 +45,7 @@ internal data class DeferredIntentParams(
     fun toQueryParams(): Map<String, Any?> = buildMap {
         val paymentMode = mode as? Mode.Payment
         put("deferred_intent[mode]", mode.code)
+        paymentMethodCreationManual?.let { put("deferred_intent[payment_method_creation_manual]", it) }
         put("deferred_intent[amount]", paymentMode?.amount)
         put("deferred_intent[currency]", mode.currency)
         put("deferred_intent[setup_future_usage]", mode.setupFutureUsage?.code)

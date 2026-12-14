@@ -9,7 +9,6 @@ import com.stripe.android.connect.webview.serialization.SetOnNotificationsChange
 import com.stripe.android.connect.webview.serialization.SetterFunctionCalledMessage
 import kotlinx.parcelize.Parcelize
 
-@PrivatePreviewConnectSDK
 internal class NotificationBannerView internal constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -55,7 +54,6 @@ internal class NotificationBannerView internal constructor(
     }
 }
 
-@PrivatePreviewConnectSDK
 class NotificationBannerProps {
     private var collectionOptions: AccountOnboardingProps.CollectionOptions? = null
 
@@ -74,7 +72,6 @@ class NotificationBannerProps {
     internal fun build(): State = State(collectionOptions = collectionOptions)
 }
 
-@PrivatePreviewConnectSDK
 interface NotificationBannerListener : StripeEmbeddedComponentListener {
     /**
      * Called when the total number of notifications, or the number that require action, changes.
@@ -93,7 +90,6 @@ interface NotificationBannerListener : StripeEmbeddedComponentListener {
     fun onContentHeightChange(height: Float) {}
 }
 
-@PrivatePreviewConnectSDK
 internal object NotificationBannerListenerDelegate : ComponentListenerDelegate<NotificationBannerListener>() {
     override fun delegate(listener: NotificationBannerListener, message: SetterFunctionCalledMessage) {
         when (val value = message.value) {

@@ -13,7 +13,8 @@ import com.stripe.android.checkout.CheckoutSessionPreview
 import com.stripe.android.checkout.runCheckoutIntegrationTest
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +28,8 @@ internal class CheckoutWebAuthIntegrationTest {
     val composeRule = createEmptyComposeRule()
 
     private val contentPage = EmbeddedContentPage(composeRule)
-    private val formPage = EmbeddedFormPage(composeRule)
+    private val sheetPage = SheetPage(composeRule)
+    private val formPage = FormPage(composeRule)
     private val challengePage = ThreeDS2ChallengePage(
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     )
@@ -57,8 +59,8 @@ internal class CheckoutWebAuthIntegrationTest {
             configuration = configuration,
             setup = {
                 contentPage.clickOnLpm("card")
-                formPage.fillOutCardDetails(newCardNumber = "4000000000003220")
-                formPage.clickPrimaryButton()
+                formPage.fillOutCardDetails(cardNumber = "4000000000003220")
+                sheetPage.clickPrimaryButton()
             },
             handleNextAction = {
                 challengePage.complete()

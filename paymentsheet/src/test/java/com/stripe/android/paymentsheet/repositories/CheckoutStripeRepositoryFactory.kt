@@ -1,10 +1,10 @@
 package com.stripe.android.paymentsheet.repositories
 
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 
 internal object CheckoutStripeRepositoryFactory {
     fun clientParams() = ElementsSessionClientParams(
         mobileAppId = "com.stripe.android.paymentsheet.test",
-        mobileSessionIdProvider = { AnalyticsRequestFactory.sessionId.toString() },
+        mobileSessionIdProvider = { LegacyAnalyticsRequestFactory.sessionId.toString() },
     )
 }

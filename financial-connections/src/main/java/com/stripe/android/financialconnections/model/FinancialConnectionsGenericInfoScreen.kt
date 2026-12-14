@@ -99,6 +99,11 @@ internal data class FinancialConnectionsGenericInfoScreen(
             val id: String,
             val label: String,
             val icon: ImageResponse? = null,
+            /**
+             * Optional pane (or other client action) the backend wants the client to perform when the
+             * action is triggered, e.g. the next pane to navigate to.
+             */
+            val action: String? = null,
         ) : Parcelable
     }
 

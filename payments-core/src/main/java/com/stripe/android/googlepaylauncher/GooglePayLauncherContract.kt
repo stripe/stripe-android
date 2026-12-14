@@ -6,6 +6,7 @@ import android.os.Parcelable
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.annotation.RestrictTo
 import androidx.core.os.bundleOf
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.SetupIntent
 import kotlinx.parcelize.Parcelize
@@ -22,7 +23,10 @@ class GooglePayLauncherContract :
         resultCode: Int,
         intent: Intent?
     ): GooglePayLauncher.Result {
-        return intent?.getParcelableExtra(EXTRA_RESULT) ?: GooglePayLauncher.Result.Failed(
+        return intent?.getParcelableResultExtra(
+            EXTRA_RESULT,
+            GooglePayLauncher.Result::class.java
+        ) ?: GooglePayLauncher.Result.Failed(
             IllegalStateException(
                 "Error while processing result from Google Pay."
             )

@@ -149,6 +149,7 @@ dependencies {
     testImplementation testLibs.espresso.core
     testImplementation testLibs.turbine
 
+    androidTestImplementation project(':payment-element-test-pages')
     androidTestImplementation project(':payments-ui-core')
     androidTestImplementation project(':payments-core-testing')
     androidTestImplementation libs.playServicesWallet

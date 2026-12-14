@@ -11,9 +11,11 @@ import com.stripe.android.R
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.LinkAccountUpdate
+import com.stripe.android.link.LinkPaymentMethod
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.ui.LinkButtonState
+import com.stripe.android.link.ui.wallet.paymentOptionLabel
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
@@ -26,6 +28,11 @@ import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.SetupIntentFixtures
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineCardState
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineCardUi
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineListOptions
+import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineVerificationCardScreenshotTest
+import com.stripe.android.paymentelement.embedded.linkinline.FakeEmbeddedLinkInlineList
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
 import com.stripe.android.paymentsheet.FormHelper
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -44,6 +51,7 @@ import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.PaymentMethodFactory
 import com.stripe.android.ui.core.cbc.CardBrandChoiceEligibility
 import com.stripe.android.uicore.elements.FormFieldId
+import com.stripe.android.uicore.elements.OTPElementFactory
 import com.stripe.android.uicore.forms.FormFieldEntry
 import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
@@ -1332,7 +1340,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
                     assertThat(selection).isEqualTo(
                         PaymentMethodVerticalLayoutInteractor.Selection.New(
                             code = "card",
-                            changeDetails = "Visa ···· 4242",
+                            changeDetails = "Visa ···· 4242".resolvableString,
                             canBeChanged = true,
                         )
                     )
@@ -1356,7 +1364,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
                     assertThat(selection).isEqualTo(
                         PaymentMethodVerticalLayoutInteractor.Selection.New(
                             code = "card",
-                            changeDetails = "···· 4242",
+                            changeDetails = "···· 4242".resolvableString,
                             canBeChanged = true,
                         )
                     )
@@ -1380,7 +1388,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
                     assertThat(selection).isEqualTo(
                         PaymentMethodVerticalLayoutInteractor.Selection.New(
                             code = "card",
-                            changeDetails = "Visa ···· 4242",
+                            changeDetails = "Visa ···· 4242".resolvableString,
                             canBeChanged = true,
                         )
                     )
@@ -1431,7 +1439,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
                 assertThat(awaitItem().selection).isEqualTo(
                     PaymentMethodVerticalLayoutInteractor.Selection.New(
                         code = "us_bank_account",
-                        changeDetails = "···· 6789",
+                        changeDetails = "···· 6789".resolvableString,
                         canBeChanged = true,
                     )
                 )
@@ -1454,7 +1462,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
                 assertThat(awaitItem().selection).isEqualTo(
                     PaymentMethodVerticalLayoutInteractor.Selection.New(
                         code = "card",
-                        changeDetails = "Visa ···· 4242",
+                        changeDetails = "Visa ···· 4242".resolvableString,
                         canBeChanged = true,
                     )
                 )
@@ -2225,6 +2233,219 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
         promotionsHelper.reportPromotionDisplayedCalls.ensureAllEventsConsumed()
     }
 
+    @Test
+    fun `Link stays after Google Pay without inline Link verification`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().displayablePaymentMethods.map { it.code })
+                .containsExactly("google_pay", "link", "card", "cashapp")
+                .inOrder()
+        }
+    }
+
+    @Test
+    fun `Link leads the list when inline Link verification places it first`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+        initialLinkInlineListOptions = EmbeddedLinkInlineListOptions(
+            placesLinkFirst = true,
+            linkPickIsChangeable = false,
+        ),
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().displayablePaymentMethods.map { it.code })
+                .containsExactly("link", "google_pay", "card", "cashapp")
+                .inOrder()
+        }
+    }
+
+    @Test
+    fun `selected Link pick shows its details and can be changed when the pick is changeable`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+        initialSelection = linkSelectionWithPick,
+        initialLinkInlineListOptions = changeableLinkPick,
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().selection).isEqualTo(
+                PaymentMethodVerticalLayoutInteractor.Selection.New(
+                    code = "link",
+                    changeDetails = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.paymentOptionLabel,
+                    canBeChanged = true,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `selected Link pick can't be changed without inline Link verification`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+        initialSelection = linkSelectionWithPick,
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().selection).isEqualTo(
+                PaymentMethodVerticalLayoutInteractor.Selection.New(
+                    code = "link",
+                    changeDetails = null,
+                    canBeChanged = false,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `selected Link without a pick can't be changed`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+        initialSelection = PaymentSelection.Link(brand = LinkBrand.Link),
+        initialLinkInlineListOptions = changeableLinkPick,
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().selection).isEqualTo(
+                PaymentMethodVerticalLayoutInteractor.Selection.New(
+                    code = "link",
+                    changeDetails = null,
+                    canBeChanged = false,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `Link pick details are kept when the Link email changes`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+        initialSelection = linkSelectionWithPick,
+        initialLinkInlineListOptions = changeableLinkPick,
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().selection.changeDetails())
+                .isEqualTo(TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.paymentOptionLabel)
+
+            walletsState.value = inlineLinkAndGooglePayWalletState.copy(
+                link = WalletsState.Link(
+                    state = LinkButtonState.Email("new@email.com"),
+                    linkBrand = LinkBrand.Link,
+                ),
+            )
+
+            val state = awaitItem()
+            assertThat(state.displayablePaymentMethods.first { it.code == "link" }.subtitle)
+                .isEqualTo("new@email.com".resolvableString)
+            assertThat(state.selection.changeDetails())
+                .isEqualTo(TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.paymentOptionLabel)
+        }
+    }
+
+    @Test
+    fun `card shows in place of the Link row while inline Link verification has a card`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+        initialLinkInlineListOptions = changeableLinkPick,
+        initialLinkInlineCard = linkInlineCardUi,
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().linkInlineCard).isEqualTo(
+                PaymentMethodVerticalLayoutInteractor.LinkInlineCard(
+                    ui = linkInlineCardUi,
+                    index = 0,
+                    isFirst = true,
+                    isLast = false,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `card is removed when inline Link verification hides it`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialWalletsState = inlineLinkAndGooglePayWalletState,
+        initialLinkInlineListOptions = changeableLinkPick,
+        initialLinkInlineCard = linkInlineCardUi,
+    ) {
+        interactor.state.test {
+            assertThat(awaitItem().linkInlineCard).isNotNull()
+
+            linkInlineList.card.value = null
+
+            assertThat(awaitItem().linkInlineCard).isNull()
+        }
+    }
+
+    @Test
+    fun `card isn't shown without a Link row to replace`() = runScenario(
+        paymentMethodMetadata = metadataWithOnlyPaymentMethodTypes,
+        initialLinkInlineListOptions = changeableLinkPick,
+        initialLinkInlineCard = linkInlineCardUi,
+    ) {
+        interactor.state.test {
+            val state = awaitItem()
+            assertThat(state.displayablePaymentMethods.map { it.code }).doesNotContain("link")
+            assertThat(state.linkInlineCard).isNull()
+        }
+    }
+
+    @Test
+    fun `tapping the card's code boxes is forwarded to inline Link verification`() = runScenario {
+        interactor.handleViewAction(ViewAction.LinkInlineCardAction.CodeTapped)
+
+        linkInlineList.codeTappedCalls.awaitItem()
+    }
+
+    @Test
+    fun `closing the card is forwarded to inline Link verification`() = runScenario {
+        interactor.handleViewAction(ViewAction.LinkInlineCardAction.Close)
+
+        linkInlineList.closeCalls.awaitItem()
+    }
+
+    @Test
+    fun `switching accounts from the card is forwarded to inline Link verification`() = runScenario {
+        interactor.handleViewAction(ViewAction.LinkInlineCardAction.SwitchAccount)
+
+        linkInlineList.switchAccountCalls.awaitItem()
+    }
+
+    @Test
+    fun `tapping a card action is forwarded to inline Link verification`() = runScenario {
+        interactor.handleViewAction(
+            ViewAction.LinkInlineCardAction.ActionTapped(EmbeddedLinkInlineCardState.Action.Email)
+        )
+
+        assertThat(linkInlineList.actionCalls.awaitItem()).isEqualTo(EmbeddedLinkInlineCardState.Action.Email)
+    }
+
+    private val linkInlineCardUi = EmbeddedLinkInlineCardUi(
+        state = EmbeddedLinkInlineVerificationCardScreenshotTest.CARD_STATE,
+        otpElement = OTPElementFactory.create(),
+        linkBrand = LinkBrand.Link,
+    )
+
+    private fun PaymentMethodVerticalLayoutInteractor.Selection?.changeDetails(): ResolvableString? {
+        return (this as? PaymentMethodVerticalLayoutInteractor.Selection.New)?.changeDetails
+    }
+
+    private val linkSelectionWithPick = PaymentSelection.Link(
+        brand = LinkBrand.Link,
+        selectedPayment = LinkPaymentMethod.ConsumerPaymentDetails(
+            details = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
+            collectedCvc = null,
+            billingPhone = null,
+        ),
+    )
+
+    private val changeableLinkPick = EmbeddedLinkInlineListOptions(
+        placesLinkFirst = true,
+        linkPickIsChangeable = true,
+    )
+
+    private val inlineLinkAndGooglePayWalletState by lazy {
+        linkAndGooglePayWalletState.copy(walletsAllowedInHeader = emptyList())
+    }
+
     private val linkAndGooglePayWalletState = WalletsState(
         link = WalletsState.Link(
             state = LinkButtonState.Email("email@email.com"),
@@ -2287,6 +2508,8 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
         updateMandateText: ((mandateText: ResolvableString?, showAbove: Boolean) -> Unit)? = null,
         promotionsHelper: PaymentMethodMessagePromotionsHelper? = null,
         featuredInstitutions: FeaturedInstitutions? = null,
+        initialLinkInlineListOptions: EmbeddedLinkInlineListOptions = EmbeddedLinkInlineListOptions.Disabled,
+        initialLinkInlineCard: EmbeddedLinkInlineCardUi? = null,
         testBlock: suspend TestParams.() -> Unit
     ) {
         val processing: MutableStateFlow<Boolean> = MutableStateFlow(initialProcessing)
@@ -2300,6 +2523,10 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
             MutableStateFlow(initialMostRecentlySelectedSavedPaymentMethod)
         val walletsState = MutableStateFlow(initialWalletsState)
         val linkAccount = MutableStateFlow(LinkAccountUpdate.Value(account = null))
+        val linkInlineList = FakeEmbeddedLinkInlineList(
+            initialListOptions = initialLinkInlineListOptions,
+            initialCard = initialLinkInlineCard,
+        )
         val canRemove = MutableStateFlow(true)
         val isCurrentScreen: MutableStateFlow<Boolean> = MutableStateFlow(initialIsCurrentScreen)
         val paymentMethodIncentiveInteractor = PaymentMethodIncentiveInteractor(incentive)
@@ -2370,6 +2597,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
             },
             updateMandateText = updateMandateText,
             linkAccount = linkAccount,
+            linkInlineList = linkInlineList,
             paymentMethodMessagePromotionsHelper = promotionsHelper,
             featuredInstitutions = featuredInstitutions,
         )
@@ -2387,6 +2615,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
             paymentMethodsSource = paymentMethods,
             walletsState = walletsState,
             linkAccountSource = linkAccount,
+            linkInlineList = linkInlineList,
             interactor = interactor,
             canRemove = canRemove,
             transitionToManageScreenTurbine = transitionToManageScreenTurbine,
@@ -2417,6 +2646,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
         val paymentMethodsSource: MutableStateFlow<List<PaymentMethod>>,
         val walletsState: MutableStateFlow<WalletsState?>,
         val linkAccountSource: MutableStateFlow<LinkAccountUpdate.Value>,
+        val linkInlineList: FakeEmbeddedLinkInlineList,
         val canRemove: MutableStateFlow<Boolean>,
         val interactor: PaymentMethodVerticalLayoutInteractor,
         val transitionToManageScreenTurbine: ReceiveTurbine<Unit>,
@@ -2439,6 +2669,7 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
             reportFormShownTurbine.ensureAllEventsConsumed()
             onFormFieldValuesChangedTurbine.ensureAllEventsConsumed()
             visibilitySnapshotTurbine.ensureAllEventsConsumed()
+            linkInlineList.ensureAllEventsConsumed()
         }
     }
 }

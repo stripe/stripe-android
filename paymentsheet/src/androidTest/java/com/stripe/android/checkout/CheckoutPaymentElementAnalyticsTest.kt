@@ -26,13 +26,14 @@ import com.stripe.android.networktesting.TestApiKeys
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.utils.GooglePayRepositoryTestRule
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.validateAnalyticsRequest
 import com.stripe.android.testing.waitUntilWithIdle
 import com.stripe.paymentelementtestpages.BillingDetailsPage
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.mockwebserver.MockResponse
@@ -56,7 +57,8 @@ internal class CheckoutPaymentElementAnalyticsTest {
     }
 
     private val contentPage = EmbeddedContentPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
     private val billingDetailsPage = BillingDetailsPage(testRules.compose)
 
     @Test
@@ -160,7 +162,7 @@ internal class CheckoutPaymentElementAnalyticsTest {
         networkRule.validateCheckoutSessionAnalyticsRequest("mc_dismiss")
         // The session refresh reloads the Payment Element with the kept card selection.
         networkRule.validateCheckoutSessionAnalyticsRequest("mc_initial_displayed_payment_methods")
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
 
         testRules.compose.waitUntilWithIdle {
             controller.session.value?.totals?.total?.minorUnitsAmount == UPDATED_TOTAL.toLong()

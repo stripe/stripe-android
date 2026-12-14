@@ -1,6 +1,7 @@
 package com.stripe.android.financialconnections.networking
 
 import com.stripe.android.financialconnections.domain.CachedPartnerAccount
+import com.stripe.android.financialconnections.model.ClientUpdateResponse
 import com.stripe.android.financialconnections.model.LinkAccountSessionPaymentAccount
 import com.stripe.android.financialconnections.model.NetworkedAccountsList
 import com.stripe.android.financialconnections.model.PartnerAccount
@@ -62,6 +63,21 @@ internal abstract class AbsFinancialConnectionsAccountsRepository : FinancialCon
         clientSecret: String,
         linkedAccounts: Set<String>,
     ) {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun getMicrodepositStatus(clientSecret: String): ClientUpdateResponse {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun postVerifyMicrodeposit(
+        clientSecret: String,
+        amounts: List<Int>,
+    ): ClientUpdateResponse {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun postDetachPaymentAccount(clientSecret: String): ClientUpdateResponse {
         TODO("Not yet implemented")
     }
 }

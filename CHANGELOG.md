@@ -3,6 +3,25 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+## 24.2.0 - 2026-12-14
+
+### Connect
+* [CHANGED] The notification banner embedded component is now generally available. Removed the `@PrivatePreviewConnectSDK` annotations from `EmbeddedComponentManager.createNotificationBannerView`, `NotificationBannerProps`, and `NotificationBannerListener`.
+
+### Financial Connections
+* [FIXED] Fixed an issue where the institution picker did not offer manual bank account entry when a search returned no results or failed.
+
+### PaymentSheet
+* [FIXED] Fixed a crash that could occur in `EmbeddedPaymentElement` when its parent measured its intrinsic height.
+* [Changed] Updated the GoPay icon to the latest branding.
+* [Changed] The card form shows “Rescan card” after a successful card scan.
+
+### Financial Connections
+* [ADDED] Support for instant micro-deposit verification of manually entered US bank accounts. When enabled for a session, customers can verify their bank account without leaving the flow by entering the amounts of two micro-deposits sent over instant rails.
+
+### Payments
+* [FIXED] Fixed a crash when a result from a Stripe screen, such as `PaymentLauncher`, `PaymentSheet`, or `CustomerSheet`, is delivered after the host activity is restored from saved state. If a `PaymentLauncher` or `CustomerSheet` result still cannot be read, the callback now receives a failure.
+
 ## 24.1.0 - 2026-12-07
 
 ### Mobile Checkout Elements (private preview)
@@ -15,6 +34,9 @@ NEXT_VERSION_BUMP: PATCH
 * [FIXED] Fixed an issue where clearing a field prefilled from `defaultBillingDetails` still attached the default value, and kept the payment button enabled for required fields, when `billingDetailsCollectionConfiguration.attachDefaultsToPaymentMethod` is `true`.
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
 * [FIXED] Fixed an issue where `PaymentSheet.FlowController` could keep a previous customer's Link sign-in and Link payment option when it was configured after `PaymentSheet.resetCustomer()` was called or for a different customer.
+
+### Crypto Onramp
+* [ADDED] Crypto Onramp requests made before `configure` fail with a `StripeCryptoOnrampError` with code `onramp_not_configured`.
 
 ## 24.0.0 - 2026-11-30
 

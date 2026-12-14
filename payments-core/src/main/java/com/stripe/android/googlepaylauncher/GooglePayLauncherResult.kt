@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Parcel
 import androidx.core.os.bundleOf
 import com.google.android.gms.common.api.Status
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.ShippingInformation
 import com.stripe.android.view.ActivityStarter
@@ -56,7 +57,10 @@ internal sealed class GooglePayLauncherResult : ActivityStarter.Result {
          */
         @JvmStatic
         fun fromIntent(intent: Intent?): GooglePayLauncherResult {
-            val result = intent?.getParcelableExtra<GooglePayLauncherResult>(ActivityStarter.Result.EXTRA)
+            val result = intent?.getParcelableResultExtra(
+                ActivityStarter.Result.EXTRA,
+                GooglePayLauncherResult::class.java
+            )
             return result ?: Error(
                 exception = IllegalStateException(
                     "Error while processing result from Google Pay."

@@ -38,7 +38,9 @@ internal fun CheckoutSessionResponse.asCheckoutSession(
         presentmentDetails = adaptivePricingInfo?.let {
             Session.PresentmentDetails(it.activePresentmentCurrency)
         },
-        discountAmounts = emptyList(),
+        discountAmounts = totalSummary.totalDiscountAmounts.map {
+            it.asDiscountAmount(presentmentCurrency, locale)
+        },
         email = fixedEmail ?: collectedEmail,
         orderSummaryItems = checkoutItems.map { it.asOrderSummaryItem(locale) },
         minorUnitsAmountDivisor = 10.0.pow(currencyDigits(presentmentCurrency)).toInt(),
@@ -141,12 +143,26 @@ private fun CheckoutSessionResponse.TaxAmount.asTaxAmount(
     )
 }
 
+private fun CheckoutSessionResponse.DiscountAmount.asDiscountAmount(
+    currency: String,
+    locale: Locale,
+): Session.DiscountAmount {
+    val publicAmount = amount(amount, currency, locale)
+    return Session.DiscountAmount(
+        amount = publicAmount.amount,
+        minorUnitsAmount = publicAmount.minorUnitsAmount,
+        displayName = displayName,
+        promotionCode = promotionCode,
+        percentOff = percentOff,
+    )
+}
+
 private fun CheckoutSessionResponse.totals(currency: String, locale: Locale): Session.Totals {
     return Session.Totals(
         subtotal = amount(totalSummary.subtotal, currency, locale),
         taxExclusive = amount(totalSummary.taxExclusive, currency, locale),
         taxInclusive = amount(totalSummary.taxInclusive, currency, locale),
-        discount = amount(0L, currency, locale),
+        discount = amount(totalSummary.totalDiscountAmounts.sumOf { it.amount }, currency, locale),
         total = amount(totalSummary.total, currency, locale),
     )
 }

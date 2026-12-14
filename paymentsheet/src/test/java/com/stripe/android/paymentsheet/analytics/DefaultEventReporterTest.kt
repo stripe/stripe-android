@@ -87,7 +87,7 @@ class DefaultEventReporterTest {
             )
         )
 
-        val request = analyticsRequestV2Executor.enqueueCalls.awaitItem()
+        val request = analyticsRequestExecutor.requestTurbine.awaitItem()
         assertThat(request.eventName).isEqualTo("elements.experiment_exposure")
     }
 
@@ -107,13 +107,13 @@ class DefaultEventReporterTest {
 
         eventReporter.onExperimentExposure(experiment, paymentMethodMetadata = metadata)
 
-        val request = analyticsRequestV2Executor.enqueueCalls.awaitItem()
+        val request = analyticsRequestExecutor.requestTurbine.awaitItem()
         assertThat(request.eventName).isEqualTo("elements.experiment_exposure")
-        assertThat(request.params.toMap()).containsAtLeast(
+        assertThat(request.params).containsAtLeast(
             "experiment_retrieved", "ocs_mobile_preselect_link",
             "arb_id", "arb_123",
             "assignment_group", "control_test",
-            "example_from_test", "true",
+            "example_from_test", true,
             "payment_method_orientation", "horizontal",
             "dimensions-in_app_elements_integration_type", "flowcontroller",
             "dimensions-has_saved_payment_method", "false",
@@ -142,7 +142,7 @@ class DefaultEventReporterTest {
 
         eventReporter.onExperimentExposure(experiment, paymentMethodMetadata = metadata)
 
-        val request = analyticsRequestV2Executor.enqueueCalls.awaitItem()
+        val request = analyticsRequestExecutor.requestTurbine.awaitItem()
         assertThat(request.eventName).isEqualTo("elements.experiment_exposure")
         assertThat(request.params.toMap()).containsAtLeast(
             "experiment_retrieved", "ocs_mobile_embedded_link_inline_otp",
@@ -185,7 +185,7 @@ class DefaultEventReporterTest {
 
         eventReporter.onExperimentExposure(experiment, paymentMethodMetadata = metadata)
 
-        val request = analyticsRequestV2Executor.enqueueCalls.awaitItem()
+        val request = analyticsRequestExecutor.requestTurbine.awaitItem()
         assertThat(request.params.toMap()).containsAtLeast(
             "dimensions-embedded_row_style", "floating_button",
             "dimensions-embedded_form_sheet_action", "continue",
@@ -1679,7 +1679,6 @@ class DefaultEventReporterTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val testDispatcher = UnconfinedTestDispatcher()
         val analyticsRequestExecutor = FakeAnalyticsRequestExecutor()
-        val analyticsRequestV2Executor = FakeAnalyticsRequestV2Executor()
         val paymentAnalyticsRequestFactory = PaymentAnalyticsRequestFactory(
             context = context,
             publishableKey = DEFAULT_API_CONFIG.publishableKey,
@@ -1710,7 +1709,6 @@ class DefaultEventReporterTest {
             context = context,
             mode = EventReporter.Mode.Complete,
             analyticsRequestExecutor = analyticsRequestExecutor,
-            analyticsRequestV2Executor = analyticsRequestV2Executor,
             paymentAnalyticsRequestFactory = paymentAnalyticsRequestFactory,
             durationProvider = durationProvider,
             analyticEventCallbackProvider = analyticEventCallbackProvider,
@@ -1722,7 +1720,6 @@ class DefaultEventReporterTest {
         val scenario = Scenario(
             eventReporter = eventReporter,
             analyticsRequestExecutor = analyticsRequestExecutor,
-            analyticsRequestV2Executor = analyticsRequestV2Executor,
             durationProvider = durationProvider,
             paymentMethodMetadataStack = paymentMethodMetadataStack,
             analyticsEventTurbine = analyticsEventTurbine,
@@ -1732,7 +1729,6 @@ class DefaultEventReporterTest {
         block(scenario)
 
         analyticsRequestExecutor.validate()
-        analyticsRequestV2Executor.validate()
         durationProvider.validate()
         assertThat(paymentMethodMetadataStack).isEmpty()
         userFacingLoggerTurbine.ensureAllEventsConsumed()
@@ -1742,7 +1738,6 @@ class DefaultEventReporterTest {
     private data class Scenario(
         val eventReporter: DefaultEventReporter,
         val analyticsRequestExecutor: FakeAnalyticsRequestExecutor,
-        val analyticsRequestV2Executor: FakeAnalyticsRequestV2Executor,
         val durationProvider: FakeDurationProvider,
         val paymentMethodMetadataStack: Stack<PaymentMethodMetadata?>,
         val analyticsEventTurbine: Turbine<AnalyticEvent>,

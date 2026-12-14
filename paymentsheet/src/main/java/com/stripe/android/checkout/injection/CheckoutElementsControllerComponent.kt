@@ -30,7 +30,7 @@ import com.stripe.android.common.taptoadd.TapToAddConnectionModule
 import com.stripe.android.core.injection.CoreCommonModule
 import com.stripe.android.core.injection.CoroutineContextModule
 import com.stripe.android.core.injection.ViewModelScope
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.RealUserFacingLogger
@@ -59,6 +59,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.InternalRowSelectionCallback
 import com.stripe.android.paymentelement.embedded.content.EmbeddedHostProcessing
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSelectionChooser
+import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
 import com.stripe.android.paymentelement.embedded.linkinline.NoEmbeddedLinkInlineVerificationGateModule
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.core.analytics.RealErrorReporter
@@ -89,11 +90,13 @@ import com.stripe.android.paymentsheet.repositories.SavedPaymentMethodRepository
 import com.stripe.android.paymentsheet.state.CreateLinkState
 import com.stripe.android.paymentsheet.state.DefaultAnalyticsMetadataFactory
 import com.stripe.android.paymentsheet.state.DefaultCreateLinkState
+import com.stripe.android.paymentsheet.state.DefaultElementsSessionLoader
 import com.stripe.android.paymentsheet.state.DefaultLinkAccountStatusProvider
 import com.stripe.android.paymentsheet.state.DefaultPaymentElementLoader
 import com.stripe.android.paymentsheet.state.DefaultPaymentMethodFilter
 import com.stripe.android.paymentsheet.state.DefaultRetrieveCustomerEmail
 import com.stripe.android.paymentsheet.state.DefaultTapToAddAvailabilityFactory
+import com.stripe.android.paymentsheet.state.ElementsSessionLoader
 import com.stripe.android.paymentsheet.state.LinkAccountStatusProvider
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.paymentsheet.state.PaymentMethodFilter
@@ -149,6 +152,9 @@ import javax.inject.Singleton
 )
 internal interface CheckoutElementsControllerComponent {
     val checkoutElementsController: CheckoutElementsController
+    val stateHolder: CheckoutElementsControllerStateHolder
+    val customerStateHolder: CustomerStateHolder
+    val sheetStateHolder: SheetStateHolder
 
     @Component.Factory
     interface Factory {
@@ -170,6 +176,9 @@ internal interface CheckoutElementsControllerModule {
 
     @Binds
     fun bindsElementsSessionRepository(impl: RealElementsSessionRepository): ElementsSessionRepository
+
+    @Binds
+    fun bindsElementsSessionLoader(impl: DefaultElementsSessionLoader): ElementsSessionLoader
 
     @Binds
     fun bindsTapToAddAvailabilityFactory(impl: DefaultTapToAddAvailabilityFactory): TapToAddAvailabilityFactory
@@ -224,7 +233,7 @@ internal interface CheckoutElementsControllerModule {
     @Binds
     fun bindsPaymentAnalyticsRequestFactory(
         factory: PaymentAnalyticsRequestFactory
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 
     @Binds
     fun bindsEmbeddedSelectionChooser(impl: CheckoutSelectionChooser): EmbeddedSelectionChooser

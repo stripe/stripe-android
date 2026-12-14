@@ -11,17 +11,16 @@ import com.stripe.android.core.injection.ENABLE_LOGGING
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.injection.StripeNetworkClientModule
 import com.stripe.android.core.injection.UIContext
+import com.stripe.android.core.networking.AnalyticsRequestBackgroundEnqueuer
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
-import com.stripe.android.core.networking.AnalyticsRequestV2Storage
+import com.stripe.android.core.networking.AnalyticsRequestStorage
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
-import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.NetworkTypeDetector
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
+import com.stripe.android.core.networking.RealAnalyticsRequestBackgroundEnqueuer
+import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.core.networking.toRequestOptions
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.core.utils.IsWorkManagerAvailable
 import com.stripe.android.core.utils.RealIsWorkManagerAvailable
 import com.stripe.android.financialconnections.FinancialConnectionsSheetConfiguration
@@ -77,11 +76,7 @@ internal interface FinancialConnectionsSheetSharedModule {
 
     @Binds
     @ActivityRetainedScope
-    fun bindsAnalyticsRequestV2Storage(impl: RealAnalyticsRequestV2Storage): AnalyticsRequestV2Storage
-
-    @Binds
-    @ActivityRetainedScope
-    fun bindsAnalyticsRequestV2Executor(impl: DefaultAnalyticsRequestV2Executor): AnalyticsRequestV2Executor
+    fun bindsAnalyticsRequestStorage(impl: RealAnalyticsRequestStorage): AnalyticsRequestStorage
 
     @Binds
     @ActivityRetainedScope
@@ -90,6 +85,10 @@ internal interface FinancialConnectionsSheetSharedModule {
     @Binds
     @ActivityRetainedScope
     fun bindsConsumerSessionProvider(impl: RealConsumerSessionRepository): ConsumerSessionProvider
+
+    @Binds
+    @ActivityRetainedScope
+    fun bindsAnalyticsRequestExecutor(impl: DefaultAnalyticsRequestExecutor): AnalyticsRequestExecutor
 
     @Binds
     fun bindsIsLinkWithStripe(impl: RealIsLinkWithStripe): IsLinkWithStripe
@@ -158,7 +157,7 @@ internal interface FinancialConnectionsSheetSharedModule {
             context: Application,
             locale: Locale?,
             configuration: FinancialConnectionsSheetConfiguration,
-            requestExecutor: AnalyticsRequestV2Executor
+            requestExecutor: AnalyticsRequestExecutor
         ): FinancialConnectionsAnalyticsEventSender = DefaultFinancialConnectionsAnalyticsEventSender(
             context = context,
             configuration = configuration,
@@ -188,20 +187,24 @@ internal interface FinancialConnectionsSheetSharedModule {
 
         @Provides
         @ActivityRetainedScope
-        internal fun providesAnalyticsRequestExecutor(
-            executor: DefaultAnalyticsRequestExecutor
-        ): AnalyticsRequestExecutor = executor
+        internal fun providesAnalyticsRequestBackgroundEnqueuer(
+            context: Application,
+            storage: AnalyticsRequestStorage,
+            isWorkManagerAvailable: IsWorkManagerAvailable,
+        ): AnalyticsRequestBackgroundEnqueuer = RealAnalyticsRequestBackgroundEnqueuer(
+            context = context,
+            isWorkManagerAvailable = isWorkManagerAvailable,
+            storage = storage,
+        )
 
         @Provides
         @ActivityRetainedScope
         internal fun provideAnalyticsRequestFactory(
             application: Application,
             apiConfigurationProvider: Provider<ApiConfiguration.State>
-        ): AnalyticsRequestFactory {
-            return AnalyticsRequestFactory(
-                packageManager = application.packageManager,
-                packageName = application.packageName.orEmpty(),
-                packageInfo = application.packageInfo,
+        ): LegacyAnalyticsRequestFactory {
+            return LegacyAnalyticsRequestFactory(
+                context = application,
                 publishableKeyProvider = { apiConfigurationProvider.get().publishableKey },
                 networkTypeProvider = NetworkTypeDetector(application)::invoke,
             )

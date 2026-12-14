@@ -38,4 +38,6 @@ internal class LocalPaymentMethodsResolver(
             definitions.filter { it.supportedAsSavedPaymentMethod }.mapTo(this) { it.type }
             if (metadata.allowsLinkInSavedPaymentMethods) add(PaymentMethod.Type.Link)
         }
+    override val unrenderableDescriptions: List<PaymentMethodsResolver.UnrenderableDescription>
+        get() = emptyList()
 }

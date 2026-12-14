@@ -25,6 +25,7 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -95,7 +96,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             stateHolder.resultTurbine.expectNoEvents()
             testScope.runCurrent()
 
-            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Complete
+            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.SelectionReturned
             assertThat(result.checkoutSessionResponse?.id).isEqualTo(DEFAULT_CHECKOUT_SESSION_ID)
             stateHolder.resultTurbine.expectNoEvents()
             stateHolder.updateProcessingTurbine.expectNoEvents()
@@ -114,7 +115,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
-            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Complete
+            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.SelectionReturned
             assertThat(result).isEqualTo(
                 completeResult(
                     selection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
@@ -150,7 +151,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
-            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Complete
+            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.SelectionReturned
             assertThat(result.checkoutSessionResponse?.id).isEqualTo(DEFAULT_CHECKOUT_SESSION_ID)
         }
     }
@@ -288,15 +289,15 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         fun completeResult(
             selection: PaymentSelection? = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
             checkoutSessionResponse: CheckoutSessionResponse?,
-        ): EmbeddedActivityResult.Complete {
-            return EmbeddedActivityResult.Complete(
+        ): EmbeddedActivityResult.SelectionReturned {
+            return EmbeddedActivityResult.SelectionReturned(
                 selection = selection,
-                previousNewSelections = selectionHolder.previousNewSelections,
-                hasBeenConfirmed = false,
-                customerState = customerStateHolder.customer.value,
-                linkAccountInfo = LinkAccountUpdate.Value(null),
+                synced = SheetSyncedState(
+                    customerState = customerStateHolder.customer.value,
+                    linkAccountInfo = LinkAccountUpdate.Value(null),
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                ),
                 checkoutSessionResponse = checkoutSessionResponse,
-                shouldInvokeSelectionCallback = false,
                 launchMode = LAUNCH_MODE,
             )
         }

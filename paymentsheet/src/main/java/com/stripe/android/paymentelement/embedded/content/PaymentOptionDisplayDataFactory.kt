@@ -64,6 +64,7 @@ internal class PaymentOptionDisplayDataFactory @Inject constructor(
                 cardArtDrawableLoader.load(selection) ?: iconLoader.load(
                     icons = selection.icons,
                     useDarkThemeIcon = useDarkThemeIcon,
+                    scale = packet.scale,
                 )
             },
             billingDetails = selection.billingDetails?.toPaymentSheetBillingDetails(),

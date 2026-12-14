@@ -8,6 +8,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.checkoutSessionResponse
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
@@ -63,15 +64,15 @@ internal class DefaultSheetActivityContinueCoordinator @Inject constructor(
     private fun createResult(
         selection: PaymentSelection?,
         checkoutSessionResponse: CheckoutSessionResponse?,
-    ): EmbeddedActivityResult.Complete {
-        return EmbeddedActivityResult.Complete(
+    ): EmbeddedActivityResult.SelectionReturned {
+        return EmbeddedActivityResult.SelectionReturned(
             selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            hasBeenConfirmed = false,
-            customerState = customerStateHolder.customer.value,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+            synced = SheetSyncedState(
+                customerState = customerStateHolder.customer.value,
+                linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                previousNewSelections = selectionHolder.previousNewSelections,
+            ),
             checkoutSessionResponse = checkoutSessionResponse,
-            shouldInvokeSelectionCallback = false,
             launchMode = launchMode,
         )
     }

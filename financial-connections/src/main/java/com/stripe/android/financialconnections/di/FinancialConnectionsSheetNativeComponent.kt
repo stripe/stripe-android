@@ -13,6 +13,10 @@ import com.stripe.android.financialconnections.features.genericerror.GenericErro
 import com.stripe.android.financialconnections.features.institutionpicker.InstitutionPickerViewModel
 import com.stripe.android.financialconnections.features.linkaccountpicker.LinkAccountPickerViewModel
 import com.stripe.android.financialconnections.features.manualentry.ManualEntryViewModel
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntryAmountsVerificationViewModel
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntryFailedViewModel
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntryHavingTroubleViewModel
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.ManualEntrySendingMicrodepositViewModel
 import com.stripe.android.financialconnections.features.manualentrysuccess.ManualEntrySuccessViewModel
 import com.stripe.android.financialconnections.features.networkinglinkloginwarmup.NetworkingLinkLoginWarmupViewModel
 import com.stripe.android.financialconnections.features.networkinglinksignup.NetworkingLinkSignupViewModel
@@ -52,6 +56,10 @@ internal interface FinancialConnectionsSheetNativeComponent {
     val accountPickerViewModelFactory: AccountPickerViewModel.Factory
     val manualEntryViewModelFactory: ManualEntryViewModel.Factory
     val manualEntrySuccessViewModelFactory: ManualEntrySuccessViewModel.Factory
+    val manualEntrySendingMicrodepositViewModelFactory: ManualEntrySendingMicrodepositViewModel.Factory
+    val manualEntryAmountsVerificationViewModelFactory: ManualEntryAmountsVerificationViewModel.Factory
+    val manualEntryHavingTroubleViewModelFactory: ManualEntryHavingTroubleViewModel.Factory
+    val manualEntryFailedViewModelFactory: ManualEntryFailedViewModel.Factory
     val partnerAuthViewModelFactory: PartnerAuthViewModel.Factory
     val successViewModelFactory: SuccessViewModel.Factory
     val attachPaymentViewModelFactory: AttachPaymentViewModel.Factory

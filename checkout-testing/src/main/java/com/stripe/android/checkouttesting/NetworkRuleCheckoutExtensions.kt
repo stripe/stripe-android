@@ -2,6 +2,7 @@ package com.stripe.android.checkouttesting
 
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.RequestMatcher
+import com.stripe.android.networktesting.RequestMatchers.bodyPart
 import com.stripe.android.networktesting.RequestMatchers.host
 import com.stripe.android.networktesting.RequestMatchers.method
 import com.stripe.android.networktesting.RequestMatchers.path
@@ -63,6 +64,34 @@ fun NetworkRule.checkoutUpdate(
         method("POST"),
         path("/v1/checkout_client/$sessionId/update"),
         *requestMatchers,
+        responseFactory = responseFactory,
+    )
+}
+
+fun NetworkRule.promotionCodeApply(
+    code: String,
+    vararg requestMatchers: RequestMatcher,
+    sessionId: String = DEFAULT_CHECKOUT_SESSION_ID,
+    responseFactory: (MockResponse) -> Unit,
+) {
+    checkoutUpdate(
+        bodyPart("promotion_code[operation]", "apply"),
+        bodyPart("promotion_code[code]", code),
+        *requestMatchers,
+        sessionId = sessionId,
+        responseFactory = responseFactory,
+    )
+}
+
+fun NetworkRule.promotionCodeRemove(
+    vararg requestMatchers: RequestMatcher,
+    sessionId: String = DEFAULT_CHECKOUT_SESSION_ID,
+    responseFactory: (MockResponse) -> Unit,
+) {
+    checkoutUpdate(
+        bodyPart("promotion_code[operation]", "remove"),
+        *requestMatchers,
+        sessionId = sessionId,
         responseFactory = responseFactory,
     )
 }

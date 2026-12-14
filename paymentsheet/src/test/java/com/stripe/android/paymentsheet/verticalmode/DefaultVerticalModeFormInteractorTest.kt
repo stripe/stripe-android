@@ -59,6 +59,7 @@ import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import com.stripe.android.utils.shouldAutomaticallyLaunchCardScan
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
@@ -77,9 +78,12 @@ internal class DefaultVerticalModeFormInteractorTest {
 
     private val closeInteractorRule = CleanupTestRule(DefaultVerticalModeFormInteractor::close)
 
+    private val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
+
     @get:Rule
     val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
         .around(closeInteractorRule)
+        .around(coroutineScopeCleanupRule)
 
     @Test
     fun `state is updated when processing emits`() = runScenario(selectedPaymentMethodCode = "card") {
@@ -259,7 +263,7 @@ internal class DefaultVerticalModeFormInteractorTest {
 
     @Test
     fun `closing embedded form interactor does not cancel parent scope`() {
-        val parentScope = TestScope(UnconfinedTestDispatcher())
+        val parentScope = TestScope(UnconfinedTestDispatcher()).also { coroutineScopeCleanupRule.track(it) }
         val interactor = createEmbeddedFormInteractor(viewModelScope = parentScope)
 
         interactor.close()
@@ -351,7 +355,7 @@ internal class DefaultVerticalModeFormInteractorTest {
         paymentMethodMetadata: PaymentMethodMetadata = PaymentMethodMetadataFactory.create(),
         configuration: EmbeddedPaymentElement.Configuration =
             EmbeddedConfirmationStateFixtures.defaultState().configuration,
-        viewModelScope: CoroutineScope = TestScope(UnconfinedTestDispatcher()),
+        viewModelScope: CoroutineScope = coroutineScopeCleanupRule.track(TestScope(UnconfinedTestDispatcher())),
         paymentSelection: PaymentSelection? = null,
         paymentMethodCode: String = "card",
         hasSavedPaymentMethods: Boolean = false,
@@ -362,7 +366,7 @@ internal class DefaultVerticalModeFormInteractorTest {
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
             configuration = configuration,
-            coroutineScope = TestScope(UnconfinedTestDispatcher()),
+            coroutineScope = coroutineScopeCleanupRule.track(TestScope(UnconfinedTestDispatcher())),
             onClickDelegate = OnClickDelegateOverrideImpl(),
             eventReporter = FakeEventReporter(),
             primaryButtonExperiment = FakePrimaryButtonExperiment(),

@@ -33,6 +33,7 @@ import com.stripe.paymentelementnetwork.CardPaymentMethodDetails
 import com.stripe.paymentelementnetwork.setupPaymentMethodDetachResponse
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import com.stripe.paymentelementtestpages.EditPage
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,7 +61,7 @@ internal class FlowControllerAnalyticsTest(
 
     private val composeTestRule = testRules.compose
 
-    private val page: PaymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val page: SheetPage = SheetPage(composeTestRule)
     private val editPage = EditPage(testRules.compose)
 
     private val card1 = CardPaymentMethodDetails("pm_12345", "4242")

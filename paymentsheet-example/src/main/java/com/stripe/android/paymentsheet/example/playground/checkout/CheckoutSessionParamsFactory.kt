@@ -25,6 +25,7 @@ internal object CheckoutSessionParamsFactory {
         val shippingAddressCollection = settings[session.shippingAddressCollection]
         val billingAddressCollection = settings[session.billingAddressCollection]
         val invoiceCreation = settings[session.invoiceCreation]
+        val allowPromotionCodes = settings[session.allowPromotionCodes]
         val email = resolvedEmail(settings)
         val currency = settings[session.currency].value
 
@@ -44,6 +45,7 @@ internal object CheckoutSessionParamsFactory {
             putCart(currency)
             putAllowedPaymentMethodTypes(settings)
             putInvoiceCreation(invoiceCreation)
+            putAllowPromotionCodes(allowPromotionCodes)
             putTaxAndAddresses(automaticTax, billingAddressCollection, shippingAddressCollection)
             putCustomer(
                 customerId,
@@ -99,6 +101,12 @@ internal object CheckoutSessionParamsFactory {
                     put("enabled", true)
                 },
             )
+        }
+    }
+
+    private fun JsonObjectBuilder.putAllowPromotionCodes(enabled: Boolean) {
+        if (enabled) {
+            put("allow_promotion_codes", true)
         }
     }
 

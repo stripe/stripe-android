@@ -29,9 +29,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,27 +78,69 @@ internal fun FeaturedInstitutionIcons(
         exit = ExitTransition.None,
         modifier = modifier.clearAndSetSemantics {},
     ) {
-        BoxWithConstraints {
-            when {
-                maxWidth >= FullWidth -> {
-                    ReportShown(featuredInstitutions)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(IconSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        icons.take(FIXED_ICON_COUNT).forEach { icon ->
-                            InstitutionIcon(icon)
+        // BoxWithConstraints throws on intrinsic queries, so this Layout answers them.
+        Layout(
+            content = {
+                BoxWithConstraints {
+                    when {
+                        maxWidth >= FullWidth -> {
+                            ReportShown(featuredInstitutions)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(IconSpacing),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                icons.take(FIXED_ICON_COUNT).forEach { icon ->
+                                    InstitutionIcon(icon)
+                                }
+                                RotatingInstitutionIcon(icons.drop(FIXED_ICON_COUNT))
+                            }
                         }
-                        RotatingInstitutionIcon(icons.drop(FIXED_ICON_COUNT))
+                        maxWidth >= IconSize -> {
+                            ReportShown(featuredInstitutions)
+                            RotatingInstitutionIcon(icons)
+                        }
                     }
                 }
-                maxWidth >= IconSize -> {
-                    ReportShown(featuredInstitutions)
-                    RotatingInstitutionIcon(icons)
-                }
-            }
+            },
+            measurePolicy = FeaturedInstitutionIconsMeasurePolicy,
+        )
+    }
+}
+
+/**
+ * Measures the icons as they are, and answers intrinsic queries without asking them: the icons are
+ * one icon tall, fill every slot at [FullWidth], and can shrink to nothing.
+ */
+private object FeaturedInstitutionIconsMeasurePolicy : MeasurePolicy {
+    override fun MeasureScope.measure(
+        measurables: List<Measurable>,
+        constraints: Constraints,
+    ): MeasureResult {
+        val placeable = measurables.single().measure(constraints)
+        return layout(placeable.width, placeable.height) {
+            placeable.placeRelative(0, 0)
         }
     }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurables: List<IntrinsicMeasurable>,
+        height: Int,
+    ): Int = 0
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurables: List<IntrinsicMeasurable>,
+        height: Int,
+    ): Int = FullWidth.roundToPx()
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(
+        measurables: List<IntrinsicMeasurable>,
+        width: Int,
+    ): Int = IconSize.roundToPx()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+        measurables: List<IntrinsicMeasurable>,
+        width: Int,
+    ): Int = IconSize.roundToPx()
 }
 
 @Composable

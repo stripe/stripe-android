@@ -3,7 +3,7 @@ package com.stripe.android.link.serialization
 import android.content.Context
 import android.os.Build
 import android.util.Base64
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethod
@@ -55,7 +55,7 @@ internal data class PopupPayload(
 
     @SerialName("loggerMetadata")
     val loggerMetadata: Map<String, String> = mapOf(
-        MOBILE_SESSION_ID_KEY to AnalyticsRequestFactory.sessionId.toString()
+        MOBILE_SESSION_ID_KEY to LegacyAnalyticsRequestFactory.sessionId.toString()
     )
 
     @SerialName("experiments")

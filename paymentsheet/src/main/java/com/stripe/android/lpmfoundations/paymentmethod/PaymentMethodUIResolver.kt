@@ -34,8 +34,9 @@ internal class PaymentMethodUIResolver(
         code: PaymentMethodCode,
         formElementsProvider: () -> List<FormElement>,
     ): FormHelper.FormType {
+        val method = resolver.resolve(code) ?: metadata.additionalPaymentMethodForCode(code)
         // A known native method can require interaction even when it is unavailable on this intent.
-        val factory = metadata.additionalPaymentMethodForCode(code)?.uiDefinitionFactory(metadata)
+        val factory = method?.uiDefinitionFactory(metadata)
             ?: PaymentMethodRegistry.definitionsByCode[code]?.uiDefinitionFactory(metadata)
         return factory?.formType(formElementsProvider) ?: FormHelper.FormType.Empty
     }
@@ -59,6 +60,7 @@ private fun ResolvedPaymentMethod.uiDefinitionFactory(
     metadata: PaymentMethodMetadata,
 ): UiDefinitionFactory = when (this) {
     is ResolvedPaymentMethod.Native -> definition.uiDefinitionFactory(metadata)
+    is ResolvedPaymentMethod.ServerDriven -> ServerUiDefinitionFactory(spec)
     is ResolvedPaymentMethod.External -> ExternalPaymentMethodUiDefinitionFactory(spec)
     is ResolvedPaymentMethod.Custom -> CustomPaymentMethodUiDefinitionFactory(configuration)
 }

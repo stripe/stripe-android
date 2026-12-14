@@ -7,7 +7,7 @@ import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.PaymentConfiguration
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.link.account.CustomerResetGeneration
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.model.LinkBrand
@@ -82,7 +82,7 @@ class FlowControllerConfigurationHandlerTest {
         val configureErrors = Turbine<Throwable?>()
         val configurationHandler = createConfigurationHandler()
 
-        val beforeSessionId = AnalyticsRequestFactory.sessionId
+        val beforeSessionId = LegacyAnalyticsRequestFactory.sessionId
 
         val configuration = PaymentSheetFixtures.CONFIG_CUSTOMER_WITH_GOOGLEPAY.newBuilder()
             .appearance(
@@ -117,7 +117,7 @@ class FlowControllerConfigurationHandlerTest {
         assertThat(StripeTheme.primaryButtonStyle.shape.height).isEqualTo(80f)
 
         // Configure should regenerate the analytics sessionId.
-        assertThat(beforeSessionId).isNotEqualTo(AnalyticsRequestFactory.sessionId)
+        assertThat(beforeSessionId).isNotEqualTo(LegacyAnalyticsRequestFactory.sessionId)
     }
 
     @Test
@@ -135,7 +135,7 @@ class FlowControllerConfigurationHandlerTest {
         viewModel.previousConfigureRequest = configureRequest
         viewModel.paymentSelection = PaymentSelection.GooglePay
 
-        val beforeSessionId = AnalyticsRequestFactory.sessionId
+        val beforeSessionId = LegacyAnalyticsRequestFactory.sessionId
         configurationHandler.configure(
             scope = this,
             initializationMode = initializationMode,
@@ -151,7 +151,7 @@ class FlowControllerConfigurationHandlerTest {
         assertThat(viewModel.paymentSelection).isEqualTo(PaymentSelection.GooglePay)
 
         // Configure should not regenerate the analytics sessionId when using the same configuration.
-        assertThat(beforeSessionId).isEqualTo(AnalyticsRequestFactory.sessionId)
+        assertThat(beforeSessionId).isEqualTo(LegacyAnalyticsRequestFactory.sessionId)
     }
 
     @Test

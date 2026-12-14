@@ -7,12 +7,6 @@ import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.frauddetection.FraudDetectionDataRepository
 import com.stripe.android.core.injection.IOContext
-import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
-import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
-import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
-import com.stripe.android.core.networking.DefaultStripeNetworkClient
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
 import com.stripe.android.networking.StripeApiRepository
 import com.stripe.android.networking.StripeRepository
 import dagger.Binds
@@ -28,13 +22,8 @@ import kotlin.coroutines.CoroutineContext
  * provided elsewhere to use this module.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-@Module
+@Module(includes = [AnalyticsRequestExecutorModule::class])
 abstract class StripeRepositoryModule {
-    @Binds
-    internal abstract fun bindsAnalyticsRequestExecutor(
-        default: DefaultAnalyticsRequestExecutor
-    ): AnalyticsRequestExecutor
-
     @Binds
     internal abstract fun bindsStripeRepository(
         stripeApiRepository: StripeApiRepository
@@ -51,22 +40,6 @@ abstract class StripeRepositoryModule {
             context = context,
             apiConfigurationProvider = apiConfigurationProvider,
             workContext = workContext,
-        )
-
-        @Provides
-        fun providesAnalyticsRequestV2Executor(
-            application: Context,
-            @IOContext coroutineContext: CoroutineContext,
-            logger: Logger
-        ): AnalyticsRequestV2Executor = DefaultAnalyticsRequestV2Executor(
-            application,
-            networkClient = DefaultStripeNetworkClient(
-                logger = logger,
-                workContext = coroutineContext
-            ),
-            logger = logger,
-            storage = RealAnalyticsRequestV2Storage(application),
-            isWorkManagerAvailable = { false }
         )
     }
 }

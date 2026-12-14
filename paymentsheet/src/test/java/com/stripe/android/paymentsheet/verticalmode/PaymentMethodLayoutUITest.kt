@@ -386,6 +386,7 @@ internal class PaymentMethodLayoutUITest(
             availableSavedPaymentMethodAction = availableSavedPaymentMethodAction,
             mandate = mandate,
             linkBrand = LinkBrand.Link,
+            linkInlineCard = null,
         )
     }
 }

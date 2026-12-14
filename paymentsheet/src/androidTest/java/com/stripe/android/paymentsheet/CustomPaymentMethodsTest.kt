@@ -21,6 +21,7 @@ import com.stripe.android.paymentsheet.utils.ProductIntegrationTypeProvider
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runProductIntegrationTest
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +40,7 @@ internal class CustomPaymentMethodsTest(
     private val composeTestRule = testRules.compose
     private val networkRule = testRules.networkRule
 
-    private val page = PaymentSheetPage(composeTestRule)
+    private val page = SheetPage(composeTestRule)
     private val embeddedContentPage = EmbeddedContentPage(testRules.compose)
 
     @Test

@@ -1,7 +1,7 @@
 package com.stripe.android.model
 
 import com.google.common.truth.Truth.assertThat
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.version.StripeSdkVersion
 import org.junit.Test
 
@@ -39,7 +39,7 @@ class ClientAttributionMetadataTest {
         )
         assertThat(clientAttributionMetadataParams).containsEntry(
             "client_session_id",
-            AnalyticsRequestFactory.sessionId.toString()
+            LegacyAnalyticsRequestFactory.sessionId.toString()
         )
         assertThat(clientAttributionMetadataParams).containsEntry(
             "payment_method_selection_flow",

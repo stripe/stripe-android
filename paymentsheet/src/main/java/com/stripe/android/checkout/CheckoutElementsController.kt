@@ -828,7 +828,8 @@ class CheckoutElementsController @Inject internal constructor(
              */
             val minorUnitsAmount: Long,
             /**
-             * The display name of the discount.
+             * The display name of the discount. Empty when the discount has neither a coupon name nor a
+             * promotion code.
              */
             val displayName: String,
             /**

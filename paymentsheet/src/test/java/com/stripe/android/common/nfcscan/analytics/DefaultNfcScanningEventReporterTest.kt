@@ -1,16 +1,20 @@
 package com.stripe.android.common.nfcscan.analytics
 
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.nfcscan.scanner.GenericNfcScanningError
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.testing.FakeAnalyticsRequestExecutor
 import com.stripe.android.utils.FakeDurationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration.Companion.seconds
 
+@RunWith(RobolectricTestRunner::class)
 internal class DefaultNfcScanningEventReporterTest {
     @Test
     fun `onNfcScanStarted starts duration and fires event`() = runScenario {
@@ -142,10 +146,8 @@ internal class DefaultNfcScanningEventReporterTest {
         val reporter = DefaultNfcScanningEventReporter(
             durationProvider = durationProvider,
             analyticsRequestExecutor = analyticsRequestExecutor,
-            analyticsRequestFactory = AnalyticsRequestFactory(
-                packageManager = null,
-                packageInfo = null,
-                packageName = "",
+            analyticsRequestFactory = LegacyAnalyticsRequestFactory(
+                context = ApplicationProvider.getApplicationContext(),
                 publishableKeyProvider = { "" },
                 networkTypeProvider = { "" },
                 pluginTypeProvider = { null },

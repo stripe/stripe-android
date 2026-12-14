@@ -287,7 +287,7 @@ internal class ConfirmationTokenConfirmationInterceptor @AssistedInject construc
 
     private fun prepareConfirmationTokenClientContextParams(paymentMethodOptions: PaymentMethodOptionsParams?):
         ConfirmationTokenClientContextParams {
-        return with(intentConfiguration.toDeferredIntentParams()) {
+        return with(intentConfiguration.toDeferredIntentParams(paymentMethodCreationManual = null)) {
             val paymentMode = (mode as? DeferredIntentParams.Mode.Payment)
 
             ConfirmationTokenClientContextParams(

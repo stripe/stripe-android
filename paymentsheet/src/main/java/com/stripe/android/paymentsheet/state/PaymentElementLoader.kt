@@ -29,6 +29,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
+import com.stripe.android.lpmfoundations.paymentmethod.ServerPaymentMethodSpecFactory.Result.Invalid.Reason
 import com.stripe.android.lpmfoundations.paymentmethod.create
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailableLink
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailablePaymentMethods
@@ -365,8 +366,12 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         val prefetchedPaymentMethods = prefetchPaymentMethodsForLegacyEphemeralKey(configuration, apiConfiguration)
 
         val savedPaymentMethodSelection = retrieveSavedPaymentMethodSelection(configuration)
+        val integrationMetadata = initializationMode.integrationMetadata(
+            paymentElementCallbacks = PaymentElementCallbackReferences[paymentElementCallbackIdentifier]
+        )
         val elementsSession = loadSession(
             initializationMode = initializationMode,
+            integrationMetadata = integrationMetadata,
             configuration = configuration,
             savedPaymentMethodSelection = savedPaymentMethodSelection,
             apiConfiguration = apiConfiguration,
@@ -457,6 +462,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
                     isGooglePayReady = isGooglePayReady,
                     isGooglePaySupported = isGooglePaySupported,
                     initializationMode = initializationMode,
+                    integrationMetadata = integrationMetadata,
                     customerMetadata = customerMetadata,
                     clientAttributionMetadata = clientAttributionMetadata,
                     apiConfiguration = apiConfiguration,
@@ -509,7 +515,9 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             metadata = pmMetadata,
         )
 
-        if (!supportsIntent(pmMetadata)) {
+        val paymentMethods = PaymentMethodsResolver.create(pmMetadata)
+        reportUnrenderableDescriptions(paymentMethods.unrenderableDescriptions, apiConfiguration.publishableKey)
+        if (paymentMethods.supportedTypes.isEmpty()) {
             val requested = stripeIntent.paymentMethodTypes.joinToString(separator = ", ")
             throw PaymentSheetLoadingException.NoPaymentMethodTypesAvailable(requested)
         }
@@ -580,6 +588,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
 
     private suspend fun loadSession(
         initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
         configuration: CommonConfiguration,
         savedPaymentMethodSelection: SavedSelection.PaymentMethod?,
         apiConfiguration: ApiConfiguration.State,
@@ -592,6 +601,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             } else {
                 elementsSessionLoader(
                     initializationMode = initializationMode,
+                    integrationMetadata = integrationMetadata,
                     configuration = configuration,
                     savedPaymentMethodSelection = savedPaymentMethodSelection,
                     apiConfiguration = apiConfiguration,
@@ -633,6 +643,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         isGooglePayReady: Boolean,
         isGooglePaySupported: Boolean,
         initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
         customerMetadata: CustomerMetadata?,
         clientAttributionMetadata: ClientAttributionMetadata,
         apiConfiguration: ApiConfiguration.State,
@@ -648,10 +659,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         )
 
         logCustomPaymentMethodErrors(elementsSession.customPaymentMethods)
-
-        val integrationMetadata = initializationMode.integrationMetadata(
-            paymentElementCallbacks = PaymentElementCallbackReferences[paymentElementCallbackIdentifier]
-        )
 
         val isTapToAddAvailable = tapToAddAvailabilityFactory.isAvailable(
             elementsSession,
@@ -918,10 +925,25 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         }
     }
 
-    private fun supportsIntent(
-        metadata: PaymentMethodMetadata,
-    ): Boolean {
-        return PaymentMethodsResolver.create(metadata).supportedTypes.isNotEmpty()
+    private fun reportUnrenderableDescriptions(
+        descriptions: List<PaymentMethodsResolver.UnrenderableDescription>,
+        publishableKey: String,
+    ) {
+        for (description in descriptions) {
+            val unsupportedValue = when (description.reason) {
+                Reason.NoLightIcon -> "icon:no_files"
+                Reason.NoDisplayObject -> continue
+            }
+            errorReporter.report(
+                errorEvent = ErrorReporter.ExpectedErrorEvent.MOBILE_SESSION_PAYMENT_METHOD_DROPPED,
+                additionalNonPiiParams = mapOf(
+                    "payment_method_type" to description.code,
+                    "unsupported_value" to unsupportedValue,
+                    "fell_back_to_native" to description.usedFallback.toString(),
+                ),
+                publishableKeyOverride = publishableKey,
+            )
+        }
     }
 
     private fun reportSuccessfulLoad(

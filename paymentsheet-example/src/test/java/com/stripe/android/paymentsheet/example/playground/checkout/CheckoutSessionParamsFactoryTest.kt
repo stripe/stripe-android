@@ -33,6 +33,22 @@ class CheckoutSessionParamsFactoryTest {
     }
 
     @Test
+    fun `allow promotion codes is omitted by default`() = runScenario {
+        val params = createParams()
+
+        assertThat(params).doesNotContainKey("allow_promotion_codes")
+    }
+
+    @Test
+    fun `allow promotion codes is sent when enabled`() = runScenario {
+        settings.update(session.allowPromotionCodes, true)
+
+        val params = createParams()
+
+        assertThat(params["allow_promotion_codes"]).isEqualTo(JsonPrimitive(true))
+    }
+
+    @Test
     fun `default parameters contain fixed Elements cart`() = runScenario {
         val params = createParams()
 

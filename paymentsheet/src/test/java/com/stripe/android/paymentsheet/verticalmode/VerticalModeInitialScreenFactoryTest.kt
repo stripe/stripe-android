@@ -24,15 +24,20 @@ import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.state.WalletsState
 import com.stripe.android.paymentsheet.viewmodels.FakeBaseSheetViewModel
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.ViewModelStoreTestRule
 import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import kotlin.test.Test
 
 class VerticalModeInitialScreenFactoryTest {
+    private val viewModelStoreRule = ViewModelStoreTestRule()
+
     @get:Rule
-    val coroutineTestRule = CoroutineTestRule()
+    val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
+        .around(viewModelStoreRule)
 
     @Test
     fun `returns form screen when only one payment method available`() = runScenario(
@@ -153,10 +158,12 @@ class VerticalModeInitialScreenFactoryTest {
         paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper? = null,
         block: suspend Scenario.() -> Unit,
     ) = runTest {
-        val fakeViewModel = FakeBaseSheetViewModel.create(
-            paymentMethodMetadata = paymentMethodMetadata,
-            initialScreen = PaymentSheetScreen.Loading,
-            canGoBack = false,
+        val fakeViewModel = viewModelStoreRule.track(
+            FakeBaseSheetViewModel.create(
+                paymentMethodMetadata = paymentMethodMetadata,
+                initialScreen = PaymentSheetScreen.Loading,
+                canGoBack = false,
+            )
         )
         fakeViewModel.walletsStateSource.value = walletsState
 

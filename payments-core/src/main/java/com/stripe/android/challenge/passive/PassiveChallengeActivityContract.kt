@@ -5,8 +5,8 @@ import android.content.Intent
 import android.os.Parcelable
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.annotation.RestrictTo
-import androidx.core.os.BundleCompat
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.model.PassiveCaptchaParams
 import kotlinx.parcelize.Parcelize
 
@@ -22,9 +22,7 @@ class PassiveChallengeActivityContract :
     }
 
     override fun parseResult(resultCode: Int, intent: Intent?): PassiveChallengeActivityResult {
-        val result = intent?.extras?.let {
-            BundleCompat.getParcelable(it, EXTRA_RESULT, PassiveChallengeActivityResult::class.java)
-        }
+        val result = intent?.getParcelableResultExtra(EXTRA_RESULT, PassiveChallengeActivityResult::class.java)
         return result ?: PassiveChallengeActivityResult.Failed(Throwable("No result"))
     }
 

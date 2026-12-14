@@ -1,6 +1,7 @@
 package com.stripe.android.utils
 
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.PassiveCaptchaParams
 import com.stripe.android.model.StripeIntent
@@ -36,6 +37,7 @@ internal class FakeElementsSessionRepository(
         val linkDisallowedFundingSourceCreation: Set<String>,
         val apiConfiguration: ApiConfiguration.State,
         val mobileSessionConfig: MobileSession.Config?,
+        val integrationMetadata: IntegrationMetadata? = null,
     )
 
     var lastParams: Params? = null
@@ -50,6 +52,7 @@ internal class FakeElementsSessionRepository(
         apiConfiguration: ApiConfiguration.State,
         mobileSessionConfig: MobileSession.Config?,
         linkDisallowedFundingSourceCreation: Set<String>,
+        integrationMetadata: IntegrationMetadata?,
     ): Result<ElementsSession> {
         lastParams = Params(
             initializationMode = initializationMode,
@@ -61,6 +64,7 @@ internal class FakeElementsSessionRepository(
             linkDisallowedFundingSourceCreation = linkDisallowedFundingSourceCreation,
             apiConfiguration = apiConfiguration,
             mobileSessionConfig = mobileSessionConfig,
+            integrationMetadata = integrationMetadata,
         )
         return if (error != null) {
             Result.failure(error)

@@ -68,9 +68,7 @@ class PaymentLauncherViewModelAnalyticsTest {
     )
 
     private val analyticsRequestFactory = PaymentAnalyticsRequestFactory(
-        packageManager = null,
-        packageInfo = null,
-        packageName = "com.stripe.test",
+        context = ApplicationProvider.getApplicationContext(),
         publishableKeyProvider = { ApiKeyFixtures.FAKE_PUBLISHABLE_KEY },
         networkTypeProvider = { null },
     )
@@ -606,9 +604,10 @@ class PaymentLauncherViewModelAnalyticsTest {
                 lazyPaymentIntentFlowResultProcessor = { paymentIntentFlowResultProcessor },
                 lazySetupIntentFlowResultProcessor = { setupIntentFlowResultProcessor },
                 analyticsRequestExecutor = DefaultAnalyticsRequestExecutor(
-                    stripeNetworkClient = DefaultStripeNetworkClient(workContext = Dispatchers.IO),
-                    workContext = coroutineContext + Dispatchers.IO,
+                    networkClient = DefaultStripeNetworkClient(workContext = Dispatchers.IO),
                     logger = Logger.noop(),
+                    enqueuer = null,
+                    scope = CoroutineScope(coroutineContext + Dispatchers.IO),
                 ),
                 paymentAnalyticsRequestFactory = analyticsRequestFactory,
                 uiContext = dispatcher,

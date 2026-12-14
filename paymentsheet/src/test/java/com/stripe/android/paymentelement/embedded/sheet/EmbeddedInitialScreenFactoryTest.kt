@@ -31,6 +31,7 @@ import com.stripe.android.paymentsheet.ui.FakeUpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.UpdatePaymentMethodInteractor
 import com.stripe.android.paymentsheet.verticalmode.FakeManageScreenInteractor
 import com.stripe.android.paymentsheet.verticalmode.ManageScreenInteractor
+import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.utils.stateFlowOf
@@ -39,15 +40,21 @@ import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 
 internal class EmbeddedInitialScreenFactoryTest {
+    private val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
+
     @get:Rule
-    val coroutineTestRule = CoroutineTestRule()
+    val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
+        .around(coroutineScopeCleanupRule)
 
     @Test
     fun `create returns form screen for form launch mode`() = runScenario(
@@ -133,7 +140,7 @@ internal class EmbeddedInitialScreenFactoryTest {
         selection?.let(selectionHolder::setSelection)
         val customerStateHolder = FakeCustomerStateHolder(customerState = customerState)
         val eventReporter = FakeEventReporter()
-        val viewModelScope = TestScope(UnconfinedTestDispatcher())
+        val viewModelScope = TestScope(UnconfinedTestDispatcher()).also { coroutineScopeCleanupRule.track(it) }
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
         val promotionsHelper = FakePaymentMethodMessagePromotionsHelper()
         val continueCoordinator = FakeSheetActivityContinueCoordinator()

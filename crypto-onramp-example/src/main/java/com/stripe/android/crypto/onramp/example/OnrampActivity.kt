@@ -11,11 +11,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.crypto.onramp.OnrampCoordinator
 import com.stripe.android.crypto.onramp.example.ui.OnrampApp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 internal class OnrampActivity : ComponentActivity() {
 
-    private lateinit var onrampPresenter: OnrampCoordinator.Presenter
+    // Created once Onramp is configured, since the presenter reads the configuration when it's created.
+    private var onrampPresenter: OnrampCoordinator.Presenter? = null
 
     private val viewModel: OnrampViewModel by viewModels {
         OnrampViewModel.Factory()
@@ -26,7 +28,13 @@ internal class OnrampActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         FeatureFlags.nativeLinkEnabled.setEnabled(true)
-        onrampPresenter = viewModel.onrampCoordinator.createPresenter(this)
+
+        // When the Activity is recreated, Onramp is already configured, so this creates the
+        // presenter during onCreate.
+        lifecycleScope.launch {
+            viewModel.onrampConfigured.first { it }
+            onrampPresenter = viewModel.onrampCoordinator.createPresenter(this@OnrampActivity)
+        }
 
         observeViewModelEvents()
 
@@ -34,16 +42,16 @@ internal class OnrampActivity : ComponentActivity() {
             OnrampApp(
                 viewModel = viewModel,
                 onAuthenticateUser = ::authenticateUser,
-                onCollectPayment = onrampPresenter::collectPaymentMethod,
-                onStartVerification = onrampPresenter::verifyIdentity,
-                onShowUserAttestation = onrampPresenter::presentUserAttestation,
-                onShowTermsAndConditions = onrampPresenter::presentTermsAndConditionsIfNeeded,
-                onShowTermsOfService = onrampPresenter::presentTermsOfServiceIfNeeded,
+                onCollectPayment = { selection -> onrampPresenter?.collectPaymentMethod(selection) },
+                onStartVerification = { onrampPresenter?.verifyIdentity() },
+                onShowUserAttestation = { onrampPresenter?.presentUserAttestation() },
+                onShowTermsAndConditions = { onrampPresenter?.presentTermsAndConditionsIfNeeded() },
+                onShowTermsOfService = { onrampPresenter?.presentTermsOfServiceIfNeeded() },
                 onSubmitAddress = { address ->
-                    onrampPresenter.verifyKycInfo(address)
+                    onrampPresenter?.verifyKycInfo(address)
                 },
-                onVerifyKyc = { onrampPresenter.verifyKycInfo() },
-                onFulfillKycRequirement = onrampPresenter::fulfillKycRequirements,
+                onVerifyKyc = { onrampPresenter?.verifyKycInfo() },
+                onFulfillKycRequirement = { onrampPresenter?.fulfillKycRequirements() },
             )
         }
     }
@@ -55,7 +63,7 @@ internal class OnrampActivity : ComponentActivity() {
                     viewModel.checkoutEvent.collect { event ->
                         if (event == null) return@collect
 
-                        onrampPresenter.performCheckout(onrampSessionId = event.sessionId)
+                        onrampPresenter?.performCheckout(onrampSessionId = event.sessionId)
                         viewModel.clearCheckoutEvent()
                     }
                 }
@@ -64,7 +72,7 @@ internal class OnrampActivity : ComponentActivity() {
                     viewModel.authorizeEvent.collect { event ->
                         if (event == null) return@collect
 
-                        onrampPresenter.authorize(event.linkAuthIntentId)
+                        onrampPresenter?.authorize(event.linkAuthIntentId)
                         viewModel.clearAuthorizeEvent()
                     }
                 }
@@ -72,11 +80,10 @@ internal class OnrampActivity : ComponentActivity() {
         }
     }
 
-    private fun authenticateUser(oauthScopes: String) {
+    private fun authenticateUser() {
         lifecycleScope.launch {
-            val linkAuthIntentId = viewModel.createLinkAuthIntent(oauthScopes) ?: return@launch
-            viewModel.onAuthorize(linkAuthIntentId)
-            onrampPresenter.authorize(linkAuthIntentId)
+            val linkAuthIntentId = viewModel.createLinkAuthIntent() ?: return@launch
+            onrampPresenter?.authorize(linkAuthIntentId)
         }
     }
 }

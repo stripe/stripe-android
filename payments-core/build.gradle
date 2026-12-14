@@ -81,6 +81,7 @@ dependencies {
     androidTestImplementation testLibs.kotlin.coroutines
     androidTestImplementation testLibs.kotlin.junit
     androidTestImplementation testLibs.truth
+    androidTestImplementation testLibs.turbine
 
     androidTestUtil testLibs.testOrchestrator
 }

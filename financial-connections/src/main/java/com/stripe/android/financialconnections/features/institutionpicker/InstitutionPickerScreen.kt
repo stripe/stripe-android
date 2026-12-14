@@ -1,5 +1,10 @@
 package com.stripe.android.financialconnections.features.institutionpicker
 
+import android.text.Annotation
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextUtils
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,11 +25,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,7 +87,6 @@ import com.stripe.android.financialconnections.ui.TextResource
 import com.stripe.android.financialconnections.ui.components.AnnotatedText
 import com.stripe.android.financialconnections.ui.components.FinancialConnectionsOutlinedTextField
 import com.stripe.android.financialconnections.ui.components.StringAnnotation
-import com.stripe.android.financialconnections.ui.theme.FinancialConnectionsColors
 import com.stripe.android.financialconnections.ui.theme.FinancialConnectionsTheme
 import com.stripe.android.financialconnections.ui.theme.FinancialConnectionsTheme.colors
 import com.stripe.android.financialconnections.ui.theme.FinancialConnectionsTheme.typography
@@ -119,7 +123,8 @@ internal fun InstitutionPickerScreen(
 }
 
 @Composable
-private fun InstitutionPickerContent(
+@VisibleForTesting
+internal fun InstitutionPickerContent(
     listState: LazyListState,
     payload: Async<Payload>,
     institutions: Async<InstitutionResponse>,
@@ -405,7 +410,7 @@ private fun NoResultsTile(
         Spacer(modifier = Modifier.height(16.dp))
         AnnotatedText(
             text = when (showManualEntry ?: false) {
-                true -> TextResource.StringId(R.string.stripe_institutionpicker_pane_error_desc_manual_entry)
+                true -> manualEntryDescription()
                 false -> TextResource.StringId(R.string.stripe_institutionpicker_pane_error_desc)
             },
             onClickableTextClick = { onManualEntryClick() },
@@ -415,11 +420,41 @@ private fun NoResultsTile(
             ),
             annotationStyles = mapOf(
                 StringAnnotation.CLICKABLE to typography.bodyMediumEmphasized.toSpanStyle().copy(
-                    color = colors.textAction,
+                    // DS 3.0's textAction is green, which reads as a brand accent in body copy.
+                    color = if (FinancialConnectionsTheme.theme.isLink) colors.textDefault else colors.textAction,
                 )
             ),
         )
     }
+}
+
+/**
+ * Builds "Try searching another bank or manually enter details." with the link text marked clickable.
+ *
+ * The link is inserted in code rather than written as an `<annotation>` in the string resource,
+ * because inline markup does not survive the Lokalise sync.
+ */
+@Composable
+private fun manualEntryDescription(): TextResource {
+    val description = stringResource(R.string.stripe_institutionpicker_pane_error_desc_with_manual_entry)
+    val link = stringResource(R.string.stripe_institutionpicker_pane_error_manual_entry_link)
+    return remember(description, link) {
+        TextResource.Text(buildManualEntryDescription(description = description, link = link))
+    }
+}
+
+@VisibleForTesting
+internal fun buildManualEntryDescription(description: String, link: String): CharSequence {
+    // Non-breaking spaces keep the link on a single line.
+    val clickableLink = SpannableString(link.replace(' ', '\u00A0')).apply {
+        setSpan(
+            Annotation(StringAnnotation.CLICKABLE.value, MANUAL_ENTRY_LINK),
+            0,
+            length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+        )
+    }
+    return TextUtils.replace(description, arrayOf("%1\$s"), arrayOf(clickableLink))
 }
 
 @Composable
@@ -472,7 +507,7 @@ private fun SearchRow(
                 .takeIf { it.isNotEmpty() }
                 ?.let {
                     {
-                        ClearSearchButton(onQueryChanged = onQueryChanged, colors = colors)
+                        ClearSearchButton(onQueryChanged = onQueryChanged)
                     }
                 },
             placeholder = {
@@ -490,43 +525,21 @@ private fun SearchRow(
 }
 
 @Composable
-private fun ClearSearchButton(
-    onQueryChanged: (String) -> Unit,
-    colors: FinancialConnectionsColors
-) {
-    // `stripe_ic_material_cancel` is a filled disc with the cross knocked out of it, so tinting it
-    // only ever recolors the disc. DS 3.0's iconography is monochrome line art, so it uses a plain
-    // cross tinted to match the magnifier on the leading side; other themes keep the filled circle.
-    val isLink = FinancialConnectionsTheme.theme.isLink
-    Box(
-        Modifier
-            .size(if (isLink) ClearSearchGlyphSize else 16.dp)
-            .clickable(role = Role.Button) { onQueryChanged("") }
-            .then(
-                if (isLink) {
-                    Modifier
-                } else {
-                    Modifier
-                        .background(color = colors.textSubdued, shape = CircleShape)
-                        .padding(2.dp)
-                }
-            )
-    ) {
+private fun ClearSearchButton(onQueryChanged: (String) -> Unit) {
+    // A plain cross tinted to match the magnifier on the leading side. The text field already gives
+    // its trailing icon a 48.dp slot, so the button's touch target fits without moving the glyph.
+    val tint = colors.icon
+    IconButton(onClick = { onQueryChanged("") }) {
         Icon(
-            painter = painterResource(
-                if (isLink) {
-                    StripeUiCoreR.drawable.stripe_ic_material_close
-                } else {
-                    R.drawable.stripe_ic_material_cancel
-                }
-            ),
-            tint = if (isLink) colors.icon else colors.background,
+            painter = painterResource(StripeUiCoreR.drawable.stripe_ic_material_close),
+            tint = tint,
             contentDescription = "Clear search",
+            modifier = Modifier.size(ClearSearchGlyphSize),
         )
     }
 }
 
-/** Size of the Link DS 3.0 clear-search glyph, balanced against the leading search icon. */
+/** Size of the clear-search glyph, balanced against the leading search icon. */
 private val ClearSearchGlyphSize = 20.dp
 
 /**
@@ -746,6 +759,9 @@ private fun InstitutionResultShimmer(modifier: Modifier) {
 private const val DISABLED_DEPTH_ALPHA = 0.3f
 private const val SELECTED_CONTENT_ALPHA = 0.4f
 
+// Only used to mark the span clickable; the click handler doesn't read it.
+private const val MANUAL_ENTRY_LINK = "manual_entry"
+
 /** Size of the Link DS 3.0 trailing disclosure chevron on each institution row. */
 private val ChevronSize = 14.dp
 
@@ -754,6 +770,25 @@ private val ChevronSize = 14.dp
 internal fun InstitutionPickerLinkPreview() {
     val previewState = InstitutionPickerPreviewParameterProvider().searchSuccess()
     val state = previewState.state
+    FinancialConnectionsPreview(theme = Theme.Link(ThemeMode.Automatic)) {
+        InstitutionPickerContent(
+            listState = rememberLazyListState(),
+            payload = state.payload,
+            institutions = state.searchInstitutions,
+            previewText = state.previewText,
+            selectedInstitutionId = state.selectedInstitutionId,
+            onQueryChanged = {},
+            onInstitutionSelected = { _, _ -> },
+            onManualEntryClick = {},
+            onScrollChanged = {},
+        )
+    }
+}
+
+@Preview(group = "Institution Picker Pane", name = "Link DS 3.0 no results")
+@Composable
+internal fun InstitutionPickerLinkNoResultsPreview() {
+    val state = InstitutionPickerPreviewParameterProvider().searchNoResults().state
     FinancialConnectionsPreview(theme = Theme.Link(ThemeMode.Automatic)) {
         InstitutionPickerContent(
             listState = rememberLazyListState(),

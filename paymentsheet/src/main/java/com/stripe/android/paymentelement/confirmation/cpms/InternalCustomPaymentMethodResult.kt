@@ -4,9 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.annotation.RestrictTo
-import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
 import com.stripe.android.core.exception.LocalStripeException
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.paymentelement.CustomPaymentMethodResult
 import kotlinx.parcelize.Parcelize
 
@@ -28,13 +28,10 @@ internal sealed class InternalCustomPaymentMethodResult : Parcelable {
         private const val EXTRA_ARGS = "CUSTOM_PAYMENT_METHOD_RESULT"
 
         internal fun fromIntent(intent: Intent?): InternalCustomPaymentMethodResult {
-            return intent?.extras?.let {
-                BundleCompat.getParcelable(
-                    it,
-                    EXTRA_ARGS,
-                    InternalCustomPaymentMethodResult::class.java
-                )
-            } ?: Failed(IllegalStateException("Failed to find custom payment method result!"))
+            return intent?.getParcelableResultExtra(
+                EXTRA_ARGS,
+                InternalCustomPaymentMethodResult::class.java
+            ) ?: Failed(IllegalStateException("Failed to find custom payment method result!"))
         }
 
         fun fromCustomPaymentMethodResult(result: CustomPaymentMethodResult): InternalCustomPaymentMethodResult {

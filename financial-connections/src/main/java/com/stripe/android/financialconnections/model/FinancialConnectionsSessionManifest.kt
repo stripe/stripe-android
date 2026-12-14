@@ -197,6 +197,18 @@ internal data class FinancialConnectionsSessionManifest(
         @SerialName(value = "manual_entry_success")
         MANUAL_ENTRY_SUCCESS("manual_entry_success"),
 
+        @SerialName(value = "manual_entry_sending_microdeposit_pane")
+        MANUAL_ENTRY_SENDING_MICRODEPOSIT_PANE("manual_entry_sending_microdeposit_pane"),
+
+        @SerialName(value = "manual_entry_amounts_verification_pane")
+        MANUAL_ENTRY_AMOUNTS_VERIFICATION_PANE("manual_entry_amounts_verification_pane"),
+
+        @SerialName(value = "manual_entry_failed_pane")
+        MANUAL_ENTRY_FAILED_PANE("manual_entry_failed_pane"),
+
+        @SerialName(value = "manual_entry_success_pane")
+        MANUAL_ENTRY_SUCCESS_PANE("manual_entry_success_pane"),
+
         @SerialName(value = "networking_link_login_warmup")
         NETWORKING_LINK_LOGIN_WARMUP("networking_link_login_warmup"),
 
@@ -236,6 +248,9 @@ internal data class FinancialConnectionsSessionManifest(
 
         @SerialName(value = "account_update_required")
         ACCOUNT_UPDATE_REQUIRED("account_update_required"),
+
+        @SerialName(value = "manual_entry_having_trouble_drawer")
+        MANUAL_ENTRY_HAVING_TROUBLE_DRAWER("manual_entry_having_trouble_drawer"),
 
         @SerialName(value = "generic_error")
         GENERIC_ERROR("generic_error"),

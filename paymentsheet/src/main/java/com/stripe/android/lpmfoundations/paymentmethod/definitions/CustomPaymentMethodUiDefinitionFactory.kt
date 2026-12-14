@@ -23,8 +23,8 @@ internal class CustomPaymentMethodUiDefinitionFactory(
             icons = PaymentMethodIcons(
                 light = displayableCustomPaymentMethod.logoUrl,
                 dark = displayableCustomPaymentMethod.logoUrl,
+                requiresTinting = false,
             ),
-            iconRequiresTinting = false,
         )
     }
 

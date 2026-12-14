@@ -17,9 +17,13 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import com.github.kittinunf.result.Result as ApiResult
 
+/**
+ * Client for the Crypto Onramp example backend:
+ * https://github.com/stripe-samples/crypto-embedded-components-onramp/tree/main/crypto-onramp/backend
+ */
 class TestBackendRepository {
 
-    private val baseUrl = "https://crypto-onramp-example.stripedemos.com/v1"
+    private val baseUrl = "https://crypto-onramp-backend.vercelapp.stripe.dev"
 
     private val manager = FuelManager()
         .addRequestInterceptor(LogRequestInterceptor)
@@ -30,172 +34,125 @@ class TestBackendRepository {
         ignoreUnknownKeys = true
     }
 
-    suspend fun fetchCustomerWallets(
-        authToken: String
-    ): ApiResult<CustomerWalletsResponse, FuelError> {
+    suspend fun fetchConfiguration(): ApiResult<BackendConfigurationResponse, FuelError> {
         return withContext(Dispatchers.IO) {
-            manager.get("$baseUrl/customer_wallets?limit=$CUSTOMER_WALLETS_LIMIT")
+            manager.get("$baseUrl/config?livemode=$LIVEMODE")
                 .timeout(SESSION_CREATION_TIMEOUT)
                 .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .header("Authorization", "Bearer $authToken")
+                .suspendable()
+                .awaitModel(BackendConfigurationResponse.serializer(), json)
+        }
+    }
+
+    suspend fun createAuthIntent(
+        email: String
+    ): ApiResult<CreateAuthIntentResponse, FuelError> {
+        return withContext(Dispatchers.IO) {
+            val request = CreateAuthIntentRequest(email = email, livemode = LIVEMODE)
+            val requestBody = json.encodeToString(CreateAuthIntentRequest.serializer(), request)
+
+            manager.post("$baseUrl/link/auth_intent")
+                .timeout(SESSION_CREATION_TIMEOUT)
+                .timeoutRead(SESSION_CREATION_TIMEOUT)
+                .jsonBody(requestBody)
+                .suspendable()
+                .awaitModel(CreateAuthIntentResponse.serializer(), json)
+        }
+    }
+
+    suspend fun completeAuthIntent(
+        flowToken: String,
+        cryptoCustomerId: String
+    ): ApiResult<CompleteAuthIntentResponse, FuelError> {
+        return withContext(Dispatchers.IO) {
+            val request = CompleteAuthIntentRequest(cryptoCustomerId = cryptoCustomerId)
+            val requestBody = json.encodeToString(CompleteAuthIntentRequest.serializer(), request)
+
+            manager.post("$baseUrl/link/auth_intent/complete")
+                .timeout(SESSION_CREATION_TIMEOUT)
+                .timeoutRead(SESSION_CREATION_TIMEOUT)
+                .header("Authorization", "Bearer $flowToken")
+                .jsonBody(requestBody)
+                .suspendable()
+                .awaitModel(CompleteAuthIntentResponse.serializer(), json)
+        }
+    }
+
+    suspend fun createLinkAuthToken(
+        sessionToken: String
+    ): ApiResult<CreateLinkAuthTokenResponse, FuelError> {
+        return withContext(Dispatchers.IO) {
+            manager.post("$baseUrl/link/auth_token")
+                .timeout(SESSION_CREATION_TIMEOUT)
+                .timeoutRead(SESSION_CREATION_TIMEOUT)
+                .header("Authorization", "Bearer $sessionToken")
+                .jsonBody("{}")
+                .suspendable()
+                .awaitModel(CreateLinkAuthTokenResponse.serializer(), json)
+        }
+    }
+
+    suspend fun fetchCustomerWallets(
+        cryptoCustomerId: String,
+        sessionToken: String
+    ): ApiResult<CustomerWalletsResponse, FuelError> {
+        return withContext(Dispatchers.IO) {
+            manager.get("$baseUrl/customers/$cryptoCustomerId/wallets?limit=$CUSTOMER_WALLETS_LIMIT")
+                .timeout(SESSION_CREATION_TIMEOUT)
+                .timeoutRead(SESSION_CREATION_TIMEOUT)
+                .header("Authorization", "Bearer $sessionToken")
                 .suspendable()
                 .awaitModel(CustomerWalletsResponse.serializer(), json)
         }
     }
 
     suspend fun createOnrampSession(
+        cryptoCustomerId: String,
         paymentToken: String,
         walletAddress: String,
-        authToken: String,
+        sessionToken: String,
         destinationNetwork: String = "ethereum",
         sourceAmount: Double = 10.0,
         sourceCurrency: String = "usd",
         destinationCurrency: String = "eth",
-        customerIpAddress: String = "127.0.0.1",
         settlementSpeed: SettlementSpeed,
     ): ApiResult<OnrampSessionResponse, FuelError> {
         return withContext(Dispatchers.IO) {
             val request = CreateOnrampSessionRequest(
-                uiMode = "headless",
+                cryptoCustomerId = cryptoCustomerId,
                 paymentToken = paymentToken,
                 sourceAmount = sourceAmount,
                 sourceCurrency = sourceCurrency,
                 destinationCurrency = destinationCurrency,
                 destinationNetwork = destinationNetwork,
                 walletAddress = walletAddress,
-                customerIpAddress = customerIpAddress,
                 settlementSpeed = settlementSpeed
             )
 
             val requestBody = json.encodeToString(CreateOnrampSessionRequest.serializer(), request)
 
-            manager.post("$baseUrl/create_onramp_session")
+            manager.post("$baseUrl/onramp/sessions")
                 .timeout(SESSION_CREATION_TIMEOUT)
                 .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .header("Authorization", "Bearer $authToken")
+                .header("Authorization", "Bearer $sessionToken")
                 .jsonBody(requestBody)
                 .suspendable()
                 .awaitModel(OnrampSessionResponse.serializer(), json)
         }
     }
 
-    @Suppress("unused")
     suspend fun checkout(
-        cosId: String,
-        authToken: String
+        onrampSessionId: String,
+        sessionToken: String
     ): ApiResult<OnrampSessionResponse, FuelError> {
         return withContext(Dispatchers.IO) {
-            val request = CheckoutRequest(cosId = cosId)
-            val requestBody = json.encodeToString(CheckoutRequest.serializer(), request)
-
-            manager.post("$baseUrl/checkout")
+            manager.post("$baseUrl/onramp/sessions/$onrampSessionId/checkout")
                 .timeout(SESSION_CREATION_TIMEOUT)
                 .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .header("Authorization", "Bearer $authToken")
-                .jsonBody(requestBody)
+                .header("Authorization", "Bearer $sessionToken")
+                .jsonBody("{}")
                 .suspendable()
                 .awaitModel(OnrampSessionResponse.serializer(), json)
-        }
-    }
-
-    suspend fun signUp(
-        email: String,
-        password: String,
-        livemode: Boolean
-    ): ApiResult<LoginSignUpResponse, FuelError> {
-        return withContext(Dispatchers.IO) {
-            val request = LoginSignUpRequest(
-                email = email,
-                password = password,
-                livemode = livemode
-            )
-
-            val requestBody = json.encodeToString(LoginSignUpRequest.serializer(), request)
-
-            manager.post("$baseUrl/auth/signup")
-                .timeout(SESSION_CREATION_TIMEOUT)
-                .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .jsonBody(requestBody)
-                .suspendable()
-                .awaitModel(LoginSignUpResponse.serializer(), json)
-        }
-    }
-
-    suspend fun logIn(
-        email: String,
-        password: String,
-        livemode: Boolean,
-    ): ApiResult<LoginSignUpResponse, FuelError> {
-        return withContext(Dispatchers.IO) {
-            val request = LoginSignUpRequest(
-                email = email,
-                password = password,
-                livemode = livemode
-            )
-
-            val requestBody = json.encodeToString(LoginSignUpRequest.serializer(), request)
-
-            manager.post("$baseUrl/auth/login")
-                .timeout(SESSION_CREATION_TIMEOUT)
-                .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .jsonBody(requestBody)
-                .suspendable()
-                .awaitModel(LoginSignUpResponse.serializer(), json)
-        }
-    }
-
-    suspend fun create(
-        oauthScopes: String,
-        tokenWithoutLAI: String
-    ): ApiResult<AuthCreateResponse, FuelError> {
-        return withContext(Dispatchers.IO) {
-            val request = AuthCreateRequest(
-                oauthScopes = oauthScopes
-            )
-
-            val requestBody = json.encodeToString(AuthCreateRequest.serializer(), request)
-
-            manager.post("$baseUrl/auth/create")
-                .timeout(SESSION_CREATION_TIMEOUT)
-                .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .header("Authorization", "Bearer $tokenWithoutLAI")
-                .jsonBody(requestBody)
-                .suspendable()
-                .awaitModel(AuthCreateResponse.serializer(), json)
-        }
-    }
-
-    suspend fun saveUser(
-        cryptoCustomerId: String,
-        tokenWithLAI: String
-    ): ApiResult<SaveUserResponse, FuelError> {
-        return withContext(Dispatchers.IO) {
-            val request = SaveUserRequest(
-                cryptoCustomerId = cryptoCustomerId
-            )
-
-            val requestBody = json.encodeToString(SaveUserRequest.serializer(), request)
-
-            manager.post("$baseUrl/auth/save_user")
-                .timeout(SESSION_CREATION_TIMEOUT)
-                .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .header("Authorization", "Bearer $tokenWithLAI")
-                .jsonBody(requestBody)
-                .suspendable()
-                .awaitModel(SaveUserResponse.serializer(), json)
-        }
-    }
-
-    suspend fun createLinkAuthToken(
-        tokenWithLAI: String
-    ): ApiResult<CreateLinkAuthTokenResponse, FuelError> {
-        return withContext(Dispatchers.IO) {
-            manager.post("$baseUrl/auth/create_link_auth_token")
-                .timeout(SESSION_CREATION_TIMEOUT)
-                .timeoutRead(SESSION_CREATION_TIMEOUT)
-                .header("Authorization", "Bearer $tokenWithLAI")
-                .suspendable()
-                .awaitModel(CreateLinkAuthTokenResponse.serializer(), json)
         }
     }
 }
@@ -218,3 +175,6 @@ suspend fun <T : Any> Request.awaitModel(
 
 private const val SESSION_CREATION_TIMEOUT = 60000 // 60 seconds
 private const val CUSTOMER_WALLETS_LIMIT = 50
+
+// This example app only uses test mode.
+private const val LIVEMODE = false

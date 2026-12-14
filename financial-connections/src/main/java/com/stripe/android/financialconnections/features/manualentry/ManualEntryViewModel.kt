@@ -29,6 +29,7 @@ import com.stripe.android.financialconnections.navigation.topappbar.TopAppBarSta
 import com.stripe.android.financialconnections.presentation.Async
 import com.stripe.android.financialconnections.presentation.Async.Uninitialized
 import com.stripe.android.financialconnections.presentation.FinancialConnectionsViewModel
+import com.stripe.android.financialconnections.repository.InstantMicrodepositContentRepository
 import com.stripe.android.financialconnections.repository.SuccessContentRepository
 import com.stripe.android.financialconnections.ui.TextResource
 import com.stripe.android.financialconnections.utils.error
@@ -46,6 +47,7 @@ internal class ManualEntryViewModel @AssistedInject constructor(
     private val nativeAuthFlowCoordinator: NativeAuthFlowCoordinator,
     private val pollAttachPaymentAccount: PollAttachPaymentAccount,
     private val successContentRepository: SuccessContentRepository,
+    private val instantMicrodepositContentRepository: InstantMicrodepositContentRepository,
     private val updateCachedAccounts: UpdateCachedAccounts,
     private val eventTracker: FinancialConnectionsAnalyticsTracker,
     private val getOrFetchSync: GetOrFetchSync,
@@ -151,7 +153,11 @@ internal class ManualEntryViewModel @AssistedInject constructor(
                 )
             ).also {
                 clearCachedAccounts()
-                if (sync.manifest.manualEntryUsesMicrodeposits) {
+                val usesInstantMicrodeposits = it.nextPane == Pane.MANUAL_ENTRY_SENDING_MICRODEPOSIT_PANE
+                if (usesInstantMicrodeposits) {
+                    // Start from a clean slate, in case the user went back and re-submitted their details.
+                    instantMicrodepositContentRepository.start(entryPane = PANE, text = it.display)
+                } else if (sync.manifest.manualEntryUsesMicrodeposits) {
                     successContentRepository.set(
                         heading = TextResource.StringId(
                             R.string.stripe_success_pane_title_microdeposits

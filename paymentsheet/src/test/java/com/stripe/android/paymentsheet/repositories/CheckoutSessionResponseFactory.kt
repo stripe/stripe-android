@@ -77,6 +77,7 @@ internal object CheckoutSessionResponseFactory {
             taxExclusive = items.sumOf { it.taxExclusive },
             taxInclusive = items.sumOf { it.taxInclusive },
             totalTaxAmounts = items.flatMap { it.taxAmounts },
+            totalDiscountAmounts = emptyList(),
         )
     }
 

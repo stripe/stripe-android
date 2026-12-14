@@ -7,6 +7,7 @@ import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.PaymentConfiguration
+import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.googlepaylauncher.utils.LauncherIntegrationType
 import com.stripe.android.googlepaylauncher.utils.runGooglePayPaymentMethodLauncherTest
 import com.stripe.android.model.PaymentMethodFixtures.CARD_PAYMENT_METHOD
@@ -61,7 +62,8 @@ class GooglePayPaymentMethodLauncherTest {
                 ),
                 analyticsRequestExecutor = { firedEvents += it.params["event"].toString() },
                 cardBrandFilter = DefaultCardBrandFilter,
-                cardFundingFilter = DefaultCardFundingFilter
+                cardFundingFilter = DefaultCardFundingFilter,
+                apiConfiguration = SCOPED_API_CONFIGURATION,
             )
             launcher.present(currencyCode = "usd")
 
@@ -93,7 +95,8 @@ class GooglePayPaymentMethodLauncherTest {
                 ),
                 analyticsRequestExecutor = { firedEvents += it.params["event"].toString() },
                 cardBrandFilter = DefaultCardBrandFilter,
-                cardFundingFilter = DefaultCardFundingFilter
+                cardFundingFilter = DefaultCardFundingFilter,
+                apiConfiguration = SCOPED_API_CONFIGURATION,
             )
 
             GooglePayPaymentMethodLauncher(
@@ -110,7 +113,8 @@ class GooglePayPaymentMethodLauncherTest {
                 ),
                 analyticsRequestExecutor = { firedEvents += it.params["event"].toString() },
                 cardBrandFilter = DefaultCardBrandFilter,
-                cardFundingFilter = DefaultCardFundingFilter
+                cardFundingFilter = DefaultCardFundingFilter,
+                apiConfiguration = SCOPED_API_CONFIGURATION,
             )
 
             assertThat(firedEvents).containsExactly("stripe_android.googlepaypaymentmethodlauncher_init")
@@ -151,13 +155,60 @@ class GooglePayPaymentMethodLauncherTest {
         assertThat(args.apiConfiguration.stripeAccountId).isEqualTo(ApiKeyFixtures.FAKE_STRIPE_ACCOUNT)
     }
 
-    private fun runScenario(block: suspend Scenario.() -> Unit) = runTest {
-        val activity = intentsTestRule.activity
-        PaymentConfiguration.init(
-            context = activity,
-            publishableKey = ApiKeyFixtures.FAKE_PUBLISHABLE_KEY,
-            stripeAccountId = ApiKeyFixtures.FAKE_STRIPE_ACCOUNT,
+    @Test
+    fun `present() uses supplied credentials instead of global configuration`() = runScenario(
+        apiConfiguration = SCOPED_API_CONFIGURATION,
+    ) {
+        launcher.present(currencyCode = "usd")
+
+        val args = activityResultCaller.awaitLaunchCall() as GooglePayPaymentMethodLauncherContractV2.Args
+        assertThat(args.apiConfiguration).isEqualTo(SCOPED_API_CONFIGURATION)
+    }
+
+    @Test
+    fun `present() uses explicit publishable key and preserves supplied stripe account`() = runScenario(
+        apiConfiguration = SCOPED_API_CONFIGURATION,
+    ) {
+        launcher.present(
+            currencyCode = "usd",
+            clientAttributionMetadata = null,
+            publishableKey = "pk_passed_in_args",
         )
+
+        val args = activityResultCaller.awaitLaunchCall() as GooglePayPaymentMethodLauncherContractV2.Args
+        assertThat(args.apiConfiguration.publishableKey).isEqualTo("pk_passed_in_args")
+        assertThat(args.apiConfiguration.stripeAccountId).isNull()
+    }
+
+    @Test
+    fun `present() does not require global configuration when credentials are supplied`() = runScenario(
+        initializePaymentConfiguration = false,
+        apiConfiguration = SCOPED_API_CONFIGURATION,
+    ) {
+        assertFailsWith<IllegalStateException> {
+            PaymentConfiguration.getInstance(intentsTestRule.activity)
+        }
+
+        launcher.present(currencyCode = "usd")
+
+        val args = activityResultCaller.awaitLaunchCall() as GooglePayPaymentMethodLauncherContractV2.Args
+        assertThat(args.apiConfiguration).isEqualTo(SCOPED_API_CONFIGURATION)
+    }
+
+    private fun runScenario(
+        initializePaymentConfiguration: Boolean = true,
+        apiConfiguration: ApiConfiguration.State? = null,
+        block: suspend Scenario.() -> Unit,
+    ) = runTest {
+        val activity = intentsTestRule.activity
+        PaymentConfiguration.clearInstance()
+        if (initializePaymentConfiguration) {
+            PaymentConfiguration.init(
+                context = activity,
+                publishableKey = ApiKeyFixtures.FAKE_PUBLISHABLE_KEY,
+                stripeAccountId = ApiKeyFixtures.FAKE_STRIPE_ACCOUNT,
+            )
+        }
 
         DummyActivityResultCaller.test {
             val activityResultLauncher = activityResultCaller.registerForActivityResult(
@@ -176,6 +227,8 @@ class GooglePayPaymentMethodLauncherTest {
                 googlePayRepositoryFactory = mock(),
                 cardBrandFilter = DefaultCardBrandFilter,
                 cardFundingFilter = DefaultCardFundingFilter,
+                apiConfiguration = apiConfiguration
+                    ?: GooglePayPaymentMethodLauncher.paymentConfigurationApiConfiguration(activity),
                 analyticsRequestExecutor = {},
             )
 
@@ -193,6 +246,11 @@ class GooglePayPaymentMethodLauncherTest {
             GooglePayEnvironment.Test,
             merchantCountryCode = "US",
             merchantName = "Widget Store"
+        )
+
+        val SCOPED_API_CONFIGURATION = ApiConfiguration.State(
+            publishableKey = "pk_test_scoped",
+            stripeAccountId = null,
         )
     }
 }

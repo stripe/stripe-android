@@ -3,17 +3,14 @@ package com.stripe.android.connect.analytics
 import android.app.Application
 import com.stripe.android.core.Logger
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
-import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
+import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
+import com.stripe.android.core.networking.RealAnalyticsRequestBackgroundEnqueuer
+import com.stripe.android.core.networking.RealAnalyticsRequestStorage
 import com.stripe.android.core.utils.RealIsWorkManagerAvailable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
 
 /**
  * Analytics service configured for Connect SDK.
@@ -31,18 +28,20 @@ internal class DefaultConnectAnalyticsService @AssistedInject constructor(
     @Assisted application: Application,
     logger: Logger,
 ) : ConnectAnalyticsService {
-    private val analyticsRequestStorage = RealAnalyticsRequestV2Storage(application)
+    private val analyticsRequestStorage = RealAnalyticsRequestStorage(application)
     private val networkClient = DefaultStripeNetworkClient()
     private val isWorkerAvailable = RealIsWorkManagerAvailable(
         isEnabledForMerchant = { true }
     )
 
-    private val requestExecutor = DefaultAnalyticsRequestV2Executor(
-        context = application,
+    private val requestExecutor = DefaultAnalyticsRequestExecutor(
         networkClient = networkClient,
         logger = logger,
-        storage = analyticsRequestStorage,
-        isWorkManagerAvailable = isWorkerAvailable,
+        enqueuer = RealAnalyticsRequestBackgroundEnqueuer(
+            context = application,
+            isWorkManagerAvailable = isWorkerAvailable,
+            storage = analyticsRequestStorage,
+        ),
     )
 
     private val requestFactory = AnalyticsRequestV2Factory(
@@ -51,16 +50,12 @@ internal class DefaultConnectAnalyticsService @AssistedInject constructor(
         origin = ORIGIN,
     )
 
-    @OptIn(DelicateCoroutinesApi::class)
     override fun track(eventName: String, params: Map<String, Any?>) {
-        GlobalScope.launch(Dispatchers.IO) {
-            val request = requestFactory.createRequest(
-                eventName = eventName,
-                additionalParams = params,
-                includeSDKParams = true,
-            )
-            requestExecutor.enqueue(request)
-        }
+        val request = requestFactory.createRequest(
+            eventName = eventName,
+            additionalParams = params,
+        )
+        requestExecutor.executeAsync(request)
     }
 
     @AssistedFactory

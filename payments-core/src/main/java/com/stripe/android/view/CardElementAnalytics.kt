@@ -5,15 +5,11 @@ import android.os.Bundle
 import androidx.core.os.bundleOf
 import com.stripe.android.BuildConfig
 import com.stripe.android.core.Logger
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
+import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
-import com.stripe.android.core.networking.DefaultAnalyticsRequestV2Executor
+import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
-import com.stripe.android.core.networking.RealAnalyticsRequestV2Storage
 import com.stripe.android.networking.PaymentAnalyticsEvent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 internal interface CardElementAnalytics {
     fun reportShown(context: Context)
@@ -153,18 +149,15 @@ internal interface CardElementAnalyticsRequestExecutor {
 
 internal class DefaultCardElementAnalyticsRequestExecutor internal constructor(
     private val analyticsFactory: AnalyticsRequestV2Factory,
-    private val analyticsExecutor: AnalyticsRequestV2Executor,
-    private val coroutineScope: CoroutineScope,
+    private val analyticsExecutor: AnalyticsRequestExecutor,
 ) : CardElementAnalyticsRequestExecutor {
     override fun report(
         event: PaymentAnalyticsEvent,
         params: Map<String, String>,
     ) {
-        coroutineScope.launch {
-            analyticsExecutor.enqueue(
-                analyticsFactory.createRequest(event.eventName, params),
-            )
-        }
+        analyticsExecutor.executeAsync(
+            analyticsFactory.createRequest(event.eventName, params),
+        )
     }
 
     object Factory : CardElementAnalyticsRequestExecutor.Factory {
@@ -178,16 +171,13 @@ internal class DefaultCardElementAnalyticsRequestExecutor internal constructor(
                     origin = ORIGIN,
                     context = applicationContext,
                 ),
-                analyticsExecutor = DefaultAnalyticsRequestV2Executor(
-                    context = applicationContext,
+                analyticsExecutor = DefaultAnalyticsRequestExecutor(
                     logger = logger,
                     networkClient = DefaultStripeNetworkClient(
                         logger = logger,
                     ),
-                    storage = RealAnalyticsRequestV2Storage(applicationContext),
-                    isWorkManagerAvailable = { false },
+                    enqueuer = null,
                 ),
-                coroutineScope = CoroutineScope(Dispatchers.IO),
             )
         }
 

@@ -36,7 +36,6 @@ import com.stripe.android.networktesting.RequestMatchers.bodyPart
 import com.stripe.android.networktesting.enqueueConsumerSessionLookup
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.ui.PRIMARY_BUTTON_TEST_TAG
 import com.stripe.android.paymentsheet.ui.TEST_TAG_ICON_FROM_RES
@@ -55,6 +54,7 @@ import com.stripe.paymentelementtestpages.EditPage
 import com.stripe.paymentelementtestpages.FormPage
 import com.stripe.paymentelementtestpages.ManagePage
 import com.stripe.paymentelementtestpages.SavedPaymentMethodsPage
+import com.stripe.paymentelementtestpages.SheetPage
 import com.stripe.paymentelementtestpages.VerticalModePage
 import okhttp3.mockwebserver.MockResponse
 import org.json.JSONArray
@@ -79,7 +79,8 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
 
     private val editPage = EditPage(testRules.compose)
     private val contentPage = EmbeddedContentPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
     private val billingDetailsPage = BillingDetailsPage(testRules.compose)
     private val managePage = ManagePage(testRules.compose)
     private val savedPaymentMethodsPage = SavedPaymentMethodsPage(testRules.compose)
@@ -253,7 +254,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
 
         contentPage.clickOnLpm("card")
         fillOutCardAndBillingDetails()
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
 
         waitForSessionTotal(controller, UPDATED_TOTAL)
         assertThat(controller.session.value?.tax?.status)
@@ -278,14 +279,14 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
             UsBankAccountFormTestUtils.setupSuccessfulCompletionOfUsBankAccountForm()
             contentPage.clickOnLpm("us_bank_account")
             formPage.waitUntilVisible()
-            FormPage(testRules.compose).fillOutName()
-            formPage.clickDisabledPrimaryButton()
+            formPage.fillOutName()
+            sheetPage.clickDisabledPrimaryButton()
 
             fillOutBillingDetails()
-            formPage.clickPrimaryButtonWithoutWaitingForDismissal()
+            sheetPage.clickPrimaryButtonWithoutWaitingForDismissal()
 
             enqueueTaxUpdate(bankResponse(UPDATED_TOTAL, TAX_STATUS_COMPLETE))
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             waitForSessionTotal(controller, UPDATED_TOTAL)
             contentPage.assertHasSelectedLpm("us_bank_account")
             markTestSucceeded()
@@ -357,7 +358,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
         ) {
             contentPage.clickOnLpm("card")
             formPage.fillOutCardDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             contentPage.assertHasSelectedLpm("card")
 
             networkRule.checkoutConfirm(
@@ -581,6 +582,61 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
     }
 
     @Test
+    fun testHorizontalSavedCardWaitsForTaxUpdateBeforeReturningSelection() {
+        runAutomaticTaxTest(
+            paymentMethodLayout = PaymentElement.Configuration.PaymentMethodLayout.Horizontal,
+            checkoutInitResponse = automaticTaxResponse(
+                total = INITIAL_TOTAL,
+                taxStatus = TAX_STATUS_COMPLETE,
+                hasSavedPaymentMethod = true,
+            ),
+            configureNetworkSetup = {
+                enqueueSavedPaymentMethodTaxUpdate(
+                    automaticTaxResponse(
+                        total = INITIAL_TOTAL,
+                        taxStatus = TAX_STATUS_COMPLETE,
+                        hasSavedPaymentMethod = true,
+                    ),
+                )
+            },
+            holdTaxUpdateResponse = true,
+        ) {
+            contentPage.assertHasSelectedSavedPaymentMethod(SAVED_PAYMENT_METHOD_ID)
+            presentPaymentOptions()
+            savedPaymentMethodsPage.waitUntilVisible()
+
+            enqueueSavedPaymentMethodTaxUpdate { response ->
+                taxUpdateRequests.add(Unit)
+                check(releaseTaxUpdateResponse.await(10, TimeUnit.SECONDS)) {
+                    "Timed out waiting to release the Checkout Session update response."
+                }
+                automaticTaxResponse(
+                    total = UPDATED_TOTAL,
+                    taxStatus = TAX_STATUS_COMPLETE,
+                    hasSavedPaymentMethod = true,
+                )(response)
+            }
+
+            try {
+                savedPaymentMethodsPage.onSavedPaymentMethod("5555").performClick()
+                taxUpdateRequests.awaitItem()
+                savedPaymentMethodsPage.onSavedPaymentMethod("5555")
+                    .assertIsSelected()
+                    .assertIsNotEnabled()
+                assertThat(controller.session.value?.paymentOption?.sublabel).contains("4242")
+                assertThat(controller.session.value?.totals?.total?.minorUnitsAmount).isEqualTo(INITIAL_TOTAL)
+            } finally {
+                releaseTaxUpdateResponse.countDown()
+            }
+
+            contentPage.assertHasSelectedSavedPaymentMethod(SECOND_SAVED_PAYMENT_METHOD_ID)
+            waitForSessionTotal(controller, UPDATED_TOTAL)
+            assertThat(controller.session.value?.paymentOption?.sublabel).contains("5555")
+            markTestSucceeded()
+        }
+    }
+
+    @Test
     fun testSavedPaymentMethodTaxUpdateFromManageSheetShowsPendingSelectionUntilResponse() {
         runAutomaticTaxTest(
             paymentMethodLayout = PaymentElement.Configuration.PaymentMethodLayout.Vertical,
@@ -703,7 +759,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
             )
         )
         fillOutBillingDetails()
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
 
         immediateActionCalls.awaitItem()
         val session = checkNotNull(controller.session.value)
@@ -731,15 +787,15 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
         presentPaymentOptions()
         verticalModePage.clickNewPaymentMethodButton("card")
         fillOutCardAndBillingDetails()
-        formPage.clickPrimaryButtonWithoutWaitingForDismissal()
+        sheetPage.clickPrimaryButtonWithoutWaitingForDismissal()
 
-        formPage.assertErrorIsShown(applicationContext.getString(R.string.stripe_something_went_wrong))
+        sheetPage.assertErrorIsShown(applicationContext.getString(R.string.stripe_something_went_wrong))
         formPage.waitUntilVisible()
-        formPage.assertPrimaryButtonIsEnabled()
+        sheetPage.assertPrimaryButtonIsEnabled()
         assertThat(controller.session.value?.totals?.total?.minorUnitsAmount).isEqualTo(INITIAL_TOTAL)
 
         enqueueTaxUpdate(automaticTaxResponse(UPDATED_TOTAL, TAX_STATUS_COMPLETE))
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
 
         waitForSessionTotal(controller, UPDATED_TOTAL)
         assertThat(controller.session.value?.tax?.status)
@@ -792,7 +848,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
             enqueueTaxUpdate(automaticTaxResponse(INITIAL_TOTAL, TAX_STATUS_COMPLETE))
             contentPage.clickOnLpm("card")
             fillOutCardAndBillingDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             contentPage.assertHasSelectedLpm("card")
 
             enqueueTaxUpdate(automaticTaxResponse(UPDATED_TOTAL, TAX_STATUS_COMPLETE))
@@ -825,7 +881,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
 
             enqueueTaxUpdate(automaticTaxResponseWithoutRequiredBilling(UPDATED_TOTAL, TAX_STATUS_COMPLETE))
             fillOutBillingDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
 
             waitForSessionTotal(controller, UPDATED_TOTAL)
             assertThat(controller.session.value?.tax?.status)
@@ -852,7 +908,7 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
             assertBillingDetailsArePopulated()
 
             enqueueTaxUpdate(automaticTaxResponseWithoutRequiredBilling(UPDATED_TOTAL, TAX_STATUS_COMPLETE))
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
 
             waitForSessionTotal(controller, UPDATED_TOTAL)
             assertThat(controller.session.value?.tax?.status)

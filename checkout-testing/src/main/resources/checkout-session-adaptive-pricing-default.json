@@ -91,6 +91,7 @@
     "tax_exclusive": 0,
     "tax_inclusive": 0,
     "total_tax_amounts": [],
+    "total_discount_amounts": [],
     "subtotal": 4594,
     "total": 4594,
     "due": 4594

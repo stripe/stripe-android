@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 internal fun SessionOperations(
     initialEmail: String,
     isUpdating: Boolean,
-    message: String?,
     onApplyPromotionCode: (String) -> Unit,
     onRemovePromotionCode: () -> Unit,
     onUpdateEmail: (String) -> Unit,
@@ -55,7 +54,4 @@ internal fun SessionOperations(
         enabled = !isUpdating,
         modifier = Modifier.fillMaxWidth(),
     ) { Text("Update email") }
-    message?.let {
-        Text(text = it, color = MaterialTheme.colors.secondary)
-    }
 }

@@ -24,6 +24,7 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
@@ -45,21 +46,59 @@ import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.ui.core.R
 import com.stripe.android.uicore.utils.stateFlowOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import javax.inject.Provider
 
 @Suppress("LargeClass")
 internal class DefaultSheetActivityStateHolderTest {
-    @get:Rule
-    val coroutineTestRule = CoroutineTestRule()
+    private val closeFormInteractorRule = CleanupTestRule(VerticalModeFormInteractor::close)
+
+    private val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
 
     @get:Rule
-    val closeFormInteractorRule = CleanupTestRule(VerticalModeFormInteractor::close)
+    val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
+        .around(closeFormInteractorRule)
+        .around(coroutineScopeCleanupRule)
+
+    @Test
+    fun `clears confirmation error when another saved row is selected`() = testScenario {
+        val selected = PaymentSelection.Saved(CARD_PAYMENT_METHOD)
+        selectionHolder.setSelection(selected)
+        stateHolder.state.test {
+            awaitItem()
+            confirmationHandler.state.value = confirmationStateComplete(false)
+            assertThat(awaitItem().error).isEqualTo("Something went wrong".resolvableString)
+
+            selectionHolder.setSelection(PaymentSelection.Saved(CARD_PAYMENT_METHOD.copy(id = "pm_other")))
+
+            assertThat(awaitItem().error).isNull()
+        }
+    }
+
+    @Test
+    fun `preserves confirmation error when selection has not changed`() = testScenario {
+        val selected = PaymentSelection.Saved(CARD_PAYMENT_METHOD)
+        selectionHolder.setSelection(selected)
+        stateHolder.state.test {
+            awaitItem()
+            confirmationHandler.state.value = confirmationStateComplete(false)
+            assertThat(awaitItem().error).isEqualTo("Something went wrong".resolvableString)
+
+            selectionHolder.setSelection(selected.copy())
+
+            expectNoEvents()
+            assertThat(stateHolder.state.value.error).isEqualTo("Something went wrong".resolvableString)
+        }
+    }
 
     @Test
     fun `state initializes correctly`() = testScenario {
@@ -492,14 +531,14 @@ internal class DefaultSheetActivityStateHolderTest {
                 )
 
                 assertThat(awaitItem()).isEqualTo(
-                    EmbeddedActivityResult.Complete(
-                        previousNewSelections = selectionHolder.previousNewSelections,
+                    EmbeddedActivityResult.SelectionReturned(
                         selection = expectedSelection,
-                        hasBeenConfirmed = false,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = LinkAccountUpdate.Value(null),
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
                         launchMode = EmbeddedLaunchMode.Form(
                             selectedPaymentMethodCode = "card",
                         ),
@@ -521,14 +560,12 @@ internal class DefaultSheetActivityStateHolderTest {
                 tapToAddHelper.emitNextStep(TapToAddNextStep.Complete)
 
                 assertThat(awaitItem()).isEqualTo(
-                    EmbeddedActivityResult.Complete(
-                        previousNewSelections = selectionHolder.previousNewSelections,
-                        selection = null,
-                        hasBeenConfirmed = true,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = LinkAccountUpdate.Value(null),
-                        checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
+                    EmbeddedActivityResult.Confirmed(
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         launchMode = EmbeddedLaunchMode.Form(
                             selectedPaymentMethodCode = "card",
                         ),
@@ -556,14 +593,14 @@ internal class DefaultSheetActivityStateHolderTest {
                 )
 
                 assertThat(awaitItem()).isEqualTo(
-                    EmbeddedActivityResult.Complete(
-                        previousNewSelections = selectionHolder.previousNewSelections,
+                    EmbeddedActivityResult.SelectionReturned(
                         selection = expectedSelection,
-                        hasBeenConfirmed = false,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = LinkAccountUpdate.Value(null),
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
                         launchMode = EmbeddedLaunchMode.Form(
                             selectedPaymentMethodCode = "card",
                         ),
@@ -703,7 +740,7 @@ internal class DefaultSheetActivityStateHolderTest {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
         val onClickOverrideDelegate = OnClickDelegateOverrideImpl()
         val confirmationHandler = FakeConfirmationHandler()
-        val viewModelScope = TestScope(UnconfinedTestDispatcher())
+        val viewModelScope = TestScope(UnconfinedTestDispatcher()).also { coroutineScopeCleanupRule.track(it) }
         val navigator = EmbeddedNavigator(
             coroutineScope = viewModelScope,
             initialBackStack = initialBackStack,
@@ -829,7 +866,11 @@ internal class DefaultSheetActivityStateHolderTest {
 
     private fun createHorizontalPaymentOptionsScreen(): EmbeddedNavigator.Screen.HorizontalPaymentOptions {
         return EmbeddedNavigator.Screen.HorizontalPaymentOptions(
-            interactor = FakeAddPaymentMethodInteractor(FakeAddPaymentMethodInteractor.createState()),
+            interactor = FakeAddPaymentMethodInteractor(
+                FakeAddPaymentMethodInteractor.createState(
+                    coroutineScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
+                )
+            ),
             sheetActivityState = stateFlowOf(
                 SheetActivityStateHolder.State(
                     primaryButtonLabel = "Continue".resolvableString,

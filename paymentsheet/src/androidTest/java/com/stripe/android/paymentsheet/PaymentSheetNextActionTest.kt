@@ -26,6 +26,7 @@ import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.expectNoResult
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
+import com.stripe.paymentelementtestpages.SheetPage
 import org.hamcrest.Matchers.allOf
 import org.json.JSONObject
 import org.junit.Rule
@@ -50,7 +51,7 @@ internal class PaymentSheetNextActionTest(
         around(IntentsRule())
     }
 
-    private val page = PaymentSheetPage(testRules.compose)
+    private val page = SheetPage(testRules.compose)
 
     @Test
     fun testCardPaymentWithRedirectNextAction() = runNextActionTest(

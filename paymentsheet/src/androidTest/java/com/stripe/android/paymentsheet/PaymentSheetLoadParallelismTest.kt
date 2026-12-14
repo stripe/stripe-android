@@ -16,6 +16,7 @@ import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.expectNoResult
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
+import com.stripe.paymentelementtestpages.SheetPage
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Rule
@@ -48,7 +49,7 @@ internal class PaymentSheetLoadParallelismTest(
     )
 
     private val networkRule = testRules.networkRule
-    private val page: PaymentSheetPage = PaymentSheetPage(testRules.compose)
+    private val page: SheetPage = SheetPage(testRules.compose)
 
     companion object {
         private const val REQUEST_TIMEOUT_SECONDS = 10L

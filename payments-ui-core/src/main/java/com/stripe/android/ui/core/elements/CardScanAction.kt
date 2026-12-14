@@ -4,6 +4,9 @@ import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.ui.core.cardscan.CardScanLoadingState
@@ -23,6 +26,7 @@ class CardScanAction(
     @Composable
     override fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit) {
         val context = LocalContext.current
+        var hasScannedCard by rememberSaveable { mutableStateOf(false) }
         val launcher = rememberCardScanLauncher(
             isStripeCardScanAllowed = isStripeCardScanAllowed,
             enableMlKitCardScan = enableMlKitCardScan,
@@ -30,6 +34,7 @@ class CardScanAction(
             apiConfiguration = apiConfiguration,
             onResult = { result ->
                 (result as? CardScanResult.Completed)?.scannedCard?.let { scannedCard ->
+                    hasScannedCard = true
                     onScannedCard(
                         ScannedCardDetails.Unvalidated(
                             cardNumber = scannedCard.pan,
@@ -63,6 +68,7 @@ class CardScanAction(
 
                 ScanCardButtonUI(
                     enabled = enabled,
+                    isRescan = hasScannedCard,
                     cardScanLauncher = launcher,
                 )
             }

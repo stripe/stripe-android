@@ -16,8 +16,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import com.stripe.android.core.images.IdentifierImage
 import com.stripe.android.core.images.Image
+import com.stripe.android.core.images.ScaledImage
 import com.stripe.android.core.images.UrlImage
 import com.stripe.android.paymentsheet.ui.IconHelper.isDark
+import com.stripe.android.paymentsheet.utils.image
 import com.stripe.android.uicore.image.StripeImage
 import com.stripe.android.uicore.image.StripeImageLoader
 
@@ -63,23 +65,37 @@ private fun IconFromImage(
     placeholder: @Composable () -> Unit = {},
 ) {
     when (image) {
-        is IdentifierImage -> PaymentMethodIconFromResource(
-            iconRes = image.id,
-            colorFilter = colorFilter,
-            alignment = alignment,
-            modifier = modifier,
-        )
-        is UrlImage -> StripeImage(
-            url = image.url,
-            imageLoader = imageLoader,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            alignment = alignment,
-            modifier = modifier,
-            disableAnimations = true,
-            loadingContent = { placeholder() },
-            errorContent = { placeholder() },
-        )
+        is IdentifierImage -> {
+            PaymentMethodIconFromResource(
+                iconRes = image.id,
+                colorFilter = colorFilter,
+                alignment = alignment,
+                modifier = modifier,
+            )
+        }
+        is UrlImage -> {
+            StripeImage(
+                url = image.url,
+                imageLoader = imageLoader,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alignment = alignment,
+                modifier = modifier,
+                disableAnimations = true,
+                loadingContent = { placeholder() },
+                errorContent = { placeholder() },
+            )
+        }
+        is ScaledImage -> {
+            IconFromImage(
+                image = image.image(),
+                imageLoader = imageLoader,
+                colorFilter = colorFilter,
+                alignment = alignment,
+                modifier = modifier,
+                placeholder = placeholder,
+            )
+        }
     }
 }
 

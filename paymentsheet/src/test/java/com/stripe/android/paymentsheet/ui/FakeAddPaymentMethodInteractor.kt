@@ -47,13 +47,14 @@ internal class FakeAddPaymentMethodInteractor(
             isValidating: Boolean = false,
             previousPaymentMethodCreateParams: PaymentMethodCreateParams? = null,
             previousPaymentMethodExtraParams: PaymentMethodExtraParams? = null,
+            coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
         ): AddPaymentMethodInteractor.State {
             val formArguments = FormArgumentsFactory.create(
                 paymentMethodCode = paymentMethodCode,
                 metadata = metadata,
             )
             val uiDefinitionArgumentsFactory = UiDefinitionFactory.Arguments.Factory.Default(
-                coroutineScope = CoroutineScope(Dispatchers.Unconfined),
+                coroutineScope = coroutineScope,
                 cardAccountRangeRepositoryFactory = NullCardAccountRangeRepositoryFactory,
                 linkConfigurationCoordinator = null,
                 onLinkInlineSignupStateChanged = { throw AssertionError("Not expected") },

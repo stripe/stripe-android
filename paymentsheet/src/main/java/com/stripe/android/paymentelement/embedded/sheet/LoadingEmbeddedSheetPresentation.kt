@@ -10,6 +10,8 @@ import com.stripe.android.common.ui.BottomSheetLoadingIndicator
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
+import com.stripe.android.paymentsheet.ui.SHEET_LOADING_TEST_TAG
 
 internal class LoadingEmbeddedSheetPresentation(
     private val activity: EmbeddedSheetActivity,
@@ -34,7 +36,7 @@ internal class LoadingEmbeddedSheetPresentation(
     @Composable
     override fun Content() {
         BottomSheetLoadingIndicator(
-            modifier = Modifier.testTag(EMBEDDED_SHEET_LOADING_TEST_TAG),
+            modifier = Modifier.testTag(SHEET_LOADING_TEST_TAG),
         )
     }
 
@@ -44,8 +46,11 @@ internal class LoadingEmbeddedSheetPresentation(
 
     private fun createCancellationResult(): EmbeddedActivityResult {
         return EmbeddedActivityResult.Cancelled(
-            customerState = args.customerState,
-            linkAccountInfo = args.linkAccountInfo,
+            synced = SheetSyncedState(
+                customerState = args.customerState,
+                linkAccountInfo = args.linkAccountInfo,
+                previousNewSelections = args.previousNewSelections,
+            ),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
     }
@@ -63,5 +68,3 @@ internal class LoadingEmbeddedSheetPresentation(
         }
     }
 }
-
-internal const val EMBEDDED_SHEET_LOADING_TEST_TAG = "embedded_sheet_loading"

@@ -26,6 +26,7 @@ import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
 import com.stripe.android.paymentsheet.utils.runProductIntegrationTest
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +38,7 @@ internal class PaymentSheetBillingConfigurationTest(
     private val apiConfigurationTestType: ApiConfigurationTestType,
 ) {
     private val composeTestRule = createAndroidComposeRule<MainActivity>()
-    private val page: PaymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val page: SheetPage = SheetPage(composeTestRule)
 
     @get:Rule
     val testRules: TestRules = TestRules.create(

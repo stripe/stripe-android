@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.annotation.RestrictTo
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.financialconnections.launcher.FinancialConnectionsSheetActivityArgs.ForInstantDebits
 import com.stripe.android.financialconnections.launcher.FinancialConnectionsSheetActivityResult.Companion.EXTRA_RESULT
 import com.stripe.android.financialconnections.launcher.FinancialConnectionsSheetInstantDebitsResult.Canceled
@@ -26,7 +27,7 @@ class FinancialConnectionsSheetForInstantDebitsContract(
         intent: Intent?
     ): FinancialConnectionsSheetInstantDebitsResult {
         return intent
-            ?.getParcelableExtra<FinancialConnectionsSheetActivityResult>(EXTRA_RESULT)
+            ?.getParcelableResultExtra(EXTRA_RESULT, FinancialConnectionsSheetActivityResult::class.java)
             ?.toExposedResult()
             ?: Failed(
                 IllegalArgumentException("Failed to retrieve a ConnectionsSheetResult.")

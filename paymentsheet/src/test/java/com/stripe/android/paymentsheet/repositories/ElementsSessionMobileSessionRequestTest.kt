@@ -18,9 +18,10 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixt
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.model.ElementsSessionFixtures
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
+import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.MobileSession
-import com.stripe.android.paymentsheet.state.ElementsSessionLoader
+import com.stripe.android.paymentsheet.state.DefaultElementsSessionLoader
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.testing.AbsFakeStripeRepository
 import com.stripe.android.testing.FakeErrorReporter
@@ -215,8 +216,11 @@ internal class ElementsSessionMobileSessionRequestTest {
             errorReporter = errorReporter,
         )
         val elementsSession = if (configuration != null) {
-            ElementsSessionLoader(repository, context)(
+            DefaultElementsSessionLoader(repository, context)(
                 initializationMode = initializationMode,
+                integrationMetadata = initializationMode.integrationMetadata(
+                    PaymentElementCallbacks.Builder().createIntentCallback { _ -> error("Not used") }.build()
+                ),
                 configuration = configuration,
                 savedPaymentMethodSelection = null,
                 apiConfiguration = DEFAULT_API_CONFIG,
@@ -231,6 +235,7 @@ internal class ElementsSessionMobileSessionRequestTest {
                 countryOverride = null,
                 apiConfiguration = DEFAULT_API_CONFIG,
                 mobileSessionConfig = null,
+                integrationMetadata = null,
             ).getOrThrow()
         }
         Scenario(networkClient.requests.awaitItem() as ApiRequest, elementsSession).block()

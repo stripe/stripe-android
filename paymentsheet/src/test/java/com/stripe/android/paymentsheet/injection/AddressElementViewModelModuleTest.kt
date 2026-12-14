@@ -1,5 +1,6 @@
 package com.stripe.android.paymentsheet.injection
 
+import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkout.CheckoutSessionTaxRegionUpdater
@@ -7,9 +8,9 @@ import com.stripe.android.checkout.analytics.FakeCheckoutAnalyticsReporter
 import com.stripe.android.checkout.analytics.LocalOperation
 import com.stripe.android.checkouttesting.checkoutUpdate
 import com.stripe.android.common.exception.stripeErrorMessage
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.RequestMatchers.bodyPart
@@ -356,10 +357,8 @@ class AddressElementViewModelModuleTest {
         addressLauncherEventReporter.validate()
     }
 
-    private fun createAnalyticsRequestFactory() = AnalyticsRequestFactory(
-        packageManager = null,
-        packageInfo = null,
-        packageName = "",
+    private fun createAnalyticsRequestFactory() = LegacyAnalyticsRequestFactory(
+        context = ApplicationProvider.getApplicationContext(),
         publishableKeyProvider = { "" },
         networkTypeProvider = { "" },
         pluginTypeProvider = { null },

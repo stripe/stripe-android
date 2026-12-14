@@ -27,10 +27,13 @@ class FormPage(
     val title: SemanticsNodeInteraction = composeTestRule.onNodeWithTag(TEST_TAG_HEADER_TITLE)
     val headerIcon: SemanticsNodeInteraction = composeTestRule.onNodeWithTag(TEST_TAG_ICON_FROM_RES)
 
-    fun fillOutCardDetails(fillOutCardNumber: Boolean = true) {
+    fun fillOutCardDetails(
+        fillOutCardNumber: Boolean = true,
+        cardNumber: String = "4242424242424242",
+    ) {
         waitUntilVisible()
         if (fillOutCardNumber) {
-            replaceText(cardNumber, "4242424242424242")
+            replaceText(this.cardNumber, cardNumber)
         }
         fillExpirationDate("12/34")
         replaceText("CVC", "123")
@@ -62,6 +65,15 @@ class FormPage(
                 .onAllNodes(hasTestTag(FORM_ELEMENT_TEST_TAG))
                 .fetchSemanticsNodes(atLeastOneRootRequired = false)
                 .isNotEmpty()
+        }
+    }
+
+    fun waitUntilMissing() {
+        composeTestRule.waitUntilWithIdle {
+            composeTestRule
+                .onAllNodes(hasTestTag(FORM_ELEMENT_TEST_TAG))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .isEmpty()
         }
     }
 

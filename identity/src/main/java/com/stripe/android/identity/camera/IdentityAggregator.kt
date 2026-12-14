@@ -43,7 +43,10 @@ internal class IdentityAggregator(
             )
         } else {
             IDDetectorTransitioner(
-                timeout = verificationPage.documentCapture.autocaptureTimeout.milliseconds,
+                timeout = verificationPage.documentCapture.run {
+                    autocaptureTimeoutBack.takeIf { identityScanType == IdentityScanState.ScanType.DOC_BACK }
+                        ?: autocaptureTimeout
+                }.milliseconds,
                 iouThreshold = verificationPage.documentCapture.motionBlurMinIou,
                 blurThreshold = verificationPage.documentCapture.blurThreshold
                     ?: IDDetectorTransitioner.DEFAULT_BLUR_THRESHOLD

@@ -9,6 +9,7 @@ import com.stripe.android.checkout.CheckoutElementsController.Session
 import com.stripe.android.common.exception.stripeErrorMessage
 import com.stripe.android.core.exception.safeAnalyticsMessage
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import com.stripe.android.paymentsheet.analytics.PaymentSheetEvent

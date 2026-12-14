@@ -7,6 +7,7 @@ import com.stripe.android.core.Logger
 import com.stripe.android.financialconnections.ApiKeyFixtures.sessionManifest
 import com.stripe.android.financialconnections.ApiKeyFixtures.syncResponse
 import com.stripe.android.financialconnections.CoroutineTestRule
+import com.stripe.android.financialconnections.R
 import com.stripe.android.financialconnections.TestFinancialConnectionsAnalyticsTracker
 import com.stripe.android.financialconnections.domain.GetOrFetchSync
 import com.stripe.android.financialconnections.domain.NativeAuthFlowCoordinator
@@ -15,14 +16,19 @@ import com.stripe.android.financialconnections.domain.NativeAuthFlowCoordinator.
 import com.stripe.android.financialconnections.domain.PollAttachPaymentAccount
 import com.stripe.android.financialconnections.domain.UpdateCachedAccounts
 import com.stripe.android.financialconnections.features.manualentry.ManualEntryState.Payload
+import com.stripe.android.financialconnections.features.manualentry.instantmicrodeposits.InstantMicrodepositPreviewData
 import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest
 import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest.Pane
+import com.stripe.android.financialconnections.model.GenericScreenPane
 import com.stripe.android.financialconnections.model.LinkAccountSessionPaymentAccount
 import com.stripe.android.financialconnections.model.ManualEntryMode
+import com.stripe.android.financialconnections.model.TextUpdate
 import com.stripe.android.financialconnections.navigation.Destination
 import com.stripe.android.financialconnections.presentation.Async.Success
 import com.stripe.android.financialconnections.presentation.withState
+import com.stripe.android.financialconnections.repository.InstantMicrodepositContentRepository
 import com.stripe.android.financialconnections.repository.SuccessContentRepository
+import com.stripe.android.financialconnections.ui.TextResource
 import com.stripe.android.financialconnections.utils.TestNavigationManager
 import com.stripe.android.testing.ViewModelStoreTestRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,11 +58,15 @@ class ManualEntryViewModelTest {
     private val updateCachedAccounts = mock<UpdateCachedAccounts>()
     private val nativeAuthFlowCoordinator = NativeAuthFlowCoordinator()
 
+    private val instantMicrodepositContentRepository = InstantMicrodepositContentRepository(SavedStateHandle())
+    private val successContentRepository = SuccessContentRepository(SavedStateHandle())
+
     private fun buildViewModel() = ManualEntryViewModel(
         initialState = ManualEntryState(),
         nativeAuthFlowCoordinator = nativeAuthFlowCoordinator,
         pollAttachPaymentAccount = pollAttachPaymentAccount,
-        successContentRepository = SuccessContentRepository(SavedStateHandle()),
+        successContentRepository = successContentRepository,
+        instantMicrodepositContentRepository = instantMicrodepositContentRepository,
         eventTracker = eventTracker,
         getOrFetchSync = getSync,
         navigationManager = navigationManager,
@@ -115,5 +125,69 @@ class ManualEntryViewModelTest {
                 pane = Pane.MANUAL_ENTRY,
             )
             verify(updateCachedAccounts).invoke(eq(emptyList()))
+        }
+
+    @Test
+    fun `onSubmit - when instant microdeposits are sent, stores their content and navigates to the sending pane`() =
+        runTest {
+            val sendingScreen = InstantMicrodepositPreviewData.sendingScreen()
+            val amountsScreen = InstantMicrodepositPreviewData.amountsVerificationScreen()
+            whenever(getSync()).thenReturn(syncResponse(sessionManifest().copy(manualEntryUsesMicrodeposits = true)))
+            whenever(
+                pollAttachPaymentAccount(
+                    sync = any(),
+                    activeInstitution = anyOrNull(),
+                    params = any()
+                )
+            ).thenReturn(
+                LinkAccountSessionPaymentAccount(
+                    id = "1234",
+                    nextPane = Pane.MANUAL_ENTRY_SENDING_MICRODEPOSIT_PANE,
+                    display = TextUpdate(
+                        manualEntrySendingMicrodepositPane = GenericScreenPane(sendingScreen),
+                        manualEntryAmountsVerificationPane = GenericScreenPane(amountsScreen),
+                    ),
+                )
+            )
+            val viewModel = buildViewModel()
+
+            viewModel.onSubmit()
+
+            navigationManager.assertNavigatedTo(
+                destination = Destination.ManualEntrySendingMicrodeposit,
+                pane = Pane.MANUAL_ENTRY,
+            )
+            assertThat(instantMicrodepositContentRepository.get().entryPane).isEqualTo(Pane.MANUAL_ENTRY)
+            assertThat(instantMicrodepositContentRepository.get().sendingPane).isEqualTo(sendingScreen)
+            assertThat(instantMicrodepositContentRepository.get().amountsVerificationPane).isEqualTo(amountsScreen)
+            // The asynchronous microdeposits copy doesn't apply.
+            assertThat(successContentRepository.get()).isNull()
+        }
+
+    @Test
+    fun `onSubmit - when asynchronous microdeposits are used, sets the microdeposits success copy`() =
+        runTest {
+            whenever(getSync()).thenReturn(syncResponse(sessionManifest().copy(manualEntryUsesMicrodeposits = true)))
+            whenever(
+                pollAttachPaymentAccount(
+                    sync = any(),
+                    activeInstitution = anyOrNull(),
+                    params = any()
+                )
+            ).thenReturn(
+                LinkAccountSessionPaymentAccount(
+                    id = "1234",
+                    nextPane = Pane.MANUAL_ENTRY_SUCCESS,
+                )
+            )
+            val viewModel = buildViewModel()
+
+            viewModel.onSubmit()
+
+            assertThat(successContentRepository.get()?.heading).isEqualTo(
+                TextResource.StringId(R.string.stripe_success_pane_title_microdeposits)
+            )
+            assertThat(instantMicrodepositContentRepository.get())
+                .isEqualTo(InstantMicrodepositContentRepository.State.EMPTY)
         }
 }

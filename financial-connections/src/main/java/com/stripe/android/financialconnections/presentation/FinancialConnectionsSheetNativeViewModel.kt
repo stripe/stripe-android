@@ -65,6 +65,7 @@ import com.stripe.android.financialconnections.presentation.FinancialConnections
 import com.stripe.android.financialconnections.presentation.FinancialConnectionsSheetNativeState.Companion.KEY_WEB_AUTH_FLOW
 import com.stripe.android.financialconnections.presentation.FinancialConnectionsSheetNativeViewEffect.Finish
 import com.stripe.android.financialconnections.presentation.FinancialConnectionsSheetNativeViewEffect.OpenUrl
+import com.stripe.android.financialconnections.repository.InstantMicrodepositContentRepository
 import com.stripe.android.financialconnections.ui.FinancialConnectionsSheetNativeActivity.Companion.getArgs
 import com.stripe.android.financialconnections.ui.theme.Theme
 import com.stripe.android.financialconnections.ui.toLocalTheme
@@ -103,6 +104,7 @@ internal class FinancialConnectionsSheetNativeViewModel @Inject constructor(
     private val navigationManager: NavigationManager,
     private val currentLinkBrand: CurrentLinkBrand,
     private val presentSheet: PresentSheet,
+    private val instantMicrodepositContentRepository: InstantMicrodepositContentRepository,
     @Named(APPLICATION_ID) private val applicationId: String,
     private val initialState: FinancialConnectionsSheetNativeState,
 ) : FinancialConnectionsViewModel<FinancialConnectionsSheetNativeState>(
@@ -414,7 +416,10 @@ internal class FinancialConnectionsSheetNativeViewModel @Inject constructor(
             )
         )
 
-        val usesMicrodeposits = stateFlow.value.manualEntryUsesMicrodeposits
+        // Bank accounts verified with instant microdeposits during the session no longer need to be verified
+        // with microdeposits later on.
+        val usesMicrodeposits = stateFlow.value.manualEntryUsesMicrodeposits &&
+            instantMicrodepositContentRepository.get().verified.not()
         val updatedSession = session.update(usesMicrodeposits = usesMicrodeposits)
 
         finishWithResult(

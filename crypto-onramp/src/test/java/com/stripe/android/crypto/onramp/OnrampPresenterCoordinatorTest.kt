@@ -836,6 +836,46 @@ internal class OnrampPresenterCoordinatorTest {
     }
 
     @Test
+    fun `Google Pay reports readiness and launches without app PaymentConfiguration`() = runTest {
+        val readinessResults = Turbine<Boolean>()
+        PaymentConfiguration.clearInstance()
+        assertThat(runCatching { PaymentConfiguration.getInstance(activity) }.isFailure).isTrue()
+        GooglePayRepository.googlePayAvailabilityClientFactory = object : GooglePayAvailabilityClient.Factory {
+            override fun create(paymentsClient: PaymentsClient): GooglePayAvailabilityClient {
+                return object : GooglePayAvailabilityClient {
+                    override suspend fun isReady(request: IsReadyToPayRequest): Boolean = true
+                }
+            }
+        }
+        try {
+            val configuration = OnrampConfiguration()
+                .merchantDisplayName("Stripe merchant")
+                .publishableKey("pk_test_123")
+                .googlePayConfig(
+                    GooglePayPaymentMethodLauncher.Config(GooglePayEnvironment.Test, "US", "Stripe merchant")
+                )
+                .build()
+            val coordinator = createCoordinator(
+                onrampStateFlow = MutableStateFlow(OnrampState(configurationState = configuration)),
+                googlePayIsReadyCallback = readinessResults::add,
+            )
+            testScope.testScheduler.advanceUntilIdle()
+            assertThat(readinessResults.awaitItem()).isTrue()
+
+            whenever(interactor.getOrFetchPlatformKey()).thenReturn(Result.success("pk_test_platform"))
+            coordinator.collectPaymentMethod(PaymentMethodSelection.GooglePay("usd", 1099))
+            testScope.testScheduler.advanceUntilIdle()
+
+            assertThat(shadowOf(activity).nextStartedActivityForResult.intent.component?.className)
+                .isEqualTo("com.stripe.android.googlepaylauncher.GooglePayPaymentMethodLauncherActivity")
+            verify(interactor).onGooglePayPresented("pk_test_platform")
+            readinessResults.ensureAllEventsConsumed()
+        } finally {
+            GooglePayRepository.resetFactory()
+        }
+    }
+
+    @Test
     fun `Google Pay without configuration returns a failure`() = runTest {
         val results = Turbine<OnrampCollectPaymentMethodResult>()
         val expectedResult = OnrampCollectPaymentMethodResult.Failed(IllegalStateException("Not configured"))

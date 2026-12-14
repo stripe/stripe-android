@@ -9,7 +9,10 @@ internal class FailedEmbeddedSheetPresentation(
 ) : EmbeddedSheetPresentation {
     override fun register() {
         activity.finishWithResult(
-            EmbeddedActivityResult.Error(launchMode = EmbeddedLaunchMode.PaymentOptions)
+            EmbeddedActivityResult.Error(
+                error = IllegalStateException("Embedded sheet payment options are unavailable."),
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
         )
     }
 

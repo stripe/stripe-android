@@ -8,6 +8,7 @@ import androidx.core.os.bundleOf
 import com.stripe.android.PaymentController
 import com.stripe.android.StripeIntentResult
 import com.stripe.android.core.exception.StripeException
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.model.Source
 import dev.drewhamilton.poko.Poko
 import kotlinx.parcelize.Parceler
@@ -81,7 +82,7 @@ sealed class PaymentFlowResult {
 
             @JvmSynthetic
             fun fromIntent(intent: Intent?): Unvalidated {
-                return intent?.getParcelableExtra(EXTRA) ?: Unvalidated()
+                return intent?.getParcelableResultExtra(EXTRA, Unvalidated::class.java) ?: Unvalidated()
             }
 
             private const val EXTRA = "extra_args"

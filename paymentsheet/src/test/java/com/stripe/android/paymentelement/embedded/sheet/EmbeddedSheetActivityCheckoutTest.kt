@@ -192,7 +192,7 @@ internal class EmbeddedSheetActivityCheckoutTest {
         val result = completedResult()
         val returnedSelection = result.selection as PaymentSelection.Saved
         assertThat(returnedSelection.paymentMethod.id).isEqualTo(selectedCard.id)
-        val returnedSecondCard = requireNotNull(result.customerState)
+        val returnedSecondCard = requireNotNull(result.synced.customerState)
             .paymentMethods
             .single { it.id == secondCard.id }
         assertThat(returnedSecondCard.billingDetails?.address).isEqualTo(UPDATED_ADDRESS)
@@ -273,7 +273,7 @@ internal class EmbeddedSheetActivityCheckoutTest {
 
         val result = completedResult()
         assertThat((result.selection as PaymentSelection.Saved).paymentMethod).isEqualTo(selectedCard)
-        assertThat(requireNotNull(result.customerState).paymentMethods)
+        assertThat(requireNotNull(result.synced.customerState).paymentMethods)
             .containsExactly(selectedCard, secondCard)
         assertThat(result.checkoutSessionResponse).isNull()
         assertThat(result.shouldInvokeSelectionCallback).isFalse()
@@ -475,7 +475,7 @@ internal class EmbeddedSheetActivityCheckoutTest {
             assertThat(returnedSelection.billingDetails?.address)
                 .isEqualTo(selectedPaymentMethod.billingDetails?.address)
 
-            val returnedPaymentMethods = requireNotNull(result.customerState).paymentMethods
+            val returnedPaymentMethods = requireNotNull(result.synced.customerState).paymentMethods
             assertThat(returnedPaymentMethods.map { it.id }).containsExactlyElementsIn(paymentMethods.map { it.id })
             paymentMethods.forEach { expected ->
                 val returned = returnedPaymentMethods.single { it.id == expected.id }
@@ -503,7 +503,7 @@ internal class EmbeddedSheetActivityCheckoutTest {
             assertThat(result.shouldInvokeSelectionCallback).isEqualTo(shouldInvokeSelectionCallback)
         }
 
-        fun completedResult(): EmbeddedActivityResult.Complete {
+        fun completedResult(): EmbeddedActivityResult.ManageClosed {
             composeTestRule.waitUntilWithIdle(conditionDescription = "Manage Activity to finish") {
                 composeTestRule.runOnIdle { activity.isFinishing }
             }
@@ -511,7 +511,7 @@ internal class EmbeddedSheetActivityCheckoutTest {
                 activityScenario.result.resultCode,
                 activityScenario.result.resultData,
             )
-            return result as EmbeddedActivityResult.Complete
+            return result as EmbeddedActivityResult.ManageClosed
         }
     }
 

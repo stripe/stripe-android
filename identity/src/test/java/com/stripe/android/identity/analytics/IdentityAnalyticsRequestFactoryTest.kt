@@ -122,7 +122,7 @@ class IdentityAnalyticsRequestFactoryTest {
                 it.eventName == EVENT_SHEET_CLOSED &&
                     metadata[PARAM_SESSION_RESULT] == sessionResult &&
                     metadata[PARAM_LAST_SCREEN_NAME] == TEST_SCREEN_NAME &&
-                    metadata[PARAM_LIVE_MODE] == "true"
+                    metadata[PARAM_LIVE_MODE] == true
             }
         )
     }

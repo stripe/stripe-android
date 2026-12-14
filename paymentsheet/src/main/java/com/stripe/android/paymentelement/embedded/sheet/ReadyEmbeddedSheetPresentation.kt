@@ -24,6 +24,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.manage.ManageScreenSavedPaymentMethodSelector
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.analytics.EventReporter
@@ -95,8 +96,11 @@ internal class ReadyEmbeddedSheetPresentation @AssistedInject constructor(
     private fun createDismissalResult(): EmbeddedActivityResult {
         return when (val launchMode = args.launchMode) {
             is EmbeddedLaunchMode.Form -> EmbeddedActivityResult.Cancelled(
-                customerState = customerStateHolder.customer.value,
-                linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                synced = SheetSyncedState(
+                    customerState = customerStateHolder.customer.value,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                ),
                 launchMode = launchMode,
             )
             is EmbeddedLaunchMode.Manage -> createManageResult(
@@ -122,12 +126,13 @@ internal class ReadyEmbeddedSheetPresentation @AssistedInject constructor(
         shouldInvokeSelectionCallback: Boolean,
         launchMode: EmbeddedLaunchMode.Manage,
     ): EmbeddedActivityResult {
-        return EmbeddedActivityResult.Complete(
+        return EmbeddedActivityResult.ManageClosed(
             selection = selectionHolder.selection.value,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            hasBeenConfirmed = false,
-            customerState = customerStateHolder.customer.value,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+            synced = SheetSyncedState(
+                customerState = customerStateHolder.customer.value,
+                linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                previousNewSelections = selectionHolder.previousNewSelections,
+            ),
             checkoutSessionResponse = savedPaymentMethodSelector.checkoutSessionResponse,
             shouldInvokeSelectionCallback = shouldInvokeSelectionCallback,
             launchMode = launchMode,
@@ -136,8 +141,11 @@ internal class ReadyEmbeddedSheetPresentation @AssistedInject constructor(
 
     private fun createPaymentOptionsCancellationResult(): EmbeddedActivityResult {
         return EmbeddedActivityResult.Cancelled(
-            customerState = customerStateHolder.customer.value,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+            synced = SheetSyncedState(
+                customerState = customerStateHolder.customer.value,
+                linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                previousNewSelections = selectionHolder.previousNewSelections,
+            ),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
     }

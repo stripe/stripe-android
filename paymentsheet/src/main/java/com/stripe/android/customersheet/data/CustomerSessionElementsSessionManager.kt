@@ -98,6 +98,7 @@ internal class DefaultCustomerSessionElementsSessionManager @Inject constructor(
                     countryOverride = null,
                     apiConfiguration = apiConfigurationProvider.get(),
                     mobileSessionConfig = null,
+                    integrationMetadata = null,
                 ).onSuccess {
                     reportSuccessfulElementsSessionLoad()
                 }.onFailure {

@@ -26,6 +26,7 @@ import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentsheet.model.CheckoutSessionClientSecret
 import com.stripe.android.utils.FakeFraudDetectionDataRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -313,9 +314,10 @@ class CheckoutSessionRepositoryAnalyticsTest {
             stripeNetworkClient = DefaultStripeNetworkClient(),
             analyticsReporter = CheckoutAnalyticsReporter(
                 analyticsRequestExecutor = DefaultAnalyticsRequestExecutor(
-                    stripeNetworkClient = DefaultStripeNetworkClient(workContext = coroutineContext + Dispatchers.IO),
-                    workContext = coroutineContext + Dispatchers.IO,
+                    networkClient = DefaultStripeNetworkClient(workContext = coroutineContext + Dispatchers.IO),
                     logger = Logger.noop(),
+                    enqueuer = null,
+                    scope = CoroutineScope(coroutineContext + Dispatchers.IO),
                 ),
                 paymentAnalyticsRequestFactory = PaymentAnalyticsRequestFactory(
                     context = ApplicationProvider.getApplicationContext(),

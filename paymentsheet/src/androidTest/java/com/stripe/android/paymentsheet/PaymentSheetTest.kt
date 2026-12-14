@@ -34,6 +34,7 @@ import com.stripe.android.testing.PaymentMethodFactory
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import com.stripe.paymentelementtestpages.FormPage
 import okhttp3.mockwebserver.SocketPolicy
+import com.stripe.paymentelementtestpages.SheetPage
 import org.json.JSONArray
 import org.junit.Rule
 import org.junit.Test
@@ -53,7 +54,7 @@ internal class PaymentSheetTest(
 
     private val composeTestRule = testRules.compose
 
-    private val page: PaymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val page: SheetPage = SheetPage(composeTestRule)
 
     @TestParameter(valuesProvider = IntegrationTypeProvider::class)
     lateinit var integrationType: IntegrationType

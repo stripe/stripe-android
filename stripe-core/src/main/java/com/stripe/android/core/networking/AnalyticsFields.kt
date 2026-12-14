@@ -12,6 +12,7 @@ object AnalyticsFields {
     const val ANALYTICS_UA = "analytics_ua"
     const val APP_NAME = "app_name"
     const val APP_VERSION = "app_version"
+    const val APP_MIN_OS_VERSION = "app_min_os_version"
     const val BINDINGS_VERSION = "bindings_version"
     const val IS_DEVELOPMENT = "is_development"
     const val DEVICE_TYPE = "device_type"

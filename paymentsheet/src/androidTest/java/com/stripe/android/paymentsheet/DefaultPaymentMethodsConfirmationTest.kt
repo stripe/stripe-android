@@ -20,6 +20,7 @@ import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runProductIntegrationTest
 import com.stripe.android.testing.PaymentMethodFactory
 import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import com.stripe.paymentelementtestpages.VerticalModePage
 import org.junit.Rule
 import org.junit.Test
@@ -68,7 +69,7 @@ internal class DefaultPaymentMethodsConfirmationTest(
         integrationType = integrationType,
         resultCallback = ::assertCompleted,
     ) { testContext ->
-        val paymentSheetPage = PaymentSheetPage(composeTestRule)
+        val paymentSheetPage = SheetPage(composeTestRule)
 
         val cards = listOf(
             PaymentMethodFactory.card(last4 = "4242", id = "pm_1"),
@@ -123,7 +124,7 @@ internal class DefaultPaymentMethodsConfirmationTest(
             integrationType = integrationType,
             resultCallback = ::assertCompleted,
         ) { testContext ->
-            val paymentSheetPage = PaymentSheetPage(composeTestRule)
+            val paymentSheetPage = SheetPage(composeTestRule)
 
             val cards = listOf(
                 PaymentMethodFactory.card(last4 = "4242", id = "pm_1"),
@@ -175,7 +176,7 @@ internal class DefaultPaymentMethodsConfirmationTest(
             integrationType = integrationType,
             resultCallback = ::assertCompleted,
         ) { testContext ->
-            val paymentSheetPage = PaymentSheetPage(composeTestRule)
+            val paymentSheetPage = SheetPage(composeTestRule)
 
             val cards = listOf(
                 PaymentMethodFactory.card(last4 = "4242", id = "pm_1"),
@@ -227,7 +228,7 @@ internal class DefaultPaymentMethodsConfirmationTest(
         integrationType = integrationType,
         resultCallback = ::assertCompleted,
     ) { testContext ->
-        val paymentSheetPage = PaymentSheetPage(composeTestRule)
+        val paymentSheetPage = SheetPage(composeTestRule)
 
         DefaultPaymentMethodsUtils.enqueueElementsSessionResponse(
             networkRule = networkRule,
@@ -273,7 +274,7 @@ internal class DefaultPaymentMethodsConfirmationTest(
         integrationType = integrationType,
         resultCallback = ::assertCompleted,
     ) { testContext ->
-        val paymentSheetPage = PaymentSheetPage(composeTestRule)
+        val paymentSheetPage = SheetPage(composeTestRule)
 
         DefaultPaymentMethodsUtils.enqueueElementsSessionResponse(
             networkRule = networkRule,

@@ -20,11 +20,10 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkout.injection.DaggerCheckoutElementsControllerComponent
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutInit
-import com.stripe.android.checkouttesting.checkoutUpdate
+import com.stripe.android.checkouttesting.promotionCodeApply
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.networktesting.NetworkRule
-import com.stripe.android.networktesting.RequestMatchers.bodyPart
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_PAYMENT_METHOD_EMBEDDED_LAYOUT
@@ -67,7 +66,7 @@ internal class CheckoutElementsControllerComposeTest {
 
     @Test
     fun `background promotion update succeeds with PaymentElement Content mounted`() = runScenario { controller ->
-        networkRule.checkoutUpdate(bodyPart("promotion_code", "10OFF")) { response ->
+        networkRule.promotionCodeApply("10OFF") { response ->
             successResponse(response) { json ->
                 json.getJSONArray("items").getJSONObject(0)
                     .getJSONObject("one_time_price").getJSONArray("items").getJSONObject(0)

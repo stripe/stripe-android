@@ -108,7 +108,6 @@ internal class NewPaymentMethodVerticalLayoutUIScreenshotTest {
                 isExpanded = false,
                 displayName = R.string.stripe_paymentsheet_payment_method_affirm.resolvableString,
                 icons = PaymentMethodIcons(0),
-                iconRequiresTinting = false,
                 onClick = {},
             )
         ).plus(paymentMethods)

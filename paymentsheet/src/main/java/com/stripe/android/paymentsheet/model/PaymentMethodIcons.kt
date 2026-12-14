@@ -12,17 +12,20 @@ internal data class PaymentMethodIcons(
     val dark: Image? = null,
     val placeholder: Image? = null,
     val placeholderNight: Image? = null,
+    val requiresTinting: Boolean = false,
 ) : Parcelable {
     constructor(
         @DrawableRes light: Int,
         @DrawableRes dark: Int? = null,
         @DrawableRes placeholder: Int? = null,
         @DrawableRes placeholderNight: Int? = null,
+        requiresTinting: Boolean = false,
     ) : this(
         light = light.image,
         dark = dark?.image,
         placeholder = placeholder?.image,
         placeholderNight = placeholderNight?.image,
+        requiresTinting = requiresTinting,
     )
 
     constructor(
@@ -30,11 +33,13 @@ internal data class PaymentMethodIcons(
         dark: String? = null,
         @DrawableRes placeholder: Int? = null,
         @DrawableRes placeholderNight: Int? = null,
+        requiresTinting: Boolean = false,
     ) : this(
         light = light.image,
         dark = dark?.image,
         placeholder = placeholder?.image,
         placeholderNight = placeholderNight?.image,
+        requiresTinting = requiresTinting,
     )
 
     fun image(isDark: Boolean): Image {

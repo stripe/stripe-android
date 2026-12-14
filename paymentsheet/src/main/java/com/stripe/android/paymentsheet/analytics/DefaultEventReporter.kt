@@ -5,8 +5,8 @@ import com.stripe.android.common.analytics.experiment.LoggableExperiment
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestV2Executor
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
@@ -40,7 +40,6 @@ internal class DefaultEventReporter @Inject internal constructor(
     context: Context,
     private val mode: EventReporter.Mode,
     private val analyticsRequestExecutor: AnalyticsRequestExecutor,
-    private val analyticsRequestV2Executor: AnalyticsRequestV2Executor,
     private val paymentAnalyticsRequestFactory: PaymentAnalyticsRequestFactory,
     private val durationProvider: DurationProvider,
     private val analyticEventCallbackProvider: Provider<AnalyticEventCallback?>,
@@ -648,15 +647,12 @@ internal class DefaultEventReporter @Inject internal constructor(
     }
 
     private fun fireV2Event(event: PaymentSheetEvent, paymentMethodMetadata: PaymentMethodMetadata?) {
-        val executor = analyticsRequestV2Executor
         val request = analyticsRequestV2Factory.createRequest(
             eventName = event.eventName,
             additionalParams = paymentMethodMetadata.defaultAnalyticsParams() + event.params,
         )
 
-        CoroutineScope(workContext).launch {
-            executor.enqueue(request)
-        }
+        analyticsRequestExecutor.executeAsync(request)
     }
 
     private fun fireAnalyticEvent(event: AnalyticEvent) {

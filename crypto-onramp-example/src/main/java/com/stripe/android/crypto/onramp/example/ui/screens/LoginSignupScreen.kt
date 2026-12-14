@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Button
@@ -25,12 +26,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.stripe.android.crypto.onramp.example.LOGIN_CONTINUE_BUTTON_TAG
 import com.stripe.android.crypto.onramp.example.LOGIN_EMAIL_TAG
-import com.stripe.android.crypto.onramp.example.LOGIN_LOGIN_BUTTON_TAG
-import com.stripe.android.crypto.onramp.example.LOGIN_PASSWORD_TAG
-import com.stripe.android.crypto.onramp.example.LOGIN_REGISTER_BUTTON_TAG
 import com.stripe.android.crypto.onramp.example.PREAUTH_GOOGLE_PAY_BUTTON_TAG
 import com.stripe.android.crypto.onramp.example.PREAUTH_SELECTED_PAYMENT_TAG
 import com.stripe.android.crypto.onramp.example.ui.components.GooglePayButton
@@ -38,8 +36,7 @@ import com.stripe.android.crypto.onramp.example.ui.components.SamsungPayButton
 
 @Composable
 internal fun LoginSignupScreen(
-    onRegister: (String, String) -> Unit,
-    onLogin: (String, String) -> Unit,
+    onContinue: (String) -> Unit,
     onCollectGooglePay: () -> Unit,
     onCollectSamsungPay: () -> Unit,
     googlePayIsReady: Boolean,
@@ -48,7 +45,6 @@ internal fun LoginSignupScreen(
     walletEmail: String?,
 ) {
     var email by remember(walletEmail) { mutableStateOf(walletEmail.orEmpty()) }
-    var password by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -59,8 +55,9 @@ internal fun LoginSignupScreen(
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next
+                imeAction = ImeAction.Go
             ),
+            keyboardActions = KeyboardActions(onGo = { onContinue(email) }),
             modifier = Modifier
                 .testTag(LOGIN_EMAIL_TAG)
                 .fillMaxWidth()
@@ -75,25 +72,14 @@ internal fun LoginSignupScreen(
                 }
         )
 
-        LoginPasswordField(password = password, onPasswordChange = { password = it })
-
         Button(
-            onClick = { onLogin(email, password) },
+            onClick = { onContinue(email) },
+            enabled = email.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag(LOGIN_LOGIN_BUTTON_TAG)
-                .padding(bottom = 16.dp)
+                .testTag(LOGIN_CONTINUE_BUTTON_TAG)
         ) {
-            Text("Login")
-        }
-
-        Button(
-            onClick = { onRegister(email, password) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(LOGIN_REGISTER_BUTTON_TAG)
-        ) {
-            Text("Register")
+            Text("Continue")
         }
 
         PreAuthPlatformPaySection(
@@ -117,7 +103,7 @@ private fun PreAuthPlatformPaySection(
     Divider(modifier = Modifier.padding(vertical = 24.dp))
     Text(text = "Platform Pay", style = MaterialTheme.typography.h6)
     Text(
-        text = selectedPaymentLabel?.let { "$it selected. Continue with login or registration." }
+        text = selectedPaymentLabel?.let { "$it selected. Continue with your email to sign in to Link." }
             ?: "Select a wallet payment method before signing in to Link.",
         modifier = Modifier
             .testTag(PREAUTH_SELECTED_PAYMENT_TAG)
@@ -134,23 +120,4 @@ private fun PreAuthPlatformPaySection(
             modifier = Modifier.padding(top = 8.dp),
         )
     }
-}
-
-@Composable
-private fun LoginPasswordField(password: String, onPasswordChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = password,
-        onValueChange = onPasswordChange,
-        label = { Text("Password") },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done
-        ),
-        modifier = Modifier
-            .testTag(LOGIN_PASSWORD_TAG)
-            .fillMaxWidth()
-            .padding(bottom = 16.dp)
-    )
 }

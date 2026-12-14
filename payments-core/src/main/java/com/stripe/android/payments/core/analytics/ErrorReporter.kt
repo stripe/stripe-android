@@ -10,10 +10,9 @@ import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.frauddetection.FraudDetectionErrorReporter
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsEvent
-import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
-import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
+import com.stripe.android.payments.core.injection.AnalyticsRequestExecutorModule
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
 import com.stripe.android.utils.filterNotNullValues
 import dagger.Binds
@@ -120,6 +119,9 @@ interface ErrorReporter : FraudDetectionErrorReporter {
     enum class ExpectedErrorEvent(override val eventName: String) : ErrorEvent {
         MOBILE_SESSION_DECODE_FAILED(
             eventName = "mc_mobile_session_decode_failed"
+        ),
+        MOBILE_SESSION_PAYMENT_METHOD_DROPPED(
+            eventName = "mc_mobile_session_payment_method_dropped"
         ),
         AUTH_WEB_VIEW_FAILURE(
             eventName = "payments.auth_web_view.failure"
@@ -491,7 +493,7 @@ internal interface DefaultErrorReporterComponent {
     }
 }
 
-@Module
+@Module(includes = [AnalyticsRequestExecutorModule::class])
 internal interface DefaultErrorReporterModule {
     @Binds
     fun bindRealErrorReporter(
@@ -499,14 +501,9 @@ internal interface DefaultErrorReporterModule {
     ): ErrorReporter
 
     @Binds
-    fun providesAnalyticsRequestExecutor(
-        executor: DefaultAnalyticsRequestExecutor
-    ): AnalyticsRequestExecutor
-
-    @Binds
     fun providePaymentAnalyticsRequestFactory(
         requestFactory: PaymentAnalyticsRequestFactory
-    ): AnalyticsRequestFactory
+    ): LegacyAnalyticsRequestFactory
 
     companion object {
         @Provides

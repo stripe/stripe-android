@@ -5,9 +5,9 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.utils.FeatureFlags
+import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.ElementsSession
 import com.stripe.android.payments.financialconnections.DefaultIsFinancialConnectionsAvailable
-import com.stripe.android.payments.financialconnections.DefaultIsFinancialConnectionsAvailable.invoke
 import com.stripe.android.paymentsheet.model.SavedSelection
 import com.stripe.android.paymentsheet.model.toMobileSessionConfig
 import com.stripe.android.paymentsheet.repositories.ElementsSessionRepository
@@ -31,12 +31,23 @@ internal class CheckoutSessionLoader @Inject constructor() {
 /**
  * Loads session data via [ElementsSessionRepository] for standard (non-checkout) flows.
  */
-internal class ElementsSessionLoader @Inject constructor(
-    private val elementsSessionRepository: ElementsSessionRepository,
-    private val context: Context
-) {
+internal fun interface ElementsSessionLoader {
     suspend operator fun invoke(
         initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
+        configuration: CommonConfiguration,
+        savedPaymentMethodSelection: SavedSelection.PaymentMethod?,
+        apiConfiguration: ApiConfiguration.State,
+    ): ElementsSession
+}
+
+internal class DefaultElementsSessionLoader @Inject constructor(
+    private val elementsSessionRepository: ElementsSessionRepository,
+    private val context: Context,
+) : ElementsSessionLoader {
+    override suspend fun invoke(
+        initializationMode: PaymentElementLoader.InitializationMode,
+        integrationMetadata: IntegrationMetadata,
         configuration: CommonConfiguration,
         savedPaymentMethodSelection: SavedSelection.PaymentMethod?,
         apiConfiguration: ApiConfiguration.State,
@@ -62,6 +73,7 @@ internal class ElementsSessionLoader @Inject constructor(
             apiConfiguration = apiConfiguration,
             mobileSessionConfig = mobileSessionConfig,
             linkDisallowedFundingSourceCreation = configuration.link.disallowFundingSourceCreation,
+            integrationMetadata = integrationMetadata,
         ).getOrThrow()
     }
 }

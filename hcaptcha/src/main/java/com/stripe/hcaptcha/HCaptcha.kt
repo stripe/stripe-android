@@ -46,7 +46,7 @@ import com.stripe.hcaptcha.webview.HCaptchaHeadlessWebView
 interface IHCaptcha {
 
     /**
-     * Constructs a new client which allows to display a challenge dialog
+     * Constructs a new client which runs the challenge in a headless WebView
      *
      * @param activity The FragmentActivity context required for starting the challenge
      * @param config Config to customize: size, theme, locale, endpoint, rqdata, etc.
@@ -58,8 +58,7 @@ interface IHCaptcha {
     ): HCaptcha?
 
     /**
-     * Presents a captcha challenge. Depending on the configuration passed in setup, this will be either a passive
-     * challenge or a dialog to be completed by the user.
+     * Starts a passive captcha challenge using the configuration passed in setup.
      *
      * @param activity The FragmentActivity context required for starting the challenge
      * @return [HCaptcha]
@@ -89,17 +88,13 @@ class HCaptcha private constructor(
         )
 
         try {
-            captchaVerifier = if (config.hideDialog) {
-                // Overwrite certain config values in case the dialog is hidden to avoid behavior collision
-                HCaptchaHeadlessWebView(
-                    activity = activity,
-                    config = config.copy(size = HCaptchaSize.INVISIBLE, loading = false),
-                    internalConfig = internalConfig,
-                    listener = listener
-                )
-            } else {
-                HCaptchaDialogFragment.newInstance(config, internalConfig, listener)
-            }
+            // The challenge always runs headless, so force the invisible size to avoid behavior collision
+            captchaVerifier = HCaptchaHeadlessWebView(
+                activity = activity,
+                config = config.copy(size = HCaptchaSize.INVISIBLE),
+                internalConfig = internalConfig,
+                listener = listener
+            )
         } catch (e: AndroidRuntimeException) {
             listener.onFailure(HCaptchaException(HCaptchaError.ERROR))
         }
@@ -126,7 +121,7 @@ class HCaptcha private constructor(
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     companion object {
         /**
-         * Constructs a new client which allows to display a challenge dialog
+         * Constructs a new client which runs the challenge in a headless WebView
          *
          * @return new [HCaptcha] object
          */

@@ -21,7 +21,6 @@ internal class VerticalModeFormHeaderUITest {
                     displayName = "Cash App Pay".resolvableString,
                     shouldShowIcon = true,
                     icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_cash_app_pay),
-                    iconRequiresTinting = false,
                     promoBadge = null,
                 )
             )
@@ -37,7 +36,6 @@ internal class VerticalModeFormHeaderUITest {
                     displayName = "Add new card".resolvableString,
                     shouldShowIcon = false,
                     icons = PaymentMethodIcons(0),
-                    iconRequiresTinting = false,
                     promoBadge = null,
                 )
             )
@@ -53,7 +51,6 @@ internal class VerticalModeFormHeaderUITest {
                     displayName = "Bank".resolvableString,
                     shouldShowIcon = true,
                     icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_bank),
-                    iconRequiresTinting = false,
                     promoBadge = "$5",
                 )
             )

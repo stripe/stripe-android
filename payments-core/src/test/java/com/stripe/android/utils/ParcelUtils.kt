@@ -31,9 +31,13 @@ internal object ParcelUtils {
         creator: Parcelable.Creator<SOURCE>
     ): SOURCE {
         val parcel = Parcel.obtain()
-        source.writeToParcel(parcel, source.describeContents())
-        parcel.setDataPosition(0)
-        return creator.createFromParcel(parcel)
+        return try {
+            source.writeToParcel(parcel, source.describeContents())
+            parcel.setDataPosition(0)
+            creator.createFromParcel(parcel)
+        } finally {
+            parcel.recycle()
+        }
     }
 
     internal fun verifyParcelRoundtrip(expected: Parcelable) {

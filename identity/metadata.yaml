@@ -1,0 +1,7 @@
+ownership:
+  project: gelato_services
+  additional_reviewers:
+    - project: mobile_sdks
+      auto_assign: false
+change_notifications:
+  slack: false

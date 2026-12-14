@@ -1,6 +1,7 @@
 package com.stripe.android.checkout.analytics
 
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import javax.inject.Inject
 

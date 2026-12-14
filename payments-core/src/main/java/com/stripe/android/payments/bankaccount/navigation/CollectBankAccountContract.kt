@@ -9,6 +9,7 @@ import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import androidx.core.os.bundleOf
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.financialconnections.FinancialConnectionsPreCollectedConsent
 import com.stripe.android.financialconnections.ThemeMode
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
@@ -32,7 +33,7 @@ class CollectBankAccountContract :
         intent: Intent?
     ): CollectBankAccountResultInternal {
         val result =
-            intent?.getParcelableExtra<Result>(EXTRA_RESULT)?.collectBankAccountResult
+            intent?.getParcelableResultExtra(EXTRA_RESULT, Result::class.java)?.collectBankAccountResult
         return result ?: CollectBankAccountResultInternal.Failed(
             IllegalArgumentException("Failed to retrieve a CollectBankAccountResult.")
         )

@@ -2,12 +2,16 @@ package com.stripe.android.paymentelement.embedded.sheet
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultCaller
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
@@ -18,8 +22,15 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.paymentsheet.verticalmode.FakeManageScreenInteractor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +84,99 @@ internal class EmbeddedSheetViewModelTest {
 
         assertThat(selectionHolder.selection.value).isNull()
         assertThat(customerStateHolder.customer.value).isNull()
+    }
+
+    @Test
+    fun `initial screen emission retains an existing error`() = runNavigationScenario {
+        stateHolder.state.test {
+            assertThat(awaitItem().error).isEqualTo("Existing error".resolvableString)
+            stateHolder.updateErrorTurbine.expectNoEvents()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `reusing the ViewModel clears errors once per navigation`() = runNavigationScenario {
+        val retainedViewModel = viewModelProvider[EmbeddedSheetViewModel::class.java]
+        assertThat(viewModelProvider[EmbeddedSheetViewModel::class.java]).isSameInstanceAs(retainedViewModel)
+
+        navigate()
+
+        assertThat(stateHolder.updateErrorTurbine.awaitItem()).isNull()
+        stateHolder.updateErrorTurbine.expectNoEvents()
+    }
+
+    @Test
+    fun `clearing the ViewModel stops navigation error clearing`() = runNavigationScenario {
+        navigate()
+        assertThat(stateHolder.updateErrorTurbine.awaitItem()).isNull()
+
+        viewModelStore.clear()
+        navigate()
+
+        stateHolder.updateErrorTurbine.expectNoEvents()
+    }
+
+    private fun runNavigationScenario(block: suspend NavigationScenario.() -> Unit) = runTest {
+        val navigatorScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        val viewModelScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        val interactor = FakeManageScreenInteractor()
+        val eventReporter = FakeEventReporter()
+        val navigator = EmbeddedNavigator(
+            coroutineScope = navigatorScope,
+            initialScreen = EmbeddedNavigator.Screen.ManageAll(interactor),
+            eventReporter = eventReporter,
+        )
+        eventReporter.showManageSavedPaymentMethods.awaitItem()
+        val stateHolder = FakeSheetActivityStateHolder().apply {
+            updateState { it.copy(error = "Existing error".resolvableString) }
+        }
+        val viewModelStore = ViewModelStore()
+        val provider = ViewModelProvider(
+            viewModelStore,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = EmbeddedSheetViewModel(
+                    embeddedSheetPresentationFactory = FakeReadyPresentationFactory(),
+                    customViewModelScope = viewModelScope,
+                    embeddedNavigator = navigator,
+                    sheetActivityStateHolder = stateHolder,
+                ) as T
+            }
+        )
+        provider[EmbeddedSheetViewModel::class.java]
+        try {
+            NavigationScenario(viewModelStore, provider, stateHolder) {
+                navigator.performAction(
+                    EmbeddedNavigator.Action.ReplaceCurrentScreen(EmbeddedNavigator.Screen.ManageAll(interactor))
+                )
+                runCurrent()
+                interactor.closeCalls.awaitItem()
+                eventReporter.showManageSavedPaymentMethods.awaitItem()
+            }.block()
+        } finally {
+            viewModelStore.clear()
+            navigatorScope.cancel()
+            interactor.closeCalls.awaitItem()
+        }
+        stateHolder.validate()
+        eventReporter.validate()
+        interactor.validate()
+    }
+
+    private class NavigationScenario(
+        val viewModelStore: ViewModelStore,
+        val viewModelProvider: ViewModelProvider,
+        val stateHolder: FakeSheetActivityStateHolder,
+        val navigate: suspend () -> Unit,
+    )
+
+    internal class FakeReadyPresentationFactory : ReadyEmbeddedSheetPresentation.Factory {
+        override fun create(
+            activity: EmbeddedSheetActivity,
+            args: EmbeddedActivityArgs,
+            activityResultCaller: ActivityResultCaller,
+        ): ReadyEmbeddedSheetPresentation = error("Presentation should not be created")
     }
 
     private fun runScenario(block: suspend Scenario.() -> Unit) = runTest {

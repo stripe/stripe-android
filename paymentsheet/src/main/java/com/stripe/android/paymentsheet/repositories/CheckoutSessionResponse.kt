@@ -137,6 +137,15 @@ internal data class CheckoutSessionResponse(
         val taxExclusive: Long,
         val taxInclusive: Long,
         val totalTaxAmounts: List<TaxAmount>,
+        val totalDiscountAmounts: List<DiscountAmount>,
+    ) : StripeModel
+
+    @Parcelize
+    data class DiscountAmount(
+        val amount: Long,
+        val displayName: String,
+        val promotionCode: String?,
+        val percentOff: Double?,
     ) : StripeModel
 
     @Parcelize

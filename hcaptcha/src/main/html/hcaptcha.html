@@ -140,12 +140,8 @@
             if (rqdata) {
                 hcaptcha.setData(hCaptchaID, { rqdata: rqdata });
             }
-            if (renderConfig.size === 'invisible' && !bridgeConfig.hideDialog) {
-                // We want to auto execute in case of `invisible` checkbox.
-                // But not in case of `hideDialog` since verification process
-                // might be desired to happen at a later time.
-                hcaptcha.execute(hCaptchaID);
-            }
+            // Verification is not auto executed here since it is started
+            // later through `resetAndExecute`.
         } catch (e) {
             console.error(e);
             BridgeObject.onError(29);

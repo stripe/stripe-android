@@ -12,12 +12,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 internal class EmbeddedSheetViewModel @Inject constructor(
     private val embeddedSheetPresentationFactory: ReadyEmbeddedSheetPresentation.Factory,
     @ViewModelScope private val customViewModelScope: CoroutineScope,
+    embeddedNavigator: EmbeddedNavigator,
+    sheetActivityStateHolder: SheetActivityStateHolder,
 ) : ViewModel() {
+    init {
+        customViewModelScope.launch {
+            embeddedNavigator.screen.drop(1).collect { sheetActivityStateHolder.updateError(null) }
+        }
+    }
+
     override fun onCleared() {
         customViewModelScope.cancel()
     }

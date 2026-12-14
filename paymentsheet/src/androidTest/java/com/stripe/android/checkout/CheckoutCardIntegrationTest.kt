@@ -5,16 +5,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
-import com.stripe.android.paymentsheet.PaymentSheetPage
 import com.stripe.paymentelementtestpages.BillingDetailsPage
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,9 +27,9 @@ internal class CheckoutCardIntegrationTest {
     val composeRule = createEmptyComposeRule()
 
     private val contentPage = EmbeddedContentPage(composeRule)
-    private val formPage = EmbeddedFormPage(composeRule)
+    private val sheetPage = SheetPage(composeRule)
+    private val formPage = FormPage(composeRule)
     private val billingDetailsPage = BillingDetailsPage(composeRule)
-    private val paymentSheetPage = PaymentSheetPage(composeRule)
 
     private val configuration = CheckoutElementsController.Configuration()
         .merchantDisplayName("Checkout E2E")
@@ -49,8 +49,8 @@ internal class CheckoutCardIntegrationTest {
     fun testSuccessfulCardPayment() = runPlainScenario(
         setup = {
             contentPage.clickOnLpm("card")
-            formPage.fillOutCardDetails(newCardNumber = "4242424242424242")
-            formPage.clickPrimaryButton()
+            formPage.fillOutCardDetails(cardNumber = "4242424242424242")
+            sheetPage.clickPrimaryButton()
         },
         check = { result ->
             assertThat(result).isInstanceOf(CheckoutElementsController.Result.Completed::class.java)
@@ -61,8 +61,8 @@ internal class CheckoutCardIntegrationTest {
     fun testDeclinedCardReportsFailure() = runPlainScenario(
         setup = {
             contentPage.clickOnLpm("card")
-            formPage.fillOutCardDetails(newCardNumber = "4000000000000002")
-            formPage.clickPrimaryButton()
+            formPage.fillOutCardDetails(cardNumber = "4000000000000002")
+            sheetPage.clickPrimaryButton()
         },
         check = { result ->
             assertThat(result).isInstanceOf(CheckoutElementsController.Result.Failed::class.java)
@@ -71,7 +71,25 @@ internal class CheckoutCardIntegrationTest {
         },
     )
 
-    @Ignore("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5215)")
+    @Test
+    fun testPromotionCodeDiscountsCardPayment() = runPlainScenario(
+        sessionParams = CheckoutSessionParamsBuilder(unitAmount = SUBTOTAL)
+            .allowPromotionCodes(true)
+            .build(),
+        setup = { controller ->
+            assertThat(controller.applyPromotionCode(PROMOTION_CODE))
+                .isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+            assertThat(checkNotNull(controller.session.value).totals.total.minorUnitsAmount)
+                .isEqualTo(DISCOUNTED_TOTAL)
+            contentPage.clickOnLpm("card")
+            formPage.fillOutCardDetails(cardNumber = "4242424242424242")
+            sheetPage.clickPrimaryButton()
+        },
+        check = { result ->
+            assertThat(result).isInstanceOf(CheckoutElementsController.Result.Completed::class.java)
+        },
+    )
+
     @Test
     fun testSavedCardIsReusedWithBillingTaxInAnotherSession() = runTaxScenario {
         runSession(paymentMethodSave = true) { controller ->
@@ -80,10 +98,10 @@ internal class CheckoutCardIntegrationTest {
             contentPage.clickOnLpm("card")
             billingDetailsPage.enterAddressManually(checkNotNull(CALIFORNIA_ADDRESS.line1))
             fillOutCardAndBillingDetails("4242424242424242", CALIFORNIA_ADDRESS, "California")
-            paymentSheetPage.assertSaveForFutureCheckboxNotChecked()
-            paymentSheetPage.checkSaveForFuture()
-            paymentSheetPage.assertSaveForFutureUseCheckboxChecked()
-            formPage.clickPrimaryButtonWithoutWaitingForDismissal()
+            sheetPage.assertSaveForFutureCheckboxNotChecked()
+            sheetPage.checkSaveForFuture()
+            sheetPage.assertSaveForFutureUseCheckboxChecked()
+            sheetPage.clickPrimaryButtonWithoutWaitingForDismissal()
 
             val session = awaitSession(controller, "California tax") {
                 it.tax?.status == CheckoutElementsController.Session.Tax.Status.Ready
@@ -103,7 +121,6 @@ internal class CheckoutCardIntegrationTest {
         }
     }
 
-    @Ignore("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5216)")
     @Test
     fun testChangingNewCardBillingAddressUpdatesTaxAndCompletesPayment() = runTaxScenario {
         runSession(paymentMethodSave = false) { controller ->
@@ -112,7 +129,7 @@ internal class CheckoutCardIntegrationTest {
             contentPage.clickOnLpm("card")
             billingDetailsPage.enterAddressManually(checkNotNull(CALIFORNIA_ADDRESS.line1))
             fillOutCardAndBillingDetails("4242424242424242", CALIFORNIA_ADDRESS, "California")
-            formPage.clickPrimaryButtonWithoutWaitingForDismissal()
+            sheetPage.clickPrimaryButtonWithoutWaitingForDismissal()
 
             val californiaSession = awaitSession(controller, "California tax") {
                 it.tax?.status == CheckoutElementsController.Session.Tax.Status.Ready
@@ -124,7 +141,7 @@ internal class CheckoutCardIntegrationTest {
 
             contentPage.clickOnLpm("card")
             fillOutCardAndBillingDetails("5555555555554444", OREGON_ADDRESS, "Oregon")
-            formPage.clickPrimaryButtonWithoutWaitingForDismissal()
+            sheetPage.clickPrimaryButtonWithoutWaitingForDismissal()
 
             val californiaTax = californiaSession.totals.taxExclusive.minorUnitsAmount
             val oregonSession = awaitSession(controller, "Oregon tax") {
@@ -138,6 +155,7 @@ internal class CheckoutCardIntegrationTest {
     }
 
     private fun runPlainScenario(
+        sessionParams: JsonObject = CheckoutSessionParamsBuilder(unitAmount = SUBTOTAL).build(),
         setup: suspend (CheckoutElementsController) -> Unit,
         check: (CheckoutElementsController.Result) -> Unit,
     ) = runBlocking {
@@ -147,7 +165,7 @@ internal class CheckoutCardIntegrationTest {
         )
         val result = runCheckoutIntegrationTest(
             backend = backend,
-            sessionParams = CheckoutSessionParamsBuilder(unitAmount = SUBTOTAL).build(),
+            sessionParams = sessionParams,
             configuration = configuration,
             setup = setup,
             handleNextAction = {},
@@ -195,7 +213,7 @@ internal class CheckoutCardIntegrationTest {
         stateName: String,
     ) {
         // Line1 is already in the inline-autocomplete "Address" field, from manual entry or the reopened selection.
-        formPage.fillOutCardDetails(newCardNumber = cardNumber)
+        formPage.fillOutCardDetails(cardNumber = cardNumber)
         billingDetailsPage.fillOutUnitedStatesCityStateAndZip(
             city = checkNotNull(address.city),
             stateName = stateName,
@@ -254,6 +272,8 @@ internal class CheckoutCardIntegrationTest {
         const val TAX_MERCHANT = "us_tax"
         const val CUSTOMER_EMAIL = "checkout-e2e@example.com"
         const val SUBTOTAL = 1000L
+        const val PROMOTION_CODE = "JAY50"
+        const val DISCOUNTED_TOTAL = 500L
 
         val CALIFORNIA_ADDRESS = CheckoutElementsController.Address.State(
             line1 = "123 Main St",

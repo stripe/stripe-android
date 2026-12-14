@@ -5,6 +5,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.model.asCommonConfiguration
+import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -27,6 +28,7 @@ internal class ElementsSessionLoaderTest {
             initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
                 clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
             ),
+            integrationMetadata = INTENT_FIRST,
             configuration = DEFAULT_CONFIG,
             savedPaymentMethodSelection = null,
             apiConfiguration = DEFAULT_API_CONFIG,
@@ -44,12 +46,35 @@ internal class ElementsSessionLoaderTest {
             initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
                 clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
             ),
+            integrationMetadata = INTENT_FIRST,
             configuration = DEFAULT_CONFIG,
             savedPaymentMethodSelection = null,
             apiConfiguration = apiConfiguration,
         )
 
         assertThat(elementsSessionRepository.lastParams?.apiConfiguration).isEqualTo(apiConfiguration)
+    }
+
+    @Test
+    fun `passes integration metadata to repository`() = runScenario {
+        val intentConfiguration = PaymentSheet.IntentConfiguration(
+            mode = PaymentSheet.IntentConfiguration.Mode.Payment(
+                amount = 1000,
+                currency = "usd",
+                captureMethod = PaymentSheet.IntentConfiguration.CaptureMethod.Automatic,
+            ),
+        ).build()
+        val integrationMetadata = IntegrationMetadata.DeferredIntent.WithConfirmationToken(intentConfiguration)
+
+        loader(
+            initializationMode = PaymentElementLoader.InitializationMode.DeferredIntent(intentConfiguration),
+            integrationMetadata = integrationMetadata,
+            configuration = DEFAULT_CONFIG,
+            savedPaymentMethodSelection = null,
+            apiConfiguration = DEFAULT_API_CONFIG,
+        )
+
+        assertThat(elementsSessionRepository.lastParams?.integrationMetadata).isEqualTo(integrationMetadata)
     }
 
     @Test
@@ -60,6 +85,7 @@ internal class ElementsSessionLoaderTest {
             initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
                 clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
             ),
+            integrationMetadata = INTENT_FIRST,
             configuration = DEFAULT_CONFIG,
             savedPaymentMethodSelection = savedSelection,
             apiConfiguration = DEFAULT_API_CONFIG,
@@ -91,6 +117,7 @@ internal class ElementsSessionLoaderTest {
             initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
                 clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
             ),
+            integrationMetadata = INTENT_FIRST,
             configuration = DEFAULT_CONFIG.copy(useRemoteMobileSession = true),
             savedPaymentMethodSelection = null,
             apiConfiguration = DEFAULT_API_CONFIG,
@@ -99,7 +126,7 @@ internal class ElementsSessionLoaderTest {
     }
 
     private data class Scenario(
-        val loader: ElementsSessionLoader,
+        val loader: DefaultElementsSessionLoader,
         val elementsSessionRepository: FakeElementsSessionRepository,
     )
 
@@ -111,7 +138,7 @@ internal class ElementsSessionLoaderTest {
             error = null,
             linkSettings = null,
         )
-        val loader = ElementsSessionLoader(
+        val loader = DefaultElementsSessionLoader(
             elementsSessionRepository = elementsSessionRepository,
             context = ApplicationProvider.getApplicationContext(),
         )
@@ -122,6 +149,10 @@ internal class ElementsSessionLoaderTest {
     }
 
     private companion object {
+        private val INTENT_FIRST = IntegrationMetadata.IntentFirst(
+            clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
+        )
+
         private val DEFAULT_CONFIG = PaymentSheet.Configuration(
             merchantDisplayName = "Merchant",
         ).asCommonConfiguration()

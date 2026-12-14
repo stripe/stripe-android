@@ -52,6 +52,7 @@ import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +61,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.mockito.kotlin.mock
 import kotlin.test.Test
 import com.stripe.android.R as PaymentsCoreR
@@ -69,11 +71,11 @@ import com.stripe.android.ui.core.R as PaymentsUiCoreR
 @Suppress("LargeClass")
 internal class EmbeddedNavigatorTest {
 
-    @get:Rule
-    val coroutineTestRule = CoroutineTestRule()
+    private val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
 
     @get:Rule
-    val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
+    val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
+        .around(coroutineScopeCleanupRule)
 
     @Test
     fun `initial state is correct`() = testScenario {
@@ -487,7 +489,7 @@ internal class EmbeddedNavigatorTest {
     fun `HorizontalPaymentOptions topBarState hides edit menu`() {
         val screen = createHorizontalPaymentOptionsScreen(
             interactor = FakeAddPaymentMethodInteractor(
-                initialState = FakeAddPaymentMethodInteractor.createState(),
+                initialState = createAddPaymentMethodState(),
             ),
         )
 
@@ -500,7 +502,7 @@ internal class EmbeddedNavigatorTest {
     fun `HorizontalPaymentOptions title is null when only one non-card payment method`() {
         val screen = createHorizontalPaymentOptionsScreen(
             interactor = FakeAddPaymentMethodInteractor(
-                initialState = FakeAddPaymentMethodInteractor.createState().copy(
+                initialState = createAddPaymentMethodState().copy(
                     supportedPaymentMethods = listOf(SupportedPaymentMethodFixtures.usBankAccount),
                 ),
             ),
@@ -513,7 +515,7 @@ internal class EmbeddedNavigatorTest {
     fun `HorizontalPaymentOptions title is add a card when only card is supported`() {
         val screen = createHorizontalPaymentOptionsScreen(
             interactor = FakeAddPaymentMethodInteractor(
-                initialState = FakeAddPaymentMethodInteractor.createState().copy(
+                initialState = createAddPaymentMethodState().copy(
                     supportedPaymentMethods = listOf(SupportedPaymentMethodFixtures.card),
                 ),
             ),
@@ -527,7 +529,7 @@ internal class EmbeddedNavigatorTest {
     fun `HorizontalPaymentOptions title is choose payment method when multiple methods supported`() {
         val screen = createHorizontalPaymentOptionsScreen(
             interactor = FakeAddPaymentMethodInteractor(
-                initialState = FakeAddPaymentMethodInteractor.createState().copy(
+                initialState = createAddPaymentMethodState().copy(
                     supportedPaymentMethods = listOf(
                         SupportedPaymentMethodFixtures.card,
                         SupportedPaymentMethodFixtures.usBankAccount,
@@ -870,7 +872,7 @@ internal class EmbeddedNavigatorTest {
             isNfcScanningAvailable = FakeIsNfcScanningAvailable(result = false),
             errorReporter = FakeErrorReporter(),
         ),
-            viewModelScope = TestScope(UnconfinedTestDispatcher()),
+            viewModelScope = coroutineScopeCleanupRule.track(TestScope(UnconfinedTestDispatcher())),
             sheetActivityStateHolder = FakeSheetActivityStateHolder(),
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = FakeEventReporter(),
@@ -885,6 +887,12 @@ internal class EmbeddedNavigatorTest {
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
+        )
+    }
+
+    private fun createAddPaymentMethodState(): AddPaymentMethodInteractor.State {
+        return FakeAddPaymentMethodInteractor.createState(
+            coroutineScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
         )
     }
 
@@ -911,7 +919,7 @@ internal class EmbeddedNavigatorTest {
 
     private fun createHorizontalPaymentOptionsScreen(
         interactor: AddPaymentMethodInteractor =
-            FakeAddPaymentMethodInteractor(FakeAddPaymentMethodInteractor.createState()),
+            FakeAddPaymentMethodInteractor(createAddPaymentMethodState()),
         isProcessing: Boolean = false,
     ): EmbeddedNavigator.Screen.HorizontalPaymentOptions {
         return EmbeddedNavigator.Screen.HorizontalPaymentOptions(

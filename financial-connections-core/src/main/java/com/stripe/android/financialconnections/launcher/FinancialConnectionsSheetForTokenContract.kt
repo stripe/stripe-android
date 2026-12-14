@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.annotation.RestrictTo
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.financialconnections.FinancialConnectionsSheetForTokenResult
 import com.stripe.android.financialconnections.FinancialConnectionsSheetForTokenResult.Canceled
 import com.stripe.android.financialconnections.FinancialConnectionsSheetForTokenResult.Completed
@@ -26,7 +27,7 @@ class FinancialConnectionsSheetForTokenContract(
         intent: Intent?
     ): FinancialConnectionsSheetForTokenResult {
         return intent
-            ?.getParcelableExtra<FinancialConnectionsSheetActivityResult>(EXTRA_RESULT)
+            ?.getParcelableResultExtra(EXTRA_RESULT, FinancialConnectionsSheetActivityResult::class.java)
             ?.toExposedResult()
             ?: Failed(
                 IllegalArgumentException("Failed to retrieve a ConnectionsSheetResult.")

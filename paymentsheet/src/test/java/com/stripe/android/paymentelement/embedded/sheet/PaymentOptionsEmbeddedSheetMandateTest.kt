@@ -147,7 +147,6 @@ internal class PaymentOptionsEmbeddedSheetMandateTest {
 
         val result = scenario.awaitResult()
         assertThat(result.selection).isEqualTo(PaymentSelection.Saved(PaymentMethodFixtures.US_BANK_ACCOUNT))
-        assertThat(result.hasBeenConfirmed).isFalse()
     }
 
     @Test
@@ -194,7 +193,7 @@ internal class PaymentOptionsEmbeddedSheetMandateTest {
         }
     }
 
-    private fun ActivityScenario<EmbeddedSheetActivity>.awaitResult(): EmbeddedActivityResult.Complete {
+    private fun ActivityScenario<EmbeddedSheetActivity>.awaitResult(): EmbeddedActivityResult.SelectionReturned {
         lateinit var activity: EmbeddedSheetActivity
         onActivity { activity = it }
         composeTestRule.waitUntilWithIdle(
@@ -205,7 +204,7 @@ internal class PaymentOptionsEmbeddedSheetMandateTest {
         return EmbeddedSheetContract.parseResult(
             result.resultCode,
             result.resultData,
-        ) as EmbeddedActivityResult.Complete
+        ) as EmbeddedActivityResult.SelectionReturned
     }
 
     private fun metadata(

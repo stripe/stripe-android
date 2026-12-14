@@ -82,6 +82,7 @@ class CheckoutSessionMappersTest {
                     CheckoutSessionResponse.TaxAmount(amount = 125, inclusive = false, taxRate = taxRate),
                     CheckoutSessionResponse.TaxAmount(amount = 40, inclusive = true, taxRate = taxRate),
                 ),
+                totalDiscountAmounts = emptyList(),
             ),
         ).session()
         val item = (session.orderSummaryItems.single() as Session.OrderSummaryItem.OneTimePrice).items.single()
@@ -192,6 +193,7 @@ class CheckoutSessionMappersTest {
                 taxExclusive = tax.amount,
                 taxInclusive = 0,
                 totalTaxAmounts = listOf(tax),
+                totalDiscountAmounts = emptyList(),
             ),
         ).session()
         val item = (session.orderSummaryItems.single() as Session.OrderSummaryItem.OneTimePrice)
@@ -200,6 +202,51 @@ class CheckoutSessionMappersTest {
         assertThat(session.taxAmounts?.single()?.minorUnitsAmount).isEqualTo(tax.amount)
         assertThat(session.taxAmounts?.single()?.amount).isEqualTo("$90,071,992,547,409.93")
         assertThat(item.amountDetails.taxAmounts?.single()?.minorUnitsAmount).isEqualTo(tax.amount)
+    }
+
+    @Test
+    fun `maps discount amounts and sums them into the discount total`() {
+        val session = CheckoutSessionResponseFactory.create(
+            totalSummary = CheckoutSessionResponse.TotalSummary(
+                subtotal = 1000,
+                total = 550,
+                taxExclusive = 0,
+                taxInclusive = 0,
+                totalTaxAmounts = emptyList(),
+                totalDiscountAmounts = listOf(
+                    CheckoutSessionResponse.DiscountAmount(
+                        amount = 300,
+                        displayName = "TENOFF",
+                        promotionCode = "TENOFF",
+                        percentOff = 10.0,
+                    ),
+                    CheckoutSessionResponse.DiscountAmount(
+                        amount = 150,
+                        displayName = "Loyalty",
+                        promotionCode = null,
+                        percentOff = null,
+                    ),
+                ),
+            ),
+        ).session()
+
+        assertThat(session.discountAmounts).containsExactly(
+            Session.DiscountAmount(
+                amount = "$3.00",
+                minorUnitsAmount = 300L,
+                displayName = "TENOFF",
+                promotionCode = "TENOFF",
+                percentOff = 10.0,
+            ),
+            Session.DiscountAmount(
+                amount = "$1.50",
+                minorUnitsAmount = 150L,
+                displayName = "Loyalty",
+                promotionCode = null,
+                percentOff = null,
+            ),
+        ).inOrder()
+        assertThat(session.totals.discount).isEqualTo(Session.Amount("$4.50", 450L))
     }
 
     @Test

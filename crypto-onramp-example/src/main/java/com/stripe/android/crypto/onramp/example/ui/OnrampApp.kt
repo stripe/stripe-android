@@ -37,7 +37,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 @Suppress("LongMethod")
 internal fun OnrampApp(
     viewModel: OnrampViewModel,
-    onAuthenticateUser: (String) -> Unit,
+    onAuthenticateUser: () -> Unit,
     onCollectPayment: (PaymentMethodSelection) -> Unit,
     onStartVerification: () -> Unit,
     onShowUserAttestation: () -> Unit,
@@ -79,7 +79,8 @@ internal fun OnrampApp(
         initializationFailureAlert?.let { alert ->
             AlertDialog(
                 modifier = Modifier.testTag(INITIALIZATION_FAILURE_ALERT_TAG),
-                onDismissRequest = viewModel::clearInitializationFailureAlert,
+                // The app can't continue until initialization succeeds, so the alert can only be retried.
+                onDismissRequest = {},
                 title = {
                     Text(
                         text = alert.title,
@@ -93,8 +94,8 @@ internal fun OnrampApp(
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = viewModel::clearInitializationFailureAlert) {
-                        Text("OK")
+                    TextButton(onClick = viewModel::retryInitialization) {
+                        Text("Retry")
                     }
                 }
             )

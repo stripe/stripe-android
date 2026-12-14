@@ -99,18 +99,18 @@ internal fun SessionSummary(
             modifier = Modifier.padding(bottom = 24.dp)
         )
         Text(
-            text = "Session Status: ${response.status}",
+            text = "Session Status: ${response.status ?: "Unavailable"}",
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .testTag(SESSION_STATUS_TAG)
                 .padding(bottom = 8.dp)
         )
         Text(
-            text = "Total Amount: ${response.sourceTotalAmount}",
+            text = "Total Amount: ${response.sourceTotalAmount ?: "Unavailable"}",
             modifier = Modifier.padding(bottom = 8.dp)
         )
         Text(
-            text = "Payment Method: ${response.paymentMethod}",
+            text = "Payment Method: ${response.paymentMethod ?: "Unavailable"}",
             modifier = Modifier.padding(bottom = 8.dp)
         )
         Text(

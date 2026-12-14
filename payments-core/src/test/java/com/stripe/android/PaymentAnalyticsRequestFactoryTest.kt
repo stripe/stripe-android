@@ -1,6 +1,8 @@
 package com.stripe.android
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
@@ -8,8 +10,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.AppInfo
 import com.stripe.android.core.networking.AnalyticsFields
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.HEADER_X_STRIPE_USER_AGENT
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.Source
@@ -18,6 +20,7 @@ import com.stripe.android.networking.PaymentAnalyticsEvent
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,7 +97,7 @@ class PaymentAnalyticsRequestFactoryTest {
             loggingParams[AnalyticsFields.EVENT]
         )
         assertEquals(
-            AnalyticsRequestFactory.ANALYTICS_UA,
+            LegacyAnalyticsRequestFactory.ANALYTICS_UA,
             loggingParams[AnalyticsFields.ANALYTICS_UA]
         )
     }
@@ -123,10 +126,11 @@ class PaymentAnalyticsRequestFactoryTest {
                 "bindings_version" to StripeSdkVersion.VERSION_NAME,
                 "app_name" to "com.stripe.android.test",
                 "app_version" to 0,
+                "app_min_os_version" to 24,
                 "product_usage" to ATTRIBUTION.joinToString(","),
                 "source_type" to "card",
                 "is_development" to true,
-                "session_id" to AnalyticsRequestFactory.sessionId,
+                "session_id" to LegacyAnalyticsRequestFactory.sessionId,
                 "timestamp" to timestamp,
                 "network_type" to "2G",
                 "locale" to "en_US",
@@ -158,10 +162,11 @@ class PaymentAnalyticsRequestFactoryTest {
                 "bindings_version" to StripeSdkVersion.VERSION_NAME,
                 "app_name" to "com.stripe.android.test",
                 "app_version" to 0,
+                "app_min_os_version" to 24,
                 "product_usage" to ATTRIBUTION.joinToString(","),
                 "source_type" to "card",
                 "is_development" to true,
-                "session_id" to AnalyticsRequestFactory.sessionId,
+                "session_id" to LegacyAnalyticsRequestFactory.sessionId,
                 "timestamp" to timestamp,
                 "network_type" to "2G",
                 "locale" to "en_US",
@@ -184,7 +189,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertThat(loggingParams[AnalyticsFields.EVENT])
             .isEqualTo(PaymentAnalyticsEvent.PaymentIntentConfirm.toString())
         assertThat(loggingParams[AnalyticsFields.ANALYTICS_UA])
-            .isEqualTo(AnalyticsRequestFactory.ANALYTICS_UA)
+            .isEqualTo(LegacyAnalyticsRequestFactory.ANALYTICS_UA)
         assertThat(loggingParams[PaymentAnalyticsRequestFactory.FIELD_ERROR_MESSAGE])
             .isNull()
     }
@@ -204,7 +209,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertThat(loggingParams[AnalyticsFields.EVENT])
             .isEqualTo(PaymentAnalyticsEvent.PaymentIntentConfirm.toString())
         assertThat(loggingParams[AnalyticsFields.ANALYTICS_UA])
-            .isEqualTo(AnalyticsRequestFactory.ANALYTICS_UA)
+            .isEqualTo(LegacyAnalyticsRequestFactory.ANALYTICS_UA)
         assertThat(loggingParams[PaymentAnalyticsRequestFactory.FIELD_ERROR_MESSAGE])
             .isEqualTo("connectionError")
     }
@@ -223,7 +228,7 @@ class PaymentAnalyticsRequestFactoryTest {
             loggingParams[AnalyticsFields.EVENT]
         )
         assertEquals(
-            AnalyticsRequestFactory.ANALYTICS_UA,
+            LegacyAnalyticsRequestFactory.ANALYTICS_UA,
             loggingParams[AnalyticsFields.ANALYTICS_UA]
         )
     }
@@ -258,19 +263,21 @@ class PaymentAnalyticsRequestFactoryTest {
     fun getEventLoggingParams_withProductUsage_createsAllFields() {
         // Correctness of these methods will be tested elsewhere. Assume validity for this test.
         val expectedEventName = PaymentAnalyticsEvent.TokenCreate.toString()
-        val expectedUaName = AnalyticsRequestFactory.ANALYTICS_UA
+        val expectedUaName = LegacyAnalyticsRequestFactory.ANALYTICS_UA
 
         val versionCode = 20
         val packageName = BuildConfig.LIBRARY_PACKAGE_NAME
         val packageInfo = PackageInfo().also {
             it.versionCode = versionCode
             it.packageName = BuildConfig.LIBRARY_PACKAGE_NAME
+            it.applicationInfo = ApplicationInfo().apply {
+                minSdkVersion = 26
+            }
         }
+        whenever(packageManager.getPackageInfo(packageName, 0)).thenReturn(packageInfo)
 
         val factory = PaymentAnalyticsRequestFactory(
-            packageManager = packageManager,
-            packageInfo = packageInfo,
-            packageName = packageName,
+            context = FakePackageContext(context, packageManager, packageName),
             publishableKeyProvider = { API_KEY },
             networkTypeProvider = { "5G" },
         )
@@ -288,6 +295,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertNotNull(params[AnalyticsFields.OS_RELEASE])
         assertNotNull(params[AnalyticsFields.OS_NAME])
         assertEquals(versionCode, params[AnalyticsFields.APP_VERSION])
+        assertEquals(26, params[AnalyticsFields.APP_MIN_OS_VERSION])
         assertThat(params[AnalyticsFields.APP_NAME]).isEqualTo(BuildConfig.LIBRARY_PACKAGE_NAME)
         assertThat(params[AnalyticsFields.NETWORK_TYPE]).isEqualTo("5G")
 
@@ -305,7 +313,7 @@ class PaymentAnalyticsRequestFactoryTest {
     fun getEventLoggingParams_withoutProductUsage_createsOnlyNeededFields() {
         // Correctness of these methods will be tested elsewhere. Assume validity for this test.
         val expectedEventName = PaymentAnalyticsEvent.SourceCreate.toString()
-        val expectedUaName = AnalyticsRequestFactory.ANALYTICS_UA
+        val expectedUaName = LegacyAnalyticsRequestFactory.ANALYTICS_UA
 
         val params = analyticsRequestFactory.createSourceCreation(
             Source.SourceType.CARD
@@ -390,7 +398,7 @@ class PaymentAnalyticsRequestFactoryTest {
         assertThat(url).contains("app_version=0")
         assertThat(url).contains("bindings_version=$sdkVersion")
         assertThat(url).contains("os_version=30")
-        assertThat(url).contains("session_id=${AnalyticsRequestFactory.sessionId}")
+        assertThat(url).contains("session_id=${LegacyAnalyticsRequestFactory.sessionId}")
         assertThat(url).contains("os_release=11")
         assertThat(url).contains("device_type=robolectric_robolectric_robolectric")
         assertThat(url).contains("source_type=card")
@@ -495,6 +503,16 @@ class PaymentAnalyticsRequestFactoryTest {
         }
     }
 
+    private class FakePackageContext(
+        base: Context,
+        private val packageManager: PackageManager,
+        private val packageName: String,
+    ) : ContextWrapper(base) {
+        override fun getApplicationContext(): Context = this
+        override fun getPackageManager(): PackageManager = packageManager
+        override fun getPackageName(): String = packageName
+    }
+
     private companion object {
         private const val API_KEY = "pk_abc123"
         private val ATTRIBUTION = setOf("CardInputView")
@@ -504,6 +522,7 @@ class PaymentAnalyticsRequestFactoryTest {
             AnalyticsFields.ANALYTICS_UA,
             AnalyticsFields.APP_NAME,
             AnalyticsFields.APP_VERSION,
+            AnalyticsFields.APP_MIN_OS_VERSION,
             AnalyticsFields.BINDINGS_VERSION,
             AnalyticsFields.IS_DEVELOPMENT,
             AnalyticsFields.DEVICE_TYPE,

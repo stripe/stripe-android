@@ -4,7 +4,8 @@ package com.stripe.android.paymentmethodmessaging.element.analytics
 
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.paymentmethodmessaging.element.PaymentMethodMessagingContent
 import com.stripe.android.paymentmethodmessaging.element.PaymentMethodMessagingElement
@@ -25,7 +26,7 @@ internal interface PaymentMethodMessagingEventReporter {
 
 internal class DefaultPaymentMethodMessagingEventReporter @Inject constructor(
     private val analyticsRequestExecutor: AnalyticsRequestExecutor,
-    private val analyticsRequestFactory: AnalyticsRequestFactory,
+    private val analyticsRequestFactory: LegacyAnalyticsRequestFactory,
     private val durationProvider: DurationProvider,
     @IOContext private val workContext: CoroutineContext
 ) : PaymentMethodMessagingEventReporter {

@@ -23,6 +23,7 @@ import com.stripe.android.paymentsheet.utils.IntegrationType
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +47,7 @@ internal class CustomPaymentMethodsAnalyticsTest(
             .around(AdvancedFraudSignalsTestRule())
     }
 
-    private val page = PaymentSheetPage(testRules.compose)
+    private val page = SheetPage(testRules.compose)
 
     @Test
     fun testSuccessful() = runPaymentSheetTest(

@@ -138,6 +138,7 @@ internal class CustomerAdapterDataSource @Inject constructor(
             countryOverride = null,
             apiConfiguration = apiConfigurationProvider.get(),
             mobileSessionConfig = null,
+            integrationMetadata = null,
         ).onSuccess {
             errorReporter.report(
                 errorEvent = ErrorReporter.SuccessEvent.CUSTOMER_SHEET_ELEMENTS_SESSION_LOAD_SUCCESS,

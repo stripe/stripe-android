@@ -3,7 +3,7 @@ package com.stripe.android.model
 import android.os.Parcelable
 import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import kotlinx.parcelize.Parcelize
 
 /** Attribution shared by collection and confirmation requests, with fields scoped to each integration. */
@@ -30,7 +30,7 @@ sealed class ClientAttributionMetadata : StripeParamsModel, Parcelable {
             put("merchant_integration_source", source)
             put("merchant_integration_subtype", subtype)
             put("merchant_integration_version", "stripe-android/$stripeSdkVersion")
-            put("client_session_id", AnalyticsRequestFactory.sessionId.toString())
+            put("client_session_id", LegacyAnalyticsRequestFactory.sessionId.toString())
             paymentMethodSelectionFlow?.let { put("payment_method_selection_flow", it.paramValue) }
             when (val metadata = this@ClientAttributionMetadata) {
                 is Elements -> metadata.paymentIntentCreationFlow?.let {

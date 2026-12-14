@@ -5,7 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutConfirm
 import com.stripe.android.checkouttesting.checkoutInit
-import com.stripe.android.checkouttesting.checkoutUpdate
+import com.stripe.android.checkouttesting.promotionCodeApply
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.elements.PaymentElement
@@ -19,10 +19,11 @@ import com.stripe.android.networktesting.RequestMatchers.not
 import com.stripe.android.networktesting.RequestMatchers.path
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.testing.waitUntilWithIdle
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import com.stripe.paymentelementtestpages.VerticalModePage
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -45,7 +46,8 @@ internal class CheckoutPaymentElementTest {
     }
 
     private val contentPage = EmbeddedContentPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
     private val linkWalletPage = LinkWalletPage(testRules.compose)
     private val verticalModePage = VerticalModePage(testRules.compose)
 
@@ -141,7 +143,7 @@ internal class CheckoutPaymentElementTest {
 
             contentPage.clickOnLpm("card")
             formPage.fillOutCardDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             confirm()
         }
 
@@ -186,7 +188,7 @@ internal class CheckoutPaymentElementTest {
 
             contentPage.clickOnLpm("card")
             formPage.fillOutCardDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             confirm()
             testRules.compose.waitUntilWithIdle { checkoutResult != null }
             assertThat(checkoutController.session.value).isNull()
@@ -213,9 +215,7 @@ internal class CheckoutPaymentElementTest {
                 contentPage.assertLpmIsEnabled("card", isEnabled = true)
 
                 val holdResponse = CountDownLatch(1)
-                networkRule.checkoutUpdate(
-                    bodyPart("promotion_code", "10OFF"),
-                ) { response ->
+                networkRule.promotionCodeApply("10OFF") { response ->
                     holdResponse.await(10, TimeUnit.SECONDS)
                     response.testBodyFromFile("checkout-session-init.json") { json ->
                         json.put("customer_email", "checkout@example.com")

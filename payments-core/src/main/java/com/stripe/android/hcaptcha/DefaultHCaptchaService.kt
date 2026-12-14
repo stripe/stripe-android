@@ -97,8 +97,6 @@ internal class DefaultHCaptchaService(
                 siteKey = siteKey,
                 size = HCaptchaSize.INVISIBLE,
                 rqdata = rqData,
-                loading = false,
-                hideDialog = true,
                 disableHardwareAcceleration = true,
                 host = "stripecdn.com",
                 retryPredicate = { _, exception -> exception.hCaptchaError == HCaptchaError.SESSION_TIMEOUT }

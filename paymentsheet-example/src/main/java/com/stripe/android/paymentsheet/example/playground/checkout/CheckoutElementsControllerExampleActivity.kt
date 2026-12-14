@@ -48,8 +48,7 @@ internal class CheckoutElementsControllerExampleActivity : AppCompatActivity() {
         setContent {
             val status by viewModel.status.collectAsState()
             val session by viewModel.controller.session.collectAsState()
-            val confirmationMessage by viewModel.confirmationMessage.collectAsState()
-            val operationMessage by viewModel.operationMessage.collectAsState()
+            val statusMessage by viewModel.statusMessage.collectAsState()
             val isUpdating by viewModel.controller.isUpdating.collectAsState()
             val settingValues by viewModel.settings.values.collectAsState()
             var navigationPath by rememberSaveable {
@@ -183,7 +182,6 @@ internal class CheckoutElementsControllerExampleActivity : AppCompatActivity() {
                                     currencySelectorElement = currencySelectorElement,
                                     expressCheckoutElement = expressCheckoutElement,
                                     isUpdating = isUpdating,
-                                    operationMessage = operationMessage,
                                     onApplyPromotionCode = viewModel::applyPromotionCode,
                                     onRemovePromotionCode = viewModel::removePromotionCode,
                                     onUpdateEmail = viewModel::updateEmail,
@@ -206,7 +204,7 @@ internal class CheckoutElementsControllerExampleActivity : AppCompatActivity() {
                         CheckoutElementsControllerExampleViewModel.Status.Configured -> {
                             ConfirmationControls(
                                 paymentOption = session?.paymentOption,
-                                confirmationMessage = confirmationMessage,
+                                statusMessage = statusMessage,
                                 isUpdating = isUpdating,
                                 displayMandate = viewModel.displayMandate,
                                 isShippingAddressElementConfigured = viewModel.isShippingAddressElementConfigured,
@@ -214,7 +212,7 @@ internal class CheckoutElementsControllerExampleActivity : AppCompatActivity() {
                                 onSelectPaymentMethod = paymentElement::present,
                                 onSetShippingAddress = shippingAddressElement::present,
                                 onConfirm = {
-                                    viewModel.clearConfirmationMessage()
+                                    viewModel.clearStatusMessage()
                                     presenter.confirm()
                                 },
                             )

@@ -24,6 +24,8 @@ import com.stripe.paymentelementnetwork.setupPaymentMethodDetachResponse
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import com.stripe.paymentelementtestpages.EditPage
 import com.stripe.paymentelementtestpages.ManagePage
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +43,8 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
     private val embeddedContentPage = EmbeddedContentPage(testRules.compose)
     private val managePage = ManagePage(testRules.compose)
     private val editPage = EditPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
 
     private val card1 = CardPaymentMethodDetails("pm_12345", "4242")
     private val card2 = CardPaymentMethodDetails("pm_67890", "5544")
@@ -67,7 +70,7 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
             embeddedContentPage.clickOnLpm("card")
             formPage.waitUntilVisible()
             formPage.fillOutCardDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             testContext.assertNextCardRowSelectionItem("4242")
             testContext.consumePaymentOptionEvent("card", "4242")
 
@@ -89,8 +92,8 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
             }
             embeddedContentPage.clickOnLpm("card")
             formPage.waitUntilVisible()
-            formPage.fillOutCardDetails("5555555555554444")
-            formPage.clickPrimaryButton()
+            formPage.fillOutCardDetails(cardNumber = "5555555555554444")
+            sheetPage.clickPrimaryButton()
             testContext.assertNextCardRowSelectionItem("4444")
             testContext.consumePaymentOptionEvent("card", "4444")
 
@@ -98,8 +101,8 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
             embeddedContentPage.assertHasSelectedLpm("card")
             embeddedContentPage.clickOnLpm("card")
             formPage.waitUntilVisible()
-            formPage.fillOutCardDetails("4242424242424242")
-            formPage.clickPrimaryButton()
+            formPage.fillOutCardDetails(cardNumber = "4242424242424242")
+            sheetPage.clickPrimaryButton()
             testContext.assertNextCardRowSelectionItem("4242")
             testContext.consumePaymentOptionEvent("card", "4242")
 
@@ -121,7 +124,7 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
             embeddedContentPage.clickOnLpm("card")
             formPage.waitUntilVisible()
             formPage.fillOutCardDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             testContext.assertNextCardRowSelectionItem("4242")
             testContext.consumePaymentOptionEvent("card", "4242")
 
@@ -129,7 +132,7 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
             embeddedContentPage.assertHasSelectedLpm("card")
             embeddedContentPage.clickOnLpm("card")
             formPage.waitUntilVisible()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             testContext.assertNextCardRowSelectionItem("4242")
 
             enqueueDeferredIntentConfirmationRequests()
@@ -152,7 +155,7 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
 
             enqueueDeferredIntentConfirmationRequests()
 
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
 
             // rowSelectionCallback should not be invoked because formSheetAction = confirm.
             testContext.rowSelectionCalls.expectNoEvents()
@@ -398,7 +401,7 @@ internal class EmbeddedPaymentElementImmediateActionRowSelectionTest(
             testContext.configure(intentConfiguration = paymentWithSetupFutureUsageIntentConfiguration)
             embeddedContentPage.clickOnLpm("cashapp")
             formPage.waitUntilVisible()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             testContext.assertNextRowSelectionItem("cashapp", "Cash App Pay")
             testContext.consumePaymentOptionEvent("cashapp", "Cash App Pay")
 

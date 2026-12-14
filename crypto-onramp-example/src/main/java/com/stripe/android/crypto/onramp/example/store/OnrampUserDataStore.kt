@@ -8,6 +8,12 @@ import kotlinx.serialization.json.Json
 
 internal const val ONRAMP_PREFS_NAME = "onramp_prefs"
 
+/**
+ * Stores the backend session for returning-user Link sign-in.
+ *
+ * `SharedPreferences` keeps this example simple. A real app should keep the session token in
+ * platform-protected storage, such as values encrypted with a key from the Android Keystore.
+ */
 internal class OnrampUserDataStore(
     context: Context,
     private val prefs: SharedPreferences = context.getSharedPreferences(
@@ -23,8 +29,13 @@ internal class OnrampUserDataStore(
     }
 
     fun load(): OnrampUserData? {
+        // Discard credentials from the previous demo backend.
+        prefs.edit { remove(LEGACY_USER_DATA_KEY) }
+
         val serialized = prefs.getString(USER_DATA_KEY, null) ?: return null
-        return json.decodeFromString(OnrampUserData.serializer(), serialized)
+        return runCatching {
+            json.decodeFromString(OnrampUserData.serializer(), serialized)
+        }.getOrNull()
     }
 
     fun clear() {
@@ -32,4 +43,5 @@ internal class OnrampUserDataStore(
     }
 }
 
-private const val USER_DATA_KEY = "onramp_user_data"
+private const val USER_DATA_KEY = "onramp_backend_session"
+private const val LEGACY_USER_DATA_KEY = "onramp_user_data"

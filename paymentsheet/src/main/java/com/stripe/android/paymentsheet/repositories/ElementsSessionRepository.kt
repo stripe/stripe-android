@@ -14,6 +14,7 @@ import com.stripe.android.core.networking.StripeNetworkClient
 import com.stripe.android.core.networking.executeRequestWithResultParser
 import com.stripe.android.core.networking.toRequestOptions
 import com.stripe.android.core.version.StripeSdkVersion
+import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
 import com.stripe.android.model.DeferredIntentParams
 import com.stripe.android.model.ElementsSession
@@ -45,6 +46,7 @@ internal interface ElementsSessionRepository {
         apiConfiguration: ApiConfiguration.State,
         mobileSessionConfig: MobileSession.Config?,
         linkDisallowedFundingSourceCreation: Set<String> = emptySet(),
+        integrationMetadata: IntegrationMetadata?,
     ): Result<ElementsSession>
 }
 
@@ -73,6 +75,7 @@ internal class RealElementsSessionRepository @Inject constructor(
         apiConfiguration: ApiConfiguration.State,
         mobileSessionConfig: MobileSession.Config?,
         linkDisallowedFundingSourceCreation: Set<String>,
+        integrationMetadata: IntegrationMetadata?,
     ): Result<ElementsSession> {
         DefaultFraudDetectionDataRepository(
             context = application,
@@ -89,6 +92,7 @@ internal class RealElementsSessionRepository @Inject constructor(
             countryOverride = countryOverride,
             linkDisallowedFundingSourceCreation = linkDisallowedFundingSourceCreation,
             mobileSessionConfig = mobileSessionConfig,
+            integrationMetadata = integrationMetadata,
         )
 
         val requestOptions = apiConfiguration.toRequestOptions(idempotencyKey = null)
@@ -231,6 +235,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
     countryOverride: String?,
     linkDisallowedFundingSourceCreation: Set<String>,
     mobileSessionConfig: MobileSession.Config?,
+    integrationMetadata: IntegrationMetadata?,
 ): ElementsSessionParams {
     val customerSessionClientSecret = customer?.customerSessionClientSecret
     val legacyCustomerEphemeralKey = customer?.legacyCustomerEphemeralKey
@@ -278,7 +283,9 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
         is PaymentElementLoader.InitializationMode.DeferredIntent -> {
             ElementsSessionParams.DeferredIntentType(
                 locale = clientParams.locale,
-                deferredIntentParams = intentConfiguration.toDeferredIntentParams(),
+                deferredIntentParams = intentConfiguration.toDeferredIntentParams(
+                    paymentMethodCreationManual = integrationMetadata.paymentMethodCreationManual(),
+                ),
                 customPaymentMethods = customPaymentMethodIds,
                 externalPaymentMethods = externalPaymentMethods,
                 customerSessionClientSecret = customerSessionClientSecret,
@@ -301,7 +308,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
                 .build()
             ElementsSessionParams.DeferredIntentType(
                 locale = clientParams.locale,
-                deferredIntentParams = intentConfiguration.toDeferredIntentParams(),
+                deferredIntentParams = intentConfiguration.toDeferredIntentParams(paymentMethodCreationManual = null),
                 customPaymentMethods = customPaymentMethodIds,
                 externalPaymentMethods = externalPaymentMethods,
                 customerSessionClientSecret = customerSessionClientSecret,
@@ -324,7 +331,7 @@ internal fun PaymentElementLoader.InitializationMode.toElementsSessionParams(
                 .build()
             ElementsSessionParams.DeferredIntentType(
                 locale = clientParams.locale,
-                deferredIntentParams = intentConfiguration.toDeferredIntentParams(),
+                deferredIntentParams = intentConfiguration.toDeferredIntentParams(paymentMethodCreationManual = null),
                 customPaymentMethods = customPaymentMethodIds,
                 externalPaymentMethods = externalPaymentMethods,
                 customerSessionClientSecret = customerSessionClientSecret,
@@ -422,3 +429,15 @@ private inline fun <T> Result<T>.getResultOrElse(
 
 private val DeferredIntentParams.requestedPaymentMethodTypes: List<String>
     get() = paymentMethodTypes.ifEmpty { allowedPaymentMethodTypes }
+
+/**
+ * Tells the backend whether the merchant creates payment methods manually, matching Stripe.js. Only
+ * ConfirmationToken integrations are known not to (the token carries options such as the BLIK code
+ * through to confirmation). Everything else is left unknown so the backend keeps its existing behavior.
+ */
+private fun IntegrationMetadata?.paymentMethodCreationManual(): Boolean? {
+    return when (this) {
+        is IntegrationMetadata.DeferredIntent.WithConfirmationToken -> false
+        else -> null
+    }
+}

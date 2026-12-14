@@ -194,7 +194,8 @@ internal class CheckoutSessionRepository @Inject constructor(
             clientSecret = checkoutSessionResponse.clientSecret,
             url = updateUrl(checkoutSessionResponse.clientSecret.sessionId),
             params = mapOf(
-                "promotion_code" to promotionCode,
+                "promotion_code[operation]" to "apply",
+                "promotion_code[code]" to promotionCode,
             ),
         )
     }
@@ -210,7 +211,7 @@ internal class CheckoutSessionRepository @Inject constructor(
             clientSecret = checkoutSessionResponse.clientSecret,
             url = updateUrl(checkoutSessionResponse.clientSecret.sessionId),
             params = mapOf(
-                "promotion_code" to "",
+                "promotion_code[operation]" to "remove",
             ),
         )
     }

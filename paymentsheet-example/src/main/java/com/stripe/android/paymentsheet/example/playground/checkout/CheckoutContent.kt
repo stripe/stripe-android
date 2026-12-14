@@ -19,7 +19,6 @@ internal fun CheckoutContent(
     currencySelectorElement: CurrencySelectorElement,
     expressCheckoutElement: ExpressCheckoutElement,
     isUpdating: Boolean,
-    operationMessage: String?,
     onApplyPromotionCode: (String) -> Unit,
     onRemovePromotionCode: () -> Unit,
     onUpdateEmail: (String) -> Unit,
@@ -41,7 +40,6 @@ internal fun CheckoutContent(
     SessionOperations(
         initialEmail = session.email.orEmpty(),
         isUpdating = isUpdating,
-        message = operationMessage,
         onApplyPromotionCode = onApplyPromotionCode,
         onRemovePromotionCode = onRemovePromotionCode,
         onUpdateEmail = onUpdateEmail,

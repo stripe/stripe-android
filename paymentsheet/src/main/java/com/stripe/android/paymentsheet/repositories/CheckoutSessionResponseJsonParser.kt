@@ -178,6 +178,15 @@ internal class CheckoutSessionResponseJsonParser(
         taxExclusive = totalSummary.requiredLong("tax_exclusive"),
         taxInclusive = totalSummary.requiredLong("tax_inclusive"),
         totalTaxAmounts = totalSummary.requiredArray("total_tax_amounts").objects().map(::parseTaxAmount),
+        totalDiscountAmounts = totalSummary.requiredArray("total_discount_amounts").objects()
+            .map(::parseDiscountAmount),
+    )
+
+    private fun parseDiscountAmount(json: JSONObject) = CheckoutSessionResponse.DiscountAmount(
+        amount = json.requiredLong("amount").also { require(it >= 0) },
+        displayName = json.getString("display_name"),
+        promotionCode = json.optionalString("promotion_code"),
+        percentOff = json.optionalFiniteDouble("percent_off"),
     )
 
     private fun parseTaxAmount(json: JSONObject): CheckoutSessionResponse.TaxAmount {
@@ -356,6 +365,8 @@ internal class CheckoutSessionResponseJsonParser(
     private fun JSONObject.optionalInt(name: String): Int? =
         if (!has(name) || isNull(name)) null else getInt(name)
     private fun JSONObject.requiredFiniteDouble(name: String): Double = getDouble(name).also { require(it.isFinite()) }
+    private fun JSONObject.optionalFiniteDouble(name: String): Double? =
+        if (!has(name) || isNull(name)) null else requiredFiniteDouble(name)
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)
     private fun JSONArray.strings(): List<String> = (0 until length()).map(::getString)
 }

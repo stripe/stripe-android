@@ -149,8 +149,21 @@ internal data class PaymentMethodMetadata(
         return termsDisplay[paymentMethodType] ?: PaymentSheet.TermsDisplay.AUTOMATIC
     }
 
+    /**
+     * Whether confirming [paymentMethodCode] sends mandate data. A server-driven method never does, even when its
+     * type has a native definition that would, because its form doesn't show the mandate.
+     */
     fun requiresMandate(paymentMethodCode: String): Boolean {
-        return PaymentMethodRegistry.definitionsByCode[paymentMethodCode]?.requiresMandate(this) ?: false
+        val resolver = PaymentMethodsResolver.create(this)
+        return when (val method = resolver.resolve(paymentMethodCode)) {
+            is ResolvedPaymentMethod.Native -> method.definition.requiresMandate(this)
+            is ResolvedPaymentMethod.ServerDriven,
+            is ResolvedPaymentMethod.External,
+            is ResolvedPaymentMethod.Custom -> false
+            null -> {
+                PaymentMethodRegistry.definitionsByCode[paymentMethodCode]?.requiresMandate(this) ?: false
+            }
+        }
     }
 
     fun amount(): Amount? {

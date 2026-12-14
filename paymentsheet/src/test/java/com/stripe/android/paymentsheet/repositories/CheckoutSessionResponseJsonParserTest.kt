@@ -366,11 +366,12 @@ class CheckoutSessionResponseJsonParserTest {
             .put("total_tax_amounts", JSONArray().put(taxAmount()))
             .put(
                 "total_discount_amounts",
-                JSONArray().put(
-                    JSONObject().put("amount", 500).put("display_name", "Summer")
-                        .put("coupon", JSONObject().put("code", "SUMMER").put("name", "Summer").put("percent_off", 10))
-                        .put("promotion_code", JSONObject().put("code", "SAVE10"))
-                )
+                JSONArray()
+                    .put(
+                        JSONObject().put("amount", 500).put("formatted_localized_amount", "$5.00")
+                            .put("display_name", "Summer").put("promotion_code", "SAVE10").put("percent_off", 10.0)
+                    )
+                    .put(JSONObject().put("amount", 100).put("display_name", "Loyalty"))
             )
 
         val result = parse(json)!!
@@ -392,6 +393,64 @@ class CheckoutSessionResponseJsonParserTest {
                         ),
                     )
                 ),
+                totalDiscountAmounts = listOf(
+                    CheckoutSessionResponse.DiscountAmount(
+                        amount = 500L,
+                        displayName = "Summer",
+                        promotionCode = "SAVE10",
+                        percentOff = 10.0,
+                    ),
+                    CheckoutSessionResponse.DiscountAmount(
+                        amount = 100L,
+                        displayName = "Loyalty",
+                        promotionCode = null,
+                        percentOff = null,
+                    ),
+                ),
+            )
+        )
+    }
+
+    @Test
+    fun `parses empty total discount amounts`() {
+        val result = requireNotNull(parse(base()))
+
+        assertThat(result.totalSummary.totalDiscountAmounts).isEmpty()
+    }
+
+    @Test
+    fun `treats null promotion code and percent off as absent`() {
+        val json = base()
+        json.getJSONObject("total_summary").put(
+            "total_discount_amounts",
+            JSONArray().put(
+                JSONObject().put("amount", 0).put("display_name", "Free")
+                    .put("promotion_code", JSONObject.NULL).put("percent_off", JSONObject.NULL)
+            )
+        )
+
+        val discount = requireNotNull(parse(json)).totalSummary.totalDiscountAmounts.single()
+
+        assertThat(discount.promotionCode).isNull()
+        assertThat(discount.percentOff).isNull()
+    }
+
+    @Test
+    fun `accepts a zero amount discount with an empty display name`() {
+        val json = base()
+        json.getJSONObject("total_summary").put(
+            "total_discount_amounts",
+            JSONArray().put(JSONObject().put("amount", 0).put("display_name", ""))
+        )
+
+        val discount = requireNotNull(parse(json)).totalSummary.totalDiscountAmounts.single()
+
+        assertThat(discount).isEqualTo(
+            CheckoutSessionResponse.DiscountAmount(
+                amount = 0L,
+                displayName = "",
+                promotionCode = null,
+                percentOff = null,
             )
         )
     }
@@ -420,7 +479,16 @@ class CheckoutSessionResponseJsonParserTest {
 
     @Test
     fun `rejects missing required total summary fields`(
-        @TestParameter(value = ["subtotal", "total", "tax_exclusive", "tax_inclusive", "total_tax_amounts"])
+        @TestParameter(
+            value = [
+                "subtotal",
+                "total",
+                "tax_exclusive",
+                "tax_inclusive",
+                "total_tax_amounts",
+                "total_discount_amounts",
+            ]
+        )
         field: String,
     ) {
         val json = base()

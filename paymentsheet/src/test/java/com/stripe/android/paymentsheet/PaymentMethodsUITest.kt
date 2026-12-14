@@ -141,7 +141,6 @@ class PaymentMethodsUITest {
                 displayName = R.string.stripe_paymentsheet_payment_method_affirm.resolvableString,
                 icons = PaymentMethodIcons(light = icon, placeholder = placeholder),
                 outlinedIcon = outlinedIcon,
-                iconRequiresTinting = false,
             )
         )
         composeTestRule.setContent {

@@ -7,6 +7,7 @@ import android.os.Parcelable
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.os.bundleOf
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.payments.DefaultReturnUrl
 import com.stripe.android.payments.PaymentFlowResult
 import com.stripe.android.payments.StripeBrowserLauncherActivity
@@ -45,7 +46,8 @@ internal class PaymentBrowserAuthContract :
         resultCode: Int,
         intent: Intent?
     ): PaymentFlowResult.Unvalidated {
-        return intent?.getParcelableExtra(EXTRA_ARGS) ?: PaymentFlowResult.Unvalidated()
+        return intent?.getParcelableResultExtra(EXTRA_ARGS, PaymentFlowResult.Unvalidated::class.java)
+            ?: PaymentFlowResult.Unvalidated()
     }
 
     internal data class Args(

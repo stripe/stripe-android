@@ -1,7 +1,8 @@
 package com.stripe.android.attestation.analytics
 
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
+import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.utils.DurationProvider
 import javax.inject.Inject
 import kotlin.time.Duration
@@ -9,7 +10,7 @@ import kotlin.time.DurationUnit
 
 internal class DefaultAttestationAnalyticsEventsReporter @Inject constructor(
     private val analyticsRequestExecutor: AnalyticsRequestExecutor,
-    private val analyticsRequestFactory: AnalyticsRequestFactory,
+    private val analyticsRequestFactory: LegacyAnalyticsRequestFactory,
     private val durationProvider: DurationProvider,
 ) : AttestationAnalyticsEventsReporter {
 

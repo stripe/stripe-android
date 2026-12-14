@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import com.google.common.truth.Truth.assertThat
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.testing.SessionTestRule
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ class SessionSavedStateHandlerTest {
         val owner = viewModel.savedStateHandle.get<Session>(SessionSavedStateHandler.SESSION_KEY)
 
         assertThat(owner).isInstanceOf(Session.Owner::class.java)
-        assertThat(UUID.fromString((owner as Session.Owner).id)).isEqualTo(AnalyticsRequestFactory.sessionId)
+        assertThat(UUID.fromString((owner as Session.Owner).id)).isEqualTo(LegacyAnalyticsRequestFactory.sessionId)
     }
 
     @Test
@@ -68,7 +68,7 @@ class SessionSavedStateHandlerTest {
         ).isEqualTo(Session.Owner(id))
 
         assertThat(
-            AnalyticsRequestFactory.sessionId
+            LegacyAnalyticsRequestFactory.sessionId
         ).isEqualTo(UUID.fromString(id))
     }
 
@@ -93,11 +93,11 @@ class SessionSavedStateHandlerTest {
 
         val restartSession = SessionSavedStateHandler.attachTo(viewModel, viewModel.savedStateHandle)
 
-        val sessionId = AnalyticsRequestFactory.sessionId
+        val sessionId = LegacyAnalyticsRequestFactory.sessionId
 
         restartSession()
 
-        val newSessionId = AnalyticsRequestFactory.sessionId
+        val newSessionId = LegacyAnalyticsRequestFactory.sessionId
 
         assertThat(sessionId).isNotEqualTo(newSessionId)
     }
@@ -112,11 +112,11 @@ class SessionSavedStateHandlerTest {
 
         val restartSession = SessionSavedStateHandler.attachTo(observer, observer.savedStateHandle)
 
-        val sessionId = AnalyticsRequestFactory.sessionId
+        val sessionId = LegacyAnalyticsRequestFactory.sessionId
 
         restartSession()
 
-        val newSessionId = AnalyticsRequestFactory.sessionId
+        val newSessionId = LegacyAnalyticsRequestFactory.sessionId
 
         assertThat(sessionId).isEqualTo(newSessionId)
     }

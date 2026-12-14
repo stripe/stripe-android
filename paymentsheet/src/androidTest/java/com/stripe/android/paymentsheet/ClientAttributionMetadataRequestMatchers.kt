@@ -1,6 +1,6 @@
 package com.stripe.android.paymentsheet
 
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.networktesting.RequestMatcher
 import com.stripe.android.networktesting.RequestMatchers
@@ -34,7 +34,7 @@ internal fun clientAttributionMetadataParamsInPaymentMethodData(): RequestMatche
         ),
         bodyPart(
             "payment_method_data[client_attribution_metadata][client_session_id]",
-            AnalyticsRequestFactory.sessionId.toString()
+            LegacyAnalyticsRequestFactory.sessionId.toString()
         ),
     )
 }
@@ -67,7 +67,7 @@ internal fun topLevelClientAttributionMetadataParams(): RequestMatcher {
         ),
         bodyPart(
             "client_attribution_metadata[client_session_id]",
-            AnalyticsRequestFactory.sessionId.toString()
+            LegacyAnalyticsRequestFactory.sessionId.toString()
         ),
     )
 }
@@ -100,7 +100,7 @@ internal fun clientAttributionMetadataParamsForDeferredIntent(): RequestMatcher 
         ),
         bodyPart(
             "client_attribution_metadata[client_session_id]",
-            AnalyticsRequestFactory.sessionId.toString()
+            LegacyAnalyticsRequestFactory.sessionId.toString()
         ),
     )
 }

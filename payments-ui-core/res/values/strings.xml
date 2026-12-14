@@ -127,6 +127,7 @@
   <string name="stripe_save_payment_details_to_merchant_name">Save payment details to %s for future purchases</string>
   <!-- Button title to open camera to scan credit/debit card -->
   <string name="stripe_scan_card">Scan card</string>
+  <string name="stripe_rescan_card">Rescan card</string>
   <!-- Accessibility label for the control that clears a scanned card shown in the card pill -->
   <string name="stripe_scanned_card_pill_clear_content_description">Clear scanned card</string>
   <!-- Expiration date shown for a scanned card in the card pill -->

@@ -5,6 +5,7 @@ import com.stripe.android.core.Logger
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.financialconnections.domain.CachedPartnerAccount
 import com.stripe.android.financialconnections.domain.toCachedPartnerAccounts
+import com.stripe.android.financialconnections.model.ClientUpdateResponse
 import com.stripe.android.financialconnections.model.FinancialConnectionsSessionManifest
 import com.stripe.android.financialconnections.model.LinkAccountSessionPaymentAccount
 import com.stripe.android.financialconnections.model.NetworkedAccountsList
@@ -69,6 +70,26 @@ internal interface FinancialConnectionsAccountsRepository {
         clientSecret: String,
         linkedAccounts: Set<String>,
     )
+
+    /**
+     * Retrieves the delivery status of the instant (RTP) microdeposits sent to the bank account
+     * attached to the session. Doesn't verify the account.
+     */
+    suspend fun getMicrodepositStatus(
+        clientSecret: String,
+    ): ClientUpdateResponse
+
+    /**
+     * Verifies the bank account attached to the session with the two microdeposit [amounts], in cents.
+     */
+    suspend fun postVerifyMicrodeposit(
+        clientSecret: String,
+        amounts: List<Int>,
+    ): ClientUpdateResponse
+
+    suspend fun postDetachPaymentAccount(
+        clientSecret: String,
+    ): ClientUpdateResponse
 
     companion object {
         operator fun invoke(
@@ -233,6 +254,51 @@ private class FinancialConnectionsAccountsRepositoryImpl(
         requestExecutor.execute(request)
     }
 
+    override suspend fun getMicrodepositStatus(
+        clientSecret: String,
+    ): ClientUpdateResponse {
+        val request = apiRequestFactory.createGet(
+            url = microdepositStatusUrl,
+            options = provideApiRequestOptions(useConsumerPublishableKey = true),
+            params = mapOf(PARAMS_CLIENT_SECRET to clientSecret),
+        )
+        return requestExecutor.execute(
+            request,
+            ClientUpdateResponse.serializer()
+        )
+    }
+
+    override suspend fun postVerifyMicrodeposit(
+        clientSecret: String,
+        amounts: List<Int>,
+    ): ClientUpdateResponse {
+        val request = apiRequestFactory.createPost(
+            url = verifyMicrodepositUrl,
+            options = provideApiRequestOptions(useConsumerPublishableKey = true),
+            params = mapOf(PARAMS_CLIENT_SECRET to clientSecret) + amounts.mapIndexed { index, amount ->
+                "amounts[amounts][$index]" to amount
+            },
+        )
+        return requestExecutor.execute(
+            request,
+            ClientUpdateResponse.serializer()
+        )
+    }
+
+    override suspend fun postDetachPaymentAccount(
+        clientSecret: String,
+    ): ClientUpdateResponse {
+        val request = apiRequestFactory.createPost(
+            url = detachPaymentAccountUrl,
+            options = provideApiRequestOptions(useConsumerPublishableKey = true),
+            params = mapOf(PARAMS_CLIENT_SECRET to clientSecret),
+        )
+        return requestExecutor.execute(
+            request,
+            ClientUpdateResponse.serializer()
+        )
+    }
+
     private fun updateCachedAccounts(
         source: String,
         accounts: List<PartnerAccount>
@@ -262,5 +328,14 @@ private class FinancialConnectionsAccountsRepositoryImpl(
 
         internal val pollAccountsNumbersUrl: String
             get() = "${ApiRequest.API_HOST}/v1/link_account_sessions/poll_account_numbers"
+
+        internal val microdepositStatusUrl: String
+            get() = "${ApiRequest.API_HOST}/v1/link_account_sessions/microdeposit_status"
+
+        internal val verifyMicrodepositUrl: String
+            get() = "${ApiRequest.API_HOST}/v1/link_account_sessions/verify_microdeposit"
+
+        internal val detachPaymentAccountUrl: String
+            get() = "${ApiRequest.API_HOST}/v1/link_account_sessions/detach_payment_account"
     }
 }

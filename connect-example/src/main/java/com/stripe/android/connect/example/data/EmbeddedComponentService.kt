@@ -51,6 +51,12 @@ interface EmbeddedComponentService {
      */
     suspend fun fetchClientSecret(account: String): String
 
+    /**
+     * Returns the account's requirements and what its notification banner should show.
+     * Throws a [FuelError] exception on network issues and other errors.
+     */
+    suspend fun getAccountRequirements(account: String): AccountRequirementsResponse
+
     companion object {
         const val DEFAULT_SERVER_BASE_URL = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/connect/"
     }
@@ -147,6 +153,15 @@ class EmbeddedComponentServiceImpl @Inject constructor(
                 .awaitModel(FetchClientSecretResponse.serializer())
                 .get()
                 .clientSecret
+        }
+    }
+
+    override suspend fun getAccountRequirements(account: String): AccountRequirementsResponse {
+        return withContext(Dispatchers.IO) {
+            fuel.post(serverBaseUrl + "account_requirements")
+                .jsonBody(buildJsonObject { put("accountId", account) }.toString())
+                .awaitModel(AccountRequirementsResponse.serializer())
+                .get()
         }
     }
 

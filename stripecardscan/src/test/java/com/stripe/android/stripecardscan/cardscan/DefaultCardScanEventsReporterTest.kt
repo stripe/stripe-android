@@ -1,7 +1,8 @@
 package com.stripe.android.stripecardscan.cardscan
 
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import com.stripe.android.core.networking.AnalyticsRequestFactory
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DefaultDurationProvider
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.stripecardscan.scanui.CancellationReason
@@ -174,10 +175,8 @@ internal class DefaultCardScanEventsReporterTest {
         durationProvider.end(DurationProvider.Key.CardScan)
         val eventsReporter = DefaultCardScanEventsReporter(
             analyticsRequestExecutor = analyticsRequestExecutor,
-            analyticsRequestFactory = AnalyticsRequestFactory(
-                packageManager = null,
-                packageInfo = null,
-                packageName = "",
+            analyticsRequestFactory = LegacyAnalyticsRequestFactory(
+                context = ApplicationProvider.getApplicationContext(),
                 publishableKeyProvider = { "" },
                 networkTypeProvider = { "" },
                 pluginTypeProvider = { null }

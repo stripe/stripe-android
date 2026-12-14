@@ -10,7 +10,6 @@ import androidx.fragment.app.FragmentActivity
 import com.stripe.hcaptcha.HCaptchaException
 import com.stripe.hcaptcha.HCaptchaStateListener
 import com.stripe.hcaptcha.IHCaptchaVerifier
-import com.stripe.hcaptcha.R
 import com.stripe.hcaptcha.config.HCaptchaConfig
 import com.stripe.hcaptcha.config.HCaptchaInternalConfig
 
@@ -28,7 +27,6 @@ internal class HCaptchaHeadlessWebView(
 
     init {
         val webView: WebView = HCaptchaWebView(activity)
-        webView.id = R.id.webView
         webView.visibility = View.GONE
 
         webViewHelper = HCaptchaWebViewHelper(

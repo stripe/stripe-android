@@ -57,8 +57,7 @@ internal object MockPaymentMethodsFactory {
         return SupportedPaymentMethod(
             code = code,
             displayName = displayName.resolvableString,
-            icons = PaymentMethodIcons(iconResource),
-            iconRequiresTinting = iconRequiresTinting,
+            icons = PaymentMethodIcons(iconResource, requiresTinting = iconRequiresTinting),
         )
     }
 }

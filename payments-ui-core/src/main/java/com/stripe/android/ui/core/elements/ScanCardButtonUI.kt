@@ -32,6 +32,7 @@ import com.stripe.android.uicore.LocalIconStyle
 @Composable
 internal fun ScanCardButtonUI(
     enabled: Boolean,
+    isRescan: Boolean,
     cardScanLauncher: CardScanLauncher,
 ) {
     val context = LocalContext.current
@@ -56,6 +57,7 @@ internal fun ScanCardButtonUI(
         )
     ) {
         val iconStyle = LocalIconStyle.current
+        val label = stringResource(if (isRescan) R.string.stripe_rescan_card else R.string.stripe_scan_card)
 
         val icon = when (iconStyle) {
             IconStyle.Filled -> R.drawable.stripe_ic_photo_camera
@@ -64,16 +66,14 @@ internal fun ScanCardButtonUI(
 
         Image(
             painter = painterResource(icon),
-            contentDescription = stringResource(
-                R.string.stripe_scan_card
-            ),
+            contentDescription = label,
             colorFilter = ColorFilter.tint(MaterialTheme.colors.primary),
             modifier = Modifier
                 .width(18.dp)
                 .height(18.dp)
         )
         Text(
-            stringResource(R.string.stripe_scan_card),
+            label,
             Modifier
                 .padding(start = 4.dp),
             color = MaterialTheme.colors.primary,

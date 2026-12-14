@@ -59,9 +59,10 @@ class GooglePayPaymentMethodLauncher internal constructor(
     googlePayRepositoryFactory: GooglePayRepositoryFactory,
     private val cardBrandFilter: CardBrandFilter,
     private val cardFundingFilter: CardFundingFilter,
+    private val apiConfiguration: ApiConfiguration.State,
     paymentAnalyticsRequestFactory: PaymentAnalyticsRequestFactory = PaymentAnalyticsRequestFactory(
         context,
-        PaymentConfiguration.getInstance(context).publishableKey,
+        apiConfiguration.publishableKey,
         setOf(PRODUCT_USAGE_TOKEN)
     ),
     analyticsRequestExecutor: AnalyticsRequestExecutor = DefaultAnalyticsRequestExecutor(),
@@ -75,13 +76,6 @@ class GooglePayPaymentMethodLauncher internal constructor(
         paymentAnalyticsRequestFactory = paymentAnalyticsRequestFactory,
         analyticsRequestExecutor = analyticsRequestExecutor,
     )
-
-    private val apiConfiguration = PaymentConfiguration.getInstance(context).let {
-        ApiConfiguration.State(
-            publishableKey = it.publishableKey,
-            stripeAccountId = it.stripeAccountId
-        )
-    }
 
     /**
      * Constructor to be used when launching [GooglePayPaymentMethodLauncher] from an Activity.
@@ -110,7 +104,8 @@ class GooglePayPaymentMethodLauncher internal constructor(
         config,
         readyCallback,
         DefaultCardBrandFilter,
-        DefaultCardFundingFilter
+        DefaultCardFundingFilter,
+        paymentConfigurationApiConfiguration(activity)
     )
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -134,7 +129,8 @@ class GooglePayPaymentMethodLauncher internal constructor(
         config,
         readyCallback,
         DefaultCardBrandFilter,
-        DefaultCardFundingFilter
+        DefaultCardFundingFilter,
+        paymentConfigurationApiConfiguration(activity)
     )
 
     /**
@@ -164,7 +160,8 @@ class GooglePayPaymentMethodLauncher internal constructor(
         config,
         readyCallback,
         DefaultCardBrandFilter,
-        DefaultCardFundingFilter
+        DefaultCardFundingFilter,
+        paymentConfigurationApiConfiguration(fragment.requireContext())
     )
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -175,7 +172,8 @@ class GooglePayPaymentMethodLauncher internal constructor(
         config: Config,
         readyCallback: ReadyCallback,
         cardBrandFilter: CardBrandFilter,
-        cardFundingFilter: CardFundingFilter
+        cardFundingFilter: CardFundingFilter,
+        apiConfiguration: ApiConfiguration.State,
     ) : this(
         lifecycleOwner,
         config,
@@ -199,6 +197,7 @@ class GooglePayPaymentMethodLauncher internal constructor(
                     googlePayConfig = googlePayConfig,
                     errorReporter = ErrorReporter.createFallbackInstance(
                         context = context,
+                        apiConfigurationProvider = { apiConfiguration },
                         productUsage = setOf(PRODUCT_USAGE_TOKEN),
                     ),
                     cardFundingFilter = cardFundingFilter,
@@ -207,7 +206,8 @@ class GooglePayPaymentMethodLauncher internal constructor(
             }
         },
         cardBrandFilter = cardBrandFilter,
-        cardFundingFilter = cardFundingFilter
+        cardFundingFilter = cardFundingFilter,
+        apiConfiguration = apiConfiguration,
     )
 
     init {
@@ -217,7 +217,10 @@ class GooglePayPaymentMethodLauncher internal constructor(
                     environment = config.environment,
                     cardFundingFilter = cardFundingFilter,
                     cardBrandFilter = cardBrandFilter,
-                    googlePayConfig = GooglePayConfig(context),
+                    googlePayConfig = GooglePayConfig(
+                        apiConfiguration.publishableKey,
+                        apiConfiguration.stripeAccountId,
+                    ),
                 )
                 readyCallback.onReady(
                     repository.isReady().first().also {
@@ -277,7 +280,7 @@ class GooglePayPaymentMethodLauncher internal constructor(
             "present() may only be called when Google Pay is available on this device."
         }
 
-        // Use explicitly passed publishable key if provided, else fallback to global PaymentConfiguration
+        // Use explicitly passed publishable key if provided, else fall back to the launcher's credentials
         val apiConfig = publishableKey?.let {
             apiConfiguration.copy(publishableKey = it)
         } ?: apiConfiguration
@@ -429,6 +432,15 @@ class GooglePayPaymentMethodLauncher internal constructor(
         private const val INSTANCE_ID = "GOOGLE_PAY_PAYMENT_METHOD_LAUNCHER"
 
         internal const val PRODUCT_USAGE_TOKEN = "GooglePayPaymentMethodLauncher"
+
+        internal fun paymentConfigurationApiConfiguration(context: Context): ApiConfiguration.State {
+            return PaymentConfiguration.getInstance(context).let {
+                ApiConfiguration.State(
+                    publishableKey = it.publishableKey,
+                    stripeAccountId = it.stripeAccountId
+                )
+            }
+        }
         internal var HAS_SENT_INIT_ANALYTIC_EVENT: Boolean = false
 
         @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -482,7 +494,8 @@ fun rememberGooglePayPaymentMethodLauncher(
                 currentReadyCallback.onReady(it)
             },
             cardBrandFilter = DefaultCardBrandFilter,
-            cardFundingFilter = DefaultCardFundingFilter
+            cardFundingFilter = DefaultCardFundingFilter,
+            apiConfiguration = GooglePayPaymentMethodLauncher.paymentConfigurationApiConfiguration(context),
         )
     }
 }

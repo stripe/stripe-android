@@ -2,7 +2,7 @@ package com.stripe.android.common.taptoadd
 
 import android.content.Intent
 import android.os.Parcelable
-import androidx.core.os.BundleCompat
+import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.view.ActivityStarter
 import kotlinx.parcelize.Parcelize
@@ -30,9 +30,7 @@ internal sealed interface TapToAddResult : Parcelable {
         }
 
         fun fromIntent(intent: Intent?): TapToAddResult {
-            val result = intent?.extras?.let { bundle ->
-                BundleCompat.getParcelable(bundle, EXTRA_RESULT, TapToAddResult::class.java)
-            }
+            val result = intent?.getParcelableResultExtra(EXTRA_RESULT, TapToAddResult::class.java)
 
             return result ?: Canceled(paymentSelection = null)
         }

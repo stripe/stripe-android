@@ -5,11 +5,9 @@ import com.stripe.android.checkout.analytics.LocalOperation
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.CoroutineContextModule
-import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.ApiRequest
-import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
+import com.stripe.android.payments.core.injection.AnalyticsRequestExecutorModule
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
-import dagger.Binds
 import dagger.BindsInstance
 import dagger.Component
 import dagger.Module
@@ -33,13 +31,8 @@ internal interface CheckoutAnalyticsReporterComponent {
     }
 }
 
-@Module
+@Module(includes = [AnalyticsRequestExecutorModule::class])
 internal interface CheckoutAnalyticsReporterModule {
-    @Binds
-    fun bindAnalyticsRequestExecutor(
-        executor: DefaultAnalyticsRequestExecutor,
-    ): AnalyticsRequestExecutor
-
     companion object {
         @Provides
         fun provideLogger(): Logger = Logger.noop()

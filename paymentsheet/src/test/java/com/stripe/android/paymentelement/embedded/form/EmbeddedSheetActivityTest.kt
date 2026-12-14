@@ -164,10 +164,9 @@ internal class EmbeddedSheetActivityTest {
             scenario.result.resultCode,
             scenario.result.resultData,
         )
-        assertThat(parsedResult).isInstanceOf<EmbeddedActivityResult.Complete>()
-        val result = parsedResult as EmbeddedActivityResult.Complete
+        assertThat(parsedResult).isInstanceOf<EmbeddedActivityResult.SelectionReturned>()
+        val result = parsedResult as EmbeddedActivityResult.SelectionReturned
         assertThat(result.checkoutSessionResponse).isNull()
-        assertThat(result.hasBeenConfirmed).isFalse()
     }
 
     @Test
@@ -195,13 +194,12 @@ internal class EmbeddedSheetActivityTest {
             val result = EmbeddedSheetContract.parseResult(
                 scenario.result.resultCode,
                 scenario.result.resultData,
-            ) as EmbeddedActivityResult.Complete
+            ) as EmbeddedActivityResult.SelectionReturned
             val returnedSelection = result.selection as PaymentSelection.New.USBankAccount
             assertThat(returnedSelection.screenState.linkedBankAccount?.resultIdentifier)
                 .isEqualTo(requireNotNull(selection.screenState.linkedBankAccount).resultIdentifier)
             assertThat(returnedSelection.input.name).isEqualTo(selection.input.name)
             assertThat(returnedSelection.input.email).isEqualTo(selection.input.email)
-            assertThat(result.hasBeenConfirmed).isFalse()
             assertThat(result.launchMode).isEqualTo(EmbeddedLaunchMode.Form("us_bank_account"))
         }
     }

@@ -22,6 +22,7 @@ import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runFlowControllerTest
 import com.stripe.android.testing.PaymentMethodFactory
 import com.stripe.android.testing.waitUntilWithIdle
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,8 +91,8 @@ internal class DefaultPaymentMethodsFlowControllerConfirmationTest(
 
     private fun relaunchIntoFormPage(
         expectedSetAsDefault: Boolean,
-        firstLaunchBlock: (PaymentSheetPage) -> Unit,
-        secondLaunchBlock: (PaymentSheetPage) -> Unit,
+        firstLaunchBlock: (SheetPage) -> Unit,
+        secondLaunchBlock: (SheetPage) -> Unit,
     ) {
         runFlowControllerTest(
         apiConfigurationTestType = apiConfigurationTestType,
@@ -105,7 +106,7 @@ internal class DefaultPaymentMethodsFlowControllerConfirmationTest(
             integrationType = IntegrationType.Compose,
             resultCallback = ::assertCompleted,
         ) { testContext ->
-            val page = PaymentSheetPage(composeTestRule)
+            val page = SheetPage(composeTestRule)
 
             val cards = listOf(
                 PaymentMethodFactory.card(last4 = "4242", id = "pm_1"),

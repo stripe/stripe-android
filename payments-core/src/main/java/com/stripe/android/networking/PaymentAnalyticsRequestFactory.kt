@@ -1,19 +1,15 @@
 package com.stripe.android.networking
 
 import android.content.Context
-import android.content.pm.PackageInfo
-import android.content.pm.PackageManager
 import androidx.annotation.Keep
 import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import com.stripe.android.Stripe
 import com.stripe.android.core.ApiConfiguration
-import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsFields
-import com.stripe.android.core.networking.AnalyticsRequestFactory
 import com.stripe.android.core.networking.LegacyAnalyticsRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.NetworkTypeDetector
-import com.stripe.android.core.utils.ContextUtils.packageInfo
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.Source
 import com.stripe.android.model.Token
@@ -27,16 +23,12 @@ import javax.inject.Provider
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
-    packageManager: PackageManager?,
-    packageInfo: PackageInfo?,
-    packageName: String,
+    context: Context,
     publishableKeyProvider: Provider<String>,
     networkTypeProvider: Provider<String?>,
     internal val defaultProductUsageTokens: Set<String> = emptySet(),
-) : AnalyticsRequestFactory(
-    packageManager,
-    packageInfo,
-    packageName,
+) : LegacyAnalyticsRequestFactory(
+    context,
     publishableKeyProvider,
     networkTypeProvider,
 ) {
@@ -57,9 +49,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
         context: Context,
         publishableKeyProvider: Provider<String>
     ) : this(
-        packageManager = context.applicationContext.packageManager,
-        packageInfo = context.applicationContext.packageInfo,
-        packageName = context.applicationContext.packageName.orEmpty(),
+        context = context,
         publishableKeyProvider = publishableKeyProvider,
         networkTypeProvider = NetworkTypeDetector(context)::invoke,
     )
@@ -69,9 +59,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
         publishableKeyProvider: () -> String,
         defaultProductUsageTokens: Set<String>
     ) : this(
-        packageManager = context.applicationContext.packageManager,
-        packageInfo = context.applicationContext.packageInfo,
-        packageName = context.applicationContext.packageName.orEmpty(),
+        context = context,
         publishableKeyProvider = publishableKeyProvider,
         networkTypeProvider = NetworkTypeDetector(context)::invoke,
         defaultProductUsageTokens = defaultProductUsageTokens,
@@ -90,12 +78,12 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
     )
 
     override fun createRequest(
-        event: AnalyticsEvent,
+        eventName: String,
         additionalParams: Map<String, Any?>,
         publishableKeyOverride: String?,
     ): LegacyAnalyticsRequest {
         return super.createRequest(
-            event = event,
+            eventName = eventName,
             additionalParams = defaultProductUsageTokens
                 .takeUnless { it.isEmpty() }?.let { mapOf(FIELD_PRODUCT_USAGE to it.joinToString(",")) }
                 .orEmpty()
@@ -250,7 +238,7 @@ class PaymentAnalyticsRequestFactory @VisibleForTesting internal constructor(
         publishableKeyOverride: String? = null
     ): LegacyAnalyticsRequest {
         return createRequest(
-            event,
+            event.eventName,
             additionalParams(
                 productUsageTokens = productUsageTokens,
                 sourceType = sourceType,
