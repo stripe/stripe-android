@@ -54,7 +54,6 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
 
         val result = awaitResult()
         assertThat(result.selection).isEqualTo(PaymentSelection.Link(LinkBrand.Link))
-        assertThat(result.hasBeenConfirmed).isFalse()
     }
 
     @Test
@@ -70,7 +69,6 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
 
         val result = awaitResult()
         assertThat(result.selection).isEqualTo(PaymentSelection.GooglePay)
-        assertThat(result.hasBeenConfirmed).isFalse()
     }
 
     private fun runScenario(
@@ -113,7 +111,7 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
         }
     }
 
-    private fun ActivityScenario<EmbeddedSheetActivity>.awaitResult(): EmbeddedActivityResult.Complete {
+    private fun ActivityScenario<EmbeddedSheetActivity>.awaitResult(): EmbeddedActivityResult.SelectionReturned {
         lateinit var activity: EmbeddedSheetActivity
         onActivity { activity = it }
         composeTestRule.waitUntilWithIdle(
@@ -125,6 +123,6 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
         return EmbeddedSheetContract.parseResult(
             activityResult.resultCode,
             activityResult.resultData,
-        ) as EmbeddedActivityResult.Complete
+        ) as EmbeddedActivityResult.SelectionReturned
     }
 }

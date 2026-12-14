@@ -14,6 +14,7 @@ import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.FormActivityError
 import com.stripe.android.paymentelement.embedded.form.FormActivityPrimaryButton
@@ -522,13 +523,11 @@ private fun successfulConfirmationResult(
     customerStateHolder: CustomerStateHolder,
     linkAccountHolder: LinkAccountHolder,
     launchMode: EmbeddedLaunchMode,
-) = EmbeddedActivityResult.Complete(
-    selection = null,
-    previousNewSelections = embeddedSelectionHolder.previousNewSelections,
-    hasBeenConfirmed = true,
-    customerState = customerStateHolder.customer.value,
-    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-    checkoutSessionResponse = null,
-    shouldInvokeSelectionCallback = false,
+) = EmbeddedActivityResult.Confirmed(
+    synced = SheetSyncedState(
+        customerState = customerStateHolder.customer.value,
+        linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+        previousNewSelections = embeddedSelectionHolder.previousNewSelections,
+    ),
     launchMode = launchMode,
 )

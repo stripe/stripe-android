@@ -19,6 +19,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedRowSelectionImmediateActionHandler
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedContentHelperStateHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSheetLauncher
 import com.stripe.android.paymentelement.embedded.content.SheetStateHolder
@@ -96,69 +97,56 @@ internal class CheckoutSheetLauncher @Inject constructor(
             result.linkAccountInfoOrNull?.let(linkAccountHolder::set)
             launcherState.isAwaitingPaymentOptionsReady = false
             sheetStateHolder.sheetIsOpen = false
-            when (result.launchMode) {
-                is EmbeddedLaunchMode.Form -> {
-                    selectionHolder.setTemporarySelection(null)
-                    handleFormResult(result)
-                }
-                is EmbeddedLaunchMode.Manage -> handleManageResult(result)
-                is EmbeddedLaunchMode.PaymentOptions -> handlePaymentOptionsResult(result)
+            if (result.launchMode is EmbeddedLaunchMode.Form) {
+                selectionHolder.setTemporarySelection(null)
             }
+            handleResult(result)
         }
 
     init {
         resumePendingReadyLaunch()
     }
 
-    private fun handleFormResult(result: EmbeddedActivityResult) {
+    private fun handleResult(result: EmbeddedActivityResult) {
         when (result) {
-            is EmbeddedActivityResult.Complete -> {
-                applyCompleteResult(result)
-                if (!result.hasBeenConfirmed) {
+            is EmbeddedActivityResult.SelectionReturned -> {
+                if (result.launchMode is EmbeddedLaunchMode.PaymentOptions) {
+                    (result.selection as? PaymentSelection.Saved)?.let { selection ->
+                        selectionHolder.state?.mandateState?.acknowledgeSepaMandate(selection.paymentMethod)
+                    }
+                }
+                applySelection(result.selection, result.synced)
+                if (result.launchMode is EmbeddedLaunchMode.Form) {
                     result.selection?.let { rowSelectionImmediateActionHandler.invoke() }
                 }
                 refreshCheckoutSession(result.checkoutSessionResponse)
             }
-            is EmbeddedActivityResult.Cancelled -> applyCustomerState(result.customerState)
-            is EmbeddedActivityResult.Error -> Unit
-        }
-    }
-
-    private fun handleManageResult(result: EmbeddedActivityResult) {
-        when (result) {
-            is EmbeddedActivityResult.Complete -> {
-                applyCompleteResult(result)
+            is EmbeddedActivityResult.Confirmed -> applySelection(null, result.synced)
+            is EmbeddedActivityResult.ManageClosed -> {
+                applySelection(result.selection, result.synced)
                 if (result.shouldInvokeSelectionCallback && result.selection is PaymentSelection.Saved) {
                     rowSelectionImmediateActionHandler.invoke()
                 }
                 refreshCheckoutSession(result.checkoutSessionResponse)
             }
-            is EmbeddedActivityResult.Cancelled -> Unit
-            is EmbeddedActivityResult.Error -> Unit
-        }
-    }
-
-    private fun handlePaymentOptionsResult(result: EmbeddedActivityResult) {
-        when (result) {
-            is EmbeddedActivityResult.Complete -> {
-                (result.selection as? PaymentSelection.Saved)?.let { selection ->
-                    selectionHolder.state?.mandateState?.acknowledgeSepaMandate(selection.paymentMethod)
-                }
-                applyCompleteResult(result)
-                refreshCheckoutSession(result.checkoutSessionResponse)
-            }
             is EmbeddedActivityResult.Cancelled -> {
-                applyCustomerState(result.customerState)
-                reconcileSavedSelection()
+                when (result.launchMode) {
+                    is EmbeddedLaunchMode.Form -> applyCustomerState(result.synced.customerState)
+                    is EmbeddedLaunchMode.PaymentOptions -> {
+                        applyCustomerState(result.synced.customerState)
+                        reconcileSavedSelection()
+                    }
+                    is EmbeddedLaunchMode.Manage -> Unit
+                }
             }
             is EmbeddedActivityResult.Error -> Unit
         }
     }
 
-    private fun applyCompleteResult(result: EmbeddedActivityResult.Complete) {
-        applyCustomerState(result.customerState)
-        selectionHolder.setPreviousNewSelections(result.previousNewSelections)
-        selectionHolder.setSelection(result.selection)
+    private fun applySelection(selection: PaymentSelection?, synced: SheetSyncedState) {
+        applyCustomerState(synced.customerState)
+        selectionHolder.setPreviousNewSelections(synced.previousNewSelections)
+        selectionHolder.setSelection(selection)
     }
 
     private fun refreshCheckoutSession(response: CheckoutSessionResponse?) {

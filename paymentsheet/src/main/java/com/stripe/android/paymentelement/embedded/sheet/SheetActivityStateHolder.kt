@@ -14,6 +14,7 @@ import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.analytics.EventReporter
@@ -118,36 +119,34 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                         )
                         null
                     }
-                    is TapToAddNextStep.ShowSavedPaymentMethods -> EmbeddedActivityResult.Complete(
+                    is TapToAddNextStep.ShowSavedPaymentMethods -> EmbeddedActivityResult.SelectionReturned(
                         selection = result.paymentSelection,
-                        previousNewSelections = selectionHolder.previousNewSelections,
-                        hasBeenConfirmed = false,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
                         launchMode = launchMode,
                     )
-                    TapToAddNextStep.Complete -> EmbeddedActivityResult.Complete(
-                        selection = null,
-                        previousNewSelections = selectionHolder.previousNewSelections,
-                        hasBeenConfirmed = true,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                        checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
+                    TapToAddNextStep.Complete -> EmbeddedActivityResult.Confirmed(
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         launchMode = launchMode,
                     )
                     is TapToAddNextStep.Continue -> {
                         customerStateHolder.addPaymentMethod(result.paymentSelection.paymentMethod)
-                        EmbeddedActivityResult.Complete(
+                        EmbeddedActivityResult.SelectionReturned(
                             selection = result.paymentSelection,
-                            previousNewSelections = selectionHolder.previousNewSelections,
-                            hasBeenConfirmed = false,
-                            customerState = customerStateHolder.customer.value,
-                            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                            synced = SheetSyncedState(
+                                customerState = customerStateHolder.customer.value,
+                                linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                                previousNewSelections = selectionHolder.previousNewSelections,
+                            ),
                             checkoutSessionResponse = null,
-                            shouldInvokeSelectionCallback = false,
                             launchMode = launchMode,
                         )
                     }

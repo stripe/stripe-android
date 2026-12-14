@@ -305,14 +305,14 @@ internal class EmbeddedSheetActivityTest {
     ) {
         fun assertCompletedResultSelection(paymentMethodId: String?) {
             val result = EmbeddedSheetContract.parseResult(0, activityScenario.result.resultData)
-            val savedSelection = (result as EmbeddedActivityResult.Complete).selection as PaymentSelection.Saved?
+            val savedSelection = (result as EmbeddedActivityResult.ManageClosed).selection as PaymentSelection.Saved?
             assertThat(savedSelection?.paymentMethod?.id)
                 .isEqualTo(paymentMethodId)
         }
 
         fun completedResultPaymentMethods(): List<PaymentMethod> {
             val result = EmbeddedSheetContract.parseResult(0, activityScenario.result.resultData)
-            return (result as EmbeddedActivityResult.Complete).customerState!!.paymentMethods
+            return (result as EmbeddedActivityResult.ManageClosed).synced.customerState!!.paymentMethods
         }
     }
 }

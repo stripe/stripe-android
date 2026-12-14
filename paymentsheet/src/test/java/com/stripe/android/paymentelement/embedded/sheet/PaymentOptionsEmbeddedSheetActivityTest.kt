@@ -131,11 +131,11 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
             val result = EmbeddedSheetContract.parseResult(
                 scenario.result.resultCode,
                 scenario.result.resultData,
-            ) as EmbeddedActivityResult.Complete
+            ) as EmbeddedActivityResult.SelectionReturned
             assertThat(result.selection).isEqualTo(selection)
-            assertThat(result.previousNewSelections.previousNewSelection("cashapp"))
+            assertThat(result.synced.previousNewSelections.previousNewSelection("cashapp"))
                 .isEqualTo(previousNewSelection)
-            assertThat(result.linkAccountInfo.lastUpdateReason)
+            assertThat(result.synced.linkAccountInfo.lastUpdateReason)
                 .isEqualTo(LinkAccountUpdate.Value.UpdateReason.LoggedOut)
             assertThat(result.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
         }
@@ -200,9 +200,8 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
             .assertIsEnabled()
             .performClick()
 
-        val result = scenario.awaitResult() as EmbeddedActivityResult.Complete
+        val result = scenario.awaitResult() as EmbeddedActivityResult.SelectionReturned
         assertThat(result.selection).isInstanceOf<PaymentSelection.New.Card>()
-        assertThat(result.hasBeenConfirmed).isFalse()
         assertThat(result.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
     }
 
@@ -214,9 +213,8 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
         composeTestRule.onNodeWithTag(LinkButtonTestTag).assertIsDisplayed()
         composeTestRule.onNodeWithTag(GOOGLE_PAY_BUTTON_TEST_TAG).assertIsDisplayed().performClick()
 
-        val result = scenario.awaitResult() as EmbeddedActivityResult.Complete
+        val result = scenario.awaitResult() as EmbeddedActivityResult.SelectionReturned
         assertThat(result.selection).isEqualTo(PaymentSelection.GooglePay)
-        assertThat(result.hasBeenConfirmed).isFalse()
     }
 
     @Test
@@ -229,9 +227,8 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
                 "${SAVED_PAYMENT_METHOD_CARD_TEST_TAG}_\u2066···· 4242\u2069"
             ).performClick()
 
-            val result = scenario.awaitResult() as EmbeddedActivityResult.Complete
+            val result = scenario.awaitResult() as EmbeddedActivityResult.SelectionReturned
             assertThat(result.selection).isEqualTo(PaymentSelection.Saved(paymentMethod))
-            assertThat(result.hasBeenConfirmed).isFalse()
         }
     }
 
@@ -288,7 +285,7 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
         val result = EmbeddedSheetContract.parseResult(
             scenario.result.resultCode,
             scenario.result.resultData,
-        ) as EmbeddedActivityResult.Complete
+        ) as EmbeddedActivityResult.SelectionReturned
         assertThat(result.selection).isInstanceOf<PaymentSelection.New.USBankAccount>()
         val selection = result.selection as PaymentSelection.New.USBankAccount
         assertThat(selection.screenState.linkedBankAccount?.bankName).isEqualTo("Test Bank")
@@ -346,7 +343,7 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
 
         val result = EmbeddedSheetContract.parseResult(scenario.result.resultCode, scenario.result.resultData)
         val cancelled = result as EmbeddedActivityResult.Cancelled
-        assertThat(cancelled.customerState).isNotNull()
+        assertThat(cancelled.synced.customerState).isNotNull()
     }
 
     @Test
@@ -581,14 +578,13 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
             val result = EmbeddedSheetContract.parseResult(
                 scenario.result.resultCode,
                 scenario.result.resultData,
-            ) as EmbeddedActivityResult.Complete
+            ) as EmbeddedActivityResult.SelectionReturned
             val returnedSelection = result.selection as PaymentSelection.New.USBankAccount
             assertThat(returnedSelection.input.name).isEqualTo(selection.input.name)
             assertThat(returnedSelection.input.email).isEqualTo(selection.input.email)
             assertThat(returnedSelection.screenState.linkedBankAccount?.resultIdentifier)
                 .isEqualTo(linkedBankAccount.resultIdentifier)
             assertThat(returnedSelection.screenState.linkedBankAccount?.last4).isEqualTo(linkedBankAccount.last4)
-            assertThat(result.hasBeenConfirmed).isFalse()
         }
     }
 

@@ -24,6 +24,7 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
@@ -492,14 +493,14 @@ internal class DefaultSheetActivityStateHolderTest {
                 )
 
                 assertThat(awaitItem()).isEqualTo(
-                    EmbeddedActivityResult.Complete(
-                        previousNewSelections = selectionHolder.previousNewSelections,
+                    EmbeddedActivityResult.SelectionReturned(
                         selection = expectedSelection,
-                        hasBeenConfirmed = false,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = LinkAccountUpdate.Value(null),
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
                         launchMode = EmbeddedLaunchMode.Form(
                             selectedPaymentMethodCode = "card",
                         ),
@@ -521,14 +522,12 @@ internal class DefaultSheetActivityStateHolderTest {
                 tapToAddHelper.emitNextStep(TapToAddNextStep.Complete)
 
                 assertThat(awaitItem()).isEqualTo(
-                    EmbeddedActivityResult.Complete(
-                        previousNewSelections = selectionHolder.previousNewSelections,
-                        selection = null,
-                        hasBeenConfirmed = true,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = LinkAccountUpdate.Value(null),
-                        checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
+                    EmbeddedActivityResult.Confirmed(
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         launchMode = EmbeddedLaunchMode.Form(
                             selectedPaymentMethodCode = "card",
                         ),
@@ -556,14 +555,14 @@ internal class DefaultSheetActivityStateHolderTest {
                 )
 
                 assertThat(awaitItem()).isEqualTo(
-                    EmbeddedActivityResult.Complete(
-                        previousNewSelections = selectionHolder.previousNewSelections,
+                    EmbeddedActivityResult.SelectionReturned(
                         selection = expectedSelection,
-                        hasBeenConfirmed = false,
-                        customerState = customerStateHolder.customer.value,
-                        linkAccountInfo = LinkAccountUpdate.Value(null),
+                        synced = SheetSyncedState(
+                            customerState = customerStateHolder.customer.value,
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            previousNewSelections = selectionHolder.previousNewSelections,
+                        ),
                         checkoutSessionResponse = null,
-                        shouldInvokeSelectionCallback = false,
                         launchMode = EmbeddedLaunchMode.Form(
                             selectedPaymentMethodCode = "card",
                         ),

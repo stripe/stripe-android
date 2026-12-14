@@ -99,12 +99,9 @@ internal class SavedPaymentMethodConfirmScreenTest {
             composeRule.mainClock.advanceTimeBy(5_000)
             composeRule.waitForIdle()
 
-            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Complete
-            assertThat(result.selection).isNull()
-            assertThat(result.previousNewSelections).isEqualTo(selectionHolder.previousNewSelections)
-            assertThat(result.hasBeenConfirmed).isTrue()
-            assertThat(result.customerState).isEqualTo(customerStateHolder.customer.value)
-            assertThat(result.shouldInvokeSelectionCallback).isFalse()
+            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Confirmed
+            assertThat(result.synced.previousNewSelections).isEqualTo(selectionHolder.previousNewSelections)
+            assertThat(result.synced.customerState).isEqualTo(customerStateHolder.customer.value)
             assertThat(result.launchMode).isEqualTo(launchMode)
         }
     }
@@ -123,7 +120,7 @@ internal class SavedPaymentMethodConfirmScreenTest {
             composeRule.mainClock.advanceTimeBy(5_000)
             composeRule.waitForIdle()
 
-            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Complete
+            val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Confirmed
             assertThat(result.launchMode).isEqualTo(launchMode)
         }
     }

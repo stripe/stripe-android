@@ -79,7 +79,11 @@ internal class LoadingEmbeddedSheetActivityTest {
         onIdle()
 
         val result = EmbeddedSheetContract.parseResult(scenario.result.resultCode, scenario.result.resultData)
-        assertThat(result).isEqualTo(EmbeddedActivityResult.Error(launchMode = EmbeddedLaunchMode.PaymentOptions))
+        assertThat(result).isInstanceOf<EmbeddedActivityResult.Error>()
+        val errorResult = result as EmbeddedActivityResult.Error
+        assertThat(errorResult.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
+        assertThat(errorResult.error).isInstanceOf<IllegalStateException>()
+        assertThat(errorResult.error).hasMessageThat().isEqualTo("Embedded sheet payment options are unavailable.")
     }
 
     @Test
@@ -87,7 +91,11 @@ internal class LoadingEmbeddedSheetActivityTest {
         presentationState = EmbeddedActivityArgs.PresentationState.Failed,
     ) { scenario ->
         val result = EmbeddedSheetContract.parseResult(scenario.result.resultCode, scenario.result.resultData)
-        assertThat(result).isEqualTo(EmbeddedActivityResult.Error(launchMode = EmbeddedLaunchMode.PaymentOptions))
+        assertThat(result).isInstanceOf<EmbeddedActivityResult.Error>()
+        val errorResult = result as EmbeddedActivityResult.Error
+        assertThat(errorResult.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
+        assertThat(errorResult.error).isInstanceOf<IllegalStateException>()
+        assertThat(errorResult.error).hasMessageThat().isEqualTo("Embedded sheet payment options are unavailable.")
     }
 
     @Test
@@ -103,8 +111,8 @@ internal class LoadingEmbeddedSheetActivityTest {
             scenario.result.resultCode,
             scenario.result.resultData,
         ) as EmbeddedActivityResult.Cancelled
-        assertThat(result.customerState).isEqualTo(PaymentSheetFixtures.EMPTY_CUSTOMER_STATE)
-        assertThat(result.linkAccountInfo.lastUpdateReason)
+        assertThat(result.synced.customerState).isEqualTo(PaymentSheetFixtures.EMPTY_CUSTOMER_STATE)
+        assertThat(result.synced.linkAccountInfo.lastUpdateReason)
             .isEqualTo(LinkAccountUpdate.Value.UpdateReason.LoggedOut)
         assertThat(result.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
     }

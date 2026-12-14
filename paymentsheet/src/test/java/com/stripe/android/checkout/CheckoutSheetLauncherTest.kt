@@ -24,6 +24,7 @@ import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfigurationFactory
 import com.stripe.android.paymentelement.embedded.content.EmbeddedContentHelperStateHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSheetLauncher
@@ -216,14 +217,14 @@ internal class CheckoutSheetLauncherTest {
         launchForm("cashapp")
 
         val customerState = createCustomerState()
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION,
-            hasBeenConfirmed = false,
-            customerState = customerState,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = customerState,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = "card",
             ),
@@ -240,14 +241,14 @@ internal class CheckoutSheetLauncherTest {
     @Test
     fun `formActivityLauncher invokes immediate action when complete result has selection`() = testScenario {
         launchForm("cashapp")
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION,
-            hasBeenConfirmed = false,
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.Form(selectedPaymentMethodCode = "cashapp"),
         )
 
@@ -259,14 +260,12 @@ internal class CheckoutSheetLauncherTest {
     @Test
     fun `formActivityLauncher does not invoke immediate action when the result is confirmed`() = testScenario {
         launchForm("cashapp")
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
-            selection = PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION,
-            hasBeenConfirmed = true,
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
-            checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
+        val result = EmbeddedActivityResult.Confirmed(
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             launchMode = EmbeddedLaunchMode.Form(selectedPaymentMethodCode = "cashapp"),
         )
 
@@ -279,14 +278,14 @@ internal class CheckoutSheetLauncherTest {
     fun `formActivityLauncher refreshes checkout session from complete result`() = testScenario {
         val response = CheckoutSessionResponseFactory.create()
         sessionRefresher.enqueueRefreshAction {}
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION,
-            hasBeenConfirmed = false,
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = response,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = "card",
             ),
@@ -303,14 +302,14 @@ internal class CheckoutSheetLauncherTest {
 
     @Test
     fun `formActivityLauncher does not refresh checkout session when complete result has no response`() = testScenario {
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION,
-            hasBeenConfirmed = false,
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = "card",
             ),
@@ -330,8 +329,11 @@ internal class CheckoutSheetLauncherTest {
 
         val customerState = createCustomerState()
         val result = EmbeddedActivityResult.Cancelled(
-            customerState = customerState,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = customerState,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = "card",
             ),
@@ -353,6 +355,7 @@ internal class CheckoutSheetLauncherTest {
         launchForm("card")
 
         val result = EmbeddedActivityResult.Error(
+            error = IllegalStateException("Sheet failed"),
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = "card",
             ),
@@ -368,14 +371,14 @@ internal class CheckoutSheetLauncherTest {
 
     @Test
     fun `form result handled correctly without prior launchForm call (simulates host recreation)`() = testScenario {
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
-            hasBeenConfirmed = true,
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = "card",
             ),
@@ -452,12 +455,13 @@ internal class CheckoutSheetLauncherTest {
         sheetStateHolder.sheetIsOpen = true
         val customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE
         val selection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
-            customerState = customerState,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+        val result = EmbeddedActivityResult.ManageClosed(
             selection = selection,
-            hasBeenConfirmed = false,
+            synced = SheetSyncedState(
+                customerState = customerState,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
             shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.Manage,
@@ -474,12 +478,13 @@ internal class CheckoutSheetLauncherTest {
 
     @Test
     fun `manageSheetLauncher invokes immediate action for saved selection when flagged`() = testScenario {
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+        val result = EmbeddedActivityResult.ManageClosed(
             selection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
-            hasBeenConfirmed = false,
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
             shouldInvokeSelectionCallback = true,
             launchMode = EmbeddedLaunchMode.Manage,
@@ -549,12 +554,13 @@ internal class CheckoutSheetLauncherTest {
     private fun manageCompleteResult(
         checkoutSessionResponse: CheckoutSessionResponse,
         shouldInvokeSelectionCallback: Boolean = true,
-    ) = EmbeddedActivityResult.Complete(
-        previousNewSelections = Bundle(),
-        customerState = null,
-        linkAccountInfo = LinkAccountUpdate.Value(null),
+    ) = EmbeddedActivityResult.ManageClosed(
         selection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
-        hasBeenConfirmed = false,
+        synced = SheetSyncedState(
+            customerState = null,
+            linkAccountInfo = LinkAccountUpdate.Value(null),
+            previousNewSelections = Bundle(),
+        ),
         checkoutSessionResponse = checkoutSessionResponse,
         shouldInvokeSelectionCallback = shouldInvokeSelectionCallback,
         launchMode = EmbeddedLaunchMode.Manage,
@@ -565,8 +571,11 @@ internal class CheckoutSheetLauncherTest {
         sheetStateHolder.sheetIsOpen = true
         customerStateHolder.setCustomerState(PaymentSheetFixtures.EMPTY_CUSTOMER_STATE)
         val result = EmbeddedActivityResult.Cancelled(
-            customerState = createCustomerState(paymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD)),
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = createCustomerState(paymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD)),
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             launchMode = EmbeddedLaunchMode.Manage,
         )
 
@@ -582,7 +591,10 @@ internal class CheckoutSheetLauncherTest {
     fun `manageSheetLauncher callback does not update state on error result`() = testScenario {
         sheetStateHolder.sheetIsOpen = true
         customerStateHolder.setCustomerState(PaymentSheetFixtures.EMPTY_CUSTOMER_STATE)
-        val result = EmbeddedActivityResult.Error(launchMode = EmbeddedLaunchMode.Manage)
+        val result = EmbeddedActivityResult.Error(
+            error = IllegalStateException("Sheet failed"),
+            launchMode = EmbeddedLaunchMode.Manage,
+        )
         val callback = registerCall.callback.asCallbackFor<EmbeddedActivityResult>()
 
         callback.onActivityResult(result)
@@ -773,7 +785,10 @@ internal class CheckoutSheetLauncherTest {
         assertThat(launcherState.isAwaitingPaymentOptionsReady).isFalse()
 
         registerCall.callback.asCallbackFor<EmbeddedActivityResult>().onActivityResult(
-            EmbeddedActivityResult.Error(launchMode = EmbeddedLaunchMode.PaymentOptions)
+            EmbeddedActivityResult.Error(
+                error = IllegalStateException("Sheet failed"),
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
         )
         assertThat(sheetStateHolder.sheetIsOpen).isFalse()
     }
@@ -800,8 +815,11 @@ internal class CheckoutSheetLauncherTest {
 
         registerCall.callback.asCallbackFor<EmbeddedActivityResult>().onActivityResult(
             EmbeddedActivityResult.Cancelled(
-                customerState = null,
-                linkAccountInfo = LinkAccountUpdate.Value(null),
+                synced = SheetSyncedState(
+                    customerState = null,
+                    linkAccountInfo = LinkAccountUpdate.Value(null),
+                    previousNewSelections = Bundle(),
+                ),
                 launchMode = EmbeddedLaunchMode.PaymentOptions,
             )
         )
@@ -1020,7 +1038,10 @@ internal class CheckoutSheetLauncherTest {
         assertFailedPaymentOptionsLaunch()
 
         registerCall.callback.asCallbackFor<EmbeddedActivityResult>().onActivityResult(
-            EmbeddedActivityResult.Error(launchMode = EmbeddedLaunchMode.PaymentOptions)
+            EmbeddedActivityResult.Error(
+                error = IllegalStateException("Sheet failed"),
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
         )
         assertThat(sheetStateHolder.sheetIsOpen).isFalse()
         assertThat(launcherState.isAwaitingPaymentOptionsReady).isFalse()
@@ -1071,14 +1092,14 @@ internal class CheckoutSheetLauncherTest {
         val returnedSelections = Bundle().apply {
             stashNewSelection(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
         }
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = returnedSelections,
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = null,
-            hasBeenConfirmed = false,
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = returnedSelections,
+            ),
             checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
 
@@ -1098,14 +1119,14 @@ internal class CheckoutSheetLauncherTest {
             account = null,
             lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.PaymentConfirmed,
         )
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
-            customerState = customerState,
-            linkAccountInfo = linkAccountInfo,
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = selection,
-            hasBeenConfirmed = false,
+            synced = SheetSyncedState(
+                customerState = customerState,
+                linkAccountInfo = linkAccountInfo,
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
 
@@ -1124,14 +1145,14 @@ internal class CheckoutSheetLauncherTest {
         selectionHolder.setSelection(selection)
         val mandateState = requireNotNull(selectionHolder.state).mandateState
         assertThat(mandateState.hasAcknowledgedSepaMandate(selection)).isFalse()
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = selection,
-            hasBeenConfirmed = false,
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = null,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
 
@@ -1171,14 +1192,14 @@ internal class CheckoutSheetLauncherTest {
         val response = CheckoutSessionResponseFactory.create()
         val expectedError = IllegalStateException("Refresh failed")
         sessionRefresher.enqueueRefreshAction { throw expectedError }
-        val result = EmbeddedActivityResult.Complete(
-            previousNewSelections = Bundle(),
-            customerState = null,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+        val result = EmbeddedActivityResult.SelectionReturned(
             selection = PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION,
-            hasBeenConfirmed = false,
+            synced = SheetSyncedState(
+                customerState = null,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             checkoutSessionResponse = response,
-            shouldInvokeSelectionCallback = false,
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         val callback = registerCall.callback.asCallbackFor<EmbeddedActivityResult>()
@@ -1199,8 +1220,11 @@ internal class CheckoutSheetLauncherTest {
         sheetStateHolder.sheetIsOpen = true
         val customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE
         val result = EmbeddedActivityResult.Cancelled(
-            customerState = customerState,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = customerState,
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
 
@@ -1235,8 +1259,11 @@ internal class CheckoutSheetLauncherTest {
 
         registerCall.callback.asCallbackFor<EmbeddedActivityResult>().onActivityResult(
             EmbeddedActivityResult.Cancelled(
-                customerState = null,
-                linkAccountInfo = updatedLinkAccountInfo,
+                synced = SheetSyncedState(
+                    customerState = null,
+                    linkAccountInfo = updatedLinkAccountInfo,
+                    previousNewSelections = Bundle(),
+                ),
                 launchMode = EmbeddedLaunchMode.PaymentOptions,
             )
         )
@@ -1342,8 +1369,11 @@ internal class CheckoutSheetLauncherTest {
 
         sheetStateHolder.sheetIsOpen = true
         val result = EmbeddedActivityResult.Cancelled(
-            customerState = createCustomerState(paymentMethods = emptyList()),
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = createCustomerState(paymentMethods = emptyList()),
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         selectionHolder.session.test {
@@ -1368,8 +1398,11 @@ internal class CheckoutSheetLauncherTest {
 
         sheetStateHolder.sheetIsOpen = true
         val result = EmbeddedActivityResult.Cancelled(
-            customerState = createCustomerState(paymentMethods = listOf(updatedPaymentMethod)),
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = createCustomerState(paymentMethods = listOf(updatedPaymentMethod)),
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         val callback = registerCall.callback.asCallbackFor<EmbeddedActivityResult>()
@@ -1388,8 +1421,11 @@ internal class CheckoutSheetLauncherTest {
 
         sheetStateHolder.sheetIsOpen = true
         val result = EmbeddedActivityResult.Cancelled(
-            customerState = createCustomerState(paymentMethods = listOf(paymentMethod)),
-            linkAccountInfo = LinkAccountUpdate.Value(null),
+            synced = SheetSyncedState(
+                customerState = createCustomerState(paymentMethods = listOf(paymentMethod)),
+                linkAccountInfo = LinkAccountUpdate.Value(null),
+                previousNewSelections = Bundle(),
+            ),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         val callback = registerCall.callback.asCallbackFor<EmbeddedActivityResult>()
@@ -1409,6 +1445,7 @@ internal class CheckoutSheetLauncherTest {
         )
         linkAccountHolder.set(linkAccountInfo)
         val result = EmbeddedActivityResult.Error(
+            error = IllegalStateException("Sheet failed"),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         val callback = registerCall.callback.asCallbackFor<EmbeddedActivityResult>()
@@ -1688,8 +1725,11 @@ internal class CheckoutSheetLauncherTest {
         fun cancelPaymentOptions(customerState: CustomerState?) {
             registerCall.callback.asCallbackFor<EmbeddedActivityResult>().onActivityResult(
                 EmbeddedActivityResult.Cancelled(
-                    customerState = customerState,
-                    linkAccountInfo = LinkAccountUpdate.Value(null),
+                    synced = SheetSyncedState(
+                        customerState = customerState,
+                        linkAccountInfo = LinkAccountUpdate.Value(null),
+                        previousNewSelections = Bundle(),
+                    ),
                     launchMode = EmbeddedLaunchMode.PaymentOptions,
                 )
             )
