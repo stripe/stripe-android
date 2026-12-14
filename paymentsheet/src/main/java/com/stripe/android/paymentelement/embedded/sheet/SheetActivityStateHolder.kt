@@ -163,12 +163,16 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
             }
         }
 
+        var previousSelection = selectionHolder.selection.value
         coroutineScope.launch {
             selectionHolder.selection.collectLatest { selection ->
+                val selectionChanged = previousSelection != selection
+                previousSelection = selection
                 _state.update { currentState ->
                     currentState.copy(
                         isEnabled = usBankAccountFormPrimaryButtonUiState?.enabled
-                            ?: (selection != null && !currentState.isProcessing)
+                            ?: (selection != null && !currentState.isProcessing),
+                        error = currentState.error.takeUnless { selectionChanged },
                     )
                 }
             }

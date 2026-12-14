@@ -70,6 +70,37 @@ internal class DefaultSheetActivityStateHolderTest {
         .around(coroutineScopeCleanupRule)
 
     @Test
+    fun `clears confirmation error when another saved row is selected`() = testScenario {
+        val selected = PaymentSelection.Saved(CARD_PAYMENT_METHOD)
+        selectionHolder.setSelection(selected)
+        stateHolder.state.test {
+            awaitItem()
+            confirmationHandler.state.value = confirmationStateComplete(false)
+            assertThat(awaitItem().error).isEqualTo("Something went wrong".resolvableString)
+
+            selectionHolder.setSelection(PaymentSelection.Saved(CARD_PAYMENT_METHOD.copy(id = "pm_other")))
+
+            assertThat(awaitItem().error).isNull()
+        }
+    }
+
+    @Test
+    fun `preserves confirmation error when selection has not changed`() = testScenario {
+        val selected = PaymentSelection.Saved(CARD_PAYMENT_METHOD)
+        selectionHolder.setSelection(selected)
+        stateHolder.state.test {
+            awaitItem()
+            confirmationHandler.state.value = confirmationStateComplete(false)
+            assertThat(awaitItem().error).isEqualTo("Something went wrong".resolvableString)
+
+            selectionHolder.setSelection(selected.copy())
+
+            expectNoEvents()
+            assertThat(stateHolder.state.value.error).isEqualTo("Something went wrong".resolvableString)
+        }
+    }
+
+    @Test
     fun `state initializes correctly`() = testScenario {
         stateHolder.state.test {
             val state = awaitItem()
