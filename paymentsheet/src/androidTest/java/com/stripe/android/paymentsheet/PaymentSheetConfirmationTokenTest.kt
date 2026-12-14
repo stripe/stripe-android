@@ -25,6 +25,7 @@ import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +42,7 @@ internal class PaymentSheetConfirmationTokenTest(
 
     private val networkRule = testRules.networkRule
 
-    private val page: PaymentSheetPage = PaymentSheetPage(testRules.compose)
+    private val page: SheetPage = SheetPage(testRules.compose)
 
     private enum class CustomerType {
         NewCustomer,

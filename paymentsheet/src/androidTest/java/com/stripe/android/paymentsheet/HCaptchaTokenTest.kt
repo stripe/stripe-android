@@ -21,6 +21,7 @@ import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runProductIntegrationTest
 import com.stripe.android.testing.RetryRule
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -172,7 +173,7 @@ internal class HCaptchaTokenTest(
         page.clickPrimaryButton()
     }
 
-    private fun createPaymentSheetPage() = PaymentSheetPage(testRules.compose)
+    private fun createPaymentSheetPage() = SheetPage(testRules.compose)
 
     private fun enqueueConsumerSignUp() {
         networkRule.enqueue(

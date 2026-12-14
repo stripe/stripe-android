@@ -15,7 +15,6 @@ import com.stripe.android.networktesting.ResponseReplacement
 import com.stripe.android.networktesting.elementsSession
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.SharedPaymentTokenSessionPreview
 import com.stripe.android.paymentelement.assertCompleted
@@ -26,6 +25,8 @@ import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runFlowControllerTest
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
 import com.stripe.android.paymentsheet.utils.withLtrIsolate
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
@@ -46,9 +47,8 @@ internal class PreparePaymentMethodTest(
     private val networkRule = testRules.networkRule
 
     private val embeddedContentPage = EmbeddedContentPage(composeTestRule)
-    private val embeddedFormPage = EmbeddedFormPage(testRules.compose)
-
-    private val paymentSheetPage: PaymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
 
     @Test
     fun withPaymentSheet() {
@@ -96,11 +96,11 @@ internal class PreparePaymentMethodTest(
                 )
             }
 
-            paymentSheetPage.fillOutCardDetails()
+            sheetPage.fillOutCardDetails()
 
             networkRule.createPaymentMethod()
 
-            paymentSheetPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
 
             val providedPaymentMethod = completablePaymentMethod.await()
 
@@ -167,11 +167,11 @@ internal class PreparePaymentMethodTest(
                 )
             }
 
-            paymentSheetPage.fillOutCardDetails()
+            sheetPage.fillOutCardDetails()
 
             networkRule.createPaymentMethod()
 
-            paymentSheetPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
 
             val paymentOption = context.configureCallbackTurbine.awaitItem()
 
@@ -237,12 +237,12 @@ internal class PreparePaymentMethodTest(
             }
 
             embeddedContentPage.clickOnLpm(code = "card")
-            embeddedFormPage.fillOutCardDetails()
+            formPage.fillOutCardDetails()
 
             networkRule.createPaymentMethod()
 
-            embeddedFormPage.clickPrimaryButton()
-            embeddedFormPage.waitUntilMissing()
+            sheetPage.clickPrimaryButton()
+            formPage.waitUntilMissing()
 
             val providedPaymentMethod = completablePaymentMethod.await()
 

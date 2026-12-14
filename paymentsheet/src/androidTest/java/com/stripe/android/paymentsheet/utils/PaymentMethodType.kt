@@ -3,8 +3,8 @@ package com.stripe.android.paymentsheet.utils
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.google.testing.junit.testparameterinjector.TestParameterValuesProvider
 import com.stripe.android.model.PaymentMethod
-import com.stripe.android.paymentsheet.PaymentSheetPage
 import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 
 internal sealed class PaymentMethodType(
     val type: PaymentMethod.Type
@@ -19,7 +19,7 @@ internal sealed class PaymentMethodType(
         override fun paymentMethodSetup() {}
 
         override fun fillOutFormDetails(composeTestRule: ComposeTestRule) {
-            val paymentSheetPage = PaymentSheetPage(composeTestRule)
+            val paymentSheetPage = SheetPage(composeTestRule)
             paymentSheetPage.fillOutCardDetails()
         }
     }
@@ -32,7 +32,7 @@ internal sealed class PaymentMethodType(
         }
 
         override fun fillOutFormDetails(composeTestRule: ComposeTestRule) {
-            val paymentSheetPage = PaymentSheetPage(composeTestRule)
+            val paymentSheetPage = SheetPage(composeTestRule)
             val formPage = FormPage(composeTestRule)
 
             formPage.fillOutName()

@@ -7,18 +7,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.EmbeddedPaymentElementTestRunnerContext
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheet.PaymentMethodLayout
-import com.stripe.android.paymentsheet.PaymentSheetPage
 import com.stripe.android.paymentsheet.ui.SHEET_PRIMARY_BUTTON_TEST_TAG
 import com.stripe.android.paymentsheet.utils.FlowControllerTestRunnerContext
 import com.stripe.android.paymentsheet.utils.PaymentSheetTestRunnerContext
 import com.stripe.android.paymentsheet.utils.withLtrIsolate
 import com.stripe.android.testing.waitUntilWithIdle
 import com.stripe.android.paymentsheet.PaymentSheet as StripePaymentSheet
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 
 internal sealed class TapToAddIntegrationTestRunnerContext(
     protected val composeTestRule: ComposeTestRule,
@@ -56,7 +56,7 @@ internal sealed class TapToAddIntegrationTestRunnerContext(
             .customer(customerConfig)
             .build()
 
-        protected val paymentSheetPage = PaymentSheetPage(composeTestRule)
+        protected val paymentSheetPage = SheetPage(composeTestRule)
 
         final override fun openCardForm() {
             paymentSheetPage.clickOnLpm(code = "card", forVerticalMode = true)
@@ -129,7 +129,7 @@ internal sealed class TapToAddIntegrationTestRunnerContext(
         protected val context: EmbeddedPaymentElementTestRunnerContext
     ) : TapToAddIntegrationTestRunnerContext(composeTestRule) {
         private val embeddedContentPage = EmbeddedContentPage(composeTestRule)
-        protected val embeddedFormPage = EmbeddedFormPage(composeTestRule)
+        protected val formPage = FormPage(composeTestRule)
 
         abstract val formSheetAction: EmbeddedPaymentElement.FormSheetAction
 
@@ -161,7 +161,7 @@ internal sealed class TapToAddIntegrationTestRunnerContext(
 
         final override fun openCardForm() {
             embeddedContentPage.clickOnLpm("card")
-            embeddedFormPage.waitUntilVisible()
+            formPage.waitUntilVisible()
         }
 
         override suspend fun confirm() {

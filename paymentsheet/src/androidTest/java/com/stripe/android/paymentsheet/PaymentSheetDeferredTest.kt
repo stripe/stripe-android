@@ -25,6 +25,7 @@ import com.stripe.android.paymentsheet.utils.expectNoResult
 import com.stripe.android.paymentsheet.utils.runMultiplePaymentSheetInstancesTest
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +43,7 @@ internal class PaymentSheetDeferredTest(
     private val composeTestRule = testRules.compose
     private val networkRule = testRules.networkRule
 
-    private val page: PaymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val page: SheetPage = SheetPage(composeTestRule)
 
     private val integrationType: IntegrationType = IntegrationType.Compose
 

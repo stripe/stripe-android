@@ -14,6 +14,7 @@ import com.stripe.android.paymentsheet.utils.ProductIntegrationTypeProvider
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.runProductIntegrationTest
 import com.stripe.android.testing.PaymentMethodFactory
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,7 +52,7 @@ internal class DefaultPaymentMethodsDeferredServerSideConfirmationTest(
         integrationType = integrationType,
         resultCallback = integrationType.expectedDeferredSSCResultCallback,
     ) { testContext ->
-        val paymentSheetPage = PaymentSheetPage(composeTestRule)
+        val paymentSheetPage = SheetPage(composeTestRule)
 
         val cards = listOf(
             PaymentMethodFactory.card(last4 = "4242", id = "pm_1"),
@@ -119,7 +120,7 @@ internal class DefaultPaymentMethodsDeferredServerSideConfirmationTest(
         integrationType = integrationType,
         resultCallback = integrationType.expectedDeferredSSCResultCallback,
     ) { testContext ->
-        val paymentSheetPage = PaymentSheetPage(composeTestRule)
+        val paymentSheetPage = SheetPage(composeTestRule)
 
         DefaultPaymentMethodsUtils.enqueueElementsSessionResponse(
             networkRule = networkRule,

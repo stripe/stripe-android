@@ -32,6 +32,8 @@ import com.stripe.paymentelementnetwork.setupPaymentMethodDetachResponse
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import com.stripe.paymentelementtestpages.EditPage
 import com.stripe.paymentelementtestpages.ManagePage
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -54,7 +56,8 @@ internal class EmbeddedPaymentElementTest(
     private val embeddedContentPage = EmbeddedContentPage(testRules.compose)
     private val managePage = ManagePage(testRules.compose)
     private val editPage = EditPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
 
     private val card1 = CardPaymentMethodDetails("pm_12345", "4242")
     private val card2 = CardPaymentMethodDetails("pm_67890", "5544")
@@ -96,7 +99,7 @@ internal class EmbeddedPaymentElementTest(
 
         enqueueDeferredIntentConfirmationRequests()
 
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         formPage.waitUntilMissing()
     }
 
@@ -120,13 +123,13 @@ internal class EmbeddedPaymentElementTest(
 
         embeddedContentPage.clickOnLpm("card")
         formPage.fillOutCardDetails()
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         formPage.waitUntilMissing()
         testContext.consumePaymentOptionEvent("card", "4242")
 
         embeddedContentPage.assertHasSelectedLpm("card")
         embeddedContentPage.clickOnLpm("card")
-        formPage.clickPrimaryButton() // Ensures the form has the previous values.
+        sheetPage.clickPrimaryButton() // Ensures the form has the previous values.
         formPage.waitUntilMissing()
 
         enqueueDeferredIntentConfirmationRequests()
@@ -154,12 +157,12 @@ internal class EmbeddedPaymentElementTest(
         }
 
         embeddedContentPage.clickOnLpm("card")
-        formPage.clickDisabledPrimaryButton()
-        formPage.assertCardNumberError("This field cannot be blank.")
+        sheetPage.clickDisabledPrimaryButton()
+        sheetPage.assertCardNumberError("This field cannot be blank.")
 
         formPage.fillOutCardDetails()
         enqueueDeferredIntentConfirmationRequests()
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         formPage.waitUntilMissing()
     }
 
@@ -311,7 +314,7 @@ internal class EmbeddedPaymentElementTest(
         testContext.configure(intentConfiguration = paymentWithSetupFutureUsageIntentConfiguration)
 
         embeddedContentPage.clickOnLpm("card")
-        formPage.assertMandateIsShown()
+        sheetPage.assertMandateIsShown()
         testContext.markTestSucceeded()
     }
 
@@ -338,7 +341,7 @@ internal class EmbeddedPaymentElementTest(
         }
 
         embeddedContentPage.clickOnLpm("card")
-        formPage.assertMandateIsMissing()
+        sheetPage.assertMandateIsMissing()
         testContext.markTestSucceeded()
     }
 
@@ -445,7 +448,7 @@ internal class EmbeddedPaymentElementTest(
         testRules.compose.onNode(hasText("Email"))
             .performTextReplacement("janedoe@example.com")
 
-        formPage.clickPrimaryButtonWithoutWaitingForDismissal()
+        sheetPage.clickPrimaryButtonWithoutWaitingForDismissal()
 
         networkRule.enqueue(
             method("POST"),
@@ -467,7 +470,7 @@ internal class EmbeddedPaymentElementTest(
             response.testBodyFromFile("payment-intent-confirm-us_bank_account.json")
         }
 
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         formPage.waitUntilMissing()
     }
 
@@ -546,7 +549,7 @@ internal class EmbeddedPaymentElementTest(
             response.testBodyFromFile("payment-intent-confirm.json")
         }
 
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         formPage.waitUntilMissing()
     }
 
@@ -585,7 +588,7 @@ internal class EmbeddedPaymentElementTest(
 
                 enqueueDeferredIntentConfirmationRequests()
 
-                formPage.clickPrimaryButton()
+                sheetPage.clickPrimaryButton()
                 formPage.waitUntilMissing()
             }
         }

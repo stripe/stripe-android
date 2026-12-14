@@ -1,20 +1,26 @@
 @file:OptIn(ExperimentalTestApi::class)
 
-package com.stripe.android.paymentsheet
+package com.stripe.paymentelementtestpages
 
+import androidx.annotation.RestrictTo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
@@ -28,16 +34,21 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.test.performTouchInput
 import com.stripe.android.paymentsheet.ui.FORM_ELEMENT_TEST_TAG
 import com.stripe.android.paymentsheet.ui.GOOGLE_PAY_BUTTON_TEST_TAG
 import com.stripe.android.paymentsheet.ui.PRIMARY_BUTTON_TEST_TAG
 import com.stripe.android.paymentsheet.ui.SAVED_PAYMENT_METHOD_CARD_TEST_TAG
 import com.stripe.android.paymentsheet.ui.SAVED_PAYMENT_OPTION_TEST_TAG
 import com.stripe.android.paymentsheet.ui.SHEET_ERROR_TEST_TAG
+import com.stripe.android.paymentsheet.ui.SHEET_LOADING_TEST_TAG
 import com.stripe.android.paymentsheet.ui.SHEET_MANDATE_TEST_TAG
+import com.stripe.android.paymentsheet.ui.SHEET_PRIMARY_BUTTON_DISABLED_OVERLAY_TEST_TAG
+import com.stripe.android.paymentsheet.ui.SHEET_PRIMARY_BUTTON_TEST_TAG
 import com.stripe.android.paymentsheet.ui.TEST_TAG_LIST
 import com.stripe.android.paymentsheet.ui.TEST_TAG_MODIFY_BADGE
+import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_HEADER_PROMO_BADGE
+import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_HEADER_TITLE
 import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_NEW_PAYMENT_METHOD_ROW_BUTTON
 import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_PAYMENT_METHOD_VERTICAL_LAYOUT
 import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_SAVED_PAYMENT_METHOD_ROW_BUTTON
@@ -47,9 +58,30 @@ import com.stripe.android.ui.core.elements.SAVE_FOR_FUTURE_CHECKBOX_TEST_TAG
 import com.stripe.android.ui.core.elements.SET_AS_DEFAULT_PAYMENT_METHOD_TEST_TAG
 import com.stripe.android.uicore.elements.DROPDOWN_MENU_CLICKABLE_TEST_TAG
 
-internal class PaymentSheetPage(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+@SuppressWarnings("TooManyFunctions", "LargeClass")
+class SheetPage(
     private val composeTestRule: ComposeTestRule,
 ) {
+    val primaryButton: SemanticsNodeInteraction = composeTestRule.onNode(primaryButtonMatcher)
+    val error: SemanticsNodeInteraction = composeTestRule.onNodeWithTag(SHEET_ERROR_TEST_TAG)
+    val mandate: SemanticsNodeInteraction = composeTestRule.onNodeWithTag(SHEET_MANDATE_TEST_TAG)
+
+    val loading: SemanticsNodeInteraction = composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG)
+
+    // The header has no container tag; expose its wallet buttons using their existing tags.
+    val walletsHeader = composeTestRule.onAllNodes(
+        hasTestTag(GOOGLE_PAY_BUTTON_TEST_TAG).or(hasTestTag("LinkButtonTestTag"))
+    )
+
+    val cardNumberText: SemanticsNodeInteraction = composeTestRule.onNode(hasText("Card number"))
+
+    fun isVisible(): Boolean {
+        return composeTestRule.onAllNodes(primaryButtonMatcher)
+            .fetchSemanticsNodes(atLeastOneRootRequired = false)
+            .isNotEmpty()
+    }
+
     fun waitForCardForm() {
         waitForText("Card number")
     }
@@ -230,7 +262,7 @@ internal class PaymentSheetPage(
 
         composeTestRule.waitUntilWithIdle("sheet primary button to disappear") {
             composeTestRule
-                .onAllNodesWithTag(PRIMARY_BUTTON_TEST_TAG)
+                .onAllNodes(primaryButtonMatcher)
                 .fetchSemanticsNodes(atLeastOneRootRequired = false)
                 .isEmpty()
         }
@@ -239,19 +271,15 @@ internal class PaymentSheetPage(
     }
 
     fun clickPrimaryButtonWithoutWaitingForDismissal() {
-        composeTestRule.waitUntilWithIdle("enabled sheet primary button to appear") {
-            composeTestRule
-                .onAllNodes(hasTestTag(PRIMARY_BUTTON_TEST_TAG).and(isEnabled()))
-                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
-        }
+        waitUntilPrimaryButtonIsEnabled()
 
-        composeTestRule.onNode(hasTestTag(PRIMARY_BUTTON_TEST_TAG))
+        primaryButton
             .performScrollTo()
             .performClick()
     }
 
     fun assertPrimaryButton(expectedStateDescription: String, canPay: Boolean) {
-        val primaryButton = composeTestRule.onNodeWithTag(PRIMARY_BUTTON_TEST_TAG)
+        primaryButton
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assert(hasText(expectedStateDescription))
 
@@ -429,17 +457,14 @@ internal class PaymentSheetPage(
 
     fun waitUntilVisible() {
         composeTestRule.waitUntilWithIdle {
-            composeTestRule
-                .onAllNodes(hasTestTag(PRIMARY_BUTTON_TEST_TAG))
-                .fetchSemanticsNodes(atLeastOneRootRequired = false)
-                .isNotEmpty()
+            isVisible()
         }
     }
 
     fun waitUntilMissing() {
         composeTestRule.waitUntilWithIdle {
             composeTestRule
-                .onAllNodes(hasTestTag(PRIMARY_BUTTON_TEST_TAG))
+                .onAllNodes(primaryButtonMatcher)
                 .fetchSemanticsNodes(atLeastOneRootRequired = false)
                 .isEmpty()
         }
@@ -552,5 +577,107 @@ internal class PaymentSheetPage(
             ).fetchSemanticsNodes(atLeastOneRootRequired = false)
                 .isNotEmpty()
         }
+    }
+
+    fun assertTitle(title: String) {
+        waitUntilVisible()
+        composeTestRule.onNodeWithTag(TEST_TAG_HEADER_TITLE).assertTextEquals(title)
+    }
+
+    fun clickDisabledPrimaryButton() {
+        waitUntilVisible()
+
+        composeTestRule.waitUntilWithIdle(
+            conditionDescription = "sheet primary button to become disabled",
+        ) {
+            composeTestRule.onAllNodes(
+                primaryButtonMatcher.and(isNotEnabled())
+            ).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+
+        composeTestRule.onNodeWithTag(SHEET_PRIMARY_BUTTON_DISABLED_OVERLAY_TEST_TAG)
+            .performScrollTo()
+            .performTouchInput { click() }
+
+        composeTestRule.waitForIdle()
+    }
+
+    fun assertCardNumberError(errorMessage: String) {
+        composeTestRule.waitUntilWithIdle(
+            conditionDescription = "card number field to show error '$errorMessage'",
+        ) {
+            composeTestRule.onAllNodes(
+                hasText("Card number").and(
+                    SemanticsMatcher.expectValue(SemanticsProperties.Error, errorMessage)
+                )
+            ).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+    }
+
+    fun assertPrimaryButtonIsEnabled() {
+        waitUntilPrimaryButtonIsEnabled()
+        primaryButton.assertIsEnabled()
+    }
+
+    fun assertErrorIsShown(message: String) {
+        composeTestRule.waitUntilWithIdle {
+            composeTestRule.onAllNodes(hasTestTag(SHEET_ERROR_TEST_TAG).and(hasText(message)))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .isNotEmpty()
+        }
+        composeTestRule.onNode(hasTestTag(SHEET_ERROR_TEST_TAG).and(hasText(message)))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    fun assertMandateIsShown() {
+        waitUntilVisible()
+
+        composeTestRule.onNodeWithTag(SHEET_MANDATE_TEST_TAG)
+            .assertExists()
+    }
+
+    fun assertHeaderPromoBadgeIsDisplayed(text: String) {
+        waitUntilVisible()
+
+        val matcher = hasTestTag(TEST_TAG_HEADER_PROMO_BADGE).and(
+            hasAnyDescendant(hasText(text, substring = true))
+        )
+        composeTestRule.waitUntilWithIdle {
+            composeTestRule.onAllNodes(matcher, useUnmergedTree = true)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .isNotEmpty()
+        }
+
+        composeTestRule.onNode(matcher, useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    fun waitUntilHeaderPromoBadgeIsMissing() {
+        composeTestRule.waitUntilWithIdle {
+            composeTestRule.onAllNodesWithTag(TEST_TAG_HEADER_PROMO_BADGE)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .isEmpty()
+        }
+
+        composeTestRule.onNodeWithTag(TEST_TAG_HEADER_PROMO_BADGE)
+            .assertDoesNotExist()
+    }
+
+    private fun waitUntilPrimaryButtonIsEnabled() {
+        composeTestRule.waitUntilWithIdle {
+            composeTestRule.onAllNodes(primaryButtonMatcher.and(isEnabled()))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .isNotEmpty()
+        }
+    }
+
+    companion object {
+        // Prefer the button itself when the shared tag is on its containing Box.
+        val primaryButtonMatcher: SemanticsMatcher = hasTestTag(PRIMARY_BUTTON_TEST_TAG)
+            .or(
+                hasTestTag(SHEET_PRIMARY_BUTTON_TEST_TAG)
+                    .and(hasAnyDescendant(hasTestTag(PRIMARY_BUTTON_TEST_TAG)).not())
+            )
     }
 }

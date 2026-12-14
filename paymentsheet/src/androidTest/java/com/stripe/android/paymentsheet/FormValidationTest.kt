@@ -26,6 +26,7 @@ import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.expectNoResult
 import com.stripe.android.paymentsheet.utils.runProductIntegrationTest
 import com.stripe.android.testing.waitUntilWithIdle
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,7 +46,7 @@ internal class FormValidationTest(
     private val composeTestRule = testRules.compose
     private val networkRule = testRules.networkRule
 
-    private val page: PaymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val page: SheetPage = SheetPage(composeTestRule)
 
     @Test
     fun testCard(

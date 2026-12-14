@@ -14,6 +14,7 @@ import com.stripe.android.paymentsheet.utils.ApiConfigurationTestTypeProvider
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +33,7 @@ internal class PaymentSheetAddressAutocompleteTest(
     private val composeTestRule = testRules.compose
     private val networkRule = testRules.networkRule
 
-    private val paymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val paymentSheetPage = SheetPage(composeTestRule)
 
     @Suppress("DEPRECATION")
     @Test

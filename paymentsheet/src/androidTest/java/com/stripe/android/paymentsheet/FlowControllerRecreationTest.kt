@@ -13,6 +13,7 @@ import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentsheet.utils.ActivityLaunchObserver
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.testing.PaymentConfigurationTestRule
+import com.stripe.paymentelementtestpages.SheetPage
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +35,7 @@ class FlowControllerRecreationTest {
 
     private val networkRule = testRules.networkRule
 
-    private val page: PaymentSheetPage = PaymentSheetPage(testRules.compose)
+    private val page: SheetPage = SheetPage(testRules.compose)
 
     @Test
     fun onRecreationShouldNotEmitPreviouslyEmittedResults() = test {

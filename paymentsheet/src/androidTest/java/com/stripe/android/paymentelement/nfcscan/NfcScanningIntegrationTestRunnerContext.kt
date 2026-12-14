@@ -3,7 +3,6 @@ package com.stripe.android.paymentelement.nfcscan
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.EmbeddedPaymentElementTestRunnerContext
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -11,9 +10,10 @@ import com.stripe.android.paymentsheet.PaymentSheet.BillingDetailsCollectionConf
 import com.stripe.android.paymentsheet.PaymentSheet.BillingDetailsCollectionConfiguration.CollectionMode
 import com.stripe.android.paymentsheet.PaymentSheet.PaymentMethodLayout
 import com.stripe.android.paymentsheet.PaymentSheet as StripePaymentSheet
-import com.stripe.android.paymentsheet.PaymentSheetPage
 import com.stripe.android.paymentsheet.utils.FlowControllerTestRunnerContext
 import com.stripe.android.paymentsheet.utils.PaymentSheetTestRunnerContext
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 
 internal sealed class NfcScanningIntegrationTestRunnerContext(
     protected val composeTestRule: ComposeTestRule,
@@ -53,7 +53,7 @@ internal sealed class NfcScanningIntegrationTestRunnerContext(
                 )
                 .build()
 
-        protected val paymentSheetPage = PaymentSheetPage(composeTestRule)
+        protected val paymentSheetPage = SheetPage(composeTestRule)
 
         final override fun openCardForm() {
             paymentSheetPage.waitForCardForm()
@@ -118,7 +118,8 @@ internal sealed class NfcScanningIntegrationTestRunnerContext(
         private val context: EmbeddedPaymentElementTestRunnerContext,
     ) : NfcScanningIntegrationTestRunnerContext(composeTestRule) {
         private val embeddedContentPage = EmbeddedContentPage(composeTestRule)
-        private val embeddedFormPage = EmbeddedFormPage(composeTestRule)
+        private val sheetPage = SheetPage(composeTestRule)
+        private val formPage = FormPage(composeTestRule)
 
         override suspend fun launchFlow(nameCollectionMode: CollectionMode) {
             context.configure(
@@ -141,12 +142,12 @@ internal sealed class NfcScanningIntegrationTestRunnerContext(
 
         override fun openCardForm() {
             embeddedContentPage.clickOnLpm("card")
-            embeddedFormPage.waitUntilVisible()
+            formPage.waitUntilVisible()
         }
 
         override fun clickPrimaryButton() {
-            embeddedFormPage.clickPrimaryButton()
-            embeddedFormPage.waitUntilMissing()
+            sheetPage.clickPrimaryButton()
+            formPage.waitUntilMissing()
         }
 
         override suspend fun completeCheckout(cardLastFour: String) {

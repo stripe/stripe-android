@@ -10,6 +10,7 @@ import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.UsBankAccountFormTestUtils
 import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Rule
@@ -25,7 +26,7 @@ internal class EmbeddedPaymentElementBankIncentiveTest {
     }
 
     private val embeddedContentPage = EmbeddedContentPage(testRules.compose)
-    private val embeddedFormPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
     private val formPage = FormPage(testRules.compose)
 
     @Test
@@ -63,12 +64,12 @@ internal class EmbeddedPaymentElementBankIncentiveTest {
         testContext.configure()
 
         embeddedContentPage.clickOnLpm("link_instant_debits")
-        embeddedFormPage.assertHeaderPromoBadgeIsDisplayed("$5")
+        sheetPage.assertHeaderPromoBadgeIsDisplayed("$5")
 
         formPage.fillOutEmail()
-        embeddedFormPage.clickPrimaryButtonWithoutWaitingForDismissal()
+        sheetPage.clickPrimaryButtonWithoutWaitingForDismissal()
 
-        embeddedFormPage.waitUntilHeaderPromoBadgeIsMissing()
+        sheetPage.waitUntilHeaderPromoBadgeIsMissing()
         testContext.markTestSucceeded()
     }
 }

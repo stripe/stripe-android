@@ -19,10 +19,11 @@ import com.stripe.android.networktesting.RequestMatchers.not
 import com.stripe.android.networktesting.RequestMatchers.path
 import com.stripe.android.networktesting.testBodyFromFile
 import com.stripe.android.paymentelement.EmbeddedContentPage
-import com.stripe.android.paymentelement.EmbeddedFormPage
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.testing.waitUntilWithIdle
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import com.stripe.paymentelementtestpages.VerticalModePage
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -45,7 +46,8 @@ internal class CheckoutPaymentElementTest {
     }
 
     private val contentPage = EmbeddedContentPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
     private val linkWalletPage = LinkWalletPage(testRules.compose)
     private val verticalModePage = VerticalModePage(testRules.compose)
 
@@ -141,7 +143,7 @@ internal class CheckoutPaymentElementTest {
 
             contentPage.clickOnLpm("card")
             formPage.fillOutCardDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             confirm()
         }
 
@@ -186,7 +188,7 @@ internal class CheckoutPaymentElementTest {
 
             contentPage.clickOnLpm("card")
             formPage.fillOutCardDetails()
-            formPage.clickPrimaryButton()
+            sheetPage.clickPrimaryButton()
             confirm()
             testRules.compose.waitUntilWithIdle { checkoutResult != null }
             assertThat(checkoutController.session.value).isNull()

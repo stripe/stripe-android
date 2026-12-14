@@ -57,6 +57,7 @@ import com.stripe.android.paymentsheet.verticalmode.TEST_TAG_VIEW_MORE
 import com.stripe.android.testing.waitUntilWithIdle
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import okhttp3.mockwebserver.SocketPolicy
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -76,7 +77,7 @@ internal class FlowControllerTest(
 
     private val composeTestRule = testRules.compose
 
-    private val page: PaymentSheetPage = PaymentSheetPage(composeTestRule)
+    private val page: SheetPage = SheetPage(composeTestRule)
     private val walletButtonsPage = WalletButtonsPage(testRules.compose)
 
     private val defaultConfiguration = PaymentSheet.Configuration.Builder("Example, Inc.")

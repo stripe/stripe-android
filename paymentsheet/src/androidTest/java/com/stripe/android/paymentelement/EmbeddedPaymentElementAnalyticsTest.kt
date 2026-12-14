@@ -33,6 +33,8 @@ import com.stripe.paymentelementnetwork.setupPaymentMethodDetachResponse
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import com.stripe.paymentelementtestpages.EditPage
 import com.stripe.paymentelementtestpages.ManagePage
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,7 +61,8 @@ internal class EmbeddedPaymentElementAnalyticsTest(
     }
 
     private val embeddedContentPage = EmbeddedContentPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
     private val managePage = ManagePage(testRules.compose)
     private val editPage = EditPage(testRules.compose)
 
@@ -177,7 +180,7 @@ internal class EmbeddedPaymentElementAnalyticsTest(
         )
         validateAnalyticsRequest(eventName = "mc_dismiss")
 
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         analyticEventRule.assertMatchesExpectedEvent(AnalyticEvent.TappedConfirmButton("card"))
 
         formPage.waitUntilMissing()
@@ -276,7 +279,7 @@ internal class EmbeddedPaymentElementAnalyticsTest(
         )
         validateAnalyticsRequest(eventName = "mc_dismiss")
 
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         analyticEventRule.assertMatchesExpectedEvent(AnalyticEvent.TappedConfirmButton("card"))
 
         formPage.waitUntilMissing()

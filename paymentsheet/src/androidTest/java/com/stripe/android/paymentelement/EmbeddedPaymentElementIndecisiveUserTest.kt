@@ -24,6 +24,8 @@ import com.stripe.paymentelementnetwork.CardPaymentMethodDetails
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import com.stripe.paymentelementtestpages.EditPage
 import com.stripe.paymentelementtestpages.ManagePage
+import com.stripe.paymentelementtestpages.FormPage
+import com.stripe.paymentelementtestpages.SheetPage
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +44,8 @@ internal class EmbeddedPaymentElementIndecisiveUserTest(
     private val embeddedContentPage = EmbeddedContentPage(testRules.compose)
     private val managePage = ManagePage(testRules.compose)
     private val editPage = EditPage(testRules.compose)
-    private val formPage = EmbeddedFormPage(testRules.compose)
+    private val sheetPage = SheetPage(testRules.compose)
+    private val formPage = FormPage(testRules.compose)
 
     private val card1 = CardPaymentMethodDetails("pm_12345", "4242")
     private val card2 = CardPaymentMethodDetails("pm_67890", "5544")
@@ -65,7 +68,7 @@ internal class EmbeddedPaymentElementIndecisiveUserTest(
 
         embeddedContentPage.clickOnLpm("card")
         formPage.fillOutCardDetails()
-        formPage.clickPrimaryButton()
+        sheetPage.clickPrimaryButton()
         testContext.consumePaymentOptionEvent("card", "4242")
 
         enqueueNewPaymentMethodConfirmationRequests()
