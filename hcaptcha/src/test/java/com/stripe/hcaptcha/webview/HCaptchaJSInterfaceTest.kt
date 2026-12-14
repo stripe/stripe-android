@@ -72,7 +72,6 @@ class HCaptchaJSInterfaceTest {
             imghost = imghost,
             reportapi = reportapi,
             host = host,
-            hideDialog = true,
             tokenExpiration = timeout,
             disableHardwareAcceleration = false,
         )
@@ -82,8 +81,6 @@ class HCaptchaJSInterfaceTest {
         val expected = buildJsonObject {
             put("siteKey", siteKey)
             put("sentry", true)
-            put("loading", true)
-            put("hideDialog", true)
             put("rqdata", rqdata)
             put("jsSrc", jsSrc)
             put("endpoint", endpoint)
@@ -127,8 +124,6 @@ class HCaptchaJSInterfaceTest {
         val expected = buildJsonObject {
             put("siteKey", siteKey)
             put("sentry", true)
-            put("loading", true)
-            put("hideDialog", false)
             put("rqdata", rqdata)
             put("jsSrc", "https://js.hcaptcha.com/1/api.js")
             put("endpoint", null)

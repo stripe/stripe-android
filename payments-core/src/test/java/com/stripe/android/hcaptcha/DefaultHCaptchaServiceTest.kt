@@ -203,8 +203,6 @@ internal class DefaultHCaptchaServiceTest {
             assertThat(siteKey).isEqualTo(TEST_SITE_KEY)
             assertThat(size).isEqualTo(HCaptchaSize.INVISIBLE)
             assertThat(rqdata).isEqualTo(TEST_RQ_DATA)
-            assertThat(loading).isFalse()
-            assertThat(hideDialog).isTrue()
             assertThat(disableHardwareAcceleration).isTrue()
             assertThat(host).isEqualTo("stripecdn.com")
         }

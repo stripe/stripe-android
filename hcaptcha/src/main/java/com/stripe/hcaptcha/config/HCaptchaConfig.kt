@@ -25,15 +25,6 @@ data class HCaptchaConfig(
      */
     val sentry: Boolean = true,
     /**
-     * Show / Hide loading dialog.
-     */
-    val loading: Boolean = true,
-    /**
-     * Can be used in combination with passive sitekey to achieve full invisible flow.
-     * See enterprise docs for more information.
-     */
-    val hideDialog: Boolean = false,
-    /**
      * Custom supplied challenge data.
      */
     val rqdata: String? = null,

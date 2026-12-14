@@ -50,8 +50,6 @@ suspend fun performPassiveHCaptcha(
             siteKey = siteKey,
             size = HCaptchaSize.INVISIBLE,
             rqdata = if (rqdata.isNullOrEmpty()) null else rqdata,
-            loading = false,
-            hideDialog = true,
             disableHardwareAcceleration = true, // defaults to true in the example app, and seems more stable?
             retryPredicate = { _, exception -> exception.hCaptchaError == HCaptchaError.SESSION_TIMEOUT }
         )
