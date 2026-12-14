@@ -141,7 +141,7 @@ internal class USBankAccountFormArguments(
                     autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
                     // If no saved payment methods, then first saved payment method is automatically set as default.
                     setAsDefaultMatchesSaveForFutureUse = !hasSavedPaymentMethods,
-                    termsDisplay = paymentMethodMetadata.termsDisplayForType(PaymentMethod.Type.USBankAccount),
+                    termsDisplay = paymentMethodMetadata.termsDisplayForCode(selectedPaymentMethodCode),
                     onAnalyticsEvent = onAnalyticsEvent,
                     onMandateTextChanged = onMandateTextChanged,
                     onLinkedBankAccountChanged = bankFormInteractor::handleLinkedBankAccountChanged,
