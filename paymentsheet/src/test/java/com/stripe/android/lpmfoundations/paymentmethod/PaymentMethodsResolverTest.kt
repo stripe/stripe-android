@@ -1,15 +1,23 @@
 package com.stripe.android.lpmfoundations.paymentmethod
 
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
 import com.stripe.android.lpmfoundations.SupportedPaymentMethod
 import com.stripe.android.model.ConfirmPaymentIntentParams
+import com.stripe.android.model.ConfirmSetupIntentParams
 import com.stripe.android.model.PaymentIntentFixtures
+import com.stripe.android.model.SetupIntentFixtures
+import com.stripe.android.model.StripeIntent
 import com.stripe.android.paymentsheet.FormHelper
+import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.flowcontroller.DefaultPaymentSelectionUpdater
 import com.stripe.android.paymentsheet.forms.FormFieldValues
 import com.stripe.android.paymentsheet.model.MobileSession
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.paymentsheet.state.PaymentSheetState
 import com.stripe.android.paymentsheet.ui.transformToPaymentSelection
 import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.ui.core.R
@@ -111,6 +119,71 @@ internal class PaymentMethodsResolverTest {
             assertThat(methods.map { it.code }).containsExactly("valid_pay", "card").inOrder()
         }
 
+    @Test
+    fun `a described PayPal being set up needs no mandate and confirms without mandate data`() {
+        val metadata = metadataFor(sessionWithMethods(entry("paypal", label = "PayPal")), payPalSetupIntent)
+        val payPal = requireNotNull(PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("paypal"))
+
+        assertThat(metadata.requiresMandate("paypal")).isFalse()
+
+        val selection = FormFieldValues(userRequestedReuse = PaymentSelection.CustomerRequestedSave.NoRequest)
+            .transformToPaymentSelection(payPal, metadata) as PaymentSelection.New.GenericPaymentMethod
+        assertThat(selection.paymentMethodCreateParams.requiresMandate()).isFalse()
+        val confirmParams = ConfirmSetupIntentParams.create(
+            paymentMethodCreateParams = selection.paymentMethodCreateParams,
+            clientSecret = requireNotNull(metadata.stripeIntent.clientSecret),
+        )
+        assertThat(confirmParams.toParamMap()).doesNotContainKey("mandate_data")
+    }
+
+    @Test
+    fun `an undescribed PayPal being set up still needs a mandate`() {
+        val metadata = metadataFor(sessionWithMethods(entry("paypal")), payPalSetupIntent)
+
+        assertThat(metadata.requiresMandate("paypal")).isTrue()
+    }
+
+    @Test
+    fun `a described PayPal being set up still needs a mandate when the flag is off`() {
+        serverPaymentMethodAvailabilityEnabled.setEnabled(false)
+
+        val metadata = metadataFor(sessionWithMethods(entry("paypal", label = "PayPal")), payPalSetupIntent)
+
+        assertThat(metadata.requiresMandate("paypal")).isTrue()
+    }
+
+    @Test
+    fun `a selected described PayPal being set up is kept when FlowController is reconfigured`() {
+        val metadata = metadataFor(
+            session = sessionWithMethods(entry("card"), entry("paypal", label = "PayPal")),
+            stripeIntent = payPalSetupIntent,
+        )
+        val payPal = requireNotNull(PaymentMethodUIResolver(metadata).supportedPaymentMethodForCode("paypal"))
+        val selection = FormFieldValues(userRequestedReuse = PaymentSelection.CustomerRequestedSave.NoRequest)
+            .transformToPaymentSelection(payPal, metadata)
+        val configuration = PaymentSheet.Configuration("Some name")
+
+        val result = DefaultPaymentSelectionUpdater()(
+            selection = selection,
+            previousConfig = configuration,
+            newState = PaymentSheetState.Full(
+                config = configuration.asCommonConfiguration(),
+                customer = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE,
+                paymentSelection = null,
+                validationError = null,
+                paymentMethodMetadata = metadata,
+            ),
+            newConfig = configuration,
+            walletButtonsAlreadyShown = false,
+        )
+
+        assertThat(result).isEqualTo(selection)
+    }
+
+    private val payPalSetupIntent = SetupIntentFixtures.SI_REQUIRES_PAYMENT_METHOD.copy(
+        paymentMethodTypes = listOf("card", "paypal"),
+    )
+
     private fun runEmptyLightIconScenario(
         type: String,
         fellBackToNative: Boolean,
@@ -139,9 +212,12 @@ internal class PaymentMethodsResolverTest {
         )
     }
 
-    private fun metadataFor(session: MobileSession.Session?) = PaymentMethodMetadataFactory.create(
-        stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(paymentMethodTypes = listOf("card")),
-    ).copy(mobileSession = session)
+    private fun metadataFor(
+        session: MobileSession.Session?,
+        stripeIntent: StripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
+            paymentMethodTypes = listOf("card"),
+        ),
+    ) = PaymentMethodMetadataFactory.create(stripeIntent = stripeIntent).copy(mobileSession = session)
 
     private fun sessionWithMethods(vararg entries: MobileSession.PaymentMethodEntry) = MobileSession.Session(
         paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
