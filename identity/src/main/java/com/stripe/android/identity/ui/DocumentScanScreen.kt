@@ -1,5 +1,6 @@
 package com.stripe.android.identity.ui
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,6 +18,7 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Tab
 import androidx.compose.material.TabRow
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.stripe.android.camera.scanui.CameraView
 import com.stripe.android.identity.R
@@ -51,9 +54,15 @@ import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Cam
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.SCREEN_NAME_LIVE_CAPTURE
 import com.stripe.android.identity.camera.DocumentScanCameraManager
 import com.stripe.android.identity.camera.IdentityCameraManager
+import com.stripe.android.identity.navigation.DocumentUploadDestination
+import com.stripe.android.identity.navigation.navigateTo
 import com.stripe.android.identity.networking.models.DocumentUploadParam
+import com.stripe.android.identity.networking.models.VerificationPageIconType
+import com.stripe.android.identity.networking.models.VerificationPageStaticContentBottomSheetContent
+import com.stripe.android.identity.networking.models.VerificationPageStaticContentBottomSheetLineContent
 import com.stripe.android.identity.states.IdentityScanState
 import com.stripe.android.identity.states.IdentityScanState.Companion.isFront
+import com.stripe.android.identity.viewmodel.BottomSheetViewModel
 import com.stripe.android.identity.viewmodel.DocumentScanViewModel
 import com.stripe.android.identity.viewmodel.IdentityScanViewModel
 import com.stripe.android.identity.viewmodel.IdentityViewModel
@@ -67,6 +76,8 @@ internal const val CHECK_MARK_TAG = "CheckMark"
 internal const val CAPTURE_MODE_CONTROL_TAG = "CaptureModeControl"
 internal const val LIVE_CAPTURE_MODE_TAG = "LiveCaptureMode"
 internal const val MANUAL_CAPTURE_MODE_TAG = "ManualCaptureMode"
+internal const val HAVING_TROUBLE_TAG = "HavingTrouble"
+private const val HAVING_TROUBLE_BOTTOM_SHEET_ID = "having_trouble"
 internal const val VIEW_FINDER_ASPECT_RATIO = 1f
 
 private enum class CaptureMode {
@@ -109,6 +120,23 @@ internal fun DocumentScanScreen(
         val documentScannerState by documentScanViewModel.scannerState.collectAsState()
         val feedback by documentScanViewModel.scanFeedback.collectAsState()
         val latestManualCaptureFrame by documentScanViewModel.latestManualCaptureFrame.collectAsState()
+        val bottomSheetViewModel = viewModel<BottomSheetViewModel>()
+
+        // The scan keeps running behind the "Having trouble?" sheet; its options only make sense while scanning.
+        val isScanning = documentScannerState is IdentityScanViewModel.State.Scanning
+        LaunchedEffect(isScanning) {
+            if (!isScanning) {
+                bottomSheetViewModel.dismissBottomSheet()
+            }
+        }
+
+        fun changeCaptureMode(newMode: CaptureMode) {
+            if (captureMode == newMode) {
+                return
+            }
+            documentScanViewModel.stopScan(lifecycleOwner)
+            captureMode = newMode
+        }
 
         fun startDocumentCapture(scanType: IdentityScanState.ScanType) {
             identityViewModel.updateNewScanType(scanType)
@@ -161,12 +189,19 @@ internal fun DocumentScanScreen(
                     lifecycleOwner = lifecycleOwner,
                     cameraManager = cameraManager,
                     documentScanViewModel = documentScanViewModel,
-                    onCaptureModeChanged = { newMode ->
-                        if (captureMode == newMode) {
-                            return@DocumentCaptureScreen
-                        }
-                        documentScanViewModel.stopScan(lifecycleOwner)
-                        captureMode = newMode
+                    onCaptureModeChanged = ::changeCaptureMode,
+                    onHavingTroubleClick = {
+                        showHavingTroubleSheet(
+                            context = context,
+                            bottomSheetViewModel = bottomSheetViewModel,
+                            captureMode = captureMode,
+                            requireLiveCapture = pageAndModelFiles.page.documentCapture.requireLiveCapture,
+                            onCaptureModeChanged = ::changeCaptureMode,
+                            onUploadClick = {
+                                identityViewModel.screenTracker.screenTransitionStart(SCREEN_NAME_LIVE_CAPTURE)
+                                navController.navigateTo(DocumentUploadDestination)
+                            }
+                        )
                     },
                     onTakePhotoClick = onTakePhotoClick@{
                         val scanType = requireNotNull(targetScanType) {
@@ -220,6 +255,7 @@ private fun DocumentCaptureScreen(
     cameraManager: IdentityCameraManager,
     documentScanViewModel: DocumentScanViewModel,
     onCaptureModeChanged: (CaptureMode) -> Unit,
+    onHavingTroubleClick: () -> Unit,
     onTakePhotoClick: () -> Unit,
     onContinueClick: () -> Unit
 ) {
@@ -366,7 +402,60 @@ private fun DocumentCaptureScreen(
                 onContinueClick()
             }
         }
+        if (documentScannerState is IdentityScanViewModel.State.Scanning) {
+            TextButton(
+                onClick = onHavingTroubleClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(HAVING_TROUBLE_TAG)
+            ) {
+                Text(text = stringResource(id = R.string.stripe_having_trouble))
+            }
+        }
     }
+}
+
+private fun showHavingTroubleSheet(
+    context: Context,
+    bottomSheetViewModel: BottomSheetViewModel,
+    captureMode: CaptureMode,
+    requireLiveCapture: Boolean,
+    onCaptureModeChanged: (CaptureMode) -> Unit,
+    onUploadClick: () -> Unit
+) {
+    val otherCaptureMode = if (captureMode == CaptureMode.LIVE) CaptureMode.MANUAL else CaptureMode.LIVE
+    val options = buildList<Pair<VerificationPageStaticContentBottomSheetLineContent, () -> Unit>> {
+        add(
+            VerificationPageStaticContentBottomSheetLineContent(
+                icon = VerificationPageIconType.CAMERA,
+                title = context.getString(
+                    if (otherCaptureMode == CaptureMode.MANUAL) {
+                        R.string.stripe_capture_id_manually
+                    } else {
+                        R.string.stripe_capture_id_automatically
+                    }
+                ),
+                content = ""
+            ) to { onCaptureModeChanged(otherCaptureMode) }
+        )
+        if (!requireLiveCapture) {
+            add(
+                VerificationPageStaticContentBottomSheetLineContent(
+                    icon = VerificationPageIconType.DOCUMENT,
+                    title = context.getString(R.string.stripe_upload_a_photo),
+                    content = ""
+                ) to onUploadClick
+            )
+        }
+    }
+    bottomSheetViewModel.showBottomSheet(
+        VerificationPageStaticContentBottomSheetContent(
+            bottomSheetId = HAVING_TROUBLE_BOTTOM_SHEET_ID,
+            title = context.getString(R.string.stripe_having_trouble),
+            lines = options.map { it.first }
+        ),
+        onLineClick = { index -> options[index].second() }
+    )
 }
 
 @Composable

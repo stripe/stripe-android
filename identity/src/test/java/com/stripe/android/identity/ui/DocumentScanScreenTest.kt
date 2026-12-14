@@ -13,19 +13,24 @@ import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.MediatorLiveData
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.navigation.NavOptionsBuilder
 import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
 import com.stripe.android.camera.CameraPreviewImage
 import com.stripe.android.identity.R
 import com.stripe.android.identity.TestApplication
 import com.stripe.android.identity.camera.IdentityAggregator
 import com.stripe.android.identity.ml.FaceDetectorOutput
+import com.stripe.android.identity.navigation.DocumentUploadDestination
 import com.stripe.android.identity.networking.Resource
 import com.stripe.android.identity.networking.models.CollectedDataParam
 import com.stripe.android.identity.networking.models.DocumentUploadParam
 import com.stripe.android.identity.networking.models.VerificationPage
 import com.stripe.android.identity.networking.models.VerificationPageStaticContentDocumentCapturePage
 import com.stripe.android.identity.states.IdentityScanState
+import com.stripe.android.identity.viewmodel.BottomSheetViewModel
 import com.stripe.android.identity.viewmodel.DocumentScanViewModel
 import com.stripe.android.identity.viewmodel.IdentityScanViewModel
 import com.stripe.android.identity.viewmodel.IdentityViewModel
@@ -62,6 +67,7 @@ class DocumentScanScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val mockNavController = mock<NavController>()
+    private lateinit var bottomSheetViewModel: BottomSheetViewModel
 
     private val targetScanTypeFlow =
         MutableStateFlow<IdentityScanState.ScanType?>(null)
@@ -351,6 +357,115 @@ class DocumentScanScreenTest {
     }
 
     @Test
+    fun verifyHavingTroubleShownWhileScanning() {
+        testDocumentScanScreen(
+            scannerState = IdentityScanViewModel.State.Scanning(),
+        ) {
+            onNodeWithTag(HAVING_TROUBLE_TAG).assertTextEquals(context.getString(R.string.stripe_having_trouble))
+        }
+    }
+
+    @Test
+    fun verifyHavingTroubleHiddenAfterCapture() {
+        testDocumentScanScreen(
+            scannerState = IdentityScanViewModel.State.ManualCaptured,
+            messageId = R.string.stripe_image_taken
+        ) {
+            onNodeWithTag(HAVING_TROUBLE_TAG).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun verifyHavingTroubleUploadOptionOpensFileUpload() {
+        testDocumentScanScreen(
+            scannerState = IdentityScanViewModel.State.Scanning(),
+        ) {
+            // When the link is tapped
+            onNodeWithTag(HAVING_TROUBLE_TAG).performClick()
+
+            // Then the sheet offers manual capture and upload
+            val state = bottomSheetViewModel.bottomSheetState.value
+            assertThat(state.content?.lines?.map { it.title }).containsExactly(
+                context.getString(R.string.stripe_capture_id_manually),
+                context.getString(R.string.stripe_upload_a_photo)
+            ).inOrder()
+
+            // ...and choosing upload opens the file upload screen
+            runOnIdle { requireNotNull(state.onLineClick).invoke(1) }
+            verify(mockNavController).navigate(
+                eq(DocumentUploadDestination.routeWithArgs),
+                any<NavOptionsBuilder.() -> Unit>()
+            )
+        }
+    }
+
+    @Test
+    fun verifyHavingTroubleManualOptionSwitchesToManualCapture() {
+        testDocumentScanScreen(
+            scannerState = IdentityScanViewModel.State.Scanning(),
+        ) {
+            // When manual capture is chosen from the sheet
+            onNodeWithTag(HAVING_TROUBLE_TAG).performClick()
+            runOnIdle { requireNotNull(bottomSheetViewModel.bottomSheetState.value.onLineClick).invoke(0) }
+            waitForIdle()
+
+            // Then the screen switches to manual capture
+            verify(mockDocumentScanViewModel).startManualCapture(
+                eq(IdentityScanState.ScanType.DOC_FRONT),
+                any()
+            )
+            onNodeWithTag(CONTINUE_BUTTON_TAG).onChildAt(0).assertTextEquals(
+                context.getString(R.string.stripe_take_photo).uppercase()
+            )
+
+            // ...and the next sheet offers to switch back
+            onNodeWithTag(HAVING_TROUBLE_TAG).performClick()
+            assertThat(bottomSheetViewModel.bottomSheetState.value.content?.lines?.first()?.title)
+                .isEqualTo(context.getString(R.string.stripe_capture_id_automatically))
+        }
+    }
+
+    @Test
+    fun verifyHavingTroubleHidesUploadWhenLiveCaptureRequired() {
+        pageAndModelFilesLiveData.value = Resource.success(
+            createPageAndModelFiles(requireLiveCapture = true)
+        )
+
+        testDocumentScanScreen(
+            scannerState = IdentityScanViewModel.State.Scanning(),
+        ) {
+            onNodeWithTag(HAVING_TROUBLE_TAG).performClick()
+
+            assertThat(bottomSheetViewModel.bottomSheetState.value.content?.lines?.map { it.title })
+                .containsExactly(context.getString(R.string.stripe_capture_id_manually))
+        }
+    }
+
+    @Test
+    fun verifyHavingTroubleSheetClosesWhenScanFinishes() {
+        testDocumentScanScreen(
+            scannerState = IdentityScanViewModel.State.Scanning(),
+        ) {
+            // Given the sheet is open
+            onNodeWithTag(HAVING_TROUBLE_TAG).performClick()
+            assertThat(bottomSheetViewModel.bottomSheetState.value.shouldShow).isTrue()
+
+            // When the camera captures the document behind it
+            scannerStateFlow.value = IdentityScanViewModel.State.Scanned(
+                IdentityAggregator.FinalResult(
+                    frame = mock(),
+                    result = mock<FaceDetectorOutput>(),
+                    identityState = mock(),
+                )
+            )
+            waitForIdle()
+
+            // Then the sheet closes, so its options can't discard the capture
+            assertThat(bottomSheetViewModel.bottomSheetState.value.shouldShow).isFalse()
+        }
+    }
+
+    @Test
     fun verifyManualCapturedState() {
         testDocumentScanScreen(
             targetScanType = IdentityScanState.ScanType.DOC_FRONT,
@@ -390,6 +505,7 @@ class DocumentScanScreenTest {
             feedbackStateFlow.value = messageId
         }
         composeTestRule.setContent {
+            bottomSheetViewModel = viewModel()
             DocumentScanScreen(
                 navController = mockNavController,
                 identityViewModel = mockIdentityViewModel,

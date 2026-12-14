@@ -118,7 +118,7 @@ internal class BottomSheetTest {
     fun testWithSingleLine() {
         setComposeTestRuleWith(
             viewModelBlock = {
-                it.showBottomSheet(SINGLE_LINE_CONTENT)
+                it.showBottomSheet(SINGLE_LINE_CONTENT, onLineClick = null)
             }
         ) {
             onNodeWithTag(BOTTOM_SHEET_CONTENT_TAG).assertExists()
@@ -132,7 +132,7 @@ internal class BottomSheetTest {
     fun testWithMultiLines() {
         setComposeTestRuleWith(
             viewModelBlock = {
-                it.showBottomSheet(MULTI_LINES_CONTENT)
+                it.showBottomSheet(MULTI_LINES_CONTENT, onLineClick = null)
             }
         ) {
             onNodeWithTag(BOTTOM_SHEET_CONTENT_TAG).assertExists()
@@ -146,7 +146,7 @@ internal class BottomSheetTest {
     fun testWithNoTitles() {
         setComposeTestRuleWith(
             viewModelBlock = {
-                it.showBottomSheet(TITLE_LESS_CONTENT)
+                it.showBottomSheet(TITLE_LESS_CONTENT, onLineClick = null)
             }
         ) {
             onNodeWithTag(BOTTOM_SHEET_CONTENT_TAG).assertExists()
@@ -157,12 +157,31 @@ internal class BottomSheetTest {
     }
 
     @Test
+    fun `tapping an option line closes the sheet and reports its index`() {
+        lateinit var viewModel: BottomSheetViewModel
+        var clickedIndex: Int? = null
+        setComposeTestRuleWith(
+            viewModelBlock = {
+                viewModel = it
+                it.showBottomSheet(MULTI_LINES_CONTENT, onLineClick = { index -> clickedIndex = index })
+            }
+        ) {
+            onAllNodesWithTag(BOTTOM_SHEET_LINE_TAG).assertCountEquals(MULTI_LINES_COUNT)
+
+            onAllNodesWithTag(BOTTOM_SHEET_LINE_TAG)[2].performClick()
+
+            assertThat(clickedIndex).isEqualTo(2)
+            assertThat(viewModel.bottomSheetState.value.shouldShow).isFalse()
+        }
+    }
+
+    @Test
     fun `close keeps content until the sheet finishes hiding`() {
         lateinit var viewModel: BottomSheetViewModel
         setComposeTestRuleWith(
             viewModelBlock = {
                 viewModel = it
-                it.showBottomSheet(SINGLE_LINE_CONTENT)
+                it.showBottomSheet(SINGLE_LINE_CONTENT, onLineClick = null)
             }
         ) {
             val initialBounds = onNodeWithTag(BOTTOM_SHEET_CONTENT_TAG).getUnclippedBoundsInRoot()
@@ -186,7 +205,7 @@ internal class BottomSheetTest {
         setComposeTestRuleWith(
             viewModelBlock = {
                 viewModel = it
-                it.showBottomSheet(SINGLE_LINE_CONTENT)
+                it.showBottomSheet(SINGLE_LINE_CONTENT, onLineClick = null)
             }
         ) {
             onNodeWithTag(BOTTOM_SHEET_CONTENT_TAG).assertExists()
@@ -247,7 +266,8 @@ internal class BottomSheetTest {
         composeTestRule.setContent {
             val viewModel = viewModel<BottomSheetViewModel>()
             viewModel.showBottomSheet(
-                SINGLE_LINE_CONTENT.copy(lines = List(30) { SINGLE_LINE_CONTENT.lines.single() })
+                SINGLE_LINE_CONTENT.copy(lines = List(30) { SINGLE_LINE_CONTENT.lines.single() }),
+                onLineClick = null
             )
             ModalBottomSheetLayout(
                 modifier = Modifier.height(800.dp).testTag(SHEET_LAYOUT_TAG),
@@ -273,7 +293,8 @@ internal class BottomSheetTest {
         composeTestRule.setContent {
             val viewModel = viewModel<BottomSheetViewModel>()
             viewModel.showBottomSheet(
-                SINGLE_LINE_CONTENT.copy(lines = List(lineCount) { SINGLE_LINE_CONTENT.lines.single() })
+                SINGLE_LINE_CONTENT.copy(lines = List(lineCount) { SINGLE_LINE_CONTENT.lines.single() }),
+                onLineClick = null
             )
             Box(Modifier.height(800.dp)) {
                 BottomSheet()
