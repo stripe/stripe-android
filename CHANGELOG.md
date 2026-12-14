@@ -12,6 +12,7 @@ NEXT_VERSION_BUMP: MINOR
 ### PaymentSheet
 * [FIXED] Fixed a crash that could occur in `EmbeddedPaymentElement` when its parent measured its intrinsic height.
 * [Changed] Updated the GoPay icon to the latest branding.
+* [Changed] The card form shows “Rescan card” after a successful card scan.
 
 ### Financial Connections
 * [ADDED] Support for instant micro-deposit verification of manually entered US bank accounts. When enabled for a session, customers can verify their bank account without leaving the flow by entering the amounts of two micro-deposits sent over instant rails.

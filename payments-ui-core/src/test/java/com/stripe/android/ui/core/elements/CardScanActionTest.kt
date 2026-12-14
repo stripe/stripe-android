@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
@@ -73,7 +74,38 @@ internal class CardScanActionTest {
             )
             assertThat(helper.hasAutomaticallyLaunchedCardScan).isTrue()
             assertThat(helper.shouldLaunchCardScanAutomatically).isFalse()
+            composeTestRule.onNodeWithText("Rescan card").assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `keeps Scan card when the first scan is canceled`() = runScenario(
+        helper = null,
+        cardScanLoadingState = CardScanLoadingState.Available,
+        backupAction = null,
+        resultCodes = listOf(Activity.RESULT_CANCELED),
+    ) {
+        composeTestRule.onNodeWithText("Scan card").performClick()
+
+        fakeEventsReporter.scanCancelledCalls.awaitItem()
+        composeTestRule.onNodeWithText("Scan card").assertIsDisplayed()
+        onScannedCardCalls.expectNoEvents()
+    }
+
+    @Test
+    fun `keeps Rescan card when a rescan is canceled`() = runScenario(
+        helper = null,
+        cardScanLoadingState = CardScanLoadingState.Available,
+        backupAction = null,
+        resultCodes = listOf(Activity.RESULT_OK, Activity.RESULT_CANCELED),
+    ) {
+        composeTestRule.onNodeWithText("Scan card").performClick()
+        onScannedCardCalls.awaitItem()
+        composeTestRule.onNodeWithText("Rescan card").performClick()
+
+        fakeEventsReporter.scanCancelledCalls.awaitItem()
+        composeTestRule.onNodeWithText("Rescan card").assertIsDisplayed()
+        onScannedCardCalls.expectNoEvents()
     }
 
     @Test
@@ -241,6 +273,7 @@ internal class CardScanActionTest {
         helper: AutomaticallyLaunchedCardScanFormDataHelper?,
         cardScanLoadingState: CardScanLoadingState,
         backupAction: CardDetailsAction?,
+        resultCodes: List<Int> = listOf(Activity.RESULT_OK),
         paymentCardRecognitionClient: PaymentCardRecognitionClient =
             FakePaymentCardRecognitionClient(cardScanLoadingState),
         block: suspend Scenario.() -> Unit
@@ -255,6 +288,7 @@ internal class CardScanActionTest {
             "com.google.android.gms.wallet.PaymentCardRecognitionResult",
             mockResult
         )
+        val pendingResults = resultCodes.iterator()
         val registryOwner = object : ActivityResultRegistryOwner {
             override val activityResultRegistry: ActivityResultRegistry =
                 object : ActivityResultRegistry() {
@@ -264,7 +298,7 @@ internal class CardScanActionTest {
                         input: I,
                         options: ActivityOptionsCompat?
                     ) {
-                        this.dispatchResult(requestCode, Activity.RESULT_OK, intent)
+                        this.dispatchResult(requestCode, pendingResults.next(), intent)
                     }
                 }
         }
@@ -301,9 +335,9 @@ internal class CardScanActionTest {
                     action.Content(enabled = true, onScannedCard = onScannedCard)
                 }
             }
+            scenario.block()
         }
 
-        scenario.block()
         onScannedCardCalls.ensureAllEventsConsumed()
     }
 

@@ -8,6 +8,8 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,6 +61,14 @@ internal class ScanCardButtonUITest {
             .isEqualTo(FakeCardScanEventsReporter.ScanButtonShownCall)
     }
 
+    @Test
+    fun `rescan button displays and announces Rescan card`() = runScenario(isRescan = true) {
+        composeTestRule.onNodeWithText("Rescan card")
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals("Rescan card")
+        scanButtonShownCall.awaitItem()
+    }
+
     private fun createMockPaymentCardRecognitionResultIntent(): Intent {
         val mockResult = Mockito.mock<PaymentCardRecognitionResult>()
         val mockExpirationDate = Mockito.mock<CreditCardExpirationDate>()
@@ -80,7 +90,10 @@ internal class ScanCardButtonUITest {
         val scanButtonShownCall: ReceiveTurbine<FakeCardScanEventsReporter.ScanButtonShownCall>,
     )
 
-    private fun runScenario(block: suspend Scenario.() -> Unit) = runTest {
+    private fun runScenario(
+        isRescan: Boolean = false,
+        block: suspend Scenario.() -> Unit,
+    ) = runTest {
         val cardScanCall = Turbine<String>()
         val fakeEventsReporter = FakeCardScanEventsReporter()
         val registryOwner = object : ActivityResultRegistryOwner {
@@ -121,6 +134,7 @@ internal class ScanCardButtonUITest {
 
                 ScanCardButtonUI(
                     enabled = true,
+                    isRescan = isRescan,
                     cardScanLauncher = cardScanLauncher,
                 )
             }
