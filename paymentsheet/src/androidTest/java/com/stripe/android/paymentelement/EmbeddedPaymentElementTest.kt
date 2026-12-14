@@ -3,6 +3,7 @@ package com.stripe.android.paymentelement
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.intent.Intents.getIntents
 import androidx.test.espresso.intent.rule.IntentsRule
 import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
@@ -95,6 +96,11 @@ internal class EmbeddedPaymentElementTest(
         }
 
         embeddedContentPage.clickOnLpm("card")
+        formPage.waitUntilVisible()
+        assertThat(getIntents().map { it.component?.className }).containsNoneOf(
+            "com.stripe.android.link.LinkActivity",
+            "com.stripe.android.link.LinkForegroundActivity",
+        )
         formPage.fillOutCardDetails()
 
         enqueueDeferredIntentConfirmationRequests()

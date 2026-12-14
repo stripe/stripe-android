@@ -582,6 +582,61 @@ internal class CheckoutPaymentElementAutomaticTaxTest {
     }
 
     @Test
+    fun testHorizontalSavedCardWaitsForTaxUpdateBeforeReturningSelection() {
+        runAutomaticTaxTest(
+            paymentMethodLayout = PaymentElement.Configuration.PaymentMethodLayout.Horizontal,
+            checkoutInitResponse = automaticTaxResponse(
+                total = INITIAL_TOTAL,
+                taxStatus = TAX_STATUS_COMPLETE,
+                hasSavedPaymentMethod = true,
+            ),
+            configureNetworkSetup = {
+                enqueueSavedPaymentMethodTaxUpdate(
+                    automaticTaxResponse(
+                        total = INITIAL_TOTAL,
+                        taxStatus = TAX_STATUS_COMPLETE,
+                        hasSavedPaymentMethod = true,
+                    ),
+                )
+            },
+            holdTaxUpdateResponse = true,
+        ) {
+            contentPage.assertHasSelectedSavedPaymentMethod(SAVED_PAYMENT_METHOD_ID)
+            presentPaymentOptions()
+            savedPaymentMethodsPage.waitUntilVisible()
+
+            enqueueSavedPaymentMethodTaxUpdate { response ->
+                taxUpdateRequests.add(Unit)
+                check(releaseTaxUpdateResponse.await(10, TimeUnit.SECONDS)) {
+                    "Timed out waiting to release the Checkout Session update response."
+                }
+                automaticTaxResponse(
+                    total = UPDATED_TOTAL,
+                    taxStatus = TAX_STATUS_COMPLETE,
+                    hasSavedPaymentMethod = true,
+                )(response)
+            }
+
+            try {
+                savedPaymentMethodsPage.onSavedPaymentMethod("5555").performClick()
+                taxUpdateRequests.awaitItem()
+                savedPaymentMethodsPage.onSavedPaymentMethod("5555")
+                    .assertIsSelected()
+                    .assertIsNotEnabled()
+                assertThat(controller.session.value?.paymentOption?.sublabel).contains("4242")
+                assertThat(controller.session.value?.totals?.total?.minorUnitsAmount).isEqualTo(INITIAL_TOTAL)
+            } finally {
+                releaseTaxUpdateResponse.countDown()
+            }
+
+            contentPage.assertHasSelectedSavedPaymentMethod(SECOND_SAVED_PAYMENT_METHOD_ID)
+            waitForSessionTotal(controller, UPDATED_TOTAL)
+            assertThat(controller.session.value?.paymentOption?.sublabel).contains("5555")
+            markTestSucceeded()
+        }
+    }
+
+    @Test
     fun testSavedPaymentMethodTaxUpdateFromManageSheetShowsPendingSelectionUntilResponse() {
         runAutomaticTaxTest(
             paymentMethodLayout = PaymentElement.Configuration.PaymentMethodLayout.Vertical,
