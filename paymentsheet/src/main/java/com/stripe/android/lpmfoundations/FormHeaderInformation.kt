@@ -13,10 +13,12 @@ internal data class FormHeaderInformation(
     val displayName: ResolvableString,
     val shouldShowIcon: Boolean,
     private val icons: PaymentMethodIcons,
-    val iconRequiresTinting: Boolean,
     val promoBadge: String?,
     private val outlinedIcon: Image? = null,
 ) {
+    val iconRequiresTinting: Boolean
+        get() = icons.requiresTinting
+
     fun icon(style: IconStyle, isDark: Boolean) = IconHelper.icon(icons, outlinedIcon, style, isDark)
 
     @Composable

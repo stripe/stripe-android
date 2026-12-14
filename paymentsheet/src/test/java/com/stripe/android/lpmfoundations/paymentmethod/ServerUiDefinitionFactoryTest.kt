@@ -3,6 +3,7 @@ package com.stripe.android.lpmfoundations.paymentmethod
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.resolvableString
+import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.uicore.IconStyle
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,11 +13,13 @@ import org.robolectric.RobolectricTestRunner
 internal class ServerUiDefinitionFactoryTest {
     private val spec = ServerPaymentMethodSpec(
         code = "demo_pay",
-        lightImage = "https://example.com/light.png".image,
-        darkImage = "https://example.com/dark.png".image,
+        icons = PaymentMethodIcons(
+            light = "https://example.com/light.png".image,
+            dark = "https://example.com/dark.png".image,
+            requiresTinting = true,
+        ),
         title = "Demo Pay".resolvableString,
         subtitle = "Pay with Demo Pay".resolvableString,
-        iconRequiresTinting = true,
     )
     private val factory = ServerUiDefinitionFactory(spec)
 
@@ -27,8 +30,8 @@ internal class ServerUiDefinitionFactoryTest {
         assertThat(method.code).isEqualTo(spec.code)
         assertThat(method.displayName).isEqualTo(spec.title)
         assertThat(method.subtitle).isEqualTo(spec.subtitle)
-        assertThat(method.icons.image(isDark = false)).isEqualTo(spec.lightImage)
-        assertThat(method.icons.image(isDark = true)).isEqualTo(spec.darkImage)
+        assertThat(method.icons.image(isDark = false)).isEqualTo(spec.icons.light)
+        assertThat(method.icons.image(isDark = true)).isEqualTo(spec.icons.dark)
         assertThat(method.iconRequiresTinting).isTrue()
     }
 
@@ -44,8 +47,8 @@ internal class ServerUiDefinitionFactoryTest {
         assertThat(header.shouldShowIcon).isTrue()
         assertThat(header.iconRequiresTinting).isTrue()
         assertThat(header.promoBadge).isNull()
-        assertThat(header.icon(IconStyle.Filled, isDark = false)).isEqualTo(spec.lightImage)
-        assertThat(header.icon(IconStyle.Filled, isDark = true)).isEqualTo(spec.darkImage)
+        assertThat(header.icon(IconStyle.Filled, isDark = false)).isEqualTo(spec.icons.light)
+        assertThat(header.icon(IconStyle.Filled, isDark = true)).isEqualTo(spec.icons.dark)
     }
 
     @Test

@@ -28,8 +28,6 @@ internal data class SupportedPaymentMethod(
     /** This describes the name that appears under the selector. */
     val displayName: ResolvableString,
     val icons: PaymentMethodIcons,
-    /** Indicates if the lpm icon in the selector requires tinting. */
-    val iconRequiresTinting: Boolean,
     /** The subtitle, or marketing copy for an LPM. */
     val subtitle: ResolvableString? = null,
     /** This describes the outlined version in the LPM selector. */
@@ -66,8 +64,11 @@ internal data class SupportedPaymentMethod(
         code = code,
         syntheticCode = syntheticCode,
         displayName = displayNameResource.resolvableString,
-        icons = PaymentMethodIcons(light = iconResource, dark = iconResourceNight),
-        iconRequiresTinting = iconRequiresTinting,
+        icons = PaymentMethodIcons(
+            light = iconResource,
+            dark = iconResourceNight,
+            requiresTinting = iconRequiresTinting,
+        ),
         subtitle = subtitle,
         outlinedIcon = outlinedIconResource?.image,
     )
@@ -80,7 +81,6 @@ internal data class SupportedPaymentMethod(
             shouldShowIcon = true,
             icons = icons,
             outlinedIcon = outlinedIcon,
-            iconRequiresTinting = iconRequiresTinting,
             promoBadge = incentive?.displayText,
         )
     }
@@ -109,7 +109,6 @@ internal data class SupportedPaymentMethod(
             displayName = displayName,
             icons = icons,
             outlinedIcon = outlinedIcon,
-            iconRequiresTinting = iconRequiresTinting,
             subtitle = subtitle,
             promoBadge = incentive?.displayText,
             promotionProvider = promotionProvider,
@@ -118,6 +117,10 @@ internal data class SupportedPaymentMethod(
             isExpanded = isExpanded
         )
     }
+
+    /** Indicates if the lpm icon in the selector requires tinting. */
+    val iconRequiresTinting: Boolean
+        get() = icons.requiresTinting
 
     @Composable
     fun icon() = IconHelper.icon(icons, outlinedIcon)

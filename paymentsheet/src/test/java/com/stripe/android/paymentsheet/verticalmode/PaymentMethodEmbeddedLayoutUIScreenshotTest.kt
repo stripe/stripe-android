@@ -358,7 +358,6 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
         code = "link",
         displayName = "Link".resolvableString,
         icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow),
-        iconRequiresTinting = false,
         subtitle = "jenny.rosen@example.com".resolvableString,
         isExpanded = false,
         onClick = {},

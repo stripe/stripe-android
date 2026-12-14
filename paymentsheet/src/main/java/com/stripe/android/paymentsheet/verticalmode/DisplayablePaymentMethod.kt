@@ -14,7 +14,6 @@ internal data class DisplayablePaymentMethod(
     val syntheticCode: String = code,
     val displayName: ResolvableString,
     private val icons: PaymentMethodIcons,
-    val iconRequiresTinting: Boolean,
     val subtitle: ResolvableString? = null,
     val promoBadge: String? = null,
     val promotionProvider: (() -> PaymentMethodMessagePromotion?)? = null,
@@ -23,6 +22,9 @@ internal data class DisplayablePaymentMethod(
     val onClick: () -> Unit,
     private val outlinedIcon: Image? = null,
 ) {
+    val iconRequiresTinting: Boolean
+        get() = icons.requiresTinting
+
     @Composable
     fun icon() = IconHelper.icon(icons, outlinedIcon)
 

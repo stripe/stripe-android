@@ -556,8 +556,7 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         return DisplayablePaymentMethod(
             code = "google_pay",
             displayName = PaymentsCoreR.string.stripe_google_pay.resolvableString,
-            icons = PaymentMethodIcons(PaymentsCoreR.drawable.stripe_google_pay_mark),
-            iconRequiresTinting = false,
+            icons = PaymentMethodIcons(PaymentsCoreR.drawable.stripe_google_pay_mark, requiresTinting = false),
             isExpanded = false,
             subtitle = null,
             onClick = {
@@ -576,8 +575,7 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         return DisplayablePaymentMethod(
             code = PaymentMethod.Type.Link.code,
             displayName = link.linkBrand.brandName().resolvableString,
-            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow),
-            iconRequiresTinting = false,
+            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow, requiresTinting = false),
             isExpanded = false,
             subtitle = subtitle,
             onClick = {

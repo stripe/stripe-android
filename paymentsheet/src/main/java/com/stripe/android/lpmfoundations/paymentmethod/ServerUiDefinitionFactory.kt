@@ -2,21 +2,17 @@ package com.stripe.android.lpmfoundations.paymentmethod
 
 import com.stripe.android.lpmfoundations.FormHeaderInformation
 import com.stripe.android.lpmfoundations.SupportedPaymentMethod
-import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.uicore.elements.FormElement
 
 internal class ServerUiDefinitionFactory(
     private val spec: ServerPaymentMethodSpec,
 ) : UiDefinitionFactory {
-    private val icons = PaymentMethodIcons(light = spec.lightImage, dark = spec.darkImage)
-
     override fun createSupportedPaymentMethod(metadata: PaymentMethodMetadata): SupportedPaymentMethod {
         return SupportedPaymentMethod(
             code = spec.code,
             displayName = spec.title,
-            icons = icons,
-            iconRequiresTinting = spec.iconRequiresTinting,
+            icons = spec.icons,
             subtitle = spec.subtitle,
         )
     }
@@ -29,8 +25,7 @@ internal class ServerUiDefinitionFactory(
         return FormHeaderInformation(
             displayName = spec.title,
             shouldShowIcon = true,
-            icons = icons,
-            iconRequiresTinting = spec.iconRequiresTinting,
+            icons = spec.icons,
             promoBadge = null,
             outlinedIcon = null,
         )

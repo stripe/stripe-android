@@ -173,8 +173,7 @@ internal class FeaturedInstitutionsRowScreenshotTest {
         return DisplayablePaymentMethod(
             code = "link",
             displayName = R.string.stripe_paymentsheet_payment_method_instant_debits.resolvableString,
-            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_bank),
-            iconRequiresTinting = true,
+            icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_pm_bank, requiresTinting = true),
             featuredInstitutions = featuredInstitutions(),
             isExpanded = false,
             onClick = {},

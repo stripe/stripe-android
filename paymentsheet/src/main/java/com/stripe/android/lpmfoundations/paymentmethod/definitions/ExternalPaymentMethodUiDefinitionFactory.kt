@@ -19,8 +19,8 @@ internal class ExternalPaymentMethodUiDefinitionFactory(
             icons = PaymentMethodIcons(
                 light = externalPaymentMethodSpec.lightImageUrl,
                 dark = externalPaymentMethodSpec.darkImageUrl,
+                requiresTinting = false,
             ),
-            iconRequiresTinting = false,
         )
     }
 }

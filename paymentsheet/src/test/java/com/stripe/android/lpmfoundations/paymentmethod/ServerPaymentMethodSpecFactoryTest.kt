@@ -18,9 +18,9 @@ internal class ServerPaymentMethodSpecFactoryTest {
         assertThat(spec.code).isEqualTo("demo_pay")
         assertThat(spec.title).isEqualTo("Demo Pay".resolvableString)
         assertThat(spec.subtitle).isEqualTo("Pay with Demo Pay".resolvableString)
-        assertThat(spec.iconRequiresTinting).isFalse()
-        val light = spec.lightImage as ScaledImage
-        val dark = spec.darkImage as ScaledImage
+        assertThat(spec.icons.requiresTinting).isFalse()
+        val light = spec.icons.light as ScaledImage
+        val dark = spec.icons.dark as ScaledImage
         assertThat(light.withScale(1)).isEqualTo("https://example.com/light.png".image)
         assertThat(light.withScale(3)).isEqualTo("https://example.com/light@3x.png".image)
         assertThat(dark.withScale(1)).isEqualTo("https://example.com/dark.png".image)
@@ -45,7 +45,7 @@ internal class ServerPaymentMethodSpecFactoryTest {
     fun `omitted dark icons and subtitle stay absent`() {
         val spec = (factory.create(entry(dark = null, subtitle = null)) as Result.Valid).spec
 
-        assertThat(spec.darkImage).isNull()
+        assertThat(spec.icons.dark).isNull()
         assertThat(spec.subtitle).isNull()
     }
 
@@ -53,21 +53,21 @@ internal class ServerPaymentMethodSpecFactoryTest {
     fun `empty dark icons leave the light image as the only variant`() {
         val spec = (factory.create(entry(dark = emptyList())) as Result.Valid).spec
 
-        assertThat(spec.darkImage).isNull()
+        assertThat(spec.icons.dark).isNull()
     }
 
     @Test
     fun `template icons require tinting`() {
         val spec = (factory.create(entry(rendering = MobileSession.IconRendering.TEMPLATE)) as Result.Valid).spec
 
-        assertThat(spec.iconRequiresTinting).isTrue()
+        assertThat(spec.icons.requiresTinting).isTrue()
     }
 
     @Test
     fun `unknown rendering keeps the original icon colors`() {
         val spec = (factory.create(entry(rendering = MobileSession.IconRendering.UNPARSABLE)) as Result.Valid).spec
 
-        assertThat(spec.iconRequiresTinting).isFalse()
+        assertThat(spec.icons.requiresTinting).isFalse()
     }
 
     private fun entry(

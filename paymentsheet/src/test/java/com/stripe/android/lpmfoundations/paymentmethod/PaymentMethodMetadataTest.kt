@@ -642,7 +642,6 @@ internal class PaymentMethodMetadataTest {
             code = "external_paypal",
             displayName = "PayPal".resolvableString,
             icons = PaymentMethodIcons("example_url"),
-            iconRequiresTinting = false,
         )
 
         val uiResolver = PaymentMethodUIResolver(metadata)
@@ -792,7 +791,6 @@ internal class PaymentMethodMetadataTest {
                 light = "example_url",
                 dark = "example_url",
             ),
-            iconRequiresTinting = false,
         )
 
         val uiResolver = PaymentMethodUIResolver(metadata)

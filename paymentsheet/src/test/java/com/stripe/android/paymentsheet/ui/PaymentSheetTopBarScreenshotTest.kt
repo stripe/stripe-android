@@ -120,15 +120,13 @@ class PaymentSheetTopBarScreenshotTest {
         displayName = "Cash App Pay".resolvableString,
         shouldShowIcon = true,
         icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_cash_app_pay),
-        iconRequiresTinting = false,
         promoBadge = null,
     )
 
     private fun instantDebitsFormHeaderInformation() = FormHeaderInformation(
         displayName = StripeUiCoreR.string.stripe_paymentsheet_payment_method_instant_debits.resolvableString,
         shouldShowIcon = true,
-        icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_bank),
-        iconRequiresTinting = true,
+        icons = PaymentMethodIcons(StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_bank, requiresTinting = true),
         promoBadge = "$5",
         outlinedIcon = StripeUiCoreR.drawable.stripe_ic_paymentsheet_pm_bank_outlined.image,
     )
