@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Introduza a sua conta e os números de envio</string>
   <string name="stripe_institutionpicker_manual_entry_title">Não vê o seu banco?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Tente pesquisar outro banco.</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Tente pesquisar outro banco ou</string>
   <string name="stripe_institutionpicker_pane_error_title">Sem resultados</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Selecionar banco</string>

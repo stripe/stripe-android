@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Vnesite številko računa in klirinško kodo</string>
   <string name="stripe_institutionpicker_manual_entry_title">Ali vaša banka ni prikazana?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Poskusite poiskati drugo banko</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Poskusite poiskati drugo banko ali pa </string>
   <string name="stripe_institutionpicker_pane_error_title">Ni rezultatov</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Izberite banko</string>

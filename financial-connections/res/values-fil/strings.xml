@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Ilagay ang iyong mga numero ng account at pagruruta.</string>
   <string name="stripe_institutionpicker_manual_entry_title">Hindi nakikita ang iyong bangko?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Subukang maghanap ng ibang bangko</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Subukang maghanap ng ibang bangko o</string>
   <string name="stripe_institutionpicker_pane_error_title">Walang mga resulta</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Piliin ang bangko</string>

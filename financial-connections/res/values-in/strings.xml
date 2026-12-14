@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Masukkan nomor perutean dan rekening</string>
   <string name="stripe_institutionpicker_manual_entry_title">Tidak melihat bank Anda?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Coba cari bank lain</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Coba cari bank lain atau</string>
   <string name="stripe_institutionpicker_pane_error_title">Tidak ada hasil</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Pilih bank</string>

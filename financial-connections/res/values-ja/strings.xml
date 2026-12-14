@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">口座番号と金融番号を入力します</string>
   <string name="stripe_institutionpicker_manual_entry_title">お客様の銀行が見つからない場合</string>
   <string name="stripe_institutionpicker_pane_error_desc">別の銀行を検索してみてください</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">別の銀行を検索してみてください。あるいは、</string>
   <string name="stripe_institutionpicker_pane_error_title">結果が見つかりません</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">銀行を選択する</string>

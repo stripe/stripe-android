@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Введите номер счета и код банка</string>
   <string name="stripe_institutionpicker_manual_entry_title">Не видите свой банк в списке?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Попробуйте поискать другой банк</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Попробуйте поискать другой банк или </string>
   <string name="stripe_institutionpicker_pane_error_title">Ничего не найдено</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Выберите банк</string>

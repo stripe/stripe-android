@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Įveskite savo sąskaitos ir banko skyriaus kodus</string>
   <string name="stripe_institutionpicker_manual_entry_title">Nematote savo banko?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Pabandykite ieškoti kito banko</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Pabandykite ieškoti kito banko arba </string>
   <string name="stripe_institutionpicker_pane_error_title">Nėra rezultatų</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Pasirinkti banką</string>

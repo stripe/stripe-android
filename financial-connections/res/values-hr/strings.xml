@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Unesite svoj račun i klirinške kodove</string>
   <string name="stripe_institutionpicker_manual_entry_title">Ne vidite svoju banku?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Pokušajte potražiti drugu banku</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Pokušajte potražiti drugu banku ili </string>
   <string name="stripe_institutionpicker_pane_error_title">Nema rezultata</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Odaberite banku</string>

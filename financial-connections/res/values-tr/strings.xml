@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Hesap numaranızı ve şube kodunuzu girin</string>
   <string name="stripe_institutionpicker_manual_entry_title">Bankanızı görmüyor musunuz?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Başka bir banka aramayı deneyin</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Başka bir banka aramayı deneyin veya</string>
   <string name="stripe_institutionpicker_pane_error_title">Sonuç yok</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Banka seçin</string>

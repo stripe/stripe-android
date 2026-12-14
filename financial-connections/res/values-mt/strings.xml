@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Daħħal in-numri tal-kont u tar-routing tiegħek</string>
   <string name="stripe_institutionpicker_manual_entry_title">Ma tistax issib il-bank tiegħek?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Ipprova fittex bank ieħor</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Ipprova fittex bank ieħor jew </string>
   <string name="stripe_institutionpicker_pane_error_title">L-ebda riżultat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Agħżel il-bank</string>

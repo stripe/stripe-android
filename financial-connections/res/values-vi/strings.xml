@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Nhập số tài khoản và số định tuyến</string>
   <string name="stripe_institutionpicker_manual_entry_title">Bạn không thấy ngân hàng của mình?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Thử tìm ngân hàng khác</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Hãy thử tìm ngân hàng khác hoặc</string>
   <string name="stripe_institutionpicker_pane_error_title">Không có kết quả</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Chọn ngân hàng</string>

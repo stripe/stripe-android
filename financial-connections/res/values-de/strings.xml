@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Konto- und Routingnummer eingeben</string>
   <string name="stripe_institutionpicker_manual_entry_title">Ihre Bank wird nicht angezeigt?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Suchen Sie nach einer anderen Bank</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Suchen Sie nach einer anderen Bank oder </string>
   <string name="stripe_institutionpicker_pane_error_title">Keine Treffer</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Bank auswählen</string>

@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Zadajte číslo účtu a smerové číslo</string>
   <string name="stripe_institutionpicker_manual_entry_title">Nevidíte vašu banku?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Skúste vyhľadať inú banku</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Skúste vyhľadať inú banku alebo </string>
   <string name="stripe_institutionpicker_pane_error_title">Žiadne výsledky</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Vybrať banku</string>

@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Masukkan nombor akaun dan nombor penghalaan anda</string>
   <string name="stripe_institutionpicker_manual_entry_title">Tidak nampak bank anda?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Cuba cari bank lain</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Cuba cari bank lain atau </string>
   <string name="stripe_institutionpicker_pane_error_title">Tiada hasil</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Pilih bank</string>

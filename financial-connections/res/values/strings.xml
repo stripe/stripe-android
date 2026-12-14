@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Enter your account and routing numbers</string>
   <string name="stripe_institutionpicker_manual_entry_title">Don’t see your bank?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Try searching another bank</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Try searching another bank or </string>
   <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
   <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Try searching another bank or %1$s.</string>
   <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->

@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Indtast dine konto- og dirigeringsnumre</string>
   <string name="stripe_institutionpicker_manual_entry_title">Kan du ikke se din bank?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Prøv at søge efter en anden bank</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Prøv at søge efter en anden bank, eller </string>
   <string name="stripe_institutionpicker_pane_error_title">Ingen resultater</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Vælg bank</string>

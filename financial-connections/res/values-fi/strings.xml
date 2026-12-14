@@ -41,6 +41,7 @@
   <string name="stripe_institutionpicker_manual_entry_desc">Anna tili- ja reititysnumerot</string>
   <string name="stripe_institutionpicker_manual_entry_title">Etkö näe pankkiasi?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Yritä hakea toista pankkia</string>
+  <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Yritä hakea toista pankkia tai </string>
   <string name="stripe_institutionpicker_pane_error_title">Ei tuloksia</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Valitse pankki</string>
