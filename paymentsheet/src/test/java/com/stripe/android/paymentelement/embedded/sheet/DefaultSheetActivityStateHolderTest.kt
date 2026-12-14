@@ -46,21 +46,28 @@ import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.ui.core.R
 import com.stripe.android.uicore.utils.stateFlowOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import javax.inject.Provider
 
 @Suppress("LargeClass")
 internal class DefaultSheetActivityStateHolderTest {
-    @get:Rule
-    val coroutineTestRule = CoroutineTestRule()
+    private val closeFormInteractorRule = CleanupTestRule(VerticalModeFormInteractor::close)
+
+    private val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
 
     @get:Rule
-    val closeFormInteractorRule = CleanupTestRule(VerticalModeFormInteractor::close)
+    val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
+        .around(closeFormInteractorRule)
+        .around(coroutineScopeCleanupRule)
 
     @Test
     fun `state initializes correctly`() = testScenario {
@@ -702,7 +709,7 @@ internal class DefaultSheetActivityStateHolderTest {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
         val onClickOverrideDelegate = OnClickDelegateOverrideImpl()
         val confirmationHandler = FakeConfirmationHandler()
-        val viewModelScope = TestScope(UnconfinedTestDispatcher())
+        val viewModelScope = TestScope(UnconfinedTestDispatcher()).also { coroutineScopeCleanupRule.track(it) }
         val navigator = EmbeddedNavigator(
             coroutineScope = viewModelScope,
             initialBackStack = initialBackStack,
@@ -828,7 +835,11 @@ internal class DefaultSheetActivityStateHolderTest {
 
     private fun createHorizontalPaymentOptionsScreen(): EmbeddedNavigator.Screen.HorizontalPaymentOptions {
         return EmbeddedNavigator.Screen.HorizontalPaymentOptions(
-            interactor = FakeAddPaymentMethodInteractor(FakeAddPaymentMethodInteractor.createState()),
+            interactor = FakeAddPaymentMethodInteractor(
+                FakeAddPaymentMethodInteractor.createState(
+                    coroutineScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
+                )
+            ),
             sheetActivityState = stateFlowOf(
                 SheetActivityStateHolder.State(
                     primaryButtonLabel = "Continue".resolvableString,

@@ -15,6 +15,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.TestAutocompleteAddressInteractor
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
@@ -28,15 +29,21 @@ import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import com.stripe.android.utils.shouldAutomaticallyLaunchCardScan
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import kotlin.test.Test
 
 internal class EmbeddedFormHelperFactoryTest {
 
+    private val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
+
     @get:Rule
-    val coroutineTestRule = CoroutineTestRule()
+    val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
+        .around(coroutineScopeCleanupRule)
 
     @Test
     fun `restores previous new selection for code when live selection is for a different code`() {
@@ -182,7 +189,7 @@ internal class EmbeddedFormHelperFactoryTest {
             errorReporter = FakeErrorReporter(),
         )
         return factory.create(
-            coroutineScope = TestScope(UnconfinedTestDispatcher()),
+            coroutineScope = coroutineScopeCleanupRule.track(TestScope(UnconfinedTestDispatcher())),
             setAsDefaultMatchesSaveForFutureUse = false,
             paymentMethodMetadata = paymentMethodMetadata,
             eventReporter = FakeEventReporter(),
@@ -229,7 +236,7 @@ internal class EmbeddedFormHelperFactoryTest {
             errorReporter = FakeErrorReporter(),
         )
         val formHelper = factory.create(
-            coroutineScope = TestScope(UnconfinedTestDispatcher()),
+            coroutineScope = coroutineScopeCleanupRule.track(TestScope(UnconfinedTestDispatcher())),
             setAsDefaultMatchesSaveForFutureUse = false,
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(openCardScanAutomatically = true),
             eventReporter = FakeEventReporter(),
