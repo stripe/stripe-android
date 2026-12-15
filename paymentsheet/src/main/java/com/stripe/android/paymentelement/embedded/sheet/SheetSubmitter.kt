@@ -31,7 +31,6 @@ internal class DefaultSheetSubmitter @Inject constructor(
             }
             SheetAction.Confirm -> {
                 if (selection == null) return
-                selectionHolder.setSelection(selection)
                 val nextAttempt = SheetAttempt(selection, origin)
                 sheetAttemptHolder.attempt = nextAttempt
                 confirmationHelper.confirm(nextAttempt)

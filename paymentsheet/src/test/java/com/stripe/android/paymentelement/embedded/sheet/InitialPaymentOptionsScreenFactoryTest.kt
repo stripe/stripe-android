@@ -688,9 +688,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             linkAccountHolder = linkAccountHolder,
             addPaymentMethodInteractorFactory = addPaymentMethodInteractorFactory,
             sheetSubmitter = sheetSubmitter,
-            savedRowTapHandler = SavedRowTapHandler(
-                SheetAction.Continue, selectionHolder, continueCoordinator, onClickOverrideDelegate,
-            ),
+            savedRowTapHandler = SavedRowTapHandler(SheetAction.Continue, selectionHolder, continueCoordinator),
             onClickOverrideDelegate = onClickOverrideDelegate,
             savedPaymentMethodMutator = savedPaymentMethodMutator,
             walletsInteractor = walletsInteractor,

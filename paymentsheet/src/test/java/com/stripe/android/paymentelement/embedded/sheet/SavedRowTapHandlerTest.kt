@@ -1,12 +1,10 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import androidx.lifecycle.SavedStateHandle
-import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
-import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -50,29 +48,13 @@ internal class SavedRowTapHandlerTest {
         continueCoordinator.onContinueCalls.expectNoEvents()
     }
 
-    @Test
-    fun `Continue row tap selects and respects the existing override`() = runScenario(SheetAction.Continue) {
-        val card = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
-        val overrideCalls = Turbine<Unit>()
-        onClickOverrideDelegate.set { overrideCalls.add(Unit) }
-
-        handler.select(card, isUserInput = true)
-
-        assertThat(selectionHolder.selection.value).isEqualTo(card)
-        assertThat(overrideCalls.awaitItem()).isEqualTo(Unit)
-        overrideCalls.ensureAllEventsConsumed()
-        continueCoordinator.onContinueCalls.expectNoEvents()
-    }
-
     private fun runScenario(action: SheetAction, block: suspend Scenario.() -> Unit) = runTest {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
-        val onClickOverrideDelegate = OnClickDelegateOverrideImpl()
         Scenario(
-            handler = SavedRowTapHandler(action, selectionHolder, continueCoordinator, onClickOverrideDelegate),
+            handler = SavedRowTapHandler(action, selectionHolder, continueCoordinator),
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,
-            onClickOverrideDelegate = onClickOverrideDelegate,
         ).block()
         continueCoordinator.validate()
     }
@@ -81,6 +63,5 @@ internal class SavedRowTapHandlerTest {
         val handler: SavedRowTapHandler,
         val selectionHolder: DefaultEmbeddedSelectionHolder,
         val continueCoordinator: FakeSheetActivityContinueCoordinator,
-        val onClickOverrideDelegate: OnClickDelegateOverrideImpl,
     )
 }

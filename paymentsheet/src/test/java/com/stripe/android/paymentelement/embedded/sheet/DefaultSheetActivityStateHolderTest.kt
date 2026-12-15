@@ -25,6 +25,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttempt
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
@@ -69,6 +71,27 @@ internal class DefaultSheetActivityStateHolderTest {
     val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
         .around(closeFormInteractorRule)
         .around(coroutineScopeCleanupRule)
+
+    @Test
+    fun `wallet result analytics uses the attempt while preserving the saved selection`() = testScenario(
+        sheetAction = SheetAction.Confirm,
+        attempt = SheetAttempt(PaymentSelection.GooglePay, SheetAttempt.Origin.WalletButton),
+    ) {
+        val savedSelection = PaymentSelection.Saved(CARD_PAYMENT_METHOD)
+        selectionHolder.setSelection(savedSelection)
+
+        confirmationHandler.state.value = ConfirmationHandler.State.Complete(
+            ConfirmationHandler.Result.Failed(
+                cause = IllegalStateException("Wallet failed"),
+                message = "Something went wrong".resolvableString,
+                type = ConfirmationHandler.Result.Failed.ErrorType.Transaction(),
+            ),
+        )
+
+        assertThat(eventReporter.paymentFailureCalls.awaitItem().paymentSelection).isEqualTo(PaymentSelection.GooglePay)
+        assertThat(selectionHolder.selection.value).isEqualTo(savedSelection)
+        assertThat(stateHolder.state.value.error).isEqualTo("Something went wrong".resolvableString)
+    }
 
     @Test
     fun `clears confirmation error when another saved row is selected`() = testScenario {
@@ -737,6 +760,7 @@ internal class DefaultSheetActivityStateHolderTest {
         val onClickOverrideDelegate: OnClickOverrideDelegate,
         val navigator: EmbeddedNavigator,
         val primaryButtonExperiment: FakePrimaryButtonExperiment,
+        val eventReporter: FakeEventReporter,
     )
 
     private fun testScenario(
@@ -747,6 +771,7 @@ internal class DefaultSheetActivityStateHolderTest {
             EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
             EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
         },
+        attempt: SheetAttempt? = null,
         tapToAddHelper: FakeTapToAddHelper = FakeTapToAddHelper.noOp(),
         customerStateHolder: FakeCustomerStateHolder = FakeCustomerStateHolder(),
         launchMode: EmbeddedLaunchMode = EmbeddedLaunchMode.Form(
@@ -780,6 +805,7 @@ internal class DefaultSheetActivityStateHolderTest {
             selectionHolder = selectionHolder,
             configuration = config,
             sheetAction = sheetAction,
+            sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()).also { it.attempt = attempt },
             coroutineScope = viewModelScope,
             onClickDelegate = onClickOverrideDelegate,
             eventReporter = eventReporter,
@@ -814,6 +840,7 @@ internal class DefaultSheetActivityStateHolderTest {
             onClickOverrideDelegate = onClickOverrideDelegate,
             navigator = navigator,
             primaryButtonExperiment = primaryButtonExperiment,
+            eventReporter = eventReporter,
         ).block()
         primaryButtonExperiment.validate()
         eventReporter.experimentExposureCalls.ensureAllEventsConsumed()

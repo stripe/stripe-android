@@ -24,23 +24,25 @@ internal class SheetSubmitterTest {
         val expected = SheetAttempt(selection, SheetAttempt.Origin.PrimaryButton)
         assertThat(sheetAttemptHolder.attempt).isEqualTo(expected)
         assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(expected)
-        assertThat(selectionHolder.selection.value).isEqualTo(selection)
-        assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(expected.selection)
+        assertThat(selectionHolder.selection.value).isNull()
+        selectionHolder.setSelectionCalls.expectNoEvents()
         continueCoordinator.onContinueCalls.expectNoEvents()
     }
 
     @Test
-    fun `Confirm wallet submit selects the wallet before confirming`() = runScenario(
+    fun `Confirm wallet submit preserves the previous selection`() = runScenario(
         SheetAction.Confirm,
         initialSelection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
     ) {
+        val previous = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+
         submitter.submit(PaymentSelection.GooglePay, SheetAttempt.Origin.WalletButton)
 
         val expected = SheetAttempt(PaymentSelection.GooglePay, SheetAttempt.Origin.WalletButton)
         assertThat(sheetAttemptHolder.attempt).isEqualTo(expected)
         assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(expected)
-        assertThat(selectionHolder.selection.value).isEqualTo(PaymentSelection.GooglePay)
-        assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(expected.selection)
+        assertThat(selectionHolder.selection.value).isEqualTo(previous)
+        selectionHolder.setSelectionCalls.expectNoEvents()
         continueCoordinator.onContinueCalls.expectNoEvents()
     }
 
@@ -100,8 +102,6 @@ internal class SheetSubmitterTest {
             SheetAttempt(PaymentMethodFixtures.CARD_PAYMENT_SELECTION, SheetAttempt.Origin.PrimaryButton)
         )
         assertThat(eventReporter.pressConfirmButtonCalls.awaitItem())
-            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
-        assertThat(selectionHolder.setSelectionCalls.awaitItem())
             .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
     }
 

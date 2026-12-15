@@ -15,6 +15,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentsheet.CustomerStateHolder
@@ -71,6 +72,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     private val selectionHolder: EmbeddedSelectionHolder,
     private val configuration: EmbeddedPaymentElement.Configuration,
     private val sheetAction: SheetAction,
+    private val sheetAttemptHolder: SheetAttemptHolder,
     private val onClickDelegate: OnClickOverrideDelegate,
     private val eventReporter: EventReporter,
     private val primaryButtonExperiment: PrimaryButtonExperiment,
@@ -266,7 +268,10 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     ): SheetActivityStateHolder.State {
         return when (state) {
             is ConfirmationHandler.State.Complete -> {
-                eventReporter.reportPaymentResult(state.result, selectionHolder.selection.value)
+                eventReporter.reportPaymentResult(
+                    state.result,
+                    sheetAttemptHolder.attempt?.selection ?: selectionHolder.selection.value,
+                )
                 when (state.result) {
                     is ConfirmationHandler.Result.Succeeded -> copy(
                         processingState = PrimaryButtonProcessingState.Completed,
