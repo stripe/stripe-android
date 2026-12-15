@@ -18,6 +18,7 @@ import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -303,6 +304,7 @@ internal class PaymentOptionsWalletsInteractorTest {
         val linkAccountHolder = LinkAccountHolder(SavedStateHandle())
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val sheetSubmitter = DefaultSheetSubmitter(
+            sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
             sheetAction = SheetAction.Continue,
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,

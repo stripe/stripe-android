@@ -7,6 +7,8 @@ import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttempt
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -15,13 +17,15 @@ import org.junit.Test
 
 internal class SheetSubmitterTest {
     @Test
-    fun `Confirm primary submit selects and confirms its argument`() = runScenario(SheetAction.Confirm) {
+    fun `Confirm primary submit records and confirms its argument`() = runScenario(SheetAction.Confirm) {
         val selection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION
-        submitter.submit(selection)
+        submitter.submit(selection, SheetAttempt.Origin.PrimaryButton)
 
-        assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(selection)
+        val expected = SheetAttempt(selection, SheetAttempt.Origin.PrimaryButton)
+        assertThat(sheetAttemptHolder.attempt).isEqualTo(expected)
+        assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(expected)
         assertThat(selectionHolder.selection.value).isEqualTo(selection)
-        assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(selection)
+        assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(expected.selection)
         continueCoordinator.onContinueCalls.expectNoEvents()
     }
 
@@ -30,11 +34,13 @@ internal class SheetSubmitterTest {
         SheetAction.Confirm,
         initialSelection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
     ) {
-        submitter.submit(PaymentSelection.GooglePay)
+        submitter.submit(PaymentSelection.GooglePay, SheetAttempt.Origin.WalletButton)
 
-        assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(PaymentSelection.GooglePay)
+        val expected = SheetAttempt(PaymentSelection.GooglePay, SheetAttempt.Origin.WalletButton)
+        assertThat(sheetAttemptHolder.attempt).isEqualTo(expected)
+        assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(expected)
         assertThat(selectionHolder.selection.value).isEqualTo(PaymentSelection.GooglePay)
-        assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(PaymentSelection.GooglePay)
+        assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(expected.selection)
         continueCoordinator.onContinueCalls.expectNoEvents()
     }
 
@@ -43,11 +49,12 @@ internal class SheetSubmitterTest {
         SheetAction.Continue,
         initialSelection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
     ) {
-        submitter.submit(PaymentSelection.GooglePay)
+        submitter.submit(PaymentSelection.GooglePay, SheetAttempt.Origin.WalletButton)
 
         assertThat(continueCoordinator.onContinueCalls.awaitItem()).isEqualTo(Unit)
         assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(PaymentSelection.GooglePay)
         assertThat(selectionHolder.selection.value).isEqualTo(PaymentSelection.GooglePay)
+        assertThat(sheetAttemptHolder.attempt).isNull()
         confirmationHelper.confirmCalls.expectNoEvents()
     }
 
@@ -56,11 +63,12 @@ internal class SheetSubmitterTest {
         val selection = PaymentSelection.Saved(PaymentMethodFixtures.US_BANK_ACCOUNT)
         assertThat(selection.requiresConfirmation).isTrue()
 
-        submitter.submit(selection)
+        submitter.submit(selection, SheetAttempt.Origin.PrimaryButton)
 
         assertThat(continueCoordinator.onContinueCalls.awaitItem()).isEqualTo(Unit)
         assertThat(selectionHolder.setSelectionCalls.awaitItem()).isEqualTo(selection)
         assertThat(selectionHolder.selection.value).isEqualTo(selection)
+        assertThat(sheetAttemptHolder.attempt).isNull()
         confirmationHelper.confirmCalls.expectNoEvents()
     }
 
@@ -73,6 +81,7 @@ internal class SheetSubmitterTest {
 
         assertThat(calls.awaitItem()).isEqualTo(Unit)
         calls.ensureAllEventsConsumed()
+        assertThat(sheetAttemptHolder.attempt).isNull()
         confirmationHelper.confirmCalls.expectNoEvents()
         continueCoordinator.onContinueCalls.expectNoEvents()
     }
@@ -88,7 +97,7 @@ internal class SheetSubmitterTest {
         submitter.onPrimaryButtonClick()
 
         assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(
-            PaymentMethodFixtures.CARD_PAYMENT_SELECTION
+            SheetAttempt(PaymentMethodFixtures.CARD_PAYMENT_SELECTION, SheetAttempt.Origin.PrimaryButton)
         )
         assertThat(eventReporter.pressConfirmButtonCalls.awaitItem())
             .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
@@ -100,6 +109,7 @@ internal class SheetSubmitterTest {
     fun `form button without selection does not confirm or report event`() = runScenario(SheetAction.Confirm) {
         submitter.onPrimaryButtonClick()
 
+        assertThat(sheetAttemptHolder.attempt).isNull()
         confirmationHelper.confirmCalls.expectNoEvents()
         eventReporter.pressConfirmButtonCalls.expectNoEvents()
     }
@@ -124,14 +134,17 @@ internal class SheetSubmitterTest {
         initialSelection: PaymentSelection? = null,
         block: suspend Scenario.() -> Unit,
     ) = runTest {
-        val initialHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
+        val savedStateHandle = SavedStateHandle()
+        val initialHolder = DefaultEmbeddedSelectionHolder(savedStateHandle)
         initialHolder.setSelection(initialSelection)
         val selectionHolder = FakeSelectionHolder(initialHolder)
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val confirmationHelper = FakeSheetActivityConfirmationHelper()
         val onClickDelegate = OnClickDelegateOverrideImpl()
         val eventReporter = FakeEventReporter()
+        val sheetAttemptHolder = SheetAttemptHolder(savedStateHandle)
         val submitter = DefaultSheetSubmitter(
+            sheetAttemptHolder = sheetAttemptHolder,
             sheetAction = action,
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,
@@ -141,6 +154,7 @@ internal class SheetSubmitterTest {
         )
         Scenario(
             submitter = submitter,
+            sheetAttemptHolder = sheetAttemptHolder,
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,
             confirmationHelper = confirmationHelper,
@@ -166,6 +180,7 @@ internal class SheetSubmitterTest {
 
     private data class Scenario(
         val submitter: DefaultSheetSubmitter,
+        val sheetAttemptHolder: SheetAttemptHolder,
         val selectionHolder: FakeSelectionHolder,
         val continueCoordinator: FakeSheetActivityContinueCoordinator,
         val confirmationHelper: FakeSheetActivityConfirmationHelper,

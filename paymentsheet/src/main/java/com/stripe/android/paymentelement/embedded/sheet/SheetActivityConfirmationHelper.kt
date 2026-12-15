@@ -6,15 +6,15 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.toConfirmationOption
+import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.payments.core.injection.STATUS_BAR_COLOR
-import com.stripe.android.paymentsheet.model.PaymentSelection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Named
 
 internal interface SheetActivityConfirmationHelper {
-    fun confirm(selection: PaymentSelection)
+    fun confirm(attempt: SheetAttempt)
 }
 
 internal class DefaultSheetActivityConfirmationHelper @Inject constructor(
@@ -24,8 +24,8 @@ internal class DefaultSheetActivityConfirmationHelper @Inject constructor(
     @ViewModelScope private val coroutineScope: CoroutineScope,
     @Named(STATUS_BAR_COLOR) private val statusBarColor: Int?,
 ) : SheetActivityConfirmationHelper {
-    override fun confirm(selection: PaymentSelection) {
-        val confirmationOption = selection.toConfirmationOption(
+    override fun confirm(attempt: SheetAttempt) {
+        val confirmationOption = attempt.selection.toConfirmationOption(
             configuration = configuration.asCommonConfiguration(),
             linkConfiguration = paymentMethodMetadata.linkState?.configuration,
             cardFundingFilter = paymentMethodMetadata.cardFundingFilter,

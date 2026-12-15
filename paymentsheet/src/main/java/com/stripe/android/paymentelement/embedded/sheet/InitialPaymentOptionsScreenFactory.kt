@@ -12,6 +12,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineList
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedManageScreenInteractorFactory
@@ -209,7 +210,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             onClickOverride()
             return
         }
-        sheetSubmitter.submit(selectionHolder.selection.value)
+        sheetSubmitter.submit(selectionHolder.selection.value, SheetAttempt.Origin.PrimaryButton)
     }
 
     private fun createFormHelper(coroutineScope: CoroutineScope): FormHelper {

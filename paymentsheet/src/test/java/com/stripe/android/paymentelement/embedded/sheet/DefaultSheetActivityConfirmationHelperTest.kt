@@ -7,6 +7,7 @@ import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
+import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.testing.CoroutineTestRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -17,7 +18,7 @@ internal class DefaultSheetActivityConfirmationHelperTest {
     val coroutineTestRule = CoroutineTestRule()
 
     @Test
-    fun `confirms the selection with the existing confirmation arguments`() = runTest {
+    fun `confirms the attempt selection with the existing confirmation arguments`() = runTest {
         val confirmationHandler = FakeConfirmationHandler()
         val metadata = PaymentMethodMetadataFactory.create()
         val configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build()
@@ -30,7 +31,7 @@ internal class DefaultSheetActivityConfirmationHelperTest {
         )
 
         confirmationHelper.confirm(
-            PaymentMethodFixtures.CARD_PAYMENT_SELECTION
+            SheetAttempt(PaymentMethodFixtures.CARD_PAYMENT_SELECTION, SheetAttempt.Origin.PrimaryButton)
         )
 
         val args = confirmationHandler.startTurbine.awaitItem()

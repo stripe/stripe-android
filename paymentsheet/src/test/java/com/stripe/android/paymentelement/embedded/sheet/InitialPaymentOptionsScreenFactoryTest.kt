@@ -16,6 +16,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedManageScreenInteractorFactory
@@ -570,6 +571,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val sheetSubmitter = DefaultSheetSubmitter(
+            sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
             sheetAction = SheetAction.Continue,
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,

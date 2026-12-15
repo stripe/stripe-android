@@ -6,6 +6,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.SavedPaymentMethodMutator
 import com.stripe.android.paymentsheet.model.GooglePayButtonType
@@ -99,6 +100,6 @@ internal class PaymentOptionsWalletsInteractor(
 
     private fun onWalletPressed(selection: PaymentSelection) {
         if (!buttonsEnabled.value) return
-        sheetSubmitter.submit(selection)
+        sheetSubmitter.submit(selection, SheetAttempt.Origin.WalletButton)
     }
 }
