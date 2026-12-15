@@ -13,6 +13,7 @@ import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -255,6 +256,7 @@ class CreateFinancialConnectionsSessionTest {
                     hostedSurface = "payment_element",
                     onBehalfOf = onBehalfOf,
                     linkMode = null,
+                    verificationMethod = VerificationMethodParam.Automatic,
                     amount = amount,
                     currency = currency,
                     product = null,
@@ -290,6 +292,22 @@ class CreateFinancialConnectionsSessionTest {
     }
 
     @Test
+    fun `forDeferredIntent - given a verification method, sends it unchanged`() = runTest {
+        val params = createDeferredSessionParams(verificationMethod = VerificationMethodParam.Instant)
+
+        // The server receives instant, so it disables manual entry and microdeposits.
+        assertThat(params.verificationMethod).isEqualTo(VerificationMethodParam.Instant)
+    }
+
+    @Test
+    fun `forDeferredIntent - given no verification method, omits it instead of defaulting to automatic`() = runTest {
+        val params = createDeferredSessionParams(verificationMethod = null)
+
+        // A null param is dropped from the request, so the server applies its own default.
+        assertThat(params.verificationMethod).isNull()
+    }
+
+    @Test
     fun `forDeferredIntent - given repository throws exception, results in internal error failure`() {
         runTest {
             // Given
@@ -310,6 +328,7 @@ class CreateFinancialConnectionsSessionTest {
                     customerId = customerId,
                     onBehalfOf = onBehalfOf,
                     linkMode = null,
+                    verificationMethod = VerificationMethodParam.Automatic,
                     amount = amount,
                     currency = currency,
                     hostedSurface = "payment_element",
@@ -367,6 +386,36 @@ class CreateFinancialConnectionsSessionTest {
                 any()
             )
         ).doReturn(session())
+    }
+
+    /**
+     * Creates a deferred session with the given verification method and returns the params that
+     * were sent to the repository.
+     */
+    private suspend fun createDeferredSessionParams(
+        verificationMethod: VerificationMethodParam?,
+    ): CreateFinancialConnectionsSessionForDeferredPaymentParams {
+        givenCreateSessionWithDeferredIntentReturns { Result.success(linkedAccountSession) }
+
+        createFinancialConnectionsSession.forDeferredIntent(
+            apiConfiguration = DEFAULT_API_CONFIG,
+            elementsSessionId = "unique_id",
+            customerId = null,
+            hostedSurface = "payment_element",
+            onBehalfOf = null,
+            linkMode = null,
+            verificationMethod = verificationMethod,
+            amount = 1000,
+            currency = "usd",
+            product = null,
+        )
+
+        val paramsCaptor = argumentCaptor<CreateFinancialConnectionsSessionForDeferredPaymentParams>()
+        verify(stripeRepository).createFinancialConnectionsSessionForDeferredPayments(
+            params = paramsCaptor.capture(),
+            requestOptions = any(),
+        )
+        return paramsCaptor.firstValue
     }
 
     private suspend fun givenCreateSessionWithDeferredIntentReturns(

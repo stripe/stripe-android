@@ -26,6 +26,7 @@ import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodExtraParams
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
 import com.stripe.android.payments.bankaccount.CollectBankAccountForInstantDebitsLauncher
 import com.stripe.android.payments.bankaccount.CollectBankAccountLauncher
@@ -593,6 +594,7 @@ internal class USBankAccountFormViewModel @Inject internal constructor(
             name = name.value,
             email = email.value,
             elementsSessionContext = makeElementsSessionContext(),
+            verificationMethod = args.verificationMethod,
         )
     }
 
@@ -876,6 +878,8 @@ internal class USBankAccountFormViewModel @Inject internal constructor(
         val isPaymentFlow: Boolean,
         val stripeIntentId: String?,
         val clientSecret: String?,
+        // The verification method to send, unchanged, when collecting for a deferred intent.
+        val verificationMethod: VerificationMethodParam?,
         val apiConfiguration: ApiConfiguration.State,
         val onBehalfOf: String?,
         val savedPaymentMethod: PaymentSelection.New.USBankAccount?,

@@ -26,6 +26,7 @@ import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodExtraParams
 import com.stripe.android.model.PaymentMethodOptionsParams
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
 import com.stripe.android.payments.bankaccount.CollectBankAccountLauncher
 import com.stripe.android.payments.bankaccount.navigation.CollectBankAccountResponseInternal
@@ -86,6 +87,7 @@ class USBankAccountFormViewModelTest {
         isPaymentFlow = true,
         stripeIntentId = "id_12345",
         clientSecret = "pi_12345_secret_54321",
+        verificationMethod = null,
         onBehalfOf = "on_behalf_of_id",
         savedPaymentMethod = null,
         shippingDetails = null,
@@ -973,6 +975,7 @@ class USBankAccountFormViewModelTest {
                         incentiveEligibilitySession = null,
                         allowRedisplay = ElementsSessionContext.AllowRedisplay.Unspecified,
                     ),
+                    verificationMethod = null,
                 )
             ),
             elementsSessionId = any(),
@@ -1023,12 +1026,41 @@ class USBankAccountFormViewModelTest {
                         incentiveEligibilitySession = null,
                         allowRedisplay = ElementsSessionContext.AllowRedisplay.Unspecified,
                     ),
+                    verificationMethod = null,
                 )
             ),
             elementsSessionId = any(),
             customerId = anyOrNull(),
             onBehalfOf = any(),
         )
+    }
+
+    @Test
+    fun `Passes configured verification method when collecting bank account for deferred payment`() = runTest {
+        val viewModel = createViewModel(
+            defaultArgs.copy(
+                clientSecret = null,
+                verificationMethod = VerificationMethodParam.Instant,
+            )
+        )
+
+        viewModel.collectBankAccountLauncher = mockCollectBankAccountLauncher
+
+        viewModel.handlePrimaryButtonClick()
+
+        val configurationCaptor = argumentCaptor<CollectBankAccountConfiguration>()
+        verify(mockCollectBankAccountLauncher).presentWithDeferredPayment(
+            publishableKey = any(),
+            stripeAccountId = anyOrNull(),
+            configuration = configurationCaptor.capture(),
+            elementsSessionId = any(),
+            customerId = anyOrNull(),
+            onBehalfOf = anyOrNull(),
+            amount = anyOrNull(),
+            currency = anyOrNull(),
+        )
+        val configuration = configurationCaptor.firstValue as CollectBankAccountConfiguration.USBankAccountInternal
+        assertThat(configuration.verificationMethod).isEqualTo(VerificationMethodParam.Instant)
     }
 
 //    @Test
@@ -1197,6 +1229,7 @@ class USBankAccountFormViewModelTest {
                         incentiveEligibilitySession = null,
                         allowRedisplay = ElementsSessionContext.AllowRedisplay.Unspecified,
                     ),
+                    verificationMethod = null,
                 )
             ),
         )

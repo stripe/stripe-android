@@ -113,6 +113,7 @@ internal class CustomerSheetScreenshotTest {
         isPaymentFlow = false,
         stripeIntentId = null,
         clientSecret = null,
+        verificationMethod = null,
         shippingDetails = null,
         draftPaymentSelection = null,
         hostedSurface = CollectBankAccountLauncher.HOSTED_SURFACE_CUSTOMER_SHEET,

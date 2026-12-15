@@ -13,6 +13,7 @@ import com.stripe.android.model.FinancialConnectionsSession
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
 import com.stripe.android.payments.bankaccount.domain.AttachFinancialConnectionsSession
 import com.stripe.android.payments.bankaccount.domain.CreateFinancialConnectionsSession
@@ -170,6 +171,42 @@ class CollectBankAccountViewModelTest {
                     elementsSessionContext = null,
                     preCollectedConsent = null,
                     themeMode = themeMode,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `init - when deferred payment configures a verification method, creates the session with it`() = runTest {
+        val viewEffect = MutableSharedFlow<CollectBankAccountViewEffect>()
+        viewEffect.test {
+            // Given a session stub that only matches when instant is passed through
+            givenCreateAccountSessionForDeferredPaymentsReturns(
+                result = Result.success(financialConnectionsSession),
+                verificationMethod = VerificationMethodParam.Instant,
+            )
+
+            // When
+            buildViewModel(
+                viewEffect,
+                deferredPaymentIntentConfiguration().copy(
+                    configuration = CollectBankAccountConfiguration.USBankAccountInternal(
+                        name = name,
+                        email = email,
+                        elementsSessionContext = null,
+                        verificationMethod = VerificationMethodParam.Instant,
+                    ),
+                ),
+            )
+
+            // Then
+            assertThat(awaitItem()).isEqualTo(
+                OpenConnectionsFlow(
+                    apiConfiguration = apiConfiguration,
+                    financialConnectionsSessionSecret = financialConnectionsSession.clientSecret!!,
+                    elementsSessionContext = null,
+                    preCollectedConsent = null,
+                    themeMode = ThemeMode.Automatic,
                 )
             )
         }
@@ -566,7 +603,8 @@ class CollectBankAccountViewModelTest {
     }
 
     private fun givenCreateAccountSessionForDeferredPaymentsReturns(
-        result: Result<FinancialConnectionsSession>
+        result: Result<FinancialConnectionsSession>,
+        verificationMethod: VerificationMethodParam? = VerificationMethodParam.Automatic,
     ) {
         createFinancialConnectionsSession.stub {
             on {
@@ -576,6 +614,7 @@ class CollectBankAccountViewModelTest {
                     customerId = "customer_id",
                     onBehalfOf = "on_behalf_of_id",
                     linkMode = null,
+                    verificationMethod = verificationMethod,
                     amount = 1000,
                     currency = "usd",
                     hostedSurface = "payment_element",
@@ -596,6 +635,7 @@ class CollectBankAccountViewModelTest {
                     customerId = "customer_id",
                     onBehalfOf = "on_behalf_of_id",
                     linkMode = null,
+                    verificationMethod = VerificationMethodParam.Automatic,
                     amount = null,
                     currency = null,
                     hostedSurface = "payment_element",

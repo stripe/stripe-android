@@ -50,6 +50,7 @@ import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodUpdateParams
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.networking.StripeRepository
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
@@ -886,6 +887,9 @@ internal class CustomerSheetViewModel(
             isPaymentFlow = false,
             stripeIntentId = stripeIntent?.id,
             clientSecret = stripeIntent?.clientSecret,
+            // Customer Sheet never uses a Checkout Session, so its deferred setups always use automatic.
+            // SetupIntents with a client secret ignore this value.
+            verificationMethod = VerificationMethodParam.Automatic,
             shippingDetails = null,
             draftPaymentSelection = null,
             onMandateTextChanged = { mandate, showAbove ->

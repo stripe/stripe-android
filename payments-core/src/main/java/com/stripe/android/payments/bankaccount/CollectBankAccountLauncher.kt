@@ -12,6 +12,7 @@ import com.stripe.android.core.reactnative.registerForReactNativeActivityResult
 import com.stripe.android.financialconnections.ElementsSessionContext
 import com.stripe.android.financialconnections.FinancialConnectionsPreCollectedConsent
 import com.stripe.android.financialconnections.ThemeMode
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.payments.bankaccount.navigation.CollectBankAccountContract
 import com.stripe.android.payments.bankaccount.navigation.CollectBankAccountResult
 import com.stripe.android.payments.bankaccount.navigation.CollectBankAccountResultInternal
@@ -191,12 +192,18 @@ sealed interface CollectBankAccountConfiguration : Parcelable {
         val email: String?
     ) : CollectBankAccountConfiguration
 
+    /**
+     * @param verificationMethod the verification method to send, unchanged, when collecting for a
+     * deferred intent. Null omits it, so the server applies its own default. PaymentIntents and
+     * SetupIntents ignore it, since the server applies the intent's own verification method.
+     */
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     @Parcelize
     data class USBankAccountInternal(
         val name: String,
         val email: String?,
         val elementsSessionContext: ElementsSessionContext?,
+        val verificationMethod: VerificationMethodParam?,
     ) : Parcelable, CollectBankAccountConfiguration
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)

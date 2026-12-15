@@ -6,6 +6,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.LinkMode
 import com.stripe.android.model.PaymentMethod
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.payments.financialconnections.FinancialConnectionsAvailability
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
@@ -29,6 +30,8 @@ import kotlinx.coroutines.flow.update
  * @param isPaymentFlow whether or not the USBankAccount is being used for payment.
  * @param stripeIntentId the [StripeIntent] id.
  * @param clientSecret the client secret.
+ * @param verificationMethod the verification method to send when collecting for a deferred intent:
+ * a Checkout Session's server-provided value, or automatic for a true deferred intent. Null omits it.
  * @param shippingDetails the shipping details for this transaction.
  * @param draftPaymentSelection the draft payment information before the customer has confirmed it.
  * @param onMandateTextChanged emitted when the mandate text has been updated, this updated text
@@ -55,6 +58,7 @@ internal class USBankAccountFormArguments(
     val isPaymentFlow: Boolean,
     val stripeIntentId: String?,
     val clientSecret: String?,
+    val verificationMethod: VerificationMethodParam?,
     val hostedSurface: String,
     val themeMode: PaymentSheet.ThemeMode,
     val shippingDetails: AddressDetails?,
