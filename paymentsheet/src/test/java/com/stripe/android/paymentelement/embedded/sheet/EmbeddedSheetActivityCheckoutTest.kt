@@ -11,6 +11,7 @@ import androidx.test.espresso.Espresso
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkouttesting.checkoutUpdate
 import com.stripe.android.common.model.PaymentMethodRemovePermission
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
@@ -28,6 +29,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.R
@@ -429,18 +432,20 @@ internal class EmbeddedSheetActivityCheckoutTest {
                     productUsage = setOf("EmbeddedPaymentElement"),
                     paymentElementCallbackIdentifier = "EmbeddedSheetActivityCheckoutTestCallbackIdentifier",
                     statusBarColor = null,
-                    selection = PaymentSelection.Saved(selectedCard),
-                    previousNewSelections = Bundle(),
-                    customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
-                        paymentMethods = paymentMethods,
-                    ),
-                    linkAccountInfo = LinkAccountUpdate.Value(null),
-                    promotions = emptyList(),
                     launchMode = EmbeddedLaunchMode.Manage,
-                    presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                        paymentMethodMetadata = checkoutPaymentMethodMetadata(),
+                    source = SheetSource.Loaded(
+                        metadata = checkoutPaymentMethodMetadata(),
                         configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
-                            .build(),
+                            .build().asCommonConfiguration(),
+                        initialState = SheetInitialState(
+                            selection = PaymentSelection.Saved(selectedCard),
+                            previousNewSelections = Bundle(),
+                            customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+                                paymentMethods = paymentMethods,
+                            ),
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            promotions = emptyList(),
+                        ),
                     ),
                 ),
             )

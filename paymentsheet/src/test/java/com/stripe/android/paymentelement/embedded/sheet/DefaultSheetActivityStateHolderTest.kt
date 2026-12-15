@@ -6,6 +6,7 @@ import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.core.strings.resolvableString
@@ -803,7 +804,7 @@ internal class DefaultSheetActivityStateHolderTest {
         val stateHolder = DefaultSheetActivityStateHolder(
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
-            configuration = config,
+            configuration = config.asCommonConfiguration(),
             sheetAction = sheetAction,
             sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()).also { it.attempt = attempt },
             coroutineScope = viewModelScope,
@@ -834,13 +835,13 @@ internal class DefaultSheetActivityStateHolderTest {
         )
 
         Scenario(
+            eventReporter = eventReporter,
             selectionHolder = selectionHolder,
             stateHolder = stateHolder,
             confirmationHandler = confirmationHandler,
             onClickOverrideDelegate = onClickOverrideDelegate,
             navigator = navigator,
             primaryButtonExperiment = primaryButtonExperiment,
-            eventReporter = eventReporter,
         ).block()
         primaryButtonExperiment.validate()
         eventReporter.experimentExposureCalls.ensureAllEventsConsumed()

@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.LinkAccountHolder
@@ -24,6 +25,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.previousNewSelection
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
@@ -61,6 +64,30 @@ internal class DefaultEmbeddedSheetLauncherTest {
     val ruleChain: RuleChain = RuleChain
         .outerRule(coroutineScopeCleanupRule)
         .around(PaymentConfigurationTestRule(applicationContext))
+
+    @Test
+    fun `loaded source carries converted configuration and primary button label`() = testScenario {
+        val configuration = EmbeddedConfigurationFactory.create(primaryButtonLabel = "Choose this method")
+        val metadata = PaymentMethodMetadataFactory.create()
+        val selection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION
+        val customer = createCustomerState()
+
+        sheetLauncher.launchPaymentOptions(
+            paymentMethodMetadata = metadata,
+            customerState = customer,
+            selection = selection,
+            configuration = configuration,
+        )
+
+        val args = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
+        val source = args.source as SheetSource.Loaded
+        assertThat(source.metadata).isEqualTo(metadata)
+        assertThat(source.configuration).isEqualTo(configuration.asCommonConfiguration())
+        assertThat(source.configuration.primaryButtonLabel).isEqualTo("Choose this method")
+        assertThat(source.initialState.selection).isEqualTo(selection)
+        assertThat(source.initialState.customerState).isEqualTo(customer)
+        assertThat(source.initialState.previousNewSelections).isSameInstanceAs(selectionHolder.previousNewSelections)
+    }
 
     @Test
     fun `launchForm passes Continue action`() = testScenario {
@@ -126,18 +153,20 @@ internal class DefaultEmbeddedSheetLauncherTest {
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",
             statusBarColor = null,
-            selection = null,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
-            promotions = listOf(promotion),
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = code,
             ),
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
                 configuration = EmbeddedConfigurationFactory.create(
                     formSheetAction = EmbeddedPaymentElement.FormSheetAction.Confirm,
+                ).asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = null,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = LinkAccountUpdate.Value(null),
+                    promotions = listOf(promotion),
                 ),
             ),
         )
@@ -172,7 +201,8 @@ internal class DefaultEmbeddedSheetLauncherTest {
             promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
-        assertThat(launchCall.selection).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val launchedState = (launchCall.source as SheetSource.Loaded).initialState
+        assertThat(launchedState.selection).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
     }
 
     @Test
@@ -189,7 +219,8 @@ internal class DefaultEmbeddedSheetLauncherTest {
             promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
-        assertThat(launchCall.selection).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val launchedState = (launchCall.source as SheetSource.Loaded).initialState
+        assertThat(launchedState.selection).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
     }
 
     @Test
@@ -205,7 +236,8 @@ internal class DefaultEmbeddedSheetLauncherTest {
             promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
-        assertThat(launchCall.selection).isNull()
+        val launchedState = (launchCall.source as SheetSource.Loaded).initialState
+        assertThat(launchedState.selection).isNull()
     }
 
     @Test
@@ -221,7 +253,8 @@ internal class DefaultEmbeddedSheetLauncherTest {
             promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
-        assertThat(launchCall.selection).isNull()
+        val launchedState = (launchCall.source as SheetSource.Loaded).initialState
+        assertThat(launchedState.selection).isNull()
     }
 
     @Test
@@ -473,16 +506,18 @@ internal class DefaultEmbeddedSheetLauncherTest {
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",
             statusBarColor = null,
-            selection = PaymentSelection.GooglePay,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = LinkAccountUpdate.Value(null),
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.Manage,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
                 configuration = EmbeddedConfigurationFactory.create(
                     formSheetAction = EmbeddedPaymentElement.FormSheetAction.Confirm,
+                ).asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = PaymentSelection.GooglePay,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = LinkAccountUpdate.Value(null),
+                    promotions = emptyList(),
                 ),
             ),
         )
@@ -687,16 +722,18 @@ internal class DefaultEmbeddedSheetLauncherTest {
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",
             statusBarColor = null,
-            selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountInfo,
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
                 configuration = EmbeddedConfigurationFactory.create(
                     formSheetAction = EmbeddedPaymentElement.FormSheetAction.Confirm,
+                ).asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountInfo,
+                    promotions = emptyList(),
                 ),
             ),
         )
@@ -785,8 +822,9 @@ internal class DefaultEmbeddedSheetLauncherTest {
             configuration = EmbeddedConfigurationFactory.create(),
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
+        val launchedState = (launchCall.source as SheetSource.Loaded).initialState
 
-        assertThat(launchCall.previousNewSelections.previousNewSelection("cashapp"))
+        assertThat(launchedState.previousNewSelections.previousNewSelection("cashapp"))
             .isEqualTo(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
     }
 

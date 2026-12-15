@@ -22,6 +22,7 @@ import androidx.test.espresso.Espresso.onIdle
 import androidx.test.espresso.Espresso.pressBack
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkouttesting.checkoutUpdate
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
@@ -36,6 +37,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetActivity
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
 import com.stripe.android.paymentsheet.createCustomerState
@@ -299,17 +302,19 @@ internal class EmbeddedSheetActivityTest {
                     productUsage = setOf("EmbeddedPaymentElement"),
                     statusBarColor = null,
                     paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",
-                    selection = selection,
-                    previousNewSelections = Bundle(),
-                    customerState = createCustomerState(paymentMethods = emptyList()),
-                    linkAccountInfo = LinkAccountUpdate.Value(null),
-                    promotions = emptyList(),
                     launchMode = EmbeddedLaunchMode.Form(
                         selectedPaymentMethodCode = selectedPaymentMethodCode,
                     ),
-                    presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                        paymentMethodMetadata = paymentMethodMetadata,
-                        configuration = configuration,
+                    source = SheetSource.Loaded(
+                        metadata = paymentMethodMetadata,
+                        configuration = configuration.asCommonConfiguration(),
+                        initialState = SheetInitialState(
+                            selection = selection,
+                            previousNewSelections = Bundle(),
+                            customerState = createCustomerState(paymentMethods = emptyList()),
+                            linkAccountInfo = LinkAccountUpdate.Value(null),
+                            promotions = emptyList(),
+                        ),
                     ),
                 ),
             )

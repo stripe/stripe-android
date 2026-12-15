@@ -3,12 +3,12 @@ package com.stripe.android.paymentelement.embedded.sheet
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.common.di.ElementsSessionClientParamsModule
+import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.googlepaylauncher.injection.GooglePayLauncherModule
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.PaymentMethodMessagePromotion
-import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.confirmation.gpay.GooglePayPaymentDataUpdateNoOpModule
 import com.stripe.android.paymentelement.confirmation.injection.ExtendedPaymentElementConfirmationModule
@@ -58,7 +58,7 @@ internal interface EmbeddedSheetComponent {
             @BindsInstance
             @Named(STATUS_BAR_COLOR)
             statusBarColor: Int?,
-            @BindsInstance configuration: EmbeddedPaymentElement.Configuration,
+            @BindsInstance configuration: CommonConfiguration,
             @BindsInstance
             @Named(PRODUCT_USAGE)
             productUsage: Set<String>,

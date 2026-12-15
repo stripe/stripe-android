@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
@@ -147,7 +148,7 @@ internal class FormActivityScreenShotTest {
         val stateHolder = DefaultSheetActivityStateHolder(
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
-            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration,
+            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),
             sheetAction = SheetAction.Confirm,
             sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
             coroutineScope = TestScope(UnconfinedTestDispatcher()),
@@ -231,7 +232,7 @@ internal class FormActivityScreenShotTest {
         val stateHolder = DefaultSheetActivityStateHolder(
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
-            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration,
+            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),
             sheetAction = SheetAction.Confirm,
             sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
             coroutineScope = TestScope(UnconfinedTestDispatcher()),

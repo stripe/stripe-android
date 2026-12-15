@@ -1,7 +1,6 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import android.content.Intent
-import android.os.Bundle
 import androidx.activity.result.ActivityResultCaller
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -11,12 +10,16 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialStateFactory
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.testing.CoroutineTestRule
@@ -39,6 +42,30 @@ internal class EmbeddedSheetActivityCoordinatorTest {
 
     @get:Rule
     val coroutineTestRule = CoroutineTestRule(UnconfinedTestDispatcher())
+
+    @Test
+    fun `loading to loaded uses initial state from the new intent`() = runScenario {
+        val loadingState = (args.source as SheetSource.HostLoading).initialState
+        val loadedSource = createReadyState().copy(
+            initialState = SheetInitialStateFactory.create(
+                selection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
+                customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(paymentMethods = emptyList()),
+                linkAccountInfo = LinkAccountUpdate.Value(
+                    account = null,
+                    lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
+                ),
+            ),
+        )
+        assertThat(loadingState.selection).isNull()
+        assertThat(loadingState.linkAccountInfo).isNotEqualTo(loadedSource.initialState.linkAccountInfo)
+
+        coordinator.handleNewIntent(createIntent(createArgs(source = loadedSource)))
+
+        assertThat(initialPresentation.onDestroyCalls.awaitItem()).isEqualTo(Unit)
+        val call = presentationFactory.createCalls.awaitItem()
+        assertThat((call.args.source as SheetSource.Loaded).initialState).isSameInstanceAs(loadedSource.initialState)
+        assertThat(readyPresentation.registerCalls.awaitItem()).isEqualTo(Unit)
+    }
 
     @Test
     fun `construction creates the presentation`() = runScenario {
@@ -88,7 +115,7 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     @Test
     fun `valid loading to ready transition replaces and registers presentation`() = runScenario {
         val readyArgs = createArgs(
-            presentationState = createReadyState(),
+            source = createReadyState(),
             callbackIdentifier = "updated_callback_identifier",
         )
         val readyIntent = createIntent(readyArgs)
@@ -110,7 +137,7 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     @Test
     fun `valid loading to failed transition replaces and registers failed presentation`() = runScenario {
         val failedArgs = createArgs(
-            presentationState = EmbeddedActivityArgs.PresentationState.Failed,
+            source = SheetSource.Failed,
         )
         val failedIntent = createIntent(failedArgs)
 
@@ -132,7 +159,7 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     @Test
     fun `failed presentation has no appearance`() = runScenario(
         initialArgs = createArgs(
-            presentationState = EmbeddedActivityArgs.PresentationState.Failed,
+            source = SheetSource.Failed,
         ),
     ) {
         assertThat(coordinator.appearance).isNull()
@@ -141,25 +168,29 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     @Test
     fun `loading uses configured appearance`() = runScenario(
         initialArgs = createArgs(
-            presentationState = EmbeddedActivityArgs.PresentationState.Loading(
+            source = SheetSource.HostLoading(
                 PaymentSheet.Appearance(
                     colorsLight = PaymentSheet.Colors.Builder.light().surface(0xFF123456.toInt()).build(),
                 ),
+                initialState = SheetInitialStateFactory.create(),
             ),
         ),
     ) {
-        val loadingState = args.presentationState as EmbeddedActivityArgs.PresentationState.Loading
+        val loadingState = args.source as SheetSource.HostLoading
         assertThat(coordinator.appearance).isSameInstanceAs(loadingState.appearance)
     }
 
     @Test
     fun `ready transition applies configured appearance`() = runScenario(
         initialArgs = createArgs(
-            presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+            source = SheetSource.HostLoading(
+                appearance = PaymentSheet.Appearance(),
+                initialState = SheetInitialStateFactory.create(),
+            ),
         ),
     ) {
         val readyState = createReadyState()
-        val readyArgs = createArgs(presentationState = readyState)
+        val readyArgs = createArgs(source = readyState)
         coordinator.handleNewIntent(createIntent(readyArgs))
 
         assertThat(initialPresentation.onDestroyCalls.awaitItem()).isEqualTo(Unit)
@@ -178,7 +209,10 @@ internal class EmbeddedSheetActivityCoordinatorTest {
         assertTransitionIgnored(
             createIntent(
                 createArgs(
-                    presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+                    source = SheetSource.HostLoading(
+                        appearance = PaymentSheet.Appearance(),
+                        initialState = SheetInitialStateFactory.create(),
+                    ),
                 )
             )
         )
@@ -189,7 +223,7 @@ internal class EmbeddedSheetActivityCoordinatorTest {
         assertTransitionIgnored(
             createIntent(
                 createArgs(
-                    presentationState = createReadyState(),
+                    source = createReadyState(),
                     launchMode = EmbeddedLaunchMode.Manage,
                 )
             )
@@ -198,10 +232,10 @@ internal class EmbeddedSheetActivityCoordinatorTest {
 
     @Test
     fun `ready coordinator ignores later ready intent`() = runScenario(
-        initialArgs = createArgs(presentationState = createReadyState()),
+        initialArgs = createArgs(source = createReadyState()),
     ) {
         assertTransitionIgnored(
-            createIntent(createArgs(presentationState = createReadyState()))
+            createIntent(createArgs(source = createReadyState()))
         )
     }
 
@@ -210,13 +244,16 @@ internal class EmbeddedSheetActivityCoordinatorTest {
         activity.finish()
 
         assertTransitionIgnored(
-            createIntent(createArgs(presentationState = createReadyState()))
+            createIntent(createArgs(source = createReadyState()))
         )
     }
 
     private fun runScenario(
         initialArgs: EmbeddedActivityArgs = createArgs(
-            presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+            source = SheetSource.HostLoading(
+                appearance = PaymentSheet.Appearance(),
+                initialState = SheetInitialStateFactory.create(),
+            ),
         ),
         block: suspend Scenario.() -> Unit,
     ) = runTest {
@@ -292,10 +329,10 @@ internal class EmbeddedSheetActivityCoordinatorTest {
             activityResultCaller: ActivityResultCaller,
         ): EmbeddedSheetPresentation {
             createCalls.add(CreateCall(activity, args, activityResultCaller))
-            return when (args.presentationState) {
-                is EmbeddedActivityArgs.PresentationState.Loading -> initialPresentation
-                is EmbeddedActivityArgs.PresentationState.Ready -> readyPresentation
-                EmbeddedActivityArgs.PresentationState.Failed -> failedPresentation
+            return when (args.source) {
+                is SheetSource.HostLoading -> initialPresentation
+                is SheetSource.Loaded -> readyPresentation
+                SheetSource.Failed -> failedPresentation
             }
         }
 
@@ -351,13 +388,16 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     private companion object {
         const val CONTENT_TEST_TAG = "coordinator_content"
 
-        fun createReadyState() = EmbeddedActivityArgs.PresentationState.Ready(
-            paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
-            configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build(),
+        fun createReadyState() = SheetSource.Loaded(
+            metadata = PaymentMethodMetadataFactory.create(),
+            configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+                .build()
+                .asCommonConfiguration(),
+            initialState = SheetInitialStateFactory.create(),
         )
 
         fun createArgs(
-            presentationState: EmbeddedActivityArgs.PresentationState,
+            source: SheetSource,
             launchMode: EmbeddedLaunchMode = EmbeddedLaunchMode.PaymentOptions,
             callbackIdentifier: String = "callback_identifier",
         ): EmbeddedActivityArgs {
@@ -366,13 +406,8 @@ internal class EmbeddedSheetActivityCoordinatorTest {
                 productUsage = setOf("EmbeddedPaymentElement"),
                 paymentElementCallbackIdentifier = callbackIdentifier,
                 statusBarColor = null,
-                selection = null,
-                previousNewSelections = Bundle(),
-                customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE,
-                linkAccountInfo = LinkAccountUpdate.Value(null),
-                promotions = emptyList(),
                 launchMode = launchMode,
-                presentationState = presentationState,
+                source = source,
             )
         }
 

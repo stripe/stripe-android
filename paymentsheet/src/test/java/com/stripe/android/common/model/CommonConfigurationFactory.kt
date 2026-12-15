@@ -28,6 +28,7 @@ internal object CommonConfigurationFactory {
         opensCardScannerAutomatically: Boolean = false,
         userOverrideCountry: String? = null,
         appearance: PaymentSheet.Appearance = PaymentSheet.Appearance(),
+        primaryButtonLabel: String? = null,
         allowedCardFundingTypes: List<CardFundingType> = CardFundingType.entries,
         useRemoteMobileSession: Boolean = false,
     ): CommonConfiguration = CommonConfiguration(
@@ -51,6 +52,7 @@ internal object CommonConfigurationFactory {
         opensCardScannerAutomatically = opensCardScannerAutomatically,
         userOverrideCountry = userOverrideCountry,
         appearance = appearance,
+        primaryButtonLabel = primaryButtonLabel,
         allowedCardFundingTypes = allowedCardFundingTypes,
     )
 }

@@ -6,6 +6,7 @@ import app.cash.turbine.Turbine
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
@@ -367,7 +368,7 @@ internal class DefaultVerticalModeFormInteractorTest {
         val stateHolder = DefaultSheetActivityStateHolder(
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
-            configuration = configuration,
+            configuration = configuration.asCommonConfiguration(),
             sheetAction = when (configuration.formSheetAction) {
                 EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
                 EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue

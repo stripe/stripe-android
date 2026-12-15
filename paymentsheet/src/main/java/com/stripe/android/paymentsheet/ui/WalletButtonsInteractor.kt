@@ -421,7 +421,8 @@ internal class DefaultWalletButtonsInteractor constructor(
                     confirmationState?.let { state ->
                         Arguments(
                             linkEmail = linkEmail,
-                            configuration = state.configuration.asCommonConfiguration(),
+                            // The label affects presentation, not wallet setup.
+                            configuration = state.configuration.asCommonConfiguration().copy(primaryButtonLabel = null),
                             paymentMethodMetadata = state.paymentMethodMetadata,
                             appearance = state.configuration.appearance,
                             paymentSelection = state.selection,

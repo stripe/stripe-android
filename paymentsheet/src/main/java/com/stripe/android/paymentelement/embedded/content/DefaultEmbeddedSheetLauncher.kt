@@ -4,6 +4,7 @@ import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.ActivityResultLauncher
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.PaymentMethodMessagePromotion
@@ -16,6 +17,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedResultCallbackHelper
 import com.stripe.android.paymentelement.embedded.EmbeddedRowSelectionImmediateActionHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.linkAccountInfoOrNull
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
@@ -175,17 +178,19 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = currentSelection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = listOfNotNull(promotion),
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = code,
             ),
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = configuration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = configuration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = currentSelection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                    promotions = listOfNotNull(promotion),
+                ),
             ),
         )
         activityLauncher.launch(args)
@@ -213,15 +218,17 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.Manage,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = configuration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = configuration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                    promotions = emptyList(),
+                ),
             ),
         )
         activityLauncher.launch(args)
@@ -246,15 +253,17 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = configuration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = configuration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                    promotions = emptyList(),
+                ),
             ),
         )
         activityLauncher.launch(args)

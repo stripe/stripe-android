@@ -1,7 +1,6 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import android.app.Application
-import android.os.Bundle
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onIdle
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
@@ -19,6 +19,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialStateFactory
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.ui.SHEET_LOADING_TEST_TAG
@@ -49,7 +51,7 @@ internal class LoadingEmbeddedSheetActivityTest {
 
     @Test
     fun `loading without state survives recreation and can be cancelled`() = launch(
-        presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+        source = createHostLoadingSource(),
     ) { scenario ->
         composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
         scenario.recreate()
@@ -66,13 +68,13 @@ internal class LoadingEmbeddedSheetActivityTest {
 
     @Test
     fun `failed intent closes loading sheet without state`() = launch(
-        presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+        source = createHostLoadingSource(),
     ) { scenario ->
         composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
         val failedIntent = EmbeddedSheetContract.createIntent(
             applicationContext,
             createArgs(
-                presentationState = EmbeddedActivityArgs.PresentationState.Failed,
+                source = SheetSource.Failed,
             ),
         )
 
@@ -89,7 +91,7 @@ internal class LoadingEmbeddedSheetActivityTest {
 
     @Test
     fun `failed initial intent closes sheet without state`() = launch(
-        presentationState = EmbeddedActivityArgs.PresentationState.Failed,
+        source = SheetSource.Failed,
     ) { scenario ->
         val result = EmbeddedSheetContract.parseResult(scenario.result.resultCode, scenario.result.resultData)
         assertThat(result).isInstanceOf<EmbeddedActivityResult.Error>()
@@ -101,7 +103,7 @@ internal class LoadingEmbeddedSheetActivityTest {
 
     @Test
     fun `loading renders and cancellation returns PaymentOptions`() = launch(
-        presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+        source = createHostLoadingSource(),
     ) { scenario ->
         composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
 
@@ -120,7 +122,7 @@ internal class LoadingEmbeddedSheetActivityTest {
 
     @Test
     fun `recreated loading activity remains loading`() = launch(
-        presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+        source = createHostLoadingSource(),
     ) { scenario ->
         composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertIsDisplayed()
 
@@ -135,16 +137,19 @@ internal class LoadingEmbeddedSheetActivityTest {
 
     @Test
     fun `ready intent updates loading content without replacing composition and survives recreation`() = launch(
-        presentationState = EmbeddedActivityArgs.PresentationState.Loading(PaymentSheet.Appearance()),
+        source = createHostLoadingSource(),
     ) { scenario ->
         val readyIntent = EmbeddedSheetContract.createIntent(
             applicationContext,
             createArgs(
-                presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                    paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+                source = SheetSource.Loaded(
+                    metadata = PaymentMethodMetadataFactory.create(
                         paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
                     ),
-                    configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build(),
+                    configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+                        .build()
+                        .asCommonConfiguration(),
+                    initialState = createHostLoadingSource().initialState,
                 ),
             ),
         )
@@ -177,38 +182,40 @@ internal class LoadingEmbeddedSheetActivityTest {
         composeTestRule.onNodeWithTag(SHEET_LOADING_TEST_TAG).assertDoesNotExist()
     }
 
+    private fun createHostLoadingSource() = SheetSource.HostLoading(
+        appearance = PaymentSheet.Appearance(),
+        initialState = SheetInitialStateFactory.create(
+            linkAccountInfo = LinkAccountUpdate.Value(
+                account = null,
+                lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
+            ),
+        ),
+    )
+
     private fun launch(
-        presentationState: EmbeddedActivityArgs.PresentationState,
+        source: SheetSource,
         block: (ActivityScenario<EmbeddedSheetActivity>) -> Unit,
     ) {
         ActivityScenario.launchActivityForResult<EmbeddedSheetActivity>(
             EmbeddedSheetContract.createIntent(
                 context = applicationContext,
                 input = createArgs(
-                    presentationState = presentationState,
+                    source = source,
                 ),
             )
         ).use(block)
     }
 
     private fun createArgs(
-        presentationState: EmbeddedActivityArgs.PresentationState,
+        source: SheetSource,
     ): EmbeddedActivityArgs {
         return EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
             productUsage = setOf("EmbeddedPaymentElement"),
             statusBarColor = null,
             paymentElementCallbackIdentifier = "PaymentOptionsTestIdentifier",
-            selection = null,
-            previousNewSelections = Bundle(),
-            customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE,
-            linkAccountInfo = LinkAccountUpdate.Value(
-                account = null,
-                lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
-            ),
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = presentationState,
+            source = source,
         )
     }
 }

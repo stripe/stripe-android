@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.ui.LinkButtonTestTag
@@ -20,6 +21,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.PaymentOptionsItem
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
@@ -82,19 +85,9 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "HorizontalSavedPaymentOptionsWalletsTestIdentifier",
             statusBarColor = null,
-            selection = PaymentSelection.Saved(paymentMethod),
-            previousNewSelections = Bundle(),
-            customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
-                paymentMethods = listOf(paymentMethod),
-            ),
-            linkAccountInfo = LinkAccountUpdate.Value(
-                account = null,
-                lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
-            ),
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            source = SheetSource.Loaded(
+                metadata = PaymentMethodMetadataFactory.create(
                     paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
                     isGooglePayReady = isGooglePayReady,
                     linkState = LinkState(
@@ -103,7 +96,21 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
                         signupMode = null,
                     ),
                 ),
-                configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build(),
+                configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+                    .build()
+                    .asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = PaymentSelection.Saved(paymentMethod),
+                    previousNewSelections = Bundle(),
+                    customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+                        paymentMethods = listOf(paymentMethod),
+                    ),
+                    linkAccountInfo = LinkAccountUpdate.Value(
+                        account = null,
+                        lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
+                    ),
+                    promotions = emptyList(),
+                ),
             ),
         )
         ActivityScenario.launchActivityForResult<EmbeddedSheetActivity>(

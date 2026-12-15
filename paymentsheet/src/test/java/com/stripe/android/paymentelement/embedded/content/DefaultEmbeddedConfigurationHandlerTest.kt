@@ -117,6 +117,45 @@ internal class DefaultEmbeddedConfigurationHandlerTest {
     }
 
     @Test
+    fun `label-only reconfigure reuses the cached result`() = runScenario {
+        assertLabelOnlyReconfigureUsesCache(sheetIsOpen = false)
+    }
+
+    @Test
+    fun `label-only reconfigure reuses the cached result while the sheet is open`() = runScenario {
+        assertLabelOnlyReconfigureUsesCache(sheetIsOpen = true)
+    }
+
+    @Test
+    fun `label-only reconfigure reuses the in-flight request`() = runScenario {
+        val configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+            .primaryButtonLabel("Pay")
+            .build()
+        val updatedConfiguration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+            .primaryButtonLabel("Confirm")
+            .build()
+        val initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_secret")
+        val dispatcher = UnconfinedTestDispatcher(testScope.testScheduler)
+
+        val first = testScope.async(dispatcher) {
+            handler.configure(configuration, initializationMode).getOrThrow()
+        }
+        assertThat(loader.loadCalledTurbine.awaitItem()).isEqualTo(initializationMode)
+
+        val second = testScope.async(dispatcher) {
+            handler.configure(updatedConfiguration, initializationMode).getOrThrow()
+        }
+        loader.loadCalledTurbine.expectNoEvents()
+        loader.loadCancelledTurbine.expectNoEvents()
+
+        val expectedState = loader.createSuccess(configuration.asCommonConfiguration()).getOrThrow()
+        loader.emit(Result.success(expectedState))
+
+        assertThat(first.await()).isSameInstanceAs(expectedState)
+        assertThat(second.await()).isSameInstanceAs(expectedState)
+    }
+
+    @Test
     fun `configure calls loader twice when using different configurations`() = runScenario {
         val configuration1 = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build()
         loader.emit(loader.createSuccess(configuration1.asCommonConfiguration()))
@@ -356,6 +395,25 @@ internal class DefaultEmbeddedConfigurationHandlerTest {
         assertThat(request.isCancelled).isTrue()
     }
 
+    private suspend fun Scenario.assertLabelOnlyReconfigureUsesCache(sheetIsOpen: Boolean) {
+        val configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+            .primaryButtonLabel("Pay")
+            .build()
+        val updatedConfiguration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+            .primaryButtonLabel("Confirm")
+            .build()
+        val initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_secret")
+        loader.immediateResult = loader.createSuccess(configuration.asCommonConfiguration())
+
+        val cachedState = handler.configure(configuration, initializationMode).getOrThrow()
+        assertThat(loader.loadCalledTurbine.awaitItem()).isEqualTo(initializationMode)
+        sheetStateHolder.sheetIsOpen = sheetIsOpen
+
+        val reconfigured = handler.configure(updatedConfiguration, initializationMode)
+        loader.loadCalledTurbine.expectNoEvents()
+        assertThat(reconfigured.getOrThrow()).isSameInstanceAs(cachedState)
+    }
+
     private fun runScenario(
         block: suspend Scenario.() -> Unit
     ) {
@@ -397,6 +455,7 @@ internal class DefaultEmbeddedConfigurationHandlerTest {
     )
 
     private class FakePaymentElementLoader : PaymentElementLoader {
+        var immediateResult: Result<PaymentElementLoader.State>? = null
         private val resultTurbine: Turbine<Result<PaymentElementLoader.State>> = Turbine()
         val loadCalledTurbine: Turbine<PaymentElementLoader.InitializationMode> = Turbine()
         val loadCancelledTurbine: Turbine<PaymentElementLoader.InitializationMode> = Turbine()
@@ -439,7 +498,7 @@ internal class DefaultEmbeddedConfigurationHandlerTest {
         ): Result<PaymentElementLoader.State> {
             loadCalledTurbine.add(initializationMode)
             return try {
-                resultTurbine.awaitItem()
+                immediateResult ?: resultTurbine.awaitItem()
             } catch (e: CancellationException) {
                 loadCancelledTurbine.add(initializationMode)
                 throw e

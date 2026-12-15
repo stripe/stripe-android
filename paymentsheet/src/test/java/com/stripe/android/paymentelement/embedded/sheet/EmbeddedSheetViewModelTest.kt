@@ -11,6 +11,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.LinkAccountHolder
@@ -21,6 +22,8 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
@@ -43,9 +46,10 @@ import org.robolectric.android.controller.ActivityController
 internal class EmbeddedSheetViewModelTest {
     @Test
     fun `first creation seeds all holders from launch arguments`() = runScenario {
-        assertThat(customerStateHolder.customer.value).isEqualTo(args.customerState)
-        assertThat(linkAccountHolder.linkAccountInfo.value).isEqualTo(args.linkAccountInfo)
-        assertThat(selectionHolder.selection.value).isEqualTo(args.selection)
+        val initialState = (args.source as SheetSource.Loaded).initialState
+        assertThat(customerStateHolder.customer.value).isEqualTo(initialState.customerState)
+        assertThat(linkAccountHolder.linkAccountInfo.value).isEqualTo(initialState.linkAccountInfo)
+        assertThat(selectionHolder.selection.value).isEqualTo(initialState.selection)
         assertThat(selectionHolder.getPreviousNewSelection("cashapp"))
             .isEqualTo(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
         assertThat(selectionHolder.getPreviousNewSelection("card"))
@@ -59,7 +63,8 @@ internal class EmbeddedSheetViewModelTest {
         )
         selectionHolder.setSelection(updatedSelection)
         selectionHolder.previousNewSelections.remove("cashapp")
-        val updatedCustomer = requireNotNull(args.customerState).copy(paymentMethods = emptyList())
+        val initialState = (args.source as SheetSource.Loaded).initialState
+        val updatedCustomer = requireNotNull(initialState.customerState).copy(paymentMethods = emptyList())
         val updatedLink = LinkAccountUpdate.Value(null, null)
         customerStateHolder.setCustomerState(updatedCustomer)
         linkAccountHolder.set(updatedLink)
@@ -190,29 +195,33 @@ internal class EmbeddedSheetViewModelTest {
     }
 
     private class Scenario {
-        private val readyState = EmbeddedActivityArgs.PresentationState.Ready(
-            paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
-            configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build(),
+        private val readyState = SheetSource.Loaded(
+            metadata = PaymentMethodMetadataFactory.create(),
+            configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+                .build()
+                .asCommonConfiguration(),
+            initialState = SheetInitialState(
+                selection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
+                previousNewSelections = Bundle().apply {
+                    putParcelable("cashapp", PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
+                },
+                customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+                    paymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
+                ),
+                linkAccountInfo = LinkAccountUpdate.Value(
+                    account = null,
+                    lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
+                ),
+                promotions = emptyList(),
+            ),
         )
         val args = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
             productUsage = setOf("PaymentSheet.FlowController"),
             paymentElementCallbackIdentifier = "EmbeddedSheetViewModelTest",
             statusBarColor = null,
-            selection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
-            previousNewSelections = Bundle().apply {
-                putParcelable("cashapp", PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
-            },
-            customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
-                paymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
-            ),
-            linkAccountInfo = LinkAccountUpdate.Value(
-                account = null,
-                lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
-            ),
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = readyState,
+            source = readyState,
         )
         private var controller = createController(null)
         private var savedStateHandle = createViewModel()
@@ -223,8 +232,8 @@ internal class EmbeddedSheetViewModelTest {
             get() = LinkAccountHolder(savedStateHandle)
         val customerStateHolder: DefaultCustomerStateHolder
             get() = DefaultCustomerStateHolder(
-                customerMetadata = MutableStateFlow(readyState.paymentMethodMetadata.customerMetadata),
-                paymentMethodMetadataFlow = MutableStateFlow(readyState.paymentMethodMetadata),
+                customerMetadata = MutableStateFlow(readyState.metadata.customerMetadata),
+                paymentMethodMetadataFlow = MutableStateFlow(readyState.metadata),
                 savedStateHandle = savedStateHandle,
                 selection = selectionHolder.selection,
             )

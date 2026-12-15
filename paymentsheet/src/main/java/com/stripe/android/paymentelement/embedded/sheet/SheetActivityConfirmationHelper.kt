@@ -1,9 +1,8 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
-import com.stripe.android.common.model.asCommonConfiguration
+import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.toConfirmationOption
 import com.stripe.android.paymentelement.embedded.SheetAttempt
@@ -20,13 +19,13 @@ internal interface SheetActivityConfirmationHelper {
 internal class DefaultSheetActivityConfirmationHelper @Inject constructor(
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val confirmationHandler: ConfirmationHandler,
-    private val configuration: EmbeddedPaymentElement.Configuration,
+    private val configuration: CommonConfiguration,
     @ViewModelScope private val coroutineScope: CoroutineScope,
     @Named(STATUS_BAR_COLOR) private val statusBarColor: Int?,
 ) : SheetActivityConfirmationHelper {
     override fun confirm(attempt: SheetAttempt) {
         val confirmationOption = attempt.selection.toConfirmationOption(
-            configuration = configuration.asCommonConfiguration(),
+            configuration = configuration,
             linkConfiguration = paymentMethodMetadata.linkState?.configuration,
             cardFundingFilter = paymentMethodMetadata.cardFundingFilter,
         ) ?: return

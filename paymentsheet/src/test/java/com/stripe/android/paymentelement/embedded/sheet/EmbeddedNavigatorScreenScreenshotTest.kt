@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.account.LinkAccountHolder
@@ -331,7 +332,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         return DefaultSheetActivityStateHolder(
             paymentMethodMetadata = metadata,
             selectionHolder = selectionHolder,
-            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration,
+            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),
             sheetAction = SheetAction.Confirm,
             sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
             coroutineScope = TestScope(UnconfinedTestDispatcher()),

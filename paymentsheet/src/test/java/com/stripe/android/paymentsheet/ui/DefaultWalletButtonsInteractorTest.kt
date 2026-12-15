@@ -18,7 +18,9 @@ import com.stripe.android.link.TestFactory
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.ui.LinkButtonState
+import com.stripe.android.link.verification.LinkInlineInteractor
 import com.stripe.android.link.verification.NoOpLinkInlineInteractor
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
@@ -34,6 +36,10 @@ import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.gpay.GooglePayConfirmationOption
 import com.stripe.android.paymentelement.confirmation.link.LinkConfirmationOption
+import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.content.EmbeddedConfigurationFactory
+import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateHolder
+import com.stripe.android.paymentelement.embedded.content.EmbeddedLinkHelper
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheet.ButtonThemes.LinkButtonTheme
@@ -69,6 +75,46 @@ class DefaultWalletButtonsInteractorTest {
 
     @get:Rule
     val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
+
+    @Test
+    fun `embedded label-only confirmation state change does not repeat Link setup`() = runTest {
+        val coroutineScope = coroutineScopeCleanupRule.track(CoroutineScope(testDispatcher))
+        val confirmationStateHolder = EmbeddedConfirmationStateHolder(
+            savedStateHandle = SavedStateHandle(),
+            selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()),
+            coroutineScope = coroutineScope,
+        )
+        val initialState = EmbeddedConfirmationStateHolder.State(
+            paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+            selection = null,
+            configuration = EmbeddedConfigurationFactory.create(primaryButtonLabel = "Pay"),
+            statusBarColor = null,
+        )
+        confirmationStateHolder.state = initialState
+        val linkInlineInteractor = FakeWalletLinkInlineInteractor()
+        DefaultWalletButtonsInteractor.create(
+            linkInlineInteractor = linkInlineInteractor,
+            embeddedLinkHelper = object : EmbeddedLinkHelper {
+                override val linkEmail = stateFlowOf<String?>(null)
+            },
+            confirmationStateHolder = confirmationStateHolder,
+            confirmationHandler = FakeConfirmationHandler(),
+            coroutineScope = coroutineScope,
+            errorReporter = FakeErrorReporter(),
+            eventReporter = FakeEventReporter(),
+            linkPaymentLauncher = RecordingLinkPaymentLauncher.noOp(),
+            linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
+            analyticsCallbackProvider = { analyticsEventCallbackRule },
+        )
+        assertThat(linkInlineInteractor.setupCalls.awaitItem()).isSameInstanceAs(initialState.paymentMethodMetadata)
+
+        confirmationStateHolder.state = initialState.copy(
+            configuration = initialState.configuration.newBuilder().primaryButtonLabel("Submit").build(),
+        )
+
+        linkInlineInteractor.setupCalls.expectNoEvents()
+        linkInlineInteractor.setupCalls.ensureAllEventsConsumed()
+    }
 
     @Test
     fun `on init with no arguments, state should be empty`() = runTest {
@@ -1027,6 +1073,14 @@ class DefaultWalletButtonsInteractorTest {
             analyticsCallbackProvider = { analyticsEventCallbackRule },
             onWalletButtonsRenderStateChanged = onWalletButtonsRenderStateChanged,
         )
+    }
+
+    internal class FakeWalletLinkInlineInteractor : LinkInlineInteractor by NoOpLinkInlineInteractor() {
+        val setupCalls = Turbine<PaymentMethodMetadata>()
+
+        override fun setup(paymentMethodMetadata: PaymentMethodMetadata) {
+            setupCalls.add(paymentMethodMetadata)
+        }
     }
 
     private fun WalletButtonsInteractor.WalletButton.asLinkWalletButton() =

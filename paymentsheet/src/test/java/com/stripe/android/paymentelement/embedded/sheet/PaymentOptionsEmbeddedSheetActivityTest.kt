@@ -20,6 +20,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onIdle
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.checkouttesting.checkoutUpdate
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.financialconnections.model.FinancialConnectionsAccount
 import com.stripe.android.financialconnections.model.FinancialConnectionsSession
 import com.stripe.android.isInstanceOf
@@ -39,6 +40,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.previousNewSelection
 import com.stripe.android.paymentelement.embedded.stashNewSelection
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
@@ -534,18 +537,22 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
             productUsage = setOf("EmbeddedPaymentElement"),
             statusBarColor = null,
             paymentElementCallbackIdentifier = "PaymentOptionsTestIdentifier",
-            selection = selection,
-            previousNewSelections = previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = LinkAccountUpdate.Value(
-                account = null,
-                lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
-            ),
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build(),
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+                    .build()
+                    .asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = LinkAccountUpdate.Value(
+                        account = null,
+                        lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
+                    ),
+                    promotions = emptyList(),
+                ),
             ),
         )
     }

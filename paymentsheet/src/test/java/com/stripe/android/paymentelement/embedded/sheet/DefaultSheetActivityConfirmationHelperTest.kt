@@ -1,6 +1,7 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.isInstanceOf
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.PaymentMethodFixtures
@@ -25,7 +26,7 @@ internal class DefaultSheetActivityConfirmationHelperTest {
         val confirmationHelper = DefaultSheetActivityConfirmationHelper(
             paymentMethodMetadata = metadata,
             confirmationHandler = confirmationHandler,
-            configuration = configuration,
+            configuration = configuration.asCommonConfiguration(),
             coroutineScope = backgroundScope,
             statusBarColor = 123,
         )

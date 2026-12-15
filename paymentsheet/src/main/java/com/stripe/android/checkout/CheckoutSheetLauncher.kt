@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import com.stripe.android.checkout.injection.CheckoutElementsPresenterScope
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.link.account.LinkAccountHolder
@@ -20,6 +21,8 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedRowSelectionImmediateActionHandler
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedContentHelperStateHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSheetLauncher
@@ -195,17 +198,19 @@ internal class CheckoutSheetLauncher @Inject constructor(
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = currentSelection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = listOfNotNull(promotion),
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = code,
             ),
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = launchConfiguration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = launchConfiguration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = currentSelection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                    promotions = listOfNotNull(promotion),
+                ),
             ),
         )
         activityLauncher.launch(args)
@@ -224,15 +229,17 @@ internal class CheckoutSheetLauncher @Inject constructor(
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.Manage,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = launchConfiguration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = launchConfiguration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                    promotions = emptyList(),
+                ),
             ),
         )
         activityLauncher.launch(args)
@@ -246,36 +253,36 @@ internal class CheckoutSheetLauncher @Inject constructor(
     ) {
         if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) return
         if (sheetStateHolder.sheetIsOpen) return
-        val presentationState = when (val status = operationCoordinator.status.value) {
+        val initialState = createInitialState(selection, customerState)
+        val source = when (val status = operationCoordinator.status.value) {
             CheckoutOperationCoordinator.Status.Idle -> {
                 if (paymentMethodMetadata == null || configuration == null) {
-                    EmbeddedActivityArgs.PresentationState.Failed
+                    SheetSource.Failed
                 } else {
-                    EmbeddedActivityArgs.PresentationState.Ready(
-                        paymentMethodMetadata = paymentMethodMetadata,
-                        configuration = configuration,
+                    SheetSource.Loaded(
+                        metadata = paymentMethodMetadata,
+                        configuration = configuration.asCommonConfiguration(),
+                        initialState = initialState,
                     )
                 }
             }
             CheckoutOperationCoordinator.Status.Updating -> {
                 configuration?.let {
-                    EmbeddedActivityArgs.PresentationState.Loading(it.appearance)
-                } ?: EmbeddedActivityArgs.PresentationState.Failed
+                    SheetSource.HostLoading(it.appearance, initialState)
+                } ?: SheetSource.Failed
             }
             is CheckoutOperationCoordinator.Status.Configuring -> {
                 status.configuration.paymentElementConfiguration?.appearance?.asPaymentSheet()?.let {
-                    EmbeddedActivityArgs.PresentationState.Loading(it)
-                } ?: EmbeddedActivityArgs.PresentationState.Failed
+                    SheetSource.HostLoading(it, initialState)
+                } ?: SheetSource.Failed
             }
         }
         sheetStateHolder.sheetIsOpen = true
         val initialArgs = createPaymentOptionsArgs(
-            selection = selection,
-            customerState = customerState,
-            presentationState = presentationState,
+            source = source,
         )
         launcherState.isAwaitingPaymentOptionsReady =
-            initialArgs.presentationState is EmbeddedActivityArgs.PresentationState.Loading
+            initialArgs.source is SheetSource.HostLoading
         activityLauncher.launch(initialArgs)
 
         resumePendingReadyLaunch()
@@ -308,14 +315,16 @@ internal class CheckoutSheetLauncher @Inject constructor(
             val refreshedState = embeddedContentState.value
             activityLauncher.launch(
                 createPaymentOptionsArgs(
-                    selection = selectionHolder.selection.value,
-                    customerState = customerStateHolder.customer.value,
-                    presentationState = if (refreshedState == null) {
-                        EmbeddedActivityArgs.PresentationState.Failed
+                    source = if (refreshedState == null) {
+                        SheetSource.Failed
                     } else {
-                        EmbeddedActivityArgs.PresentationState.Ready(
-                            paymentMethodMetadata = refreshedState.paymentMethodMetadata,
-                            configuration = refreshedState.configuration,
+                        SheetSource.Loaded(
+                            metadata = refreshedState.paymentMethodMetadata,
+                            configuration = refreshedState.configuration.asCommonConfiguration(),
+                            initialState = createInitialState(
+                                selection = selectionHolder.selection.value,
+                                customerState = customerStateHolder.customer.value,
+                            ),
                         )
                     },
                 )
@@ -324,23 +333,29 @@ internal class CheckoutSheetLauncher @Inject constructor(
         }
     }
 
-    private fun createPaymentOptionsArgs(
-        customerState: CustomerState?,
+    private fun createInitialState(
         selection: PaymentSelection?,
-        presentationState: EmbeddedActivityArgs.PresentationState,
+        customerState: CustomerState?,
+    ): SheetInitialState {
+        return SheetInitialState(
+            selection = selection,
+            previousNewSelections = selectionHolder.previousNewSelections,
+            customerState = customerState,
+            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+            promotions = paymentMethodMessagePromotionsHelper.getPromotions().orEmpty(),
+        )
+    }
+
+    private fun createPaymentOptionsArgs(
+        source: SheetSource,
     ): EmbeddedActivityArgs {
         return EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = paymentMethodMessagePromotionsHelper.getPromotions().orEmpty(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = presentationState,
+            source = source,
         )
     }
 }

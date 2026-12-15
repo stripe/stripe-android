@@ -48,7 +48,8 @@ internal class DefaultEmbeddedConfigurationHandler @Inject constructor(
         configuration: EmbeddedPaymentElement.Configuration,
         initializationMode: PaymentElementLoader.InitializationMode,
     ): Result<PaymentElementLoader.State> {
-        val targetConfiguration = configuration.asCommonConfiguration()
+        // The button label affects presentation, not the data loaded by configure.
+        val targetConfiguration = configuration.asCommonConfiguration().copy(primaryButtonLabel = null)
 
         val arguments = Arguments(
             initializationMode = initializationMode,

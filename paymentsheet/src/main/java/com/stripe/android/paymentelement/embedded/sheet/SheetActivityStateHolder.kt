@@ -1,6 +1,7 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import com.stripe.android.common.analytics.experiment.PrimaryButtonExperiment
+import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.core.injection.ViewModelScope
@@ -9,7 +10,6 @@ import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.StripeIntent
-import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
@@ -70,7 +70,7 @@ internal interface SheetActivityStateHolder {
 internal class DefaultSheetActivityStateHolder @Inject constructor(
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val selectionHolder: EmbeddedSelectionHolder,
-    private val configuration: EmbeddedPaymentElement.Configuration,
+    private val configuration: CommonConfiguration,
     private val sheetAction: SheetAction,
     private val sheetAttemptHolder: SheetAttemptHolder,
     private val onClickDelegate: OnClickOverrideDelegate,
@@ -307,7 +307,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
 
     private fun primaryButtonLabel(
         stripeIntent: StripeIntent,
-        configuration: EmbeddedPaymentElement.Configuration
+        configuration: CommonConfiguration
     ): ResolvableString {
         val amount = amount(stripeIntent.amount, stripeIntent.currency)
         val label = configuration.primaryButtonLabel

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.stripe.android.common.ui.PaymentElementActivityResultCaller
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.PaymentSheet
 
 internal class EmbeddedSheetActivityCoordinator(
@@ -27,10 +28,10 @@ internal class EmbeddedSheetActivityCoordinator(
     )
 
     val appearance: PaymentSheet.Appearance?
-        get() = when (val presentationState = state.args.presentationState) {
-            is EmbeddedActivityArgs.PresentationState.Loading -> presentationState.appearance
-            is EmbeddedActivityArgs.PresentationState.Ready -> presentationState.configuration.appearance
-            EmbeddedActivityArgs.PresentationState.Failed -> null
+        get() = when (val source = state.args.source) {
+            is SheetSource.HostLoading -> source.appearance
+            is SheetSource.Loaded -> source.configuration.appearance
+            SheetSource.Failed -> null
         }
 
     fun register() {
@@ -54,9 +55,9 @@ internal class EmbeddedSheetActivityCoordinator(
         val updatedArgs = EmbeddedActivityArgs.fromIntent(intent) ?: return
         val isValidTransition =
             !activity.isFinishing &&
-                state.args.presentationState is EmbeddedActivityArgs.PresentationState.Loading &&
+                state.args.source is SheetSource.HostLoading &&
                 state.args.launchMode is EmbeddedLaunchMode.PaymentOptions &&
-                updatedArgs.presentationState !is EmbeddedActivityArgs.PresentationState.Loading &&
+                updatedArgs.source !is SheetSource.HostLoading &&
                 updatedArgs.launchMode is EmbeddedLaunchMode.PaymentOptions
         if (!isValidTransition) return
 

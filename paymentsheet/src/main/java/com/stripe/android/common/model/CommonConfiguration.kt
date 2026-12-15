@@ -44,6 +44,7 @@ internal data class CommonConfiguration(
     val opensCardScannerAutomatically: Boolean,
     val userOverrideCountry: String?,
     val appearance: PaymentSheet.Appearance,
+    val primaryButtonLabel: String?,
     val apiConfiguration: ApiConfiguration.State? = null,
 ) : Parcelable {
 
@@ -247,6 +248,7 @@ internal fun PaymentSheet.Configuration.asCommonConfiguration(): CommonConfigura
     opensCardScannerAutomatically = opensCardScannerAutomatically,
     userOverrideCountry = userOverrideCountry,
     appearance = appearance,
+    primaryButtonLabel = primaryButtonLabel,
     allowedCardFundingTypes = allowedCardFundingTypes,
     apiConfiguration = apiConfiguration,
 )
@@ -272,6 +274,7 @@ internal fun EmbeddedPaymentElement.Configuration.asCommonConfiguration(): Commo
     opensCardScannerAutomatically = opensCardScannerAutomatically,
     userOverrideCountry = userOverrideCountry,
     appearance = appearance,
+    primaryButtonLabel = primaryButtonLabel,
     allowedCardFundingTypes = allowedCardFundingTypes,
     apiConfiguration = apiConfiguration,
 )
@@ -304,6 +307,7 @@ internal fun LinkController.Configuration.State.asCommonConfiguration(): CommonC
     opensCardScannerAutomatically = false,
     userOverrideCountry = null,
     appearance = PaymentSheet.Appearance(),
+    primaryButtonLabel = null,
     allowedCardFundingTypes = ConfigurationDefaults.allowedCardFundingTypes,
     apiConfiguration = apiConfiguration,
 )
