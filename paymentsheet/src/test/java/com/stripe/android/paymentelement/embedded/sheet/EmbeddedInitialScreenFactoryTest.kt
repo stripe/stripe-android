@@ -252,6 +252,9 @@ internal class EmbeddedInitialScreenFactoryTest {
             linkAccountHolder = linkAccountHolder,
             addPaymentMethodInteractorFactory = addPaymentMethodInteractorFactory,
             sheetSubmitter = sheetSubmitter,
+            savedRowTapHandler = SavedRowTapHandler(
+                SheetAction.Continue, selectionHolder, continueCoordinator, OnClickDelegateOverrideImpl(),
+            ),
             onClickOverrideDelegate = OnClickDelegateOverrideImpl(),
             savedPaymentMethodMutator = savedPaymentMethodMutator,
             walletsInteractor = walletsInteractor,

@@ -102,6 +102,27 @@ internal class DefaultSheetActivityStateHolderTest {
     }
 
     @Test
+    fun `Confirm always shows the primary button including in PaymentOptions`() = testScenario(
+        sheetAction = SheetAction.Confirm,
+        launchMode = EmbeddedLaunchMode.PaymentOptions,
+    ) {
+        assertThat(stateHolder.isPrimaryButtonVisible(null)).isTrue()
+        val card = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+        assertThat(stateHolder.isPrimaryButtonVisible(card)).isTrue()
+    }
+
+    @Test
+    fun `Continue shows the saved-row primary button only when confirmation is required`() = testScenario(
+        sheetAction = SheetAction.Continue,
+    ) {
+        assertThat(stateHolder.isPrimaryButtonVisible(null)).isFalse()
+        val card = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+        assertThat(stateHolder.isPrimaryButtonVisible(card)).isFalse()
+        assertThat(stateHolder.isPrimaryButtonVisible(PaymentSelection.Saved(PaymentMethodFixtures.US_BANK_ACCOUNT)))
+            .isTrue()
+    }
+
+    @Test
     fun `state initializes correctly`() = testScenario {
         stateHolder.state.test {
             val state = awaitItem()

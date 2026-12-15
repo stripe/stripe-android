@@ -69,6 +69,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     private val formScreenFactory: EmbeddedFormScreenFactory,
     private val addPaymentMethodInteractorFactory: EmbeddedAddPaymentMethodInteractorFactory,
     private val sheetSubmitter: SheetSubmitter,
+    private val savedRowTapHandler: SavedRowTapHandler,
     private val onClickOverrideDelegate: OnClickOverrideDelegate,
     private val savedPaymentMethodMutator: SavedPaymentMethodMutator,
     private val walletsInteractor: PaymentOptionsWalletsInteractor,
@@ -145,7 +146,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             sheetActivityState = sheetActivityStateHolder.state,
             mandateText = selectionHolder.selection.mapAsStateFlow(::savedPaymentMethodsMandateText),
             isContinueButtonVisible = selectionHolder.selection.mapAsStateFlow { selection ->
-                selection?.requiresConfirmation == true
+                sheetActivityStateHolder.isPrimaryButtonVisible(selection)
             },
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
@@ -198,11 +199,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     }
 
     private fun onSavedPaymentMethodsSelectionUpdated(selection: PaymentSelection?, isUserInput: Boolean) {
-        selectionHolder.setSelection(selection)
-        // Continue is hidden unless the selection requires confirmation, so other selections return immediately.
-        if (isUserInput && selection?.requiresConfirmation != true) {
-            onContinueClick()
-        }
+        savedRowTapHandler.select(selection, isUserInput)
     }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)

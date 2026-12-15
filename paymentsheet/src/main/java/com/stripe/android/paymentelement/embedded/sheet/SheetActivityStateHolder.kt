@@ -19,6 +19,7 @@ import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.analytics.EventReporter
+import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.amount
 import com.stripe.android.paymentsheet.model.currency
 import com.stripe.android.paymentsheet.ui.PrimaryButton
@@ -48,6 +49,7 @@ internal interface SheetActivityStateHolder {
     fun updatePrimaryButton(callback: (PrimaryButton.UIState?) -> PrimaryButton.UIState?)
     fun updateError(error: ResolvableString?)
     fun updateProcessing(isProcessing: Boolean)
+    fun isPrimaryButtonVisible(selection: PaymentSelection?): Boolean
     fun onPrimaryButtonDisabledClick()
 
     fun setResult(result: EmbeddedActivityResult)
@@ -218,6 +220,10 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                 )
             }
         }
+    }
+
+    override fun isPrimaryButtonVisible(selection: PaymentSelection?): Boolean {
+        return sheetAction == SheetAction.Confirm || selection?.requiresConfirmation == true
     }
 
     override fun onPrimaryButtonDisabledClick() {
