@@ -184,6 +184,30 @@ internal class PaymentMethodsResolverTest {
         paymentMethodTypes = listOf("card", "paypal"),
     )
 
+    @Test
+    fun `an undescribed method the SDK can't show is dropped and reported`() {
+        val metadata = metadataFor(sessionWithMethods(entry("demo_pay"), entry("card")))
+        val resolver = PaymentMethodsResolver.create(metadata)
+
+        assertThat(resolver.supportedTypes).containsExactly("card")
+        assertThat(resolver.unrenderableDescriptions).containsExactly(
+            PaymentMethodsResolver.UnrenderableDescription(
+                code = "demo_pay",
+                reason = ServerPaymentMethodSpecFactory.Result.Invalid.Reason.NoDisplayObject,
+                usedFallback = false,
+            )
+        )
+    }
+
+    @Test
+    fun `an undescribed method the SDK shows itself isn't reported`() {
+        val metadata = metadataFor(sessionWithMethods(entry("card")))
+        val resolver = PaymentMethodsResolver.create(metadata)
+
+        assertThat(resolver.supportedTypes).containsExactly("card")
+        assertThat(resolver.unrenderableDescriptions).isEmpty()
+    }
+
     private fun runEmptyLightIconScenario(
         type: String,
         fellBackToNative: Boolean,

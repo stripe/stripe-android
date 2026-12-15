@@ -66,6 +66,7 @@ internal class ServerPaymentMethodsResolver(
         entry: MobileSession.PaymentMethodEntry,
         reason: Result.Invalid.Reason
     ): UnrenderableDescription? {
+        val usedFallback = fallbackPaymentMethod(entry) != null
         return when (reason) {
             Result.Invalid.Reason.NoLightIcon,
             Result.Invalid.Reason.NoDarkIcon,
@@ -76,11 +77,19 @@ internal class ServerPaymentMethodsResolver(
                 UnrenderableDescription(
                     code = entry.type,
                     reason = reason,
-                    usedFallback = fallbackPaymentMethod(entry) != null
+                    usedFallback = usedFallback,
                 )
             }
             Result.Invalid.Reason.NoDisplayObject -> {
-                null
+                if (usedFallback) {
+                    null
+                } else {
+                    UnrenderableDescription(
+                        code = entry.type,
+                        reason = reason,
+                        usedFallback = false,
+                    )
+                }
             }
         }
     }

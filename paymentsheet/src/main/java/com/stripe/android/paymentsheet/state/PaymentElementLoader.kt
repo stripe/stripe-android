@@ -929,14 +929,17 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         publishableKey: String,
     ) {
         for (description in descriptions) {
-            val unsupportedValue = description.reason.unsupportedValue ?: continue
+            val unsupportedValue = description.reason.unsupportedValue
+            val params = buildMap {
+                put("payment_method_type", description.code)
+                if (unsupportedValue != null) {
+                    put("unsupported_value", unsupportedValue)
+                }
+                put("fell_back_to_native", description.usedFallback.toString())
+            }
             errorReporter.report(
                 errorEvent = ErrorReporter.ExpectedErrorEvent.MOBILE_SESSION_PAYMENT_METHOD_DROPPED,
-                additionalNonPiiParams = mapOf(
-                    "payment_method_type" to description.code,
-                    "unsupported_value" to unsupportedValue,
-                    "fell_back_to_native" to description.usedFallback.toString(),
-                ),
+                additionalNonPiiParams = params,
                 publishableKeyOverride = publishableKey,
             )
         }

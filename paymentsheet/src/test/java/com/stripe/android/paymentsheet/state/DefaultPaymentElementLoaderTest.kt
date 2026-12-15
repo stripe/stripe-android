@@ -2026,7 +2026,7 @@ internal class DefaultPaymentElementLoaderTest {
             val errorReporter = FakeErrorReporter()
             loadWithEmptyLightIcons("paypal", errorReporter).getOrThrow()
 
-            errorReporter.assertDroppedDescription("paypal", usedFallback = true)
+            errorReporter.assertDroppedDescription("paypal", unsupportedValue = "icon:no_files", usedFallback = true)
         }
 
     @Test
@@ -2036,10 +2036,33 @@ internal class DefaultPaymentElementLoaderTest {
 
         assertThat(result.exceptionOrNull())
             .isInstanceOf(PaymentSheetLoadingException.NoPaymentMethodTypesAvailable::class.java)
-        errorReporter.assertDroppedDescription("demo_pay", usedFallback = false)
+        errorReporter.assertDroppedDescription("demo_pay", unsupportedValue = "icon:no_files", usedFallback = false)
         eventReporter.loadStartedTurbine.awaitItem()
         eventReporter.loadFailedTurbine.awaitItem()
     }
+
+    @Test
+    fun `load reports an undescribed method the SDK can't show`() = runScenario {
+        val errorReporter = FakeErrorReporter()
+        val entry = MobileSession.PaymentMethodEntry("demo_pay", display = null)
+        val result = loadWithMobileSessionEntry(entry, errorReporter)
+
+        assertThat(result.exceptionOrNull())
+            .isInstanceOf(PaymentSheetLoadingException.NoPaymentMethodTypesAvailable::class.java)
+        errorReporter.assertDroppedDescription("demo_pay", unsupportedValue = null, usedFallback = false)
+        eventReporter.loadStartedTurbine.awaitItem()
+        eventReporter.loadFailedTurbine.awaitItem()
+    }
+
+    @Test
+    fun `load doesn't report an undescribed method the SDK shows itself`() =
+        runScenario(expectSuccessfulLoad = true) {
+            val errorReporter = FakeErrorReporter()
+            val entry = MobileSession.PaymentMethodEntry("card", display = null)
+            loadWithMobileSessionEntry(entry, errorReporter).getOrThrow()
+
+            errorReporter.ensureAllEventsConsumed()
+        }
 
     private suspend fun Scenario.loadWithEmptyLightIcons(
         code: String,
@@ -2050,9 +2073,16 @@ internal class DefaultPaymentElementLoaderTest {
             subtitle = null,
             icon = MobileSession.PaymentMethodIcon(emptyList(), null, MobileSession.IconRendering.ORIGINAL),
         )
+        return loadWithMobileSessionEntry(MobileSession.PaymentMethodEntry(code, display), errorReporter)
+    }
+
+    private suspend fun Scenario.loadWithMobileSessionEntry(
+        entry: MobileSession.PaymentMethodEntry,
+        errorReporter: FakeErrorReporter,
+    ): Result<PaymentElementLoader.State> {
         val session = MobileSession.Session(
             paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
-                paymentMethods = listOf(MobileSession.PaymentMethodEntry(code, display)),
+                paymentMethods = listOf(entry),
                 linkEnabled = false,
             ),
             logMessages = null,
@@ -2076,14 +2106,21 @@ internal class DefaultPaymentElementLoaderTest {
         }
     }
 
-    private suspend fun FakeErrorReporter.assertDroppedDescription(code: String, usedFallback: Boolean) {
+    private suspend fun FakeErrorReporter.assertDroppedDescription(
+        code: String,
+        unsupportedValue: String?,
+        usedFallback: Boolean,
+    ) {
         val event = awaitCall()
+        val expectedParams = buildMap {
+            put("payment_method_type", code)
+            if (unsupportedValue != null) {
+                put("unsupported_value", unsupportedValue)
+            }
+            put("fell_back_to_native", usedFallback.toString())
+        }
         assertThat(event.errorEvent.eventName).isEqualTo("mc_mobile_session_payment_method_dropped")
-        assertThat(event.additionalNonPiiParams).containsExactly(
-            "payment_method_type", code,
-            "unsupported_value", "icon:no_files",
-            "fell_back_to_native", usedFallback.toString(),
-        )
+        assertThat(event.additionalNonPiiParams).isEqualTo(expectedParams)
         ensureAllEventsConsumed()
     }
 
