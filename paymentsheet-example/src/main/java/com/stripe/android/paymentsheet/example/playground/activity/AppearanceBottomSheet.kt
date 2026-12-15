@@ -1,9 +1,5 @@
 package com.stripe.android.paymentsheet.example.playground.activity
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,29 +27,34 @@ import androidx.compose.material.Card
 import androidx.compose.material.Divider
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.ModalBottomSheetLayout
+import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.Scaffold
 import androidx.compose.material.Slider
 import androidx.compose.material.Switch
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.TopAppBar
+import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -63,12 +64,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.godaddy.android.colorpicker.ClassicColorPicker
 import com.godaddy.android.colorpicker.HsvColor
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.stripe.android.paymentelement.AppearanceAPIAdditionsPreview
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.example.R
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val BASE_FONT_SIZE = 20.sp
@@ -76,30 +81,53 @@ private val BASE_PADDING = 8.dp
 private val SECTION_LABEL_COLOR = Color(159, 159, 169)
 private const val DEFAULT_PRIMARY_BUTTON_HEIGHT = 48f
 
-internal class AppearanceBottomSheetDialogFragment : BottomSheetDialogFragment() {
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        return ComposeView(requireContext()).apply {
-            setContent {
+/**
+ * Presents the appearance picker in a modal bottom sheet. The sheet animates in when this enters the composition
+ * and [onDismiss] is called once it has been fully hidden.
+ */
+@OptIn(ExperimentalMaterialApi::class)
+@Composable
+internal fun AppearanceBottomSheet(onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(initialValue = ModalBottomSheetValue.Hidden)
+    val coroutineScope = rememberCoroutineScope()
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+
+    LaunchedEffect(sheetState) {
+        sheetState.show()
+    }
+
+    LaunchedEffect(sheetState) {
+        snapshotFlow {
+            sheetState.currentValue == ModalBottomSheetValue.Hidden &&
+                sheetState.targetValue == ModalBottomSheetValue.Hidden
+        }
+            // The sheet starts out hidden, so wait for it to start showing before waiting for it to hide.
+            .dropWhile { isHidden -> isHidden }
+            .first { isHidden -> isHidden }
+
+        currentOnDismiss()
+    }
+
+    Dialog(
+        onDismissRequest = {
+            coroutineScope.launch { sheetState.hide() }
+        },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        ModalBottomSheetLayout(
+            sheetState = sheetState,
+            // The dialog window already dims the content behind it.
+            scrimColor = Color.Transparent,
+            sheetContent = {
                 AppearancePicker(
                     currentAppearance = AppearanceStore.state,
                     updateAppearance = { AppearanceStore.state = it },
-                    resetAppearance = ::resetAppearance
+                    resetAppearance = AppearanceStore::reset,
                 )
-            }
-        }
-    }
-
-    private fun resetAppearance() {
-        AppearanceStore.reset()
-    }
-
-    companion object {
-        fun newInstance(): AppearanceBottomSheetDialogFragment {
-            return AppearanceBottomSheetDialogFragment()
+            },
+            modifier = Modifier.systemBarsPadding(),
+        ) {
+            Box(modifier = Modifier.fillMaxSize())
         }
     }
 }
@@ -111,15 +139,11 @@ private fun AppearancePicker(
     resetAppearance: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
-    val nestedScrollConnection = rememberNestedScrollInteropConnection()
 
     Scaffold(
         topBar = {
             AppearanceTopAppBar(resetAppearance)
         },
-        modifier = Modifier
-            .systemBarsPadding()
-            .nestedScroll(nestedScrollConnection),
     ) { padding ->
         Column(
             modifier = Modifier

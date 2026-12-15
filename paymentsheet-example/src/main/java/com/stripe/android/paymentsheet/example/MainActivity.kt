@@ -4,22 +4,28 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.AppBarDefaults
 import androidx.compose.material.Chip
 import androidx.compose.material.ChipDefaults
 import androidx.compose.material.Divider
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Scaffold
 import androidx.compose.material.Text
+import androidx.compose.material.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,9 +35,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.version.StripeSdkVersion
-import com.stripe.android.paymentsheet.example.databinding.ActivityMainBinding
 import com.stripe.android.paymentsheet.example.playground.PaymentSheetPlaygroundActivity
 import com.stripe.android.paymentsheet.example.playground.checkout.CheckoutElementsControllerExampleActivity
 import com.stripe.android.paymentsheet.example.playground.embedded.EmbeddedExampleActivity
@@ -47,11 +53,6 @@ import com.stripe.android.paymentsheet.example.samples.ui.shared.PaymentSheetExa
 private const val SurfaceOverlayOpacity = 0.12f
 
 class MainActivity : AppCompatActivity() {
-
-    private val viewBinding by lazy {
-        ActivityMainBinding.inflate(layoutInflater)
-    }
-
     private val items: List<MenuItem> by lazy {
         listOf(
             MenuItem(
@@ -113,13 +114,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(viewBinding.root)
-        setSupportActionBar(viewBinding.toolbar)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
-        viewBinding.content.setContent {
+
+        setContent {
             PaymentSheetExampleTheme {
                 MainScreen(items = items)
             }
@@ -155,52 +155,64 @@ private data class MenuItem(
 
 @Composable
 private fun MainScreen(items: List<MenuItem>) {
-    val groupedItems = remember(items) {
-        items.groupBy(MenuItem::section)
-    }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text("PaymentSheet Example", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                windowInsets = AppBarDefaults.topAppBarWindowInsets,
+            )
+        },
+        contentWindowInsets = WindowInsets.systemBars,
+    ) { innerPadding ->
+        val groupedItems = remember(items) {
+            items.groupBy(MenuItem::section)
+        }
 
-    LazyColumn {
-        Section(
-            title = "Internal",
-            items = groupedItems.getOrElse(MenuItem.Section.Internal) { emptyList() },
-        )
+        LazyColumn(modifier = Modifier.padding(innerPadding)) {
+            Section(
+                title = "Internal",
+                items = groupedItems.getOrElse(MenuItem.Section.Internal) { emptyList() },
+            )
 
-        Section(
-            title = "Complete Flow",
-            items = groupedItems.getOrElse(MenuItem.Section.CompleteFlow) { emptyList() },
-        )
+            Section(
+                title = "Complete Flow",
+                items = groupedItems.getOrElse(MenuItem.Section.CompleteFlow) { emptyList() },
+            )
 
-        Section(
-            title = "Custom Flow",
-            items = groupedItems.getOrElse(MenuItem.Section.CustomFlow) { emptyList() },
-        )
+            Section(
+                title = "Custom Flow",
+                items = groupedItems.getOrElse(MenuItem.Section.CustomFlow) { emptyList() },
+            )
 
-        Section(
-            title = "Embedded Payment Element",
-            items = groupedItems.getOrElse(MenuItem.Section.Embedded) { emptyList() }
-        )
+            Section(
+                title = "Embedded Payment Element",
+                items = groupedItems.getOrElse(MenuItem.Section.Embedded) { emptyList() }
+            )
 
-        Section(
-            title = "Customer Sheet",
-            items = groupedItems.getOrElse(MenuItem.Section.CustomerSheet) { emptyList() }
-        )
+            Section(
+                title = "Customer Sheet",
+                items = groupedItems.getOrElse(MenuItem.Section.CustomerSheet) { emptyList() }
+            )
 
-        Section(
-            title = "Address Element",
-            items = groupedItems.getOrElse(MenuItem.Section.AddressElement) { emptyList() }
-        )
+            Section(
+                title = "Address Element",
+                items = groupedItems.getOrElse(MenuItem.Section.AddressElement) { emptyList() }
+            )
 
-        item {
-            Box(
-                contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
-                Text(
-                    text = "Version ${StripeSdkVersion.VERSION_NAME}",
-                    style = MaterialTheme.typography.caption,
-                )
+            item {
+                Box(
+                    contentAlignment = Alignment.CenterEnd,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) {
+                    Text(
+                        text = "Version ${StripeSdkVersion.VERSION_NAME}",
+                        style = MaterialTheme.typography.caption,
+                    )
+                }
             }
         }
     }

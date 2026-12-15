@@ -51,7 +51,7 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.paymentsheet.addresselement.AddressLauncher
 import com.stripe.android.paymentsheet.addresselement.rememberAddressLauncher
-import com.stripe.android.paymentsheet.example.playground.activity.AppearanceBottomSheetDialogFragment
+import com.stripe.android.paymentsheet.example.playground.activity.AppearanceBottomSheet
 import com.stripe.android.paymentsheet.example.playground.activity.AppearanceStore
 import com.stripe.android.paymentsheet.example.playground.activity.CustomPaymentMethodActivity
 import com.stripe.android.paymentsheet.example.playground.activity.FawryActivity
@@ -360,15 +360,18 @@ internal class PaymentSheetPlaygroundActivity :
 
     @Composable
     private fun AppearanceButton() {
+        var showAppearancePicker by rememberSaveable { mutableStateOf(false) }
         Button(
-            onClick = {
-                val bottomSheet = AppearanceBottomSheetDialogFragment.newInstance()
-
-                bottomSheet.show(supportFragmentManager, bottomSheet.tag)
-            },
+            onClick = { showAppearancePicker = true },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Change Appearance")
+        }
+
+        if (showAppearancePicker) {
+            AppearanceBottomSheet(
+                onDismiss = { showAppearancePicker = false },
+            )
         }
     }
 

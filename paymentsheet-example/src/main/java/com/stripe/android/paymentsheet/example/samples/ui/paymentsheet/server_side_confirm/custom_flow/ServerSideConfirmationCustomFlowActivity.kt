@@ -1,6 +1,5 @@
 package com.stripe.android.paymentsheet.example.samples.ui.paymentsheet.server_side_confirm.custom_flow
 
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -12,15 +11,16 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.google.android.material.snackbar.Snackbar
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.example.R
 import com.stripe.android.paymentsheet.example.samples.model.toIntentConfiguration
@@ -31,17 +31,13 @@ import com.stripe.android.paymentsheet.example.samples.ui.shared.ErrorScreen
 import com.stripe.android.paymentsheet.example.samples.ui.shared.PaymentMethodSelector
 import com.stripe.android.paymentsheet.example.samples.ui.shared.PaymentSheetExampleTheme
 import com.stripe.android.paymentsheet.example.samples.ui.shared.Receipt
+import com.stripe.android.paymentsheet.example.samples.ui.shared.StatusSnackbarHost
 import com.stripe.android.paymentsheet.example.samples.ui.shared.SubscriptionToggle
 import com.stripe.android.paymentsheet.rememberPaymentSheetFlowController
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 
 internal class ServerSideConfirmationCustomFlowActivity : AppCompatActivity() {
-
-    private val snackbar by lazy {
-        Snackbar.make(findViewById(android.R.id.content), "", Snackbar.LENGTH_SHORT)
-            .setBackgroundTint(Color.BLACK)
-            .setTextColor(Color.WHITE)
-    }
 
     private val viewModel by viewModels<ServerSideConfirmationCustomFlowViewModel>()
 
@@ -58,6 +54,8 @@ internal class ServerSideConfirmationCustomFlowActivity : AppCompatActivity() {
                 )
 
                 val uiState by viewModel.state.collectAsState()
+                val snackbarHostState = remember { SnackbarHostState() }
+                val coroutineScope = rememberCoroutineScope()
                 val paymentMethodLabel = determinePaymentMethodLabel(uiState)
 
                 AttachFlowControllerToViewModel(flowController, uiState)
@@ -69,7 +67,8 @@ internal class ServerSideConfirmationCustomFlowActivity : AppCompatActivity() {
                         )
                     } else {
                         LaunchedEffect(status) {
-                            snackbar.setText(status).show()
+                            // Launched separately so the snackbar stays visible after the status is cleared.
+                            coroutineScope.launch { snackbarHostState.showSnackbar(status) }
                             viewModel.statusDisplayed()
                         }
                     }
@@ -114,6 +113,8 @@ internal class ServerSideConfirmationCustomFlowActivity : AppCompatActivity() {
                         }
                     }
                 }
+
+                StatusSnackbarHost(hostState = snackbarHostState)
             }
         }
     }
