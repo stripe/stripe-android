@@ -25,6 +25,8 @@ internal class ServerPaymentMethodsResolver(
     override val unrenderableDescriptions: List<UnrenderableDescription>
         get() = unrenderableDescriptionsHelper()
 
+    override val logMessages: List<String> = metadata.mobileSession?.logMessages.orEmpty()
+
     override val supportedTypes = supportedMethods.map { it.code }
 
     override val supportedSavedTypes = buildList {

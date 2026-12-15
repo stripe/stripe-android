@@ -47,6 +47,60 @@ internal class PaymentMethodsResolverTest {
     }
 
     @Test
+    fun `local methods ignore the server's log messages`() {
+        val session = MobileSession.Session(paymentMethodAvailability = null, logMessages = listOf("Ignored"))
+        val resolver = PaymentMethodsResolver.create(metadataFor(session))
+
+        assertThat(resolver.logMessages).isEmpty()
+    }
+
+    @Test
+    fun `local methods warn about unactivated payment method types`() {
+        val intent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
+            paymentMethodTypes = listOf("card"),
+            unactivatedPaymentMethods = listOf("klarna", "affirm"),
+        )
+        val resolver = PaymentMethodsResolver.create(PaymentMethodMetadataFactory.create(stripeIntent = intent))
+
+        assertThat(resolver.logMessages).containsExactly(
+            "[Stripe SDK] Warning: Your Intent contains the following payment method " +
+                "types which are activated for test mode but not activated for " +
+                "live mode: [klarna, affirm]. These payment method types " +
+                "will not be displayed in live mode until they are activated. To activate these " +
+                "payment method types visit your Stripe dashboard." +
+                "More information: https://support.stripe.com/questions/activate-a-new-payment-method"
+        )
+    }
+
+    @Test
+    fun `server methods don't warn about unactivated payment method types`() {
+        val intent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
+            paymentMethodTypes = listOf("card"),
+            unactivatedPaymentMethods = listOf("klarna"),
+        )
+        val metadata = PaymentMethodMetadataFactory.create(stripeIntent = intent)
+            .copy(mobileSession = sessionWithMethods(entry("card")))
+        val resolver = PaymentMethodsResolver.create(metadata)
+
+        assertThat(resolver.logMessages).isEmpty()
+    }
+
+    @Test
+    fun `server methods expose the server's log messages`() {
+        val session = sessionWithMethods(entry("card")).copy(logMessages = listOf("First message", "Second message"))
+        val resolver = PaymentMethodsResolver.create(metadataFor(session))
+
+        assertThat(resolver.logMessages).containsExactly("First message", "Second message").inOrder()
+    }
+
+    @Test
+    fun `server methods without log messages expose an empty list`() {
+        val resolver = PaymentMethodsResolver.create(metadataFor(sessionWithMethods(entry("card"))))
+
+        assertThat(resolver.logMessages).isEmpty()
+    }
+
+    @Test
     fun `create uses server methods when they differ from local methods`() {
         val resolver = PaymentMethodsResolver.create(metadataFor(sessionWithMethods(entry("affirm"))))
 

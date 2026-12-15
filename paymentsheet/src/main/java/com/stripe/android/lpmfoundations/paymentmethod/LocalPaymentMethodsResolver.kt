@@ -40,4 +40,19 @@ internal class LocalPaymentMethodsResolver(
         }
     override val unrenderableDescriptions: List<PaymentMethodsResolver.UnrenderableDescription>
         get() = emptyList()
+
+    override val logMessages: List<String>
+        get() {
+            val unactivatedPaymentMethods = metadata.stripeIntent.unactivatedPaymentMethods
+            if (unactivatedPaymentMethods.isEmpty()) {
+                return emptyList()
+            }
+            val message = "[Stripe SDK] Warning: Your Intent contains the following payment method " +
+                "types which are activated for test mode but not activated for " +
+                "live mode: $unactivatedPaymentMethods. These payment method types " +
+                "will not be displayed in live mode until they are activated. To activate these " +
+                "payment method types visit your Stripe dashboard." +
+                "More information: https://support.stripe.com/questions/activate-a-new-payment-method"
+            return listOf(message)
+        }
 }

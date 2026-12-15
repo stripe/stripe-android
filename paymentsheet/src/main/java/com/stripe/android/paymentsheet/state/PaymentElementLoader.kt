@@ -507,14 +507,14 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         // Never awaited: the Bank row renders without featured institution icons until they're ready.
         featuredInstitutionsHelper.fetchAsync(elementsSession, pmMetadata, apiConfiguration)
 
-        warnUnactivatedIfNeeded(stripeIntent)
+        val paymentMethods = PaymentMethodsResolver.create(pmMetadata)
+        paymentMethods.logMessages.forEach(userFacingLogger::logWarningWithoutPii)
 
         logUnavailablePaymentMethodsIfNeeded(
             integrationConfiguration = integrationConfiguration,
             metadata = pmMetadata,
         )
 
-        val paymentMethods = PaymentMethodsResolver.create(pmMetadata)
         reportUnrenderableDescriptions(paymentMethods.unrenderableDescriptions, apiConfiguration.publishableKey)
         if (paymentMethods.supportedTypes.isEmpty()) {
             val requested = stripeIntent.paymentMethodTypes.joinToString(separator = ", ")
@@ -887,21 +887,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
                 isLinkAvailable = isLinkAvailable,
             )
         }
-    }
-
-    private fun warnUnactivatedIfNeeded(stripeIntent: StripeIntent) {
-        if (stripeIntent.unactivatedPaymentMethods.isEmpty()) {
-            return
-        }
-
-        val message = "[Stripe SDK] Warning: Your Intent contains the following payment method " +
-            "types which are activated for test mode but not activated for " +
-            "live mode: ${stripeIntent.unactivatedPaymentMethods}. These payment method types " +
-            "will not be displayed in live mode until they are activated. To activate these " +
-            "payment method types visit your Stripe dashboard." +
-            "More information: https://support.stripe.com/questions/activate-a-new-payment-method"
-
-        logger.warning(message)
     }
 
     private fun logUnavailablePaymentMethodsIfNeeded(

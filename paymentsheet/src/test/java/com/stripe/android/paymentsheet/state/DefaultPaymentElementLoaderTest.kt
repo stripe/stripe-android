@@ -2021,6 +2021,71 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
+    fun `load logs the server's log messages in order`() = runScenario(expectSuccessfulLoad = true) {
+        loadWithServerLogMessages(listOf("First message", "Second message")).getOrThrow()
+
+        assertThat(userFacingLogger.getLoggedMessages())
+            .containsAtLeast("First message", "Second message")
+            .inOrder()
+    }
+
+    @Test
+    fun `load warns about unactivated payment method types when the SDK decides what to offer`() =
+        runScenario(expectSuccessfulLoad = true) {
+            createPaymentElementLoader(
+                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK.copy(
+                    unactivatedPaymentMethods = listOf("klarna"),
+                ),
+            ).load(
+                initializationMode = DEFAULT_INITIALIZATION_MODE,
+                paymentSheetConfiguration = PaymentSheet.Configuration("Merchant"),
+                metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+            ).getOrThrow()
+
+            val warnings = userFacingLogger.getLoggedMessages()
+                .filter { it.contains("not activated for live mode: [klarna]") }
+            assertThat(warnings).hasSize(1)
+        }
+
+    @Test
+    fun `load logs no server messages when the server sends none`() = runScenario(expectSuccessfulLoad = true) {
+        loadWithServerLogMessages(logMessages = null).getOrThrow()
+
+        assertThat(userFacingLogger.getLoggedMessages()).containsExactly(
+            "GooglePayConfiguration is not set.",
+            "Payment Element could not offer Link:\n  * Link is not supported by this Elements Session.",
+        )
+    }
+
+    private suspend fun Scenario.loadWithServerLogMessages(
+        logMessages: List<String>?,
+    ): Result<PaymentElementLoader.State> {
+        val session = MobileSession.Session(
+            paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
+                paymentMethods = listOf(MobileSession.PaymentMethodEntry("card", display = null)),
+                linkEnabled = false,
+            ),
+            logMessages = logMessages,
+        )
+        val elementsSession = ElementsSession.createFromFallback(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
+            sessionsError = null,
+        ).copy(mobileSession = session)
+        serverPaymentMethodAvailabilityEnabled.setEnabled(true)
+        return try {
+            createPaymentElementLoader(
+                elementsSessionLoader = FakeElementsSessionLoader(elementsSession),
+            ).load(
+                initializationMode = DEFAULT_INITIALIZATION_MODE,
+                paymentSheetConfiguration = PaymentSheet.Configuration("Merchant"),
+                metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+            )
+        } finally {
+            serverPaymentMethodAvailabilityEnabled.reset()
+        }
+    }
+
+    @Test
     fun `load reports an unusable PayPal server description`() =
         runScenario(expectSuccessfulLoad = true) {
             val errorReporter = FakeErrorReporter()
@@ -5599,6 +5664,7 @@ internal class DefaultPaymentElementLoaderTest {
             prefsRepository = prefsRepository,
             customerRepository = customerRepo,
             preselectLinkExperiment = FakePreselectLinkExperiment(),
+            userFacingLogger = FakeUserFacingLogger(),
         ).apply {
             runTest {
                 block()
@@ -5624,6 +5690,7 @@ internal class DefaultPaymentElementLoaderTest {
         val prefsRepository: FakePrefsRepository,
         val customerRepository: FakeCustomerRepository,
         val preselectLinkExperiment: FakePreselectLinkExperiment,
+        val userFacingLogger: FakeUserFacingLogger,
     )
 
     private suspend fun Scenario.consumeLoadingEvents() {
@@ -5660,7 +5727,7 @@ internal class DefaultPaymentElementLoaderTest {
             customPaymentMethods = customPaymentMethods,
             externalPaymentMethodData = externalPaymentMethodData,
         ),
-        userFacingLogger: UserFacingLogger = FakeUserFacingLogger(),
+        userFacingLogger: UserFacingLogger = this.userFacingLogger,
         integrityRequestManager: IntegrityRequestManager = FakeIntegrityRequestManager(),
         tapToAddConnectionStarter: TapToAddConnectionStarter =
             FakeTapToAddConnectionStarter.create(isSupported = false),

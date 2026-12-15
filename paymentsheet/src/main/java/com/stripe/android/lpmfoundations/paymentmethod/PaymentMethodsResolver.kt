@@ -20,6 +20,9 @@ internal interface PaymentMethodsResolver {
 
     val unrenderableDescriptions: List<UnrenderableDescription>
 
+    /** Messages for the merchant's developer, such as why a payment method isn't offered. */
+    val logMessages: List<String>
+
     data class UnrenderableDescription(
         val code: PaymentMethodCode,
         val reason: ServerPaymentMethodSpecFactory.Result.Invalid.Reason,
