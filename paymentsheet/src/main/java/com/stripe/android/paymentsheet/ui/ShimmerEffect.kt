@@ -5,12 +5,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -22,6 +21,12 @@ private const val SHIMMER_DURATION_MS = 1_200
 private const val SHIMMER_SIZE_MULTIPLIER = 0.2f
 private const val SHIMMER_GRADIENT_ALPHA = 0.4f
 
+private val ShimmerColors = listOf(
+    Color.Gray.copy(alpha = 0f),
+    Color.DarkGray.copy(alpha = SHIMMER_GRADIENT_ALPHA),
+    Color.Gray.copy(alpha = 0f),
+)
+
 @Composable
 internal fun ShimmerEffect(
     modifier: Modifier = Modifier,
@@ -32,7 +37,7 @@ internal fun ShimmerEffect(
     val shimmerWidth = screenWidthPx * SHIMMER_SIZE_MULTIPLIER
 
     val transition = rememberInfiniteTransition(label = "card_art_shimmer")
-    val translateAnimation by transition.animateFloat(
+    val translateAnimation = transition.animateFloat(
         label = "card_art_shimmer_translate",
         initialValue = 0f,
         targetValue = screenWidthPx,
@@ -44,22 +49,22 @@ internal fun ShimmerEffect(
         ),
     )
 
-    val shimmerBrush = Brush.linearGradient(
-        colors = listOf(
-            Color.Gray.copy(alpha = 0f),
-            Color.DarkGray.copy(alpha = SHIMMER_GRADIENT_ALPHA),
-            Color.Gray.copy(alpha = 0f),
-        ),
-        start = Offset(translateAnimation - shimmerWidth, 0f),
-        end = Offset(translateAnimation, 0f),
-    )
-
     Box(modifier = modifier) {
         content()
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(shimmerBrush),
+                // Read the animated value in the draw phase so each frame only redraws.
+                .drawBehind {
+                    val translate = translateAnimation.value
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = ShimmerColors,
+                            start = Offset(translate - shimmerWidth, 0f),
+                            end = Offset(translate, 0f),
+                        ),
+                    )
+                },
         )
     }
 }
