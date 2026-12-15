@@ -29,7 +29,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
-import com.stripe.android.lpmfoundations.paymentmethod.ServerPaymentMethodSpecFactory.Result.Invalid.Reason
 import com.stripe.android.lpmfoundations.paymentmethod.create
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailableLink
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailablePaymentMethods
@@ -930,10 +929,7 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         publishableKey: String,
     ) {
         for (description in descriptions) {
-            val unsupportedValue = when (description.reason) {
-                Reason.NoLightIcon -> "icon:no_files"
-                Reason.NoDisplayObject -> continue
-            }
+            val unsupportedValue = description.reason.unsupportedValue ?: continue
             errorReporter.report(
                 errorEvent = ErrorReporter.ExpectedErrorEvent.MOBILE_SESSION_PAYMENT_METHOD_DROPPED,
                 additionalNonPiiParams = mapOf(

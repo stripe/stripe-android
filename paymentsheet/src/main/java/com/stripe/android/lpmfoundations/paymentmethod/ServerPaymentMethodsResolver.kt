@@ -67,7 +67,12 @@ internal class ServerPaymentMethodsResolver(
         reason: Result.Invalid.Reason
     ): UnrenderableDescription? {
         return when (reason) {
-            Result.Invalid.Reason.NoLightIcon -> {
+            Result.Invalid.Reason.NoLightIcon,
+            Result.Invalid.Reason.NoDarkIcon,
+            Result.Invalid.Reason.InvalidIconUrl,
+            Result.Invalid.Reason.InvalidIconScale,
+            Result.Invalid.Reason.UnparsableIconRendering,
+            Result.Invalid.Reason.EmptyType -> {
                 UnrenderableDescription(
                     code = entry.type,
                     reason = reason,
