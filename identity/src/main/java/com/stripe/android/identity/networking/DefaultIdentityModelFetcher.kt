@@ -1,6 +1,8 @@
 package com.stripe.android.identity.networking
 
+import android.content.Context
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
+import com.stripe.android.identity.ml.MediaPipeFaceDetectorAnalyzer
 import com.stripe.android.identity.utils.IdentityIO
 import com.stripe.android.mlcore.base.InterpreterOptionsWrapper
 import com.stripe.android.mlcore.impl.InterpreterWrapperImpl
@@ -8,13 +10,14 @@ import java.io.File
 import javax.inject.Inject
 
 internal class DefaultIdentityModelFetcher @Inject constructor(
+    private val context: Context,
     private val identityRepository: IdentityRepository,
     private val identityIO: IdentityIO,
     private val identityAnalyticsRequestFactory: IdentityAnalyticsRequestFactory
 ) : IdentityModelFetcher {
     override suspend fun fetchIdentityModel(modelUrl: String): File {
         // Use the filename as a look up key
-        identityIO.createTFLiteFile(modelUrl).let { tfliteFile ->
+        identityIO.createModelFile(modelUrl).let { tfliteFile ->
             return if (tfliteFile.exists() && validateModel(tfliteFile)) {
                 tfliteFile
             } else {
@@ -25,6 +28,20 @@ internal class DefaultIdentityModelFetcher @Inject constructor(
                 }
             }
         }
+    }
+
+    override suspend fun fetchFaceLandmarkerModel(modelUrl: String): File {
+        val modelFile = identityIO.createModelFile(modelUrl)
+        // A cached file that MediaPipe cannot load is a partial or corrupted download: download it again.
+        val isCachedFileValid = modelFile.exists() && runCatching {
+            MediaPipeFaceDetectorAnalyzer.assertAvailable(context, modelFile)
+        }.isSuccess
+        if (!isCachedFileValid) {
+            identityRepository.downloadModel(modelUrl)
+            // Throws MediaPipeFaceDetectorUnavailableException with the MediaPipe cause.
+            MediaPipeFaceDetectorAnalyzer.assertAvailable(context, modelFile)
+        }
+        return modelFile
     }
 
     @Suppress("SwallowedException", "TooGenericExceptionCaught")

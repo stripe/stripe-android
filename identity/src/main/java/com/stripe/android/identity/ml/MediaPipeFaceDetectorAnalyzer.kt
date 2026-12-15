@@ -22,6 +22,7 @@ import com.stripe.android.identity.utils.roundToMaxDecimals
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
+import java.io.File
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
@@ -31,10 +32,11 @@ import kotlin.math.sqrt
  */
 internal class MediaPipeFaceDetectorAnalyzer(
     context: Context,
+    modelFile: File,
     private val modelPerformanceTracker: ModelPerformanceTracker
 ) : Analyzer<AnalyzerInput, IdentityScanState, AnalyzerOutput>, Closeable {
 
-    private val faceLandmarker = createFaceLandmarker(context)
+    private val faceLandmarker = createFaceLandmarker(context, modelFile)
 
     override suspend fun analyze(
         data: AnalyzerInput,
@@ -85,6 +87,7 @@ internal class MediaPipeFaceDetectorAnalyzer(
 
     internal class Factory(
         context: Context,
+        private val modelFile: File,
         private val modelPerformanceTracker: ModelPerformanceTracker
     ) : AnalyzerFactory<
         AnalyzerInput,
@@ -97,6 +100,7 @@ internal class MediaPipeFaceDetectorAnalyzer(
         override suspend fun newInstance(): Analyzer<AnalyzerInput, IdentityScanState, AnalyzerOutput> {
             return MediaPipeFaceDetectorAnalyzer(
                 applicationContext,
+                modelFile,
                 modelPerformanceTracker
             )
         }
@@ -104,7 +108,12 @@ internal class MediaPipeFaceDetectorAnalyzer(
 
     internal companion object {
         const val MODEL_NAME = "media_pipe_face_detector"
-        const val MODEL_ASSET_PATH = "face_landmarker.task"
+
+        // shortcut: demo copy of the model on GitHub, pinned to a commit, used when the server sends no
+        // `face_landmarker_url`. Replace it with the Stripe CDN URL before release: apps must not contact GitHub.
+        const val FALLBACK_MODEL_URL =
+            "https://raw.githubusercontent.com/stripe/stripe-android/ea9b438f1cac61d65e5eec547851cbae27b0981f/" +
+                "identity/src/main/assets/face_landmarker.task"
         private const val DEFAULT_FACE_DETECTION_CONFIDENCE = 0.5f
         private const val DEFAULT_FACE_TRACKING_CONFIDENCE = 0.5f
         private const val DEFAULT_FACE_PRESENCE_CONFIDENCE = 0.5f
@@ -112,14 +121,15 @@ internal class MediaPipeFaceDetectorAnalyzer(
         private const val MEDIA_PIPE_FACE_SCORE = 1f
         private const val MAX_POSE_DECIMALS = 4
         private val EMPTY_BOUNDING_BOX = BoundingBox(0f, 0f, 0f, 0f)
-        fun assertAvailable(context: Context) {
-            createFaceLandmarker(context).close()
+        fun assertAvailable(context: Context, modelFile: File) {
+            createFaceLandmarker(context, modelFile).close()
         }
 
-        private fun createFaceLandmarker(context: Context): FaceLandmarker {
+        private fun createFaceLandmarker(context: Context, modelFile: File): FaceLandmarker {
             return runCatching {
                 val baseOptions = BaseOptions.builder()
-                    .setModelAssetPath(MODEL_ASSET_PATH)
+                    // MediaPipe opens a path that starts with "/" from disk, not from the app assets.
+                    .setModelAssetPath(modelFile.absolutePath)
                     .build()
                 val options = FaceLandmarker.FaceLandmarkerOptions.builder()
                     .setBaseOptions(baseOptions)

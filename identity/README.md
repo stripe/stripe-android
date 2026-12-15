@@ -57,6 +57,6 @@ To do so, configure your app's dependency on stripe identity as follows.
 
 ## Third-party licenses
 
-The Identity SDK bundles the [MediaPipe](https://github.com/google-ai-edge/mediapipe) Face Landmarker model, licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0). Its attribution and license text ship in the SDK's assets as `stripe_identity_third_party_notices.txt`. Include this attribution in your app's open source notices.
+The Identity SDK downloads and uses the [MediaPipe](https://github.com/google-ai-edge/mediapipe) Face Landmarker model, licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0). Its attribution and license text ship in the SDK's assets as `stripe_identity_third_party_notices.txt`. Include this attribution in your app's open source notices.
 
 The Identity SDK also depends on the MediaPipe Tasks libraries (`com.google.mediapipe:tasks-vision`), also licensed under the Apache License, Version 2.0.

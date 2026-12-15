@@ -183,7 +183,7 @@ internal class DefaultIdentityRepository @Inject constructor(
     override suspend fun downloadModel(modelUrl: String) = runCatching {
         stripeNetworkClient.executeRequestForFile(
             IdentityFileDownloadRequest(modelUrl),
-            identityIO.createTFLiteFile(modelUrl)
+            identityIO.createModelFile(modelUrl)
         )
     }.fold(
         onSuccess = { response ->

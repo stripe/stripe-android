@@ -19,6 +19,7 @@ import com.stripe.android.identity.ml.BoundingBox
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -184,10 +185,11 @@ internal class DefaultIdentityIO @Inject constructor(private val context: Contex
         )
     }
 
-    override fun createTFLiteFile(modelUrl: String): File {
+    override fun createModelFile(modelUrl: String): File {
+        // Name the file after the whole URL path, so that each model version gets its own file.
         return File(
             context.cacheDir,
-            generateTFLiteFileNameWithGitHash(modelUrl)
+            URL(modelUrl).path.trimStart('/').replace('/', '_')
         )
     }
 
@@ -210,13 +212,6 @@ internal class DefaultIdentityIO @Inject constructor(private val context: Contex
 
     private fun generalCacheFileName() =
         SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-
-    // Find the githash part of the model URL and general a tflite file name.
-    // Example of modelUrl: https://b.stripecdn.com/gelato/assets/50e98374a70b71b2ee7ec8c3060f187ee1d833bd/assets/id_detectors/tflite/2022-02-23/model.tflite
-    // TODO(ccen): Add name and versioning of the model, calculate MD5 and build a more descriptive caching machanism.
-    private fun generateTFLiteFileNameWithGitHash(modelUrl: String): String {
-        return "${modelUrl.split('/')[5]}.tflite"
-    }
 
     private data class TestModeAsset(
         val path: String,

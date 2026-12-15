@@ -84,9 +84,9 @@ internal interface IdentityIO {
     ): Bitmap
 
     /**
-     * Create a file for tflite model.
+     * Create a file for an ML model, named after [modelUrl].
      */
-    fun createTFLiteFile(modelUrl: String): File
+    fun createModelFile(modelUrl: String): File
 
     /**
      * Create a file in cache.

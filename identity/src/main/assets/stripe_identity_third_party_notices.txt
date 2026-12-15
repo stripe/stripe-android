@@ -1,7 +1,7 @@
 Stripe Identity Android SDK - Third-party notices
 =================================================
 
-This product bundles the MediaPipe Face Landmarker model (face_landmarker.task, float16/1)
+This product downloads and uses the MediaPipe Face Landmarker model (face_landmarker.task, float16/1)
 from https://github.com/google-ai-edge/mediapipe, Copyright The MediaPipe Authors,
 which is available under the Apache License, Version 2.0 (full text below).
 It contains the Face Mesh V2, BlazeFace (short range) and Blendshape V2 models, all

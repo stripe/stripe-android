@@ -82,7 +82,7 @@ class DocumentScanScreenTest {
         on { identityAnalyticsRequestFactory } doReturn mock()
         on { workContext } doReturn UnconfinedTestDispatcher()
         on { screenTracker } doReturn mock()
-        on { pageAndModelFiles } doReturn pageAndModelFilesLiveData
+        on { pageAndDocumentModelFiles } doReturn pageAndModelFilesLiveData
         on { collectedData } doReturn collectedDataFlow
     }
     private val mockDocumentScanViewModel = mock<DocumentScanViewModel> {

@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.LiveData
 import androidx.navigation.NavController
 import com.stripe.android.core.exception.InvalidResponseException
 import com.stripe.android.identity.R
@@ -96,9 +97,11 @@ internal fun CheckVerificationPageAndCompose(
 internal fun CheckVerificationPageModelFilesAndCompose(
     identityViewModel: IdentityViewModel,
     navController: NavController,
+    pageAndModelFiles: LiveData<Resource<IdentityViewModel.PageAndModelFiles>> =
+        identityViewModel.pageAndModelFiles,
     onSuccess: @Composable (IdentityViewModel.PageAndModelFiles) -> Unit
 ) {
-    val verificationPageState by identityViewModel.pageAndModelFiles.observeAsState(Resource.loading())
+    val verificationPageState by pageAndModelFiles.observeAsState(Resource.loading())
     val context = LocalContext.current
     when (verificationPageState.status) {
         Status.SUCCESS -> {

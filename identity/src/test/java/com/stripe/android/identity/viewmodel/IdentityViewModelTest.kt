@@ -40,6 +40,7 @@ import com.stripe.android.identity.ml.BoundingBox
 import com.stripe.android.identity.ml.Category
 import com.stripe.android.identity.ml.FaceDetectorOutput
 import com.stripe.android.identity.ml.IDDetectorOutput
+import com.stripe.android.identity.ml.MediaPipeFaceDetectorAnalyzer
 import com.stripe.android.identity.navigation.ConfirmationDestination
 import com.stripe.android.identity.navigation.ConsentDestination
 import com.stripe.android.identity.navigation.DocumentScanDestination
@@ -75,6 +76,7 @@ import com.stripe.android.identity.viewmodel.IdentityViewModel.Companion.FRONT
 import com.stripe.android.mlcore.base.InterpreterInitializer
 import com.stripe.android.testing.ViewModelStoreTestRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -88,6 +90,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argWhere
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -531,6 +534,105 @@ internal class IdentityViewModelTest {
                 Resource.success(FACE_DETECTOR_FILE)
             )
         }
+
+    @Test
+    fun `3D face capture fetches the face landmarker from the server URL`() = runBlocking {
+        // Given a 3D face capture session whose server sends a face landmarker URL
+        val page = mock3DFaceCapturePage(faceLandmarkerUrl = FACE_LANDMARKER_URL)
+        whenever(mockIdentityRepository.retrieveVerificationPage(any(), any())).thenReturn(page)
+        whenever(mockIdentityModelFetcher.fetchFaceLandmarkerModel(any())).thenReturn(FACE_LANDMARKER_FILE)
+
+        // When the page loads
+        viewModel.retrieveAndBufferVerificationPage()
+
+        // Then the face model comes from that URL
+        verify(mockIdentityModelFetcher).fetchFaceLandmarkerModel(eq(FACE_LANDMARKER_URL))
+        assertThat(viewModel.faceDetectorModelFile.value).isEqualTo(
+            Resource.success(FACE_LANDMARKER_FILE)
+        )
+    }
+
+    @Test
+    fun `3D face capture fetches the fallback face landmarker when the server sends no URL`() = runBlocking<Unit> {
+        // Given a 3D face capture session whose server sends no face landmarker URL
+        val page = mock3DFaceCapturePage(faceLandmarkerUrl = null)
+        whenever(mockIdentityRepository.retrieveVerificationPage(any(), any())).thenReturn(page)
+        whenever(mockIdentityModelFetcher.fetchFaceLandmarkerModel(any())).thenReturn(FACE_LANDMARKER_FILE)
+
+        // When the page loads
+        viewModel.retrieveAndBufferVerificationPage()
+
+        // Then the face model comes from the fallback URL
+        verify(mockIdentityModelFetcher).fetchFaceLandmarkerModel(
+            eq(MediaPipeFaceDetectorAnalyzer.FALLBACK_MODEL_URL)
+        )
+    }
+
+    @Test
+    fun `3D face capture logs a failed face landmarker download under the download stage`() = runBlocking<Unit> {
+        // Given a 3D face capture session whose face landmarker download fails
+        val page = mock3DFaceCapturePage(faceLandmarkerUrl = FACE_LANDMARKER_URL)
+        whenever(mockIdentityRepository.retrieveVerificationPage(any(), any())).thenReturn(page)
+        whenever(mockIdentityModelFetcher.fetchFaceLandmarkerModel(any()))
+            .doSuspendableAnswer { throw APIException() }
+
+        // When the page loads
+        viewModel.retrieveAndBufferVerificationPage()
+
+        // Then the error is logged under the download stage, not the MediaPipe stage
+        verify(mockIdentityAnalyticsRequestFactory).genericError(
+            throwable = any(),
+            additionalMetadata = argWhere {
+                it[IdentityAnalyticsRequestFactory.PARAM_ML_MODEL_STAGE] ==
+                    IdentityAnalyticsRequestFactory.MODEL_LOADING_STAGE_DOWNLOAD
+            },
+            overrideMessage = any()
+        )
+    }
+
+    @Test
+    fun `document capture does not wait for the face model`() = runBlocking {
+        // Given the face model is still downloading
+        whenever(mockIdentityModelFetcher.fetchIdentityModel(eq(FACE_DETECTOR_URL)))
+            .doSuspendableAnswer { awaitCancellation() }
+        // ...and a view model built after InstantTaskExecutorRule starts, so that postValue is synchronous
+        val viewModel = createViewModel(mockIdentityIO)
+        val documentModelFiles = viewModel.pageAndDocumentModelFiles.also { it.observeForever {} }
+        val allModelFiles = viewModel.pageAndModelFiles.also { it.observeForever {} }
+
+        // When the page, the ID detector and TFLite are ready
+        viewModel.retrieveAndBufferVerificationPage()
+        viewModel.initializeTfLite()
+        val tfLiteSuccessCaptor = argumentCaptor<() -> Unit>()
+        verify(mockTfLiteInitializer).initialize(any(), tfLiteSuccessCaptor.capture(), any())
+        tfLiteSuccessCaptor.firstValue.invoke()
+
+        // Then document capture can start, and selfie capture still waits
+        assertThat(documentModelFiles.value).isEqualTo(
+            Resource.success(
+                IdentityViewModel.PageAndModelFiles(mockVerificationPage, ID_DETECTOR_FILE, null)
+            )
+        )
+        assertThat(allModelFiles.value?.status).isEqualTo(Status.LOADING)
+    }
+
+    private fun mock3DFaceCapturePage(faceLandmarkerUrl: String?) = mock<VerificationPage> {
+        on { documentCapture }.thenReturn(DOCUMENT_CAPTURE)
+        on { selfieCapture }.thenReturn(
+            SELFIE_CAPTURE.copy(models = SELFIE_CAPTURE.models.copy(faceLandmarkerUrl = faceLandmarkerUrl))
+        )
+        on { requirements }.thenReturn(REQUIREMENTS_NO_MISSING)
+        on { livemode }.thenReturn(true)
+        on { experiments }.thenReturn(
+            listOf(
+                VerificationPageStaticContentExperiment(
+                    experimentName = IDPROD_3D_FACE_CAPTURE_MOBILE_EXPERIMENT,
+                    eventName = "screen_presented",
+                    eventMetadata = mapOf("screen_name" to "selfie")
+                )
+            )
+        )
+    }
 
     @Test
     fun verifyAnalyticsState() {
@@ -1809,5 +1911,7 @@ internal class IdentityViewModelTest {
 
         val ID_DETECTOR_FILE = mock<File>()
         val FACE_DETECTOR_FILE = mock<File>()
+        const val FACE_LANDMARKER_URL = "path/to/faceLandmarker"
+        val FACE_LANDMARKER_FILE = mock<File>()
     }
 }

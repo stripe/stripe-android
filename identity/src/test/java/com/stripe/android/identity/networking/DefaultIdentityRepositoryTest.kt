@@ -52,7 +52,7 @@ import kotlin.test.assertFailsWith
 @Suppress("LargeClass")
 class DefaultIdentityRepositoryTest {
     private val mockIO = mock<IdentityIO>().also {
-        whenever(it.createTFLiteFile(any())).thenReturn(mock())
+        whenever(it.createModelFile(any())).thenReturn(mock())
     }
     private val mockStripeNetworkClient: StripeNetworkClient = mock()
     private val identityRepository = DefaultIdentityRepository(

@@ -99,7 +99,8 @@ internal fun DocumentScanScreen(
 
     CheckVerificationPageModelFilesAndCompose(
         identityViewModel = identityViewModel,
-        navController = navController
+        navController = navController,
+        pageAndModelFiles = identityViewModel.pageAndDocumentModelFiles
     ) { pageAndModelFiles ->
         var captureMode by rememberSaveable {
             mutableStateOf(CaptureMode.LIVE)

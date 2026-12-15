@@ -112,6 +112,10 @@ internal class IdentityScanFlow(
                                 )
                                 MediaPipeFaceDetectorAnalyzer.Factory(
                                     context,
+                                    requireNotNull(faceDetectorModelFile) {
+                                        "Failed to initialize MediaPipeFaceDetectorAnalyzer, " +
+                                            "faceDetectorModelFile is null"
+                                    },
                                     modelPerformanceTracker
                                 )
                             } else {

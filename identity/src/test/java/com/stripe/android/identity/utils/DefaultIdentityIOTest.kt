@@ -37,6 +37,24 @@ internal class DefaultIdentityIOTest {
         assertThat(file.readBytes()).isEqualTo(assetBytes)
     }
 
+    @Test
+    fun `createModelFile gives each model version its own file`() {
+        // Given two versions of a model whose URLs differ only in a deep folder
+        val identityIO = DefaultIdentityIO(ApplicationProvider.getApplicationContext())
+
+        // When files are created for both URLs
+        val version1 = identityIO.createModelFile(
+            "https://b.stripecdn.com/gelato/assets/face_landmarker/1/face_landmarker.task"
+        )
+        val version2 = identityIO.createModelFile(
+            "https://b.stripecdn.com/gelato/assets/face_landmarker/2/face_landmarker.task"
+        )
+
+        // Then each version is cached in its own file, named after the URL path
+        assertThat(version1.name).isEqualTo("gelato_assets_face_landmarker_1_face_landmarker.task")
+        assertThat(version2.name).isEqualTo("gelato_assets_face_landmarker_2_face_landmarker.task")
+    }
+
     private fun runScenario(
         image: TestModeImage,
         assetPath: String,

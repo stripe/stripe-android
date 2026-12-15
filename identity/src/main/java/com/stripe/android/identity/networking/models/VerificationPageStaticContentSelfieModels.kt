@@ -13,5 +13,7 @@ internal data class VerificationPageStaticContentSelfieModels(
     @SerialName("face_detector_min_score")
     val faceDetectorMinScore: Float,
     @SerialName("face_detector_min_iou")
-    val faceDetectorIou: Float
+    val faceDetectorIou: Float,
+    @SerialName("face_landmarker_url")
+    val faceLandmarkerUrl: String? = null
 ) : Parcelable

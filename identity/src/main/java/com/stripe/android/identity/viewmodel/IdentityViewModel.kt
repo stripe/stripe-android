@@ -313,7 +313,19 @@ internal class IdentityViewModel(
     /**
      * Wrapper for both page and model
      */
-    val pageAndModelFiles = object : MediatorLiveData<Resource<PageAndModelFiles>>() {
+    val pageAndModelFiles: MediatorLiveData<Resource<PageAndModelFiles>> =
+        PageAndModelFilesLiveData(waitForFaceDetector = true)
+
+    /**
+     * Like [pageAndModelFiles], without the face detector, so that document capture does not wait
+     * for the face model download. [PageAndModelFiles.faceDetectorFile] is null.
+     */
+    val pageAndDocumentModelFiles: MediatorLiveData<Resource<PageAndModelFiles>> =
+        PageAndModelFilesLiveData(waitForFaceDetector = false)
+
+    private inner class PageAndModelFilesLiveData(
+        private val waitForFaceDetector: Boolean
+    ) : MediatorLiveData<Resource<PageAndModelFiles>>() {
         private var page: VerificationPage? = null
         private var idDetectorModel: File? = null
         private var faceDetectorModel: File? = null
@@ -352,20 +364,22 @@ internal class IdentityViewModel(
                     Status.IDLE -> {} // no-op
                 }
             }
-            addSource(faceDetectorModelFile) {
-                when (it.status) {
-                    Status.SUCCESS -> {
-                        faceDetectorModelValueSet = true
-                        faceDetectorModel = it.data
-                        maybePostSuccess()
-                    }
+            if (waitForFaceDetector) {
+                addSource(faceDetectorModelFile) {
+                    when (it.status) {
+                        Status.SUCCESS -> {
+                            faceDetectorModelValueSet = true
+                            faceDetectorModel = it.data
+                            maybePostSuccess()
+                        }
 
-                    Status.ERROR -> {
-                        postValue(Resource.error("$faceDetectorModelFile posts error"))
-                    }
+                        Status.ERROR -> {
+                            postValue(Resource.error("$faceDetectorModelFile posts error"))
+                        }
 
-                    Status.LOADING -> {} // no-op
-                    Status.IDLE -> {} // no-op
+                        Status.LOADING -> {} // no-op
+                        Status.IDLE -> {} // no-op
+                    }
                 }
             }
             addSource(isTfLiteInitialized) { initialized ->
@@ -379,7 +393,7 @@ internal class IdentityViewModel(
         private fun maybePostSuccess() {
             page?.let { page ->
                 idDetectorModel?.let { idDetectorModel ->
-                    if (isTfliteInitialized && faceDetectorModelValueSet) {
+                    if (isTfliteInitialized && (faceDetectorModelValueSet || !waitForFaceDetector)) {
                         postValue(
                             Resource.success(
                                 PageAndModelFiles(
@@ -1216,7 +1230,11 @@ internal class IdentityViewModel(
                         )
                         verificationPage.selfieCapture?.let { selfieCapture ->
                             if (verificationPage.enable3DFaceCapture()) {
-                                loadMediaPipeFaceDetectorAndPost(_faceDetectorModelFile)
+                                loadMediaPipeFaceDetectorAndPost(
+                                    selfieCapture.models.faceLandmarkerUrl
+                                        ?: MediaPipeFaceDetectorAnalyzer.FALLBACK_MODEL_URL,
+                                    _faceDetectorModelFile
+                                )
                             } else {
                                 downloadModelAndPost(
                                     selfieCapture.models.faceDetectorUrl,
@@ -1421,17 +1439,18 @@ internal class IdentityViewModel(
     }
 
     private fun loadMediaPipeFaceDetectorAndPost(
+        modelUrl: String,
         target: MutableLiveData<Resource<File>>
     ) {
         viewModelScope.launch {
             runCatching {
                 target.postValue(Resource.loading())
                 withContext(workContext) {
-                    MediaPipeFaceDetectorAnalyzer.assertAvailable(getApplication())
+                    identityModelFetcher.fetchFaceLandmarkerModel(modelUrl)
                 }
             }.fold(
                 onSuccess = {
-                    target.postValue(Resource.success(null))
+                    target.postValue(Resource.success(it))
                 },
                 onFailure = { throwable ->
                     val mediaPipeThrowable = throwable as? MediaPipeFaceDetectorUnavailableException
@@ -1441,7 +1460,11 @@ internal class IdentityViewModel(
                         overrideMessage = "MediaPipe face detector unavailable",
                         additionalMetadata = modelLoadingErrorMetadata(
                             modelType = IdentityAnalyticsRequestFactory.ModelType.FACE,
-                            stage = IdentityAnalyticsRequestFactory.MODEL_LOADING_STAGE_MEDIA_PIPE_DETECTOR
+                            stage = if (throwable is MediaPipeFaceDetectorUnavailableException) {
+                                IdentityAnalyticsRequestFactory.MODEL_LOADING_STAGE_MEDIA_PIPE_DETECTOR
+                            } else {
+                                IdentityAnalyticsRequestFactory.MODEL_LOADING_STAGE_DOWNLOAD
+                            }
                         )
                     )
                     identityAnalyticsRequestFactory.verificationFailed(
