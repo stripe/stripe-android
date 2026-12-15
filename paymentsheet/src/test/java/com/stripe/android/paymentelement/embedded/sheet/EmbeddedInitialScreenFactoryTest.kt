@@ -13,6 +13,7 @@ import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedManageScreenInteractorFactory
@@ -144,6 +145,14 @@ internal class EmbeddedInitialScreenFactoryTest {
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
         val promotionsHelper = FakePaymentMethodMessagePromotionsHelper()
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
+        val sheetSubmitter = DefaultSheetSubmitter(
+            sheetAction = SheetAction.Continue,
+            selectionHolder = selectionHolder,
+            continueCoordinator = continueCoordinator,
+            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            onClickDelegate = OnClickDelegateOverrideImpl(),
+            eventReporter = FakeEventReporter(),
+        )
         val linkAccountHolder = LinkAccountHolder(savedStateHandle)
         val walletsInteractor = PaymentOptionsWalletsInteractor(
             editing = stateFlowOf(false),
@@ -151,7 +160,7 @@ internal class EmbeddedInitialScreenFactoryTest {
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
             linkAccountHolder = linkAccountHolder,
-            continueCoordinator = continueCoordinator,
+            sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
         )
         val autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory()
@@ -176,7 +185,7 @@ internal class EmbeddedInitialScreenFactoryTest {
                 autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             ),
             sheetActivityStateHolder = sheetActivityStateHolder,
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = linkAccountHolder,
@@ -242,7 +251,7 @@ internal class EmbeddedInitialScreenFactoryTest {
             formScreenFactory = DefaultEmbeddedFormScreenFactory(formFactory),
             linkAccountHolder = linkAccountHolder,
             addPaymentMethodInteractorFactory = addPaymentMethodInteractorFactory,
-            continueCoordinator = continueCoordinator,
+            sheetSubmitter = sheetSubmitter,
             onClickOverrideDelegate = OnClickDelegateOverrideImpl(),
             savedPaymentMethodMutator = savedPaymentMethodMutator,
             walletsInteractor = walletsInteractor,

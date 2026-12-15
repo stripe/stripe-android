@@ -143,7 +143,7 @@ internal class SheetWalletsHeaderTest {
         return EmbeddedNavigator.Screen.Form(
             formInteractor = FakeFormInteractor,
             sheetActivityStateHolder = FakeSheetActivityStateHolder(),
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()),
             customerStateHolder = FakeCustomerStateHolder(),
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),

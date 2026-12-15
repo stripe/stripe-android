@@ -68,7 +68,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val formScreenFactory: EmbeddedFormScreenFactory,
     private val addPaymentMethodInteractorFactory: EmbeddedAddPaymentMethodInteractorFactory,
-    private val continueCoordinator: SheetActivityContinueCoordinator,
+    private val sheetSubmitter: SheetSubmitter,
     private val onClickOverrideDelegate: OnClickOverrideDelegate,
     private val savedPaymentMethodMutator: SavedPaymentMethodMutator,
     private val walletsInteractor: PaymentOptionsWalletsInteractor,
@@ -212,7 +212,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             onClickOverride()
             return
         }
-        continueCoordinator.onContinue()
+        sheetSubmitter.submit(selectionHolder.selection.value)
     }
 
     private fun createFormHelper(coroutineScope: CoroutineScope): FormHelper {

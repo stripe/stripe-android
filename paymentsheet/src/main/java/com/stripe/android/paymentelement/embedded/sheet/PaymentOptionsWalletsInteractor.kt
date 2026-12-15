@@ -22,7 +22,7 @@ internal class PaymentOptionsWalletsInteractor(
     customerStateHolder: CustomerStateHolder,
     private val selectionHolder: EmbeddedSelectionHolder,
     linkAccountHolder: LinkAccountHolder,
-    private val continueCoordinator: SheetActivityContinueCoordinator,
+    private val sheetSubmitter: SheetSubmitter,
     sheetActivityStateHolder: SheetActivityStateHolder,
     editing: StateFlow<Boolean>,
 ) {
@@ -32,7 +32,7 @@ internal class PaymentOptionsWalletsInteractor(
         customerStateHolder: CustomerStateHolder,
         selectionHolder: EmbeddedSelectionHolder,
         linkAccountHolder: LinkAccountHolder,
-        continueCoordinator: SheetActivityContinueCoordinator,
+        sheetSubmitter: SheetSubmitter,
         sheetActivityStateHolder: SheetActivityStateHolder,
         savedPaymentMethodMutator: SavedPaymentMethodMutator,
     ) : this(
@@ -40,7 +40,7 @@ internal class PaymentOptionsWalletsInteractor(
         customerStateHolder = customerStateHolder,
         selectionHolder = selectionHolder,
         linkAccountHolder = linkAccountHolder,
-        continueCoordinator = continueCoordinator,
+        sheetSubmitter = sheetSubmitter,
         sheetActivityStateHolder = sheetActivityStateHolder,
         editing = savedPaymentMethodMutator.editing,
     )
@@ -99,7 +99,6 @@ internal class PaymentOptionsWalletsInteractor(
 
     private fun onWalletPressed(selection: PaymentSelection) {
         if (!buttonsEnabled.value) return
-        selectionHolder.setSelection(selection)
-        continueCoordinator.onContinue()
+        sheetSubmitter.submit(selection)
     }
 }

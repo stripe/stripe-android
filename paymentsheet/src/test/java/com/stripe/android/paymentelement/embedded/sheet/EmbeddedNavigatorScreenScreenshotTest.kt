@@ -144,7 +144,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         val screen = EmbeddedNavigator.Screen.SavedPaymentMethodConfirm(
             interactor = FakeSavedPaymentMethodConfirmInteractor(formEnabled = true),
             sheetActivityStateHolder = createSheetActivityStateHolder(),
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()),
             customerStateHolder = FakeCustomerStateHolder(),
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -270,7 +270,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         return EmbeddedNavigator.Screen.Form(
             formInteractor = interactor,
             sheetActivityStateHolder = stateHolder,
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = FakeCustomerStateHolder(),
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),

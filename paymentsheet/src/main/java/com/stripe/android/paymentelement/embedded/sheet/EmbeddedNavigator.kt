@@ -222,7 +222,7 @@ internal class EmbeddedNavigator private constructor(
         class Form(
             val formInteractor: VerticalModeFormInteractor,
             private val sheetActivityStateHolder: SheetActivityStateHolder,
-            private val confirmationHelper: SheetActivityConfirmationHelper,
+            private val sheetSubmitter: SheetSubmitter,
             private val embeddedSelectionHolder: EmbeddedSelectionHolder,
             private val customerStateHolder: CustomerStateHolder,
             private val linkAccountHolder: LinkAccountHolder,
@@ -251,7 +251,7 @@ internal class EmbeddedNavigator private constructor(
                     interactor = formInteractor,
                     showsWalletsHeader = showsWalletsHeader,
                     onClick = {
-                        confirmationHelper.confirm()
+                        sheetSubmitter.onPrimaryButtonClick()
                     },
                     onProcessingCompleted = {
                         sheetActivityStateHolder.setResult(
@@ -275,7 +275,7 @@ internal class EmbeddedNavigator private constructor(
             class Factory @Inject constructor(
                 private val interactorFactory: EmbeddedFormInteractorFactory,
                 private val sheetActivityStateHolder: SheetActivityStateHolder,
-                private val confirmationHelper: SheetActivityConfirmationHelper,
+                private val sheetSubmitter: SheetSubmitter,
                 private val embeddedSelectionHolder: EmbeddedSelectionHolder,
                 private val customerStateHolder: CustomerStateHolder,
                 private val linkAccountHolder: LinkAccountHolder,
@@ -290,7 +290,7 @@ internal class EmbeddedNavigator private constructor(
                             hasSavedPaymentMethods = hasSavedPaymentMethods,
                         ),
                         sheetActivityStateHolder = sheetActivityStateHolder,
-                        confirmationHelper = confirmationHelper,
+                        sheetSubmitter = sheetSubmitter,
                         embeddedSelectionHolder = embeddedSelectionHolder,
                         customerStateHolder = customerStateHolder,
                         linkAccountHolder = linkAccountHolder,
@@ -303,7 +303,7 @@ internal class EmbeddedNavigator private constructor(
         class SavedPaymentMethodConfirm(
             private val interactor: SavedPaymentMethodConfirmInteractor,
             private val sheetActivityStateHolder: SheetActivityStateHolder,
-            private val confirmationHelper: SheetActivityConfirmationHelper,
+            private val sheetSubmitter: SheetSubmitter,
             private val embeddedSelectionHolder: EmbeddedSelectionHolder,
             private val customerStateHolder: CustomerStateHolder,
             private val linkAccountHolder: LinkAccountHolder,
@@ -343,7 +343,7 @@ internal class EmbeddedNavigator private constructor(
                                 )
                             )
                         },
-                        onClick = confirmationHelper::confirm,
+                        onClick = sheetSubmitter::onPrimaryButtonClick,
                         onDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
                     )
                     PaymentSheetContentPadding()

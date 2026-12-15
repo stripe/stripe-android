@@ -17,9 +17,12 @@ import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.LinkState
@@ -299,6 +302,14 @@ internal class PaymentOptionsWalletsInteractorTest {
         initialCustomerState?.let(customerStateHolder::setCustomerState)
         val linkAccountHolder = LinkAccountHolder(SavedStateHandle())
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
+        val sheetSubmitter = DefaultSheetSubmitter(
+            sheetAction = SheetAction.Continue,
+            selectionHolder = selectionHolder,
+            continueCoordinator = continueCoordinator,
+            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            onClickDelegate = OnClickDelegateOverrideImpl(),
+            eventReporter = FakeEventReporter(),
+        )
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
         val editing = MutableStateFlow(false)
         val interactor = PaymentOptionsWalletsInteractor(
@@ -307,7 +318,7 @@ internal class PaymentOptionsWalletsInteractorTest {
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
             linkAccountHolder = linkAccountHolder,
-            continueCoordinator = continueCoordinator,
+            sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
         )
 

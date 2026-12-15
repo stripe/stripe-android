@@ -37,6 +37,7 @@ import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityConf
 import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityContinueCoordinator
 import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityRegistrar
 import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStateHolder
+import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetSubmitter
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedFormScreenFactory
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedInitialScreenFactory
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
@@ -44,6 +45,7 @@ import com.stripe.android.paymentelement.embedded.sheet.SheetActivityConfirmatio
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityContinueCoordinator
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityRegistrar
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
+import com.stripe.android.paymentelement.embedded.sheet.SheetSubmitter
 import com.stripe.android.payments.core.injection.STATUS_BAR_COLOR
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.DefaultPrefsRepository
@@ -80,6 +82,9 @@ import javax.inject.Singleton
 @Suppress("TooManyFunctions")
 @Module
 internal interface EmbeddedActivityModule {
+    @Binds
+    fun bindSheetSubmitter(submitter: DefaultSheetSubmitter): SheetSubmitter
+
     @Binds
     fun bindsEmbeddedManageScreenInteractorFactory(
         factory: DefaultEmbeddedManageScreenInteractorFactory

@@ -15,6 +15,7 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedManageScreenInteractorFactory
@@ -40,6 +41,9 @@ import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -565,6 +569,14 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val testScope = TestScope(testDispatcher).also { coroutineScopeCleanupRule.track(it) }
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
+        val sheetSubmitter = DefaultSheetSubmitter(
+            sheetAction = SheetAction.Continue,
+            selectionHolder = selectionHolder,
+            continueCoordinator = continueCoordinator,
+            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            onClickDelegate = OnClickDelegateOverrideImpl(),
+            eventReporter = FakeEventReporter(),
+        )
         val onClickOverrideDelegate = OnClickDelegateOverrideImpl()
         val onClickOverrideCalls = Turbine<Unit>()
         val autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory()
@@ -587,7 +599,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
             linkAccountHolder = linkAccountHolder,
-            continueCoordinator = continueCoordinator,
+            sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
         )
         val formScreenFactory = DefaultEmbeddedFormScreenFactory(
@@ -604,7 +616,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
                     autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
                 ),
                 sheetActivityStateHolder = sheetActivityStateHolder,
-                confirmationHelper = FakeSheetActivityConfirmationHelper(),
+                sheetSubmitter = FakeSheetSubmitter(),
                 embeddedSelectionHolder = selectionHolder,
                 customerStateHolder = customerStateHolder,
                 linkAccountHolder = linkAccountHolder,
@@ -673,27 +685,32 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             formScreenFactory = formScreenFactory,
             linkAccountHolder = linkAccountHolder,
             addPaymentMethodInteractorFactory = addPaymentMethodInteractorFactory,
-            continueCoordinator = continueCoordinator,
+            sheetSubmitter = sheetSubmitter,
             onClickOverrideDelegate = onClickOverrideDelegate,
             savedPaymentMethodMutator = savedPaymentMethodMutator,
             walletsInteractor = walletsInteractor,
         )
 
-        Scenario(
-            factory = factory,
-            savedPaymentMethodMutator = savedPaymentMethodMutator,
-            selectionHolder = selectionHolder,
-            customerStateHolder = customerStateHolder,
-            navigator = navigator,
-            continueCoordinator = continueCoordinator,
-            onClickOverrideDelegate = onClickOverrideDelegate,
-            onClickOverrideCalls = onClickOverrideCalls,
-            eventReporter = eventReporter,
-            testScope = testScope,
-        ).block()
-        eventReporter.validate()
-        continueCoordinator.validate()
-        onClickOverrideCalls.ensureAllEventsConsumed()
+        try {
+            Scenario(
+                factory = factory,
+                savedPaymentMethodMutator = savedPaymentMethodMutator,
+                selectionHolder = selectionHolder,
+                customerStateHolder = customerStateHolder,
+                navigator = navigator,
+                continueCoordinator = continueCoordinator,
+                onClickOverrideDelegate = onClickOverrideDelegate,
+                onClickOverrideCalls = onClickOverrideCalls,
+                eventReporter = eventReporter,
+                testScope = testScope,
+            ).block()
+            eventReporter.validate()
+            continueCoordinator.validate()
+            onClickOverrideCalls.ensureAllEventsConsumed()
+        } finally {
+            testScope.coroutineContext.cancelChildren()
+            testScope.coroutineContext.job.children.toList().joinAll()
+        }
     }
 
     private class Scenario(

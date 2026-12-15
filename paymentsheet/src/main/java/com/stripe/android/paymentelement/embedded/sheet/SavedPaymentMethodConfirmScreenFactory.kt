@@ -11,7 +11,7 @@ import javax.inject.Inject
 internal class SavedPaymentMethodConfirmScreenFactory @Inject constructor(
     private val interactorFactory: SavedPaymentMethodConfirmInteractor.Factory,
     private val sheetActivityStateHolder: SheetActivityStateHolder,
-    private val confirmationHelper: SheetActivityConfirmationHelper,
+    private val sheetSubmitter: SheetSubmitter,
     private val embeddedSelectionHolder: EmbeddedSelectionHolder,
     private val customerStateHolder: CustomerStateHolder,
     private val linkAccountHolder: LinkAccountHolder,
@@ -20,7 +20,7 @@ internal class SavedPaymentMethodConfirmScreenFactory @Inject constructor(
     fun create(selection: PaymentSelection.Saved) = EmbeddedNavigator.Screen.SavedPaymentMethodConfirm(
         interactor = interactorFactory.create(selection, embeddedSelectionHolder::setSelection),
         sheetActivityStateHolder = sheetActivityStateHolder,
-        confirmationHelper = confirmationHelper,
+        sheetSubmitter = sheetSubmitter,
         embeddedSelectionHolder = embeddedSelectionHolder,
         customerStateHolder = customerStateHolder,
         linkAccountHolder = linkAccountHolder,
