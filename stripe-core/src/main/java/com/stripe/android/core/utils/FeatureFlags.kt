@@ -6,6 +6,7 @@ import com.stripe.android.core.BuildConfig
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 object FeatureFlags {
     // Add any feature flags here
+    val paymentSheetUsesSheetActivity = FeatureFlag("PaymentSheet uses Sheet Activity")
     val nativeLinkEnabled = FeatureFlag("Native Link")
     val nativeLinkAttestationEnabled = FeatureFlag("Native Link Attestation")
     val instantDebitsIncentives = FeatureFlag("Instant Bank Payments Incentives")
