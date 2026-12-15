@@ -222,6 +222,7 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
             linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             savedStateHandle = SavedStateHandle(),
         ) { linkHandler, thisSavedStateHandle ->
+            val confirmationHandler = FakeConfirmationHandler()
             PaymentSheetViewModel(
                 args = ARGS_CUSTOMER_WITH_GOOGLEPAY,
                 eventReporter = FakeEventReporter(),
@@ -233,7 +234,7 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
                 workContext = testDispatcher,
                 savedStateHandle = thisSavedStateHandle,
                 linkHandler = linkHandler,
-                confirmationHandlerFactory = { FakeConfirmationHandler() },
+                confirmationHandler = confirmationHandler,
                 cardAccountRangeRepositoryFactory = NullCardAccountRangeRepositoryFactory,
                 errorReporter = FakeErrorReporter(),
                 cvcRecollectionHandler = FakeCvcRecollectionHandler(),
@@ -257,6 +258,7 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
                 linkAccountHolder = LinkAccountHolder(thisSavedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
+                bootstrappable = confirmationHandler,
             )
         }
         return viewModelStoreRule.track(viewModel)

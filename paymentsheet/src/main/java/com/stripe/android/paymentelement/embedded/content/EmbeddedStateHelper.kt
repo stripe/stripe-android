@@ -2,7 +2,7 @@ package com.stripe.android.paymentelement.embedded.content
 
 import android.os.Bundle
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
-import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.InternalRowSelectionCallback
 import com.stripe.android.paymentsheet.CustomerStateHolder
@@ -20,8 +20,9 @@ internal class DefaultEmbeddedStateHelper @Inject constructor(
     private val confirmationStateHolder: EmbeddedConfirmationStateHolder,
     private val contentStateHolder: EmbeddedContentHelperStateHolder,
     private val internalRowSelectionCallback: Provider<InternalRowSelectionCallback?>,
-    private val confirmationHandler: ConfirmationHandler
+    private val bootstrappable: Bootstrappable,
 ) : EmbeddedStateHelper {
+
     override var state: EmbeddedPaymentElement.State?
         get() {
             return confirmationStateHolder.state?.let {
@@ -59,7 +60,7 @@ internal class DefaultEmbeddedStateHelper @Inject constructor(
             embeddedViewDisplaysMandateText = state.confirmationState.configuration.embeddedViewDisplaysMandateText,
             configuration = state.confirmationState.configuration,
         )
-        confirmationHandler.bootstrap(state.confirmationState.paymentMethodMetadata)
+        bootstrappable.bootstrap(state.confirmationState.paymentMethodMetadata)
     }
 
     private fun validateRowSelectionBehaviorConfiguration(

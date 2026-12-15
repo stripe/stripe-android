@@ -144,6 +144,7 @@ import com.stripe.android.utils.PaymentElementCallbackTestRule
 import com.stripe.android.utils.RelayingPaymentElementLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
@@ -3691,6 +3692,16 @@ internal class PaymentSheetViewModelTest {
         tapToAddHelperFactory: TapToAddHelper.Factory = FakeTapToAddHelper.Factory.noOp(),
         customerStateHolder: CustomerStateHolder? = null,
     ): PaymentSheetViewModel {
+        val resolvedConfirmationHandlerFactory = confirmationHandlerFactory ?: ConfirmationHandler.Factory {
+            FakeConfirmationHandler().apply {
+                awaitResultTurbine.add(null)
+                awaitResultTurbine.add(null)
+            }
+        }
+        val confirmationHandlerScope = coroutineScopeCleanupRule.track(
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        )
+        val confirmationHandler = resolvedConfirmationHandlerFactory.create(confirmationHandlerScope)
         val viewModel = TestViewModelFactory.create(
             linkConfigurationCoordinator = linkConfigurationCoordinator,
             savedStateHandle = savedStateHandle,
@@ -3704,12 +3715,7 @@ internal class PaymentSheetViewModelTest {
                 workContext = testDispatcher,
                 savedStateHandle = thisSavedStateHandle,
                 linkHandler = linkHandler,
-                confirmationHandlerFactory = confirmationHandlerFactory ?: ConfirmationHandler.Factory {
-                    FakeConfirmationHandler().apply {
-                        awaitResultTurbine.add(null)
-                        awaitResultTurbine.add(null)
-                    }
-                },
+                confirmationHandler = confirmationHandler,
                 cardAccountRangeRepositoryFactory = NullCardAccountRangeRepositoryFactory,
                 errorReporter = errorReporter,
                 cvcRecollectionHandler = cvcRecollectionHandler,
@@ -3737,6 +3743,7 @@ internal class PaymentSheetViewModelTest {
                 linkAccountHolder = LinkAccountHolder(thisSavedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
+                bootstrappable = confirmationHandler,
             )
         }
         return viewModelStoreRule.track(viewModel)

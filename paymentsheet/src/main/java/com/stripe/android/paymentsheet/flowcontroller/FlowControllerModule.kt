@@ -13,6 +13,7 @@ import com.stripe.android.link.account.LinkStore
 import com.stripe.android.link.gate.LinkGate
 import com.stripe.android.link.injection.LinkAnalyticsComponent
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.confirmation.ALLOWS_MANUAL_CONFIRMATION
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
@@ -29,6 +30,7 @@ import com.stripe.android.uicore.image.StripeImageLoader
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import dagger.multibindings.IntoSet
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Named
 import javax.inject.Singleton
@@ -162,5 +164,11 @@ internal object FlowControllerModule {
         fun bindsFlowControllerConfirmationHandler(
             handler: DefaultFlowControllerConfirmationHandler
         ): FlowControllerConfirmationHandler
+
+        @Binds
+        @IntoSet
+        fun bindsFlowControllerConfirmationHandlerBootstrappable(
+            handler: FlowControllerConfirmationHandler
+        ): Bootstrappable
     }
 }

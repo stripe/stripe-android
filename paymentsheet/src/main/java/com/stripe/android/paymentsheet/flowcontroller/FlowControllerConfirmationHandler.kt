@@ -3,6 +3,7 @@ package com.stripe.android.paymentsheet.flowcontroller
 import androidx.activity.result.ActivityResultCaller
 import androidx.lifecycle.LifecycleOwner
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler.Args
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler.State
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-internal interface FlowControllerConfirmationHandler {
+internal interface FlowControllerConfirmationHandler : Bootstrappable {
     /**
      * An activity-safe observable indicating the current confirmation state of the handler. Should only have
      * one observer.
@@ -24,7 +25,7 @@ internal interface FlowControllerConfirmationHandler {
     /**
      * Performs internal confirmation prerequisites that help speed up overall confirmation time
      */
-    fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata)
+    override fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata)
 
     /**
      * Registers all internal confirmation sub-handlers onto the given lifecycle owner.

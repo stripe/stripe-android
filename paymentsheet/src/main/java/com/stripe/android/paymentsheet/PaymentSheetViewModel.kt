@@ -38,6 +38,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.SetupIntent
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.gpay.GooglePayConfirmationOption
 import com.stripe.android.paymentelement.confirmation.intent.DeferredIntentConfirmationType
@@ -102,7 +103,7 @@ internal class PaymentSheetViewModel @Inject internal constructor(
     @IOContext workContext: CoroutineContext,
     savedStateHandle: SavedStateHandle,
     linkHandler: LinkHandler,
-    confirmationHandlerFactory: ConfirmationHandler.Factory,
+    private val confirmationHandler: ConfirmationHandler,
     cardAccountRangeRepositoryFactory: CardAccountRangeRepository.Factory,
     errorReporter: ErrorReporter,
     internal val cvcRecollectionHandler: CvcRecollectionHandler,
@@ -118,6 +119,7 @@ internal class PaymentSheetViewModel @Inject internal constructor(
     linkAccountHolder: LinkAccountHolder,
     stripeAutocompleteRepository: StripeAutocompleteRepository,
     addressLauncherEventReporter: AddressLauncherEventReporter,
+    private val bootstrappable: Bootstrappable,
 ) : BaseSheetViewModel(
     config = args.config,
     eventReporter = eventReporter,
@@ -262,8 +264,6 @@ internal class PaymentSheetViewModel @Inject internal constructor(
         }
     }
 
-    private val confirmationHandler = confirmationHandlerFactory.create(viewModelScope)
-
     internal val contentVisible: StateFlow<Boolean> = confirmationHandler.state.mapAsStateFlow { it.contentVisible }
 
     init {
@@ -344,7 +344,7 @@ internal class PaymentSheetViewModel @Inject internal constructor(
             handlePaymentSheetStateLoadFailure(state.validationError)
         } else {
             initializeWithState(state)
-            confirmationHandler.bootstrap(state.paymentMethodMetadata)
+            bootstrappable.bootstrap(state.paymentMethodMetadata)
         }
     }
 

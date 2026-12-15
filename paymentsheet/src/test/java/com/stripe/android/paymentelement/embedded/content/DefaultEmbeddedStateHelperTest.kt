@@ -276,7 +276,7 @@ internal class DefaultEmbeddedStateHelperTest {
             confirmationStateHolder = confirmationStateHolder,
             contentStateHolder = contentStateHolder,
             internalRowSelectionCallback = { rowSelectionCallback },
-            confirmationHandler = confirmationHandler,
+            bootstrappable = confirmationHandler,
         )
 
         Scenario(

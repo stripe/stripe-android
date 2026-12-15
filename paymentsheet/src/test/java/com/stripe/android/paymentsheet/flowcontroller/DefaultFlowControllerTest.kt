@@ -2861,7 +2861,7 @@ internal class DefaultFlowControllerTest {
                 uiContext = testDispatcher,
                 viewModel = viewModel,
                 paymentSelectionUpdater = paymentSelectionUpdater,
-                confirmationHandler = confirmationHandler ?: FakeFlowControllerConfirmationHandler(),
+                bootstrappable = confirmationHandler ?: FakeFlowControllerConfirmationHandler(),
                 linkAccountHolder = linkAccountHolder,
                 linkHandler = resolvedLinkHandler,
                 customerResetGeneration = CustomerResetGeneration(context),

@@ -119,6 +119,7 @@ import com.stripe.android.utils.TestUtils.viewModelFactoryFor
 import com.stripe.android.utils.injectableActivityScenario
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
@@ -1279,6 +1280,32 @@ internal class PaymentSheetActivityTest {
         TestViewModelFactory.create(
             linkConfigurationCoordinator = coordinator,
         ) { linkHandler, savedStateHandle ->
+            val resolvedConfirmationHandlerFactory = confirmationHandlerFactory ?: createTestConfirmationHandlerFactory(
+                paymentElementCallbackIdentifier = PAYMENT_SHEET_CALLBACK_TEST_IDENTIFIER,
+                intentConfirmationInterceptorFactory = object : IntentConfirmationInterceptor.Factory {
+                    override suspend fun create(
+                        integrationMetadata: IntegrationMetadata,
+                        customerMetadata: CustomerMetadata?,
+                        clientAttributionMetadata: ClientAttributionMetadata,
+                        isLiveMode: Boolean,
+                    ): IntentConfirmationInterceptor {
+                        return fakeIntentConfirmationInterceptor
+                    }
+                },
+                savedStateHandle = savedStateHandle,
+                stripePaymentLauncherAssistedFactory = stripePaymentLauncherAssistedFactory,
+                bacsMandateConfirmationLauncherFactory = { FakeBacsMandateConfirmationLauncher() },
+                googlePayPaymentMethodLauncherFactory = googlePayPaymentMethodLauncherFactory,
+                statusBarColor = args.statusBarColor,
+                linkLauncher = linkPaymentLauncher,
+                errorReporter = FakeErrorReporter(),
+                linkConfigurationCoordinator = coordinator,
+                cvcRecollectionLauncherFactory = RecordingCvcRecollectionLauncherFactory.noOp()
+            )
+            val confirmationHandlerScope = coroutineScopeCleanupRule.track(
+                CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            )
+            val confirmationHandler = resolvedConfirmationHandlerFactory.create(confirmationHandlerScope)
             PaymentSheetViewModel(
                 args = args,
                 customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
@@ -1303,28 +1330,7 @@ internal class PaymentSheetActivityTest {
                 workContext = testDispatcher,
                 savedStateHandle = savedStateHandle,
                 linkHandler = linkHandler,
-                confirmationHandlerFactory = confirmationHandlerFactory ?: createTestConfirmationHandlerFactory(
-                    paymentElementCallbackIdentifier = PAYMENT_SHEET_CALLBACK_TEST_IDENTIFIER,
-                    intentConfirmationInterceptorFactory = object : IntentConfirmationInterceptor.Factory {
-                        override suspend fun create(
-                            integrationMetadata: IntegrationMetadata,
-                            customerMetadata: CustomerMetadata?,
-                            clientAttributionMetadata: ClientAttributionMetadata,
-                            isLiveMode: Boolean,
-                        ): IntentConfirmationInterceptor {
-                            return fakeIntentConfirmationInterceptor
-                        }
-                    },
-                    savedStateHandle = savedStateHandle,
-                    stripePaymentLauncherAssistedFactory = stripePaymentLauncherAssistedFactory,
-                    bacsMandateConfirmationLauncherFactory = { FakeBacsMandateConfirmationLauncher() },
-                    googlePayPaymentMethodLauncherFactory = googlePayPaymentMethodLauncherFactory,
-                    statusBarColor = args.statusBarColor,
-                    linkLauncher = linkPaymentLauncher,
-                    errorReporter = FakeErrorReporter(),
-                    linkConfigurationCoordinator = coordinator,
-                    cvcRecollectionLauncherFactory = RecordingCvcRecollectionLauncherFactory.noOp()
-                ),
+                confirmationHandler = confirmationHandler,
                 cardAccountRangeRepositoryFactory = NullCardAccountRangeRepositoryFactory,
                 errorReporter = FakeErrorReporter(),
                 cvcRecollectionHandler = cvcRecollectionHandler,
@@ -1345,6 +1351,7 @@ internal class PaymentSheetActivityTest {
                 linkAccountHolder = LinkAccountHolder(savedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
+                bootstrappable = confirmationHandler,
             )
         }.also { viewModelStoreRule.track(it) }
     }

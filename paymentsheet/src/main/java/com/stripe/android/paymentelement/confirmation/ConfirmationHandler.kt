@@ -8,6 +8,7 @@ import com.stripe.android.core.Logger
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.parcelize.IgnoredOnParcel
@@ -17,7 +18,7 @@ import kotlinx.parcelize.Parcelize
  * This interface handles the confirmation process of a [StripeIntent] and/or external payment. This interface is
  * intended to run only one confirmation process at a time.
  */
-internal interface ConfirmationHandler {
+internal interface ConfirmationHandler : Bootstrappable {
     /**
      * Indicates if this handler has been reloaded from process death. This occurs if the handler was confirming
      * an intent before did not complete the process before process death.
@@ -37,7 +38,7 @@ internal interface ConfirmationHandler {
      */
     fun register(activityResultCaller: ActivityResultCaller, lifecycleOwner: LifecycleOwner)
 
-    fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata)
+    override fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata)
 
     /**
      * Starts the confirmation process. Results can be received through [state] or through [awaitResult].

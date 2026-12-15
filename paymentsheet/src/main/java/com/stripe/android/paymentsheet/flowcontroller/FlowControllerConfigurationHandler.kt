@@ -4,6 +4,7 @@ import com.stripe.android.core.injection.UIContext
 import com.stripe.android.link.account.CustomerResetGeneration
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.link.account.LinkAccountScope
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentsheet.LinkHandler
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -25,10 +26,10 @@ internal class FlowControllerConfigurationHandler @Inject constructor(
     @UIContext private val uiContext: CoroutineContext,
     private val viewModel: FlowControllerViewModel,
     private val paymentSelectionUpdater: PaymentSelectionUpdater,
-    private val confirmationHandler: FlowControllerConfirmationHandler,
     private val linkAccountHolder: LinkAccountHolder,
     private val linkHandler: LinkHandler,
     private val customerResetGeneration: CustomerResetGeneration,
+    private val bootstrappable: Bootstrappable,
 ) {
 
     private val job: AtomicReference<Job?> = AtomicReference(null)
@@ -202,7 +203,7 @@ internal class FlowControllerConfigurationHandler @Inject constructor(
         withContext(uiContext) {
             viewModel.state = DefaultFlowController.State(paymentSheetState = state, config = configuration)
         }
-        confirmationHandler.bootstrap(state.paymentMethodMetadata)
+        bootstrappable.bootstrap(state.paymentMethodMetadata)
     }
 
     private fun resetJob() {
