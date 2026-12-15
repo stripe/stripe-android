@@ -34,6 +34,7 @@ fun CardDetailsSectionElementUI(
             enabled = enabled,
             controller = controller
         )
+        controller.cardDetailsAction?.InlineContent()
         SectionElementUI(
             enabled = enabled,
             element = SectionElement(

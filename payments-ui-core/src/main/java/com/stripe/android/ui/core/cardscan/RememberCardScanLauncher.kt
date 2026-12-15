@@ -12,13 +12,12 @@ import com.stripe.android.uicore.utils.AnimationConstants
 
 @Composable
 internal fun rememberCardScanLauncher(
-    isStripeCardScanAllowed: Boolean = false,
+    useStripeScanner: Boolean,
     isGoogleCardScanAllowed: Boolean,
     enableMlKitCardScan: Boolean = false,
     disableSsdOcrCardScan: Boolean = false,
     apiConfiguration: ApiConfiguration.State,
     onResult: (CardScanResult) -> Unit,
-    isStripeCardScanAvailable: IsStripeCardScanAvailable = DefaultIsStripeCardScanAvailable(),
 ): CardScanLauncher? {
     // Only create launcher if ActivityResultRegistry is available (e.g., not in screenshot tests)
     LocalActivityResultRegistryOwner.current ?: return null
@@ -26,8 +25,7 @@ internal fun rememberCardScanLauncher(
     val eventsReporter = LocalCardScanEventsReporter.current
     val elementsSessionId = LocalElementsSessionId.current
 
-    val hasActiveStripeScanner = !disableSsdOcrCardScan || enableMlKitCardScan
-    return if (isStripeCardScanAllowed && isStripeCardScanAvailable() && hasActiveStripeScanner) {
+    return if (useStripeScanner) {
         rememberCardScanStripeLauncher(
             eventsReporter = eventsReporter,
             apiConfiguration = apiConfiguration,

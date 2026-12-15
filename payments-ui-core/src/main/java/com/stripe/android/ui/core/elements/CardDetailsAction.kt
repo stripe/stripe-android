@@ -7,4 +7,7 @@ import androidx.compose.runtime.Composable
 interface CardDetailsAction {
     @Composable
     fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit)
+
+    @Composable
+    fun InlineContent() = Unit
 }

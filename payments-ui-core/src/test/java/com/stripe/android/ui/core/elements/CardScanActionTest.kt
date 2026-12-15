@@ -8,22 +8,28 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.Turbine
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.wallet.CreditCardExpirationDate
 import com.google.android.gms.wallet.PaymentCardRecognitionResult
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.testing.createComposeCleanupRule
 import com.stripe.android.ui.core.cardscan.CardScanLoadingState
 import com.stripe.android.ui.core.cardscan.FakeCardScanEventsReporter
@@ -52,6 +58,33 @@ internal class CardScanActionTest {
 
     @get:Rule
     val coroutineTestRule = CoroutineTestRule(UnconfinedTestDispatcher())
+
+    @get:Rule
+    val inlineCardScanFlag = FeatureFlagTestRule(FeatureFlags.inlineCardScan, isEnabled = false)
+
+    @Test
+    fun `shows inline element alongside the Stripe scan button when enabled`() {
+        inlineCardScanFlag.setEnabled(true)
+        runAvailableStripeScanScenario {
+            composeTestRule.onNodeWithText("Scan card").assertIsDisplayed()
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `keeps only the Stripe scan button when inline scanning is disabled`() = runAvailableStripeScanScenario {
+        composeTestRule.onNodeWithText("Scan card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `does not display inline card scan when stripe card scan is unavailable`() {
+        inlineCardScanFlag.setEnabled(true)
+        runScenario(helper = null, cardScanLoadingState = CardScanLoadingState.Available, backupAction = null) {
+            composeTestRule.onNodeWithText("Scan card").assertIsDisplayed()
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
+        }
+    }
 
     @Test
     fun `automatically launches card scan and gets result`() {
@@ -281,6 +314,21 @@ internal class CardScanActionTest {
         )
     }
 
+    private fun runAvailableStripeScanScenario(block: suspend Scenario.() -> Unit) {
+        val availability = mock<GoogleApiAvailability>()
+        whenever(availability.isGooglePlayServicesAvailable(any())).thenReturn(ConnectionResult.SUCCESS)
+        mockStatic(GoogleApiAvailability::class.java).use { googleApi ->
+            googleApi.`when`<GoogleApiAvailability> { GoogleApiAvailability.getInstance() }.thenReturn(availability)
+            runScenario(
+                helper = null,
+                cardScanLoadingState = CardScanLoadingState.Unavailable,
+                backupAction = null,
+                isStripeCardScanAllowed = true,
+                block = block,
+            )
+        }
+    }
+
     private fun runScenario(
         helper: AutomaticallyLaunchedCardScanFormDataHelper?,
         cardScanLoadingState: CardScanLoadingState,
@@ -289,6 +337,7 @@ internal class CardScanActionTest {
         resultCodes: List<Int> = listOf(Activity.RESULT_OK),
         paymentCardRecognitionClient: PaymentCardRecognitionClient =
             FakePaymentCardRecognitionClient(cardScanLoadingState),
+        isStripeCardScanAllowed: Boolean = false,
         block: suspend Scenario.() -> Unit
     ) = runTest {
         val mockResult = mock<PaymentCardRecognitionResult>()
@@ -323,7 +372,7 @@ internal class CardScanActionTest {
 
         val action = CardScanAction(
             apiConfiguration = API_CONFIGURATION,
-            isStripeCardScanAllowed = false,
+            isStripeCardScanAllowed = isStripeCardScanAllowed,
             isGoogleCardScanAllowed = isGoogleCardScanAllowed,
             enableMlKitCardScan = false,
             disableSsdOcrCardScan = false,
@@ -346,7 +395,10 @@ internal class CardScanActionTest {
                     LocalCardScanEventsReporter provides fakeEventsReporter,
                     LocalPaymentCardRecognitionClient provides paymentCardRecognitionClient
                 ) {
-                    action.Content(enabled = true, onScannedCard = onScannedCard)
+                    Column {
+                        action.Content(enabled = true, onScannedCard = onScannedCard)
+                        action.InlineContent()
+                    }
                 }
             }
             scenario.block()

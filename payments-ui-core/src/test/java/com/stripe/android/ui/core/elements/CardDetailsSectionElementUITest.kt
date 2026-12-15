@@ -34,11 +34,12 @@ internal class CardDetailsSectionElementUITest {
     val composeCleanupRule = createComposeCleanupRule()
 
     @Test
-    fun `CardDetailsSectionElement shows custom action and not card scan when cardDetailsAction is provided`() {
+    fun `shows the supplied card details action and its inline content`() {
         runScenario(
             cardDetailsAction = FakeCardDetailsAction(contentText = "Tap to add card")
         ) {
             composeTestRule.onNodeWithText("Tap to add card").assertExists()
+            composeTestRule.onNodeWithText("Inline action").assertIsDisplayed()
         }
     }
 
@@ -79,6 +80,11 @@ internal class CardDetailsSectionElementUITest {
         @Composable
         override fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit) {
             androidx.compose.material.Text(contentText)
+        }
+
+        @Composable
+        override fun InlineContent() {
+            androidx.compose.material.Text("Inline action")
         }
     }
 

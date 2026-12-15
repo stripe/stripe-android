@@ -20,6 +20,7 @@ object FeatureFlags {
     val embeddedInlineLinkOtpForceDialog = FeatureFlag("Link: Embedded inline OTP force dialog")
     val enableKlarnaFormRemoval = FeatureFlag("Remove forms from Klarna")
     val disableNfcScanning = FeatureFlag("Disable NFC Scanning")
+    val inlineCardScan = FeatureFlag("Inline card scanning")
     val disableNfcScanningSecurity = FeatureFlag("Disable NFC Scanning Security")
     val disablePassiveCaptchaWarmup = FeatureFlag("Disable Passive Captcha Warm-Up")
     val forceTapToAddWithTerminal = FeatureFlag("Tap to Add: Force Terminal integration to be available")

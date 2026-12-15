@@ -546,6 +546,7 @@ internal class PlaygroundSettings private constructor(
             AllowedPaymentMethodTypesSettingsDefinition,
             ExcludedPaymentMethodTypesSettingsDefinition,
             AutomaticallyLaunchCardScanDefinition,
+            FeatureFlagSettingsDefinition(FeatureFlags.inlineCardScan),
             RequireCvcRecollectionDefinition,
             PrimaryButtonLabelSettingsDefinition,
             PaymentMethodConfigurationSettingsDefinition,
