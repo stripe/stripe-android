@@ -4474,8 +4474,6 @@ public final class com/stripe/android/view/ExpiryDateEditText : com/stripe/andro
 public final class com/stripe/android/view/PaymentAuthWebViewActivity : androidx/appcompat/app/AppCompatActivity {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun onCreateOptionsMenu (Landroid/view/Menu;)Z
-	public fun onOptionsItemSelected (Landroid/view/MenuItem;)Z
 }
 
 public final class com/stripe/android/view/PaymentUtils {

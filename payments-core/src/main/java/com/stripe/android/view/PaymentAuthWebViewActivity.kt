@@ -2,38 +2,37 @@ package com.stripe.android.view
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import androidx.activity.addCallback
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.annotation.ColorInt
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isGone
-import androidx.core.view.updatePaddingRelative
-import androidx.lifecycle.lifecycleScope
-import com.stripe.android.R
 import com.stripe.android.StripeIntentResult
 import com.stripe.android.auth.PaymentBrowserAuthContract
 import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.StripeException
-import com.stripe.android.databinding.StripePaymentAuthWebViewActivityBinding
 import com.stripe.android.payments.PaymentFlowResult
 import com.stripe.android.payments.core.analytics.ErrorReporter
+import com.stripe.android.stripe3ds2.init.ui.StripeToolbarCustomization
 import com.stripe.android.stripe3ds2.utils.CustomizeUtils
+import com.stripe.android.uicore.utils.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 
 class PaymentAuthWebViewActivity : AppCompatActivity() {
 
-    private val viewBinding: StripePaymentAuthWebViewActivityBinding by lazy {
-        StripePaymentAuthWebViewActivityBinding.inflate(layoutInflater)
-    }
+    private var webView: PaymentAuthWebView? = null
 
     private val _args: PaymentBrowserAuthContract.Args? by lazy {
         PaymentBrowserAuthContract.parseArgs(intent)
@@ -54,12 +53,6 @@ class PaymentAuthWebViewActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        ViewCompat.setOnApplyWindowInsetsListener(viewBinding.root) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            viewBinding.appBar.updatePaddingRelative(top = systemBars.top)
-            view.updatePaddingRelative(bottom = systemBars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
 
         val args = _args
         if (args == null) {
@@ -77,15 +70,12 @@ class PaymentAuthWebViewActivity : AppCompatActivity() {
 
         logger.debug("PaymentAuthWebViewActivity#onCreate()")
 
-        setContentView(viewBinding.root)
-
-        setSupportActionBar(viewBinding.toolbar)
-
-        customizeToolbar()
+        customizeStatusBar()
 
         onBackPressedDispatcher.addCallback {
-            if (viewBinding.webView.canGoBack()) {
-                viewBinding.webView.goBack()
+            val webView = webView
+            if (webView != null && webView.canGoBack()) {
+                webView.goBack()
             } else {
                 cancelIntentSource()
             }
@@ -109,34 +99,47 @@ class PaymentAuthWebViewActivity : AppCompatActivity() {
 
         logger.debug("PaymentAuthWebViewActivity#onCreate() - PaymentAuthWebView init and loadUrl")
 
-        val isPagedLoaded = MutableStateFlow(false)
-        lifecycleScope.launch {
-            isPagedLoaded.collect { shouldHide ->
-                if (shouldHide) {
-                    viewBinding.progressBar.isGone = true
-                }
-            }
-        }
-
+        val isPageLoaded = MutableStateFlow(false)
         val webViewClient = PaymentAuthWebViewClient(
             logger,
-            isPagedLoaded,
+            isPageLoaded,
             clientSecret,
             args.returnUrl,
             ::startActivity,
             ::onAuthComplete
         )
-        viewBinding.webView.onLoadBlank = {
-            webViewClient.hasLoadedBlank = true
-        }
-        viewBinding.webView.webViewClient = webViewClient
-        viewBinding.webView.webChromeClient = PaymentAuthWebChromeClient(this, logger)
 
         viewModel.logStart()
-        viewBinding.webView.loadUrl(
-            args.url,
-            viewModel.extraHeaders
-        )
+
+        setContent {
+            val isLoaded by isPageLoaded.collectAsState()
+
+            PaymentAuthWebViewScreen(
+                isPageLoaded = isLoaded,
+                webViewFactory = { context ->
+                    PaymentAuthWebView(context).also { webView ->
+                        webView.onLoadBlank = {
+                            webViewClient.hasLoadedBlank = true
+                        }
+                        webView.webViewClient = webViewClient
+                        webView.webChromeClient = PaymentAuthWebChromeClient(this, logger)
+                        webView.loadUrl(args.url, viewModel.extraHeaders)
+                        this.webView = webView
+                    }
+                },
+                title = viewModel.toolbarTitle?.text,
+                titleStyle = viewModel.toolbarTitle?.toolbarCustomization?.titleStyle() ?: TextStyle.Default,
+                toolbarBackgroundColor = viewModel.toolbarBackgroundColor?.let { Color(it.toColorInt()) },
+                navigationIcon = null,
+                actions = {
+                    PaymentAuthWebViewCloseButton(
+                        text = viewModel.buttonText,
+                        onClick = ::cancelIntentSource,
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 
     @VisibleForTesting
@@ -174,30 +177,9 @@ class PaymentAuthWebViewActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        viewBinding.webViewContainer.removeAllViews()
-        viewBinding.webView.destroy()
+        // The web view is destroyed when the content leaves the composition.
+        webView = null
         super.onDestroy()
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        logger.debug("PaymentAuthWebViewActivity#onCreateOptionsMenu()")
-        menuInflater.inflate(R.menu.stripe_payment_auth_web_view_menu, menu)
-
-        viewModel.buttonText?.let {
-            logger.debug("PaymentAuthWebViewActivity#customizeToolbar() - updating close button text")
-            menu.findItem(R.id.action_close).title = it
-        }
-
-        return super.onCreateOptionsMenu(menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        logger.debug("PaymentAuthWebViewActivity#onOptionsItemSelected()")
-        if (item.itemId == R.id.action_close) {
-            cancelIntentSource()
-            return true
-        }
-        return super.onOptionsItemSelected(item)
     }
 
     private fun cancelIntentSource() {
@@ -205,24 +187,19 @@ class PaymentAuthWebViewActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun customizeToolbar() {
-        logger.debug("PaymentAuthWebViewActivity#customizeToolbar()")
-
-        viewModel.toolbarTitle?.let {
-            logger.debug("PaymentAuthWebViewActivity#customizeToolbar() - updating toolbar title")
-            viewBinding.toolbar.title = CustomizeUtils.buildStyledText(
-                this,
-                it.text,
-                it.toolbarCustomization
-            )
-        }
-
+    private fun customizeStatusBar() {
         viewModel.toolbarBackgroundColor?.let { backgroundColor ->
-            logger.debug("PaymentAuthWebViewActivity#customizeToolbar() - updating toolbar background color")
-            @ColorInt val backgroundColorInt = Color.parseColor(backgroundColor)
-            viewBinding.toolbar.setBackgroundColor(backgroundColorInt)
-            CustomizeUtils.setStatusBarColor(this, backgroundColorInt)
+            logger.debug("PaymentAuthWebViewActivity#customizeStatusBar() - updating status bar color")
+            CustomizeUtils.setStatusBarColor(this, backgroundColor.toColorInt())
         }
+    }
+
+    private fun StripeToolbarCustomization.titleStyle(): TextStyle {
+        return TextStyle(
+            color = textColor?.let { Color(it.toColorInt()) } ?: Color.Unspecified,
+            fontSize = textFontSize.takeIf { it > 0 }?.sp ?: TextUnit.Unspecified,
+            fontFamily = textFontName?.let { FontFamily(Typeface.create(it, Typeface.NORMAL)) },
+        )
     }
 
     private fun createResultIntent(

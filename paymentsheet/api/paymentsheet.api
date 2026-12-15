@@ -3287,6 +3287,13 @@ public final class com/stripe/android/paymentsheet/paymentdatacollection/polling
 	public final fun getLambda$792710640$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class com/stripe/android/paymentsheet/paymentdatacollection/polling/ComposableSingletons$QrCodeWebViewKt {
+	public static final field INSTANCE Lcom/stripe/android/paymentsheet/paymentdatacollection/polling/ComposableSingletons$QrCodeWebViewKt;
+	public fun <init> ()V
+	public final fun getLambda$-415849606$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1607055245$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
+}
+
 public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$CardArtImageKt {
 	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$CardArtImageKt;
 	public fun <init> ()V
