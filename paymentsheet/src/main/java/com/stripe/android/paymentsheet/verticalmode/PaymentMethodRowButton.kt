@@ -566,6 +566,7 @@ private fun ButtonPreview() {
                         placeholder = null,
                         imageLoader = DefaultStripeImageLoader(LocalContext.current.applicationContext),
                         iconRequiresTinting = true,
+                        placeholderRequiresTinting = false,
                         modifier = Modifier.height(22.dp).width(22.dp),
                         contentAlignment = Alignment.Center,
                     )
@@ -590,6 +591,7 @@ private fun ButtonPreview() {
                         placeholder = null,
                         imageLoader = DefaultStripeImageLoader(LocalContext.current.applicationContext),
                         iconRequiresTinting = true,
+                        placeholderRequiresTinting = false,
                         modifier = Modifier.height(22.dp).width(22.dp),
                         contentAlignment = Alignment.Center,
                     )

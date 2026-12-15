@@ -122,6 +122,9 @@ internal data class SupportedPaymentMethod(
     val iconRequiresTinting: Boolean
         get() = icons.requiresTinting
 
+    val placeholderRequiresTinting: Boolean
+        get() = icons.placeholderRequiresTinting
+
     @Composable
     fun icon() = IconHelper.icon(icons, outlinedIcon)
 

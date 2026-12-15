@@ -32,6 +32,7 @@ internal fun NewPaymentMethodTab(
     isSelected: Boolean,
     isEnabled: Boolean,
     iconRequiresTinting: Boolean,
+    placeholderRequiresTinting: Boolean,
     promoBadge: String?,
     modifier: Modifier = Modifier,
     onItemSelectedListener: () -> Unit
@@ -59,6 +60,7 @@ internal fun NewPaymentMethodTab(
                 placeholder = placeholder,
                 imageLoader = imageLoader,
                 iconRequiresTinting = iconRequiresTinting,
+                placeholderRequiresTinting = placeholderRequiresTinting,
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .height(PaymentMethodUISpacing.iconSize)

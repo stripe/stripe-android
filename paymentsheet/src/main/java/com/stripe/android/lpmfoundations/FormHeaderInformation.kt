@@ -19,6 +19,9 @@ internal data class FormHeaderInformation(
     val iconRequiresTinting: Boolean
         get() = icons.requiresTinting
 
+    val placeholderRequiresTinting: Boolean
+        get() = icons.placeholderRequiresTinting
+
     fun icon(style: IconStyle, isDark: Boolean) = IconHelper.icon(icons, outlinedIcon, style, isDark)
 
     @Composable

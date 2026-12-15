@@ -81,10 +81,24 @@ internal class ServerPaymentMethodsResolver(
     }
 
     private fun fallbackPaymentMethod(entry: MobileSession.PaymentMethodEntry): ResolvedPaymentMethod? {
-        return metadata.additionalPaymentMethodForCode(entry.type) ?: when (entry.type) {
-            "instant_debits" -> InstantDebitsDefinition
-            "link_card_brand" -> LinkCardBrandDefinition
-            else -> PaymentMethodRegistry.definitionsByCode[entry.type]
-        }?.let(ResolvedPaymentMethod::Native)
+        return metadata.additionalPaymentMethodForCode(entry.type)
+            ?: nativeDefinition(entry.type)?.let(ResolvedPaymentMethod::Native)
+    }
+
+    companion object {
+        /** Returns the SDK's own payment method for a server `payment_method_availability` type, if it has one. */
+        fun nativeDefinition(type: String): PaymentMethodDefinition? {
+            return when (type) {
+                "instant_debits" -> {
+                    InstantDebitsDefinition
+                }
+                "link_card_brand" -> {
+                    LinkCardBrandDefinition
+                }
+                else -> {
+                    PaymentMethodRegistry.definitionsByCode[type]
+                }
+            }
+        }
     }
 }

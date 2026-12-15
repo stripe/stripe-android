@@ -13,6 +13,7 @@ internal data class PaymentMethodIcons(
     val placeholder: Image? = null,
     val placeholderNight: Image? = null,
     val requiresTinting: Boolean = false,
+    val placeholderRequiresTinting: Boolean = false,
 ) : Parcelable {
     constructor(
         @DrawableRes light: Int,

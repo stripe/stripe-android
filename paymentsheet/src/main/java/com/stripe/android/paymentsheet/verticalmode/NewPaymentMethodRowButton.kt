@@ -40,6 +40,7 @@ internal fun NewPaymentMethodRowButton(
         subtitle = displayablePaymentMethod.subtitle?.resolve(),
         promoText = displayablePaymentMethod.promoBadge,
         iconRequiresTinting = displayablePaymentMethod.iconRequiresTinting,
+        placeholderRequiresTinting = displayablePaymentMethod.placeholderRequiresTinting,
         onClick = displayablePaymentMethod.onClick,
         modifier = modifier.testTag(
             "${TEST_TAG_NEW_PAYMENT_METHOD_ROW_BUTTON}_${displayablePaymentMethod.syntheticCode}"
@@ -63,6 +64,7 @@ internal fun NewPaymentMethodRowButton(
     subtitle: String?,
     promoText: String?,
     iconRequiresTinting: Boolean,
+    placeholderRequiresTinting: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
@@ -81,6 +83,7 @@ internal fun NewPaymentMethodRowButton(
                 placeholder = placeholder,
                 imageLoader = imageLoader,
                 iconRequiresTinting = iconRequiresTinting,
+                placeholderRequiresTinting = placeholderRequiresTinting,
                 modifier = Modifier
                     .height(iconHeight)
                     .width(UIConstants.iconWidth),
