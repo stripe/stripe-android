@@ -24,6 +24,7 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
@@ -155,6 +156,7 @@ internal class DefaultSheetActivityStateHolderTest {
     @Test
     fun `payment options does not access experiment`() = testScenario(
         launchMode = EmbeddedLaunchMode.PaymentOptions,
+        sheetAction = SheetAction.Continue,
     ) {
         stateHolder.state.test {
             assertThat(awaitItem().primaryButtonIcon).isEqualTo(PrimaryButtonIcon.None)
@@ -215,9 +217,10 @@ internal class DefaultSheetActivityStateHolderTest {
     }
 
     @Test
-    fun `PaymentOptions mode always uses continue label regardless of formSheetAction`() {
+    fun `PaymentOptions with Continue action uses continue label regardless of formSheetAction`() {
         testScenario(
             launchMode = EmbeddedLaunchMode.PaymentOptions,
+            sheetAction = SheetAction.Continue,
         ) {
             stateHolder.state.test {
                 val state = awaitItem()
@@ -719,6 +722,10 @@ internal class DefaultSheetActivityStateHolderTest {
         stripeIntent: StripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
         primaryButtonIcon: PrimaryButtonIcon = PrimaryButtonIcon.Lock,
         config: EmbeddedPaymentElement.Configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration,
+        sheetAction: SheetAction = when (config.formSheetAction) {
+            EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
+            EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
+        },
         tapToAddHelper: FakeTapToAddHelper = FakeTapToAddHelper.noOp(),
         customerStateHolder: FakeCustomerStateHolder = FakeCustomerStateHolder(),
         launchMode: EmbeddedLaunchMode = EmbeddedLaunchMode.Form(
@@ -751,6 +758,7 @@ internal class DefaultSheetActivityStateHolderTest {
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
             configuration = config,
+            sheetAction = sheetAction,
             coroutineScope = viewModelScope,
             onClickDelegate = onClickOverrideDelegate,
             eventReporter = eventReporter,
@@ -763,9 +771,7 @@ internal class DefaultSheetActivityStateHolderTest {
             embeddedNavigatorProvider = Provider { navigator },
             savedPaymentMethodConfirmScreenFactoryProvider = Provider { screenFactory },
         )
-        if (launchMode !is EmbeddedLaunchMode.PaymentOptions &&
-            config.formSheetAction == EmbeddedPaymentElement.FormSheetAction.Confirm
-        ) {
+        if (sheetAction == SheetAction.Confirm) {
             assertThat(primaryButtonExperiment.getIconCalls.awaitItem()).isEqualTo(paymentMethodMetadata)
         } else {
             primaryButtonExperiment.getIconCalls.expectNoEvents()

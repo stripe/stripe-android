@@ -18,6 +18,7 @@ import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.ui.SHEET_LOADING_TEST_TAG
@@ -194,6 +195,7 @@ internal class LoadingEmbeddedSheetActivityTest {
         presentationState: EmbeddedActivityArgs.PresentationState,
     ): EmbeddedActivityArgs {
         return EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = setOf("EmbeddedPaymentElement"),
             statusBarColor = null,
             paymentElementCallbackIdentifier = "PaymentOptionsTestIdentifier",

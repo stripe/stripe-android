@@ -15,6 +15,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedResultCallbackHelper
 import com.stripe.android.paymentelement.embedded.EmbeddedRowSelectionImmediateActionHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.linkAccountInfoOrNull
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
@@ -167,6 +168,10 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
             .takeIf { it?.paymentMethodType == code }
             ?: selectionHolder.getPreviousNewSelection(code)
         val args = EmbeddedActivityArgs(
+            sheetAction = when (configuration.formSheetAction) {
+                EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
+                EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
+            },
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
@@ -201,6 +206,10 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         if (sheetStateHolder.sheetIsOpen) return
         sheetStateHolder.sheetIsOpen = true
         val args = EmbeddedActivityArgs(
+            sheetAction = when (configuration.formSheetAction) {
+                EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
+                EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
+            },
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
@@ -233,6 +242,7 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         if (sheetStateHolder.sheetIsOpen) return
         sheetStateHolder.sheetIsOpen = true
         val args = EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,

@@ -22,6 +22,7 @@ import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
@@ -366,6 +367,10 @@ internal class DefaultVerticalModeFormInteractorTest {
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
             configuration = configuration,
+            sheetAction = when (configuration.formSheetAction) {
+                EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
+                EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
+            },
             coroutineScope = coroutineScopeCleanupRule.track(TestScope(UnconfinedTestDispatcher())),
             onClickDelegate = OnClickDelegateOverrideImpl(),
             eventReporter = FakeEventReporter(),

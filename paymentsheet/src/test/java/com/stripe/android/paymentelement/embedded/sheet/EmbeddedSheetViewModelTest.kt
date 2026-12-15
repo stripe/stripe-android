@@ -20,6 +20,7 @@ import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
@@ -194,6 +195,7 @@ internal class EmbeddedSheetViewModelTest {
             configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build(),
         )
         val args = EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = setOf("PaymentSheet.FlowController"),
             paymentElementCallbackIdentifier = "EmbeddedSheetViewModelTest",
             statusBarColor = null,

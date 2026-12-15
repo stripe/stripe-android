@@ -19,6 +19,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedRowSelectionImmediateActionHandler
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedContentHelperStateHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSheetLauncher
@@ -190,6 +191,7 @@ internal class CheckoutSheetLauncher @Inject constructor(
             .takeIf { it?.paymentMethodType == code }
             ?: selectionHolder.getPreviousNewSelection(code)
         val args = EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
@@ -218,6 +220,7 @@ internal class CheckoutSheetLauncher @Inject constructor(
         val launchConfiguration = getLaunchConfiguration(configuration) ?: return
         sheetStateHolder.sheetIsOpen = true
         val args = EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
@@ -327,6 +330,7 @@ internal class CheckoutSheetLauncher @Inject constructor(
         presentationState: EmbeddedActivityArgs.PresentationState,
     ): EmbeddedActivityArgs {
         return EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,

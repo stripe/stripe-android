@@ -14,6 +14,7 @@ import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentsheet.CustomerStateHolder
@@ -67,6 +68,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val selectionHolder: EmbeddedSelectionHolder,
     private val configuration: EmbeddedPaymentElement.Configuration,
+    private val sheetAction: SheetAction,
     private val onClickDelegate: OnClickOverrideDelegate,
     private val eventReporter: EventReporter,
     private val primaryButtonExperiment: PrimaryButtonExperiment,
@@ -85,9 +87,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
             isEnabled = false,
             processingState = PrimaryButtonProcessingState.Idle(null),
             isProcessing = false,
-            primaryButtonIcon = if (launchMode !is EmbeddedLaunchMode.PaymentOptions &&
-                configuration.formSheetAction == EmbeddedPaymentElement.FormSheetAction.Confirm
-            ) {
+            primaryButtonIcon = if (sheetAction == SheetAction.Confirm) {
                 primaryButtonExperiment.getIcon(
                     metadata = paymentMethodMetadata,
                 )
@@ -301,12 +301,9 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
         val amount = amount(stripeIntent.amount, stripeIntent.currency)
         val label = configuration.primaryButtonLabel
         val isForPaymentIntent = stripeIntent is PaymentIntent
-        if (launchMode is EmbeddedLaunchMode.PaymentOptions) {
-            return continueButtonLabel(label)
-        }
-        return when (configuration.formSheetAction) {
-            EmbeddedPaymentElement.FormSheetAction.Continue -> continueButtonLabel(label)
-            EmbeddedPaymentElement.FormSheetAction.Confirm -> buyButtonLabel(amount, label, isForPaymentIntent)
+        return when (sheetAction) {
+            SheetAction.Continue -> continueButtonLabel(label)
+            SheetAction.Confirm -> buyButtonLabel(amount, label, isForPaymentIntent)
         }
     }
 

@@ -38,6 +38,7 @@ import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.previousNewSelection
 import com.stripe.android.paymentelement.embedded.stashNewSelection
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
@@ -529,6 +530,7 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
         customerState: CustomerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE,
     ): EmbeddedActivityArgs {
         return EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = setOf("EmbeddedPaymentElement"),
             statusBarColor = null,
             paymentElementCallbackIdentifier = "PaymentOptionsTestIdentifier",

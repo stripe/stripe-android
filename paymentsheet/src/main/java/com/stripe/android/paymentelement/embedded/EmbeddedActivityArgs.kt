@@ -23,6 +23,7 @@ internal data class EmbeddedActivityArgs(
     val customerState: CustomerState?,
     val linkAccountInfo: LinkAccountUpdate.Value,
     val promotions: List<PaymentMethodMessagePromotion>,
+    val sheetAction: SheetAction,
     val launchMode: EmbeddedLaunchMode,
     val presentationState: PresentationState,
 ) : Parcelable {

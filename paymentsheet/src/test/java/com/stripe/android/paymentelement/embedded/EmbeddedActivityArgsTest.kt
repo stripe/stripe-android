@@ -40,10 +40,12 @@ internal class EmbeddedActivityArgsTest {
         val readyState = args.presentationState as EmbeddedActivityArgs.PresentationState.Ready
         assertThat(readyState.paymentMethodMetadata).isEqualTo(metadata)
         assertThat(readyState.configuration).isEqualTo(configuration)
+        assertThat(args.sheetAction).isEqualTo(SheetAction.Continue)
     }
 
     private fun parcelRoundTrip(presentationState: EmbeddedActivityArgs.PresentationState): EmbeddedActivityArgs {
         val args = EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedActivityArgsTest",
             statusBarColor = null,
