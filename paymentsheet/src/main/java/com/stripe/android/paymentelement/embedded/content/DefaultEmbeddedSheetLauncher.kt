@@ -17,6 +17,10 @@ import com.stripe.android.paymentelement.embedded.EmbeddedResultCallbackHelper
 import com.stripe.android.paymentelement.embedded.EmbeddedRowSelectionImmediateActionHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsPolicy
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetBehavior
+import com.stripe.android.paymentelement.embedded.SheetConfirmationPolicy
 import com.stripe.android.paymentelement.embedded.SheetInitialState
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
@@ -82,6 +86,15 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
             }
         )
     }
+
+    private val sheetBehavior = SheetBehavior(
+        analytics = SheetAnalyticsPolicy(
+            session = SheetAnalyticsSession.HostOwned,
+        ),
+        confirmation = SheetConfirmationPolicy(
+            allowsManualConfirmation = true,
+        ),
+    )
 
     private val activityLauncher: ActivityResultLauncher<EmbeddedActivityArgs> =
         activityResultCaller.registerForActivityResult(EmbeddedSheetContract) { result ->
@@ -175,6 +188,7 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
                 EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
                 EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
             },
+            sheetBehavior = sheetBehavior,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
@@ -215,6 +229,7 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
                 EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
                 EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
             },
+            sheetBehavior = sheetBehavior,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
@@ -250,6 +265,7 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         sheetStateHolder.sheetIsOpen = true
         val args = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = sheetBehavior,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,

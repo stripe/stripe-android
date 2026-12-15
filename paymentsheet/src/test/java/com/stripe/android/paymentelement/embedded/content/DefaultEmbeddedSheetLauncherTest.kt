@@ -25,6 +25,10 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsPolicy
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetBehavior
+import com.stripe.android.paymentelement.embedded.SheetConfirmationPolicy
 import com.stripe.android.paymentelement.embedded.SheetInitialState
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
@@ -90,7 +94,7 @@ internal class DefaultEmbeddedSheetLauncherTest {
     }
 
     @Test
-    fun `launchForm passes Continue action`() = testScenario {
+    fun `launchForm passes Continue action independently of behavior`() = testScenario {
         sheetLauncher.launchForm(
             code = "card",
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
@@ -103,6 +107,9 @@ internal class DefaultEmbeddedSheetLauncherTest {
 
         val args = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         assertThat(args.sheetAction).isEqualTo(SheetAction.Continue)
+        assertThat(args.sheetBehavior).isEqualTo(
+            expectedSheetBehavior()
+        )
     }
 
     @Test
@@ -150,6 +157,7 @@ internal class DefaultEmbeddedSheetLauncherTest {
         )
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Confirm,
+            sheetBehavior = expectedSheetBehavior(),
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",
             statusBarColor = null,
@@ -503,6 +511,7 @@ internal class DefaultEmbeddedSheetLauncherTest {
         val customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Confirm,
+            sheetBehavior = expectedSheetBehavior(),
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",
             statusBarColor = null,
@@ -719,6 +728,7 @@ internal class DefaultEmbeddedSheetLauncherTest {
         linkAccountHolder.set(linkAccountInfo)
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = expectedSheetBehavior(),
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",
             statusBarColor = null,
@@ -1074,4 +1084,13 @@ internal class DefaultEmbeddedSheetLauncherTest {
             dummyActivityResultCallerScenario.awaitLaunchCall()
         }
     }
+
+    private fun expectedSheetBehavior() = SheetBehavior(
+        analytics = SheetAnalyticsPolicy(
+            session = SheetAnalyticsSession.HostOwned,
+        ),
+        confirmation = SheetConfirmationPolicy(
+            allowsManualConfirmation = true,
+        ),
+    )
 }

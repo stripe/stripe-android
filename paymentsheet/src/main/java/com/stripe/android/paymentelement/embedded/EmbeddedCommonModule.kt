@@ -20,7 +20,6 @@ import com.stripe.android.paymentelement.ExperimentalAnalyticEventCallbackApi
 import com.stripe.android.paymentelement.bootstrap.BootstrapModule
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
-import com.stripe.android.paymentelement.confirmation.ALLOWS_MANUAL_CONFIRMATION
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.core.analytics.RealErrorReporter
 import com.stripe.android.payments.core.injection.StripeRepositoryModule
@@ -104,19 +103,9 @@ internal interface EmbeddedCommonModule {
         }
 
         @Provides
-        fun provideEventReporterMode(): EventReporter.Mode {
-            return EventReporter.Mode.Embedded
-        }
-
-        @Provides
         fun provideDurationProvider(): DurationProvider {
             return DefaultDurationProvider.instance
         }
-
-        @Provides
-        @Singleton
-        @Named(ALLOWS_MANUAL_CONFIRMATION)
-        fun provideAllowsManualConfirmation() = true
 
         @Provides
         @Singleton

@@ -534,6 +534,7 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
     ): EmbeddedActivityArgs {
         return EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
             productUsage = setOf("EmbeddedPaymentElement"),
             statusBarColor = null,
             paymentElementCallbackIdentifier = "PaymentOptionsTestIdentifier",

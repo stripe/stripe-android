@@ -403,6 +403,7 @@ internal class EmbeddedSheetActivityCoordinatorTest {
         ): EmbeddedActivityArgs {
             return EmbeddedActivityArgs(
                 sheetAction = SheetAction.Continue,
+                sheetBehavior = SheetBehaviorTestFactory.embedded(),
                 productUsage = setOf("EmbeddedPaymentElement"),
                 paymentElementCallbackIdentifier = callbackIdentifier,
                 statusBarColor = null,

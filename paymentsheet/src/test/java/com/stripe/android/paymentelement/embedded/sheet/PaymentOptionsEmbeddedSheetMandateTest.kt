@@ -233,6 +233,7 @@ internal class PaymentOptionsEmbeddedSheetMandateTest {
     ) {
         val args = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
             productUsage = setOf("EmbeddedPaymentElement"),
             statusBarColor = null,
             paymentElementCallbackIdentifier = "PaymentOptionsMandateTestIdentifier",

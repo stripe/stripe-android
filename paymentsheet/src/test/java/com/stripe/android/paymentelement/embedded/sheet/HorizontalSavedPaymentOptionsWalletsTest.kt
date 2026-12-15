@@ -82,6 +82,7 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
         val paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD
         val args = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "HorizontalSavedPaymentOptionsWalletsTestIdentifier",
             statusBarColor = null,

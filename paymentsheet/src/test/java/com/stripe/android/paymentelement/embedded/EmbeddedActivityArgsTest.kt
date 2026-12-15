@@ -11,6 +11,7 @@ import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.PaymentMethodMessageLearnMore
 import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfigurationFactory
+import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import kotlinx.parcelize.parcelableCreator
@@ -70,6 +71,9 @@ internal class EmbeddedActivityArgsTest {
         assertThat(readyState.metadata).isEqualTo(metadata)
         assertThat(readyState.configuration).isEqualTo(configuration.asCommonConfiguration())
         assertThat(args.sheetAction).isEqualTo(SheetAction.Continue)
+        assertThat(args.sheetBehavior).isEqualTo(
+            SheetBehaviorTestFactory.embedded()
+        )
     }
 
     @Test
@@ -101,6 +105,7 @@ internal class EmbeddedActivityArgsTest {
     private fun parcelRoundTrip(source: SheetSource): EmbeddedActivityArgs {
         val args = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
             productUsage = setOf("EmbeddedPaymentElement"),
             paymentElementCallbackIdentifier = "EmbeddedActivityArgsTest",
             statusBarColor = null,

@@ -429,6 +429,7 @@ internal class EmbeddedSheetActivityCheckoutTest {
                 context = applicationContext,
                 input = EmbeddedActivityArgs(
                     sheetAction = SheetAction.Continue,
+                    sheetBehavior = SheetBehaviorTestFactory.checkout(),
                     productUsage = setOf("EmbeddedPaymentElement"),
                     paymentElementCallbackIdentifier = "EmbeddedSheetActivityCheckoutTestCallbackIdentifier",
                     statusBarColor = null,

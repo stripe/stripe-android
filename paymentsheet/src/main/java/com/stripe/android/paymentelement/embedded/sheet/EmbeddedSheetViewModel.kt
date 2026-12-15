@@ -66,6 +66,7 @@ internal class EmbeddedSheetViewModel @Inject constructor(
                 promotions = loadedSource.initialState.promotions,
                 launchMode = args.launchMode,
                 sheetAction = args.sheetAction,
+                sheetBehavior = args.sheetBehavior,
                 viewModelScope = customViewModelScope,
             )
 

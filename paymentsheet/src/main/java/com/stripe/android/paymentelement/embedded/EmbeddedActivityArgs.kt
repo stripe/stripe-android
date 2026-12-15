@@ -11,6 +11,7 @@ internal data class EmbeddedActivityArgs(
     val paymentElementCallbackIdentifier: String,
     val statusBarColor: Int?,
     val sheetAction: SheetAction,
+    val sheetBehavior: SheetBehavior,
     val launchMode: EmbeddedLaunchMode,
     val source: SheetSource,
 ) : Parcelable {

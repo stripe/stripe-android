@@ -41,6 +41,7 @@ import com.stripe.android.paymentelement.embedded.SheetInitialState
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetActivity
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
+import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.createCustomerState
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
@@ -299,6 +300,7 @@ internal class EmbeddedSheetActivityTest {
                         EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
                         EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
                     },
+                    sheetBehavior = SheetBehaviorTestFactory.embedded(),
                     productUsage = setOf("EmbeddedPaymentElement"),
                     statusBarColor = null,
                     paymentElementCallbackIdentifier = "EmbeddedFormTestIdentifier",

@@ -26,6 +26,10 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsPolicy
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetBehavior
+import com.stripe.android.paymentelement.embedded.SheetConfirmationPolicy
 import com.stripe.android.paymentelement.embedded.SheetInitialState
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
@@ -118,6 +122,7 @@ internal class CheckoutSheetLauncherTest {
         )
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = expectedSheetBehavior(),
             productUsage = setOf("Checkout"),
             paymentElementCallbackIdentifier = CALLBACK_IDENTIFIER,
             statusBarColor = null,
@@ -433,6 +438,7 @@ internal class CheckoutSheetLauncherTest {
         val customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = expectedSheetBehavior(),
             productUsage = setOf("Checkout"),
             paymentElementCallbackIdentifier = CALLBACK_IDENTIFIER,
             statusBarColor = null,
@@ -651,6 +657,7 @@ internal class CheckoutSheetLauncherTest {
         val selection = PaymentSelection.GooglePay
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
+            sheetBehavior = expectedSheetBehavior(),
             productUsage = setOf("Checkout"),
             paymentElementCallbackIdentifier = CALLBACK_IDENTIFIER,
             statusBarColor = null,
@@ -1853,4 +1860,13 @@ internal class CheckoutSheetLauncherTest {
     private companion object {
         const val CALLBACK_IDENTIFIER = "CheckoutTestIdentifier"
     }
+
+    private fun expectedSheetBehavior() = SheetBehavior(
+        analytics = SheetAnalyticsPolicy(
+            session = SheetAnalyticsSession.HostOwned,
+        ),
+        confirmation = SheetConfirmationPolicy(
+            allowsManualConfirmation = true,
+        ),
+    )
 }
