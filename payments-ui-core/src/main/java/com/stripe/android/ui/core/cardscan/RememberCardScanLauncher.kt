@@ -13,6 +13,7 @@ import com.stripe.android.uicore.utils.AnimationConstants
 @Composable
 internal fun rememberCardScanLauncher(
     isStripeCardScanAllowed: Boolean = false,
+    isGoogleCardScanAllowed: Boolean,
     enableMlKitCardScan: Boolean = false,
     disableSsdOcrCardScan: Boolean = false,
     apiConfiguration: ApiConfiguration.State,
@@ -35,7 +36,7 @@ internal fun rememberCardScanLauncher(
             disableSsdOcrCardScan = disableSsdOcrCardScan,
             onResult = onResult,
         )
-    } else {
+    } else if (isGoogleCardScanAllowed) {
         val context = LocalContext.current
         val options = rememberActivityOptionsCompat()
         rememberCardScanGoogleLauncher(
@@ -44,6 +45,8 @@ internal fun rememberCardScanLauncher(
             options = options,
             onResult = onResult,
         )
+    } else {
+        null
     }
 }
 

@@ -228,6 +228,7 @@ private object CardUiDefinitionFactory : UiDefinitionFactory.Custom {
 
         return CardScanAction(
             isStripeCardScanAllowed = metadata.isStripeCardScanAllowed,
+            isGoogleCardScanAllowed = metadata.isGoogleCardScanAllowed,
             enableMlKitCardScan = metadata.enableMlKitCardScan,
             disableSsdOcrCardScan = metadata.disableSsdOcrCardScan,
             apiConfiguration = metadata.apiConfiguration,

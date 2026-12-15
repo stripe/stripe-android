@@ -17,6 +17,7 @@ import com.stripe.android.uicore.utils.collectAsState
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 class CardScanAction(
     private val isStripeCardScanAllowed: Boolean,
+    private val isGoogleCardScanAllowed: Boolean,
     private val enableMlKitCardScan: Boolean,
     private val disableSsdOcrCardScan: Boolean,
     private val apiConfiguration: ApiConfiguration.State,
@@ -29,6 +30,7 @@ class CardScanAction(
         var hasScannedCard by rememberSaveable { mutableStateOf(false) }
         val launcher = rememberCardScanLauncher(
             isStripeCardScanAllowed = isStripeCardScanAllowed,
+            isGoogleCardScanAllowed = isGoogleCardScanAllowed,
             enableMlKitCardScan = enableMlKitCardScan,
             disableSsdOcrCardScan = disableSsdOcrCardScan,
             apiConfiguration = apiConfiguration,

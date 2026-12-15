@@ -165,6 +165,18 @@ internal class CardScanActionTest {
     }
 
     @Test
+    fun `shows backup action without checking Google card scan when it is not allowed`() = runScenario(
+        helper = null,
+        cardScanLoadingState = CardScanLoadingState.Available,
+        backupAction = FakeCardDetailsAction(contentText = "NFC scan"),
+        isGoogleCardScanAllowed = false,
+    ) {
+        composeTestRule.onNodeWithText("NFC scan").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Scan card").assertDoesNotExist()
+        fakeEventsReporter.validate()
+    }
+
+    @Test
     fun `does not fire button shown event when Google card scan is unavailable`() = runScenario(
         helper = null,
         cardScanLoadingState = CardScanLoadingState.Unavailable,
@@ -273,6 +285,7 @@ internal class CardScanActionTest {
         helper: AutomaticallyLaunchedCardScanFormDataHelper?,
         cardScanLoadingState: CardScanLoadingState,
         backupAction: CardDetailsAction?,
+        isGoogleCardScanAllowed: Boolean = true,
         resultCodes: List<Int> = listOf(Activity.RESULT_OK),
         paymentCardRecognitionClient: PaymentCardRecognitionClient =
             FakePaymentCardRecognitionClient(cardScanLoadingState),
@@ -311,6 +324,7 @@ internal class CardScanActionTest {
         val action = CardScanAction(
             apiConfiguration = API_CONFIGURATION,
             isStripeCardScanAllowed = false,
+            isGoogleCardScanAllowed = isGoogleCardScanAllowed,
             enableMlKitCardScan = false,
             disableSsdOcrCardScan = false,
             automaticallyLaunchedCardScanFormDataHelper = helper,

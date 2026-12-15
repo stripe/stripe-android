@@ -103,6 +103,9 @@ internal data class ElementsSession(
     val isStripeCardScanAllowed: Boolean
         get() = flags[Flag.ELEMENTS_MOBILE_ALLOW_STRIPECARDSCAN] == true
 
+    val isGoogleCardScanAllowed: Boolean
+        get() = flags[Flag.ELEMENTS_MOBILE_ALLOW_GOOGLECARDSCAN] ?: true
+
     val enableMlKitCardScan: Boolean
         get() = flags[Flag.ELEMENTS_MOBILE_CARDSCAN_USE_MLKIT] == true
 
@@ -264,6 +267,7 @@ internal data class ElementsSession(
             "elements_mobile_link_inline_signup_with_saved_pm_enabled"
         ),
         ELEMENTS_MOBILE_ALLOW_STRIPECARDSCAN("elements_mobile_allow_stripecardscan"),
+        ELEMENTS_MOBILE_ALLOW_GOOGLECARDSCAN("elements_mobile_allow_googlecardscan"),
         ELEMENTS_MOBILE_CARDSCAN_USE_MLKIT("elements_mobile_cardscan_use_mlkit"),
         ELEMENTS_MOBILE_CARDSCAN_DISABLE_SSDOCR("elements_mobile_cardscan_disable_ssdocr"),
         ELEMENTS_MOBILE_FORCE_VERTICAL_PAYMENT_METHOD_LAYOUT(

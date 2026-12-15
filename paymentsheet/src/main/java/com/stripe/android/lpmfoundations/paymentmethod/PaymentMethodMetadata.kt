@@ -86,6 +86,7 @@ internal data class PaymentMethodMetadata(
     val experimentsData: ElementsSession.ExperimentsData?,
     val isTapToAddSupported: Boolean,
     val isStripeCardScanAllowed: Boolean,
+    val isGoogleCardScanAllowed: Boolean,
     val enableMlKitCardScan: Boolean,
     val isNfcScanningEnabled: Boolean,
     val preferNfcOverCameraScan: Boolean,
@@ -270,6 +271,7 @@ internal data class PaymentMethodMetadata(
                 isNfcScanningEnabled = elementsSession.isNfcScanningEnabled && !disableNfcScanning.isEnabled,
                 preferNfcOverCameraScan = elementsSession.preferNfcOverCameraScan,
                 isStripeCardScanAllowed = elementsSession.isStripeCardScanAllowed,
+                isGoogleCardScanAllowed = elementsSession.isGoogleCardScanAllowed,
                 enableMlKitCardScan = elementsSession.enableMlKitCardScan,
                 elementsSessionId = elementsSession.elementsSessionId,
                 disableSsdOcrCardScan = elementsSession.disableSsdOcrCardScan,
@@ -342,6 +344,7 @@ internal data class PaymentMethodMetadata(
                 isTapToAddSupported = false, // This is unused in customer sheet.
                 experimentsData = elementsSession.experimentsData,
                 isStripeCardScanAllowed = elementsSession.isStripeCardScanAllowed,
+                isGoogleCardScanAllowed = elementsSession.isGoogleCardScanAllowed,
                 isNfcScanningEnabled = false,
                 preferNfcOverCameraScan = false,
                 enableMlKitCardScan = elementsSession.enableMlKitCardScan,
