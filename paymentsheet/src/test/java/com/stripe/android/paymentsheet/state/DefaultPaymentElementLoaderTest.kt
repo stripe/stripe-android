@@ -96,6 +96,7 @@ import com.stripe.android.paymentsheet.featuredinstitutions.NoOpFeaturedInstitut
 import com.stripe.android.paymentsheet.injection.FakeApiConfigurationResolver
 import com.stripe.android.paymentsheet.model.CheckoutSessionClientSecret
 import com.stripe.android.paymentsheet.model.MobileSession
+import com.stripe.android.paymentsheet.model.MobileSessionFixtures
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.SavedSelection
 import com.stripe.android.paymentsheet.model.toSavedSelection
@@ -2108,11 +2109,8 @@ internal class DefaultPaymentElementLoaderTest {
     private suspend fun Scenario.loadWithServerLogMessages(
         logMessages: List<String>?,
     ): Result<PaymentElementLoader.State> {
-        val session = MobileSession.Session(
-            paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
-                paymentMethods = listOf(MobileSession.PaymentMethodEntry("card", display = null)),
-                linkEnabled = false,
-            ),
+        val session = MobileSessionFixtures.session(
+            MobileSessionFixtures.paymentMethodEntry("card"),
             logMessages = logMessages,
         )
         val elementsSession = ElementsSession.createFromFallback(
@@ -2157,7 +2155,7 @@ internal class DefaultPaymentElementLoaderTest {
     @Test
     fun `load reports an undescribed method the SDK can't show`() = runScenario {
         val errorReporter = FakeErrorReporter()
-        val entry = MobileSession.PaymentMethodEntry("demo_pay", display = null)
+        val entry = MobileSessionFixtures.paymentMethodEntry("demo_pay")
         val result = loadWithMobileSessionEntry(entry, errorReporter)
 
         assertThat(result.exceptionOrNull())
@@ -2171,7 +2169,7 @@ internal class DefaultPaymentElementLoaderTest {
     fun `load doesn't report an undescribed method the SDK shows itself`() =
         runScenario(expectSuccessfulLoad = true) {
             val errorReporter = FakeErrorReporter()
-            val entry = MobileSession.PaymentMethodEntry("card", display = null)
+            val entry = MobileSessionFixtures.paymentMethodEntry("card")
             loadWithMobileSessionEntry(entry, errorReporter).getOrThrow()
 
             errorReporter.ensureAllEventsConsumed()
@@ -2181,25 +2179,15 @@ internal class DefaultPaymentElementLoaderTest {
         code: String,
         errorReporter: FakeErrorReporter,
     ): Result<PaymentElementLoader.State> {
-        val display = MobileSession.PaymentMethodDisplay(
-            label = "Server label",
-            subtitle = null,
-            icon = MobileSession.PaymentMethodIcon(emptyList(), null, MobileSession.IconRendering.ORIGINAL),
-        )
-        return loadWithMobileSessionEntry(MobileSession.PaymentMethodEntry(code, display), errorReporter)
+        val entry = MobileSessionFixtures.describedPaymentMethodEntry(code, label = "Server label", light = emptyList())
+        return loadWithMobileSessionEntry(entry, errorReporter)
     }
 
     private suspend fun Scenario.loadWithMobileSessionEntry(
         entry: MobileSession.PaymentMethodEntry,
         errorReporter: FakeErrorReporter,
     ): Result<PaymentElementLoader.State> {
-        val session = MobileSession.Session(
-            paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
-                paymentMethods = listOf(entry),
-                linkEnabled = false,
-            ),
-            logMessages = null,
-        )
+        val session = MobileSessionFixtures.session(entry)
         val elementsSession = ElementsSession.createFromFallback(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
             sessionsError = null,

@@ -7,6 +7,9 @@ import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilit
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.paymentsheet.model.MobileSession
+import com.stripe.android.paymentsheet.model.MobileSessionFixtures
+import com.stripe.android.paymentsheet.model.MobileSessionFixtures.describedPaymentMethodEntry
+import com.stripe.android.paymentsheet.model.MobileSessionFixtures.paymentMethodEntry
 import com.stripe.android.testing.FakeStripeImageLoader
 import com.stripe.android.testing.FeatureFlagTestRule
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,21 +32,23 @@ internal class ServerPaymentMethodIconPrefetcherTest {
 
     @Test
     fun `bootstrap loads nothing for a method without a description`() = runScenario {
-        prefetcher.bootstrap(metadataWith(MobileSession.PaymentMethodEntry("card", display = null)))
+        prefetcher.bootstrap(metadataWith(paymentMethodEntry("card")))
     }
 
     @Test
     fun `bootstrap loads nothing when the flag is off`() = runScenario {
         serverPaymentMethodAvailabilityEnabled.setEnabled(false)
 
-        prefetcher.bootstrap(metadataWith(describedEntry("demo_pay", light = files("light"), dark = files("dark"))))
+        val entry = describedPaymentMethodEntry("demo_pay", light = files("light"), dark = files("dark"))
+
+        prefetcher.bootstrap(metadataWith(entry))
     }
 
     @Test
     fun `bootstrap loads the light and dark icons of each described method`() = runScenario {
         val metadata = metadataWith(
-            describedEntry("demo_pay", light = files("demo_light"), dark = files("demo_dark")),
-            describedEntry("other_pay", light = files("other_light"), dark = null),
+            describedPaymentMethodEntry("demo_pay", light = files("demo_light"), dark = files("demo_dark")),
+            describedPaymentMethodEntry("other_pay", light = files("other_light"), dark = null),
         )
 
         prefetcher.bootstrap(metadata)
@@ -56,46 +61,23 @@ internal class ServerPaymentMethodIconPrefetcherTest {
     @Test
     @Config(qualifiers = "xxhdpi")
     fun `bootstrap loads the file for the screen's scale`() = runScenario {
-        prefetcher.bootstrap(metadataWith(describedEntry("demo_pay", light = files("light"), dark = null)))
+        prefetcher.bootstrap(metadataWith(describedPaymentMethodEntry("demo_pay", light = files("light"), dark = null)))
 
         assertThat(fakeImageLoader.awaitLoadCall().url).isEqualTo("https://example.com/light@3x.png")
     }
 
     @Test
     fun `bootstrap loads an icon shared by light and dark once`() = runScenario {
-        prefetcher.bootstrap(metadataWith(describedEntry("demo_pay", light = files("icon"), dark = files("icon"))))
+        val entry = describedPaymentMethodEntry("demo_pay", light = files("icon"), dark = files("icon"))
+
+        prefetcher.bootstrap(metadataWith(entry))
 
         assertThat(fakeImageLoader.awaitLoadCall().url).isEqualTo("https://example.com/icon@1x.png")
     }
 
     private fun metadataWith(vararg entries: MobileSession.PaymentMethodEntry): PaymentMethodMetadata {
         return PaymentMethodMetadataFactory.create().copy(
-            mobileSession = MobileSession.Session(
-                paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
-                    paymentMethods = entries.toList(),
-                    linkEnabled = false,
-                ),
-                logMessages = null,
-            ),
-        )
-    }
-
-    private fun describedEntry(
-        type: String,
-        light: List<MobileSession.IconFile>,
-        dark: List<MobileSession.IconFile>?,
-    ): MobileSession.PaymentMethodEntry {
-        return MobileSession.PaymentMethodEntry(
-            type = type,
-            display = MobileSession.PaymentMethodDisplay(
-                label = type,
-                subtitle = null,
-                icon = MobileSession.PaymentMethodIcon(
-                    light = light,
-                    dark = dark,
-                    rendering = MobileSession.IconRendering.ORIGINAL,
-                ),
-            ),
+            mobileSession = MobileSessionFixtures.session(*entries),
         )
     }
 

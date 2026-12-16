@@ -7,6 +7,7 @@ import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.ServerPaymentMethodSpecFactory.Result
 import com.stripe.android.lpmfoundations.paymentmethod.ServerPaymentMethodSpecFactory.Result.Invalid.Reason
 import com.stripe.android.paymentsheet.model.MobileSession
+import com.stripe.android.paymentsheet.model.MobileSessionFixtures
 import org.junit.Test
 
 internal class ServerPaymentMethodSpecFactoryTest {
@@ -30,7 +31,7 @@ internal class ServerPaymentMethodSpecFactoryTest {
 
     @Test
     fun `an entry without a display has no server spec`() {
-        val result = factory.create(MobileSession.PaymentMethodEntry(type = "card", display = null))
+        val result = factory.create(MobileSessionFixtures.paymentMethodEntry("card"))
 
         assertThat(result).isEqualTo(Result.Invalid(Reason.NoDisplayObject))
     }
@@ -118,13 +119,13 @@ internal class ServerPaymentMethodSpecFactoryTest {
         subtitle: String? = "Pay with Demo Pay",
         rendering: MobileSession.IconRendering = MobileSession.IconRendering.ORIGINAL,
         type: String = "demo_pay",
-    ) = MobileSession.PaymentMethodEntry(
+    ) = MobileSessionFixtures.describedPaymentMethodEntry(
         type = type,
-        display = MobileSession.PaymentMethodDisplay(
-            label = "Demo Pay",
-            subtitle = subtitle,
-            icon = MobileSession.PaymentMethodIcon(light = light, dark = dark, rendering = rendering),
-        ),
+        label = "Demo Pay",
+        subtitle = subtitle,
+        light = light,
+        dark = dark,
+        rendering = rendering,
     )
 
     private fun icons(theme: String) = listOf(
