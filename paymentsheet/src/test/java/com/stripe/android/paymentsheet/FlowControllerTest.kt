@@ -10,11 +10,13 @@ import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.PaymentConfiguration
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
 import com.stripe.android.paymentsheet.flowcontroller.DefaultFlowController
 import com.stripe.android.paymentsheet.flowcontroller.FlowControllerViewModel
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.utils.PaymentElementCallbackTestRule
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Rule
@@ -32,6 +34,9 @@ internal class FlowControllerTest {
 
     @get:Rule
     val coroutineTestRule = CoroutineTestRule(StandardTestDispatcher())
+
+    @get:Rule
+    val sheetActivityFlagRule = FeatureFlagTestRule(FeatureFlags.paymentSheetUsesSheetActivity, false)
 
     private val unrelatedCallbacks = PaymentElementCallbacks.Builder().build()
 
@@ -103,7 +108,10 @@ internal class FlowControllerTest {
     }
 
     @Test
-    fun `PaymentSheet and FlowController use separate stores with distinct callback identifiers`() {
+    fun `PaymentSheet and FlowController use separate stores with distinct callback identifiers`(
+        @TestParameter usesSheetActivity: Boolean,
+    ) {
+        sheetActivityFlagRule.setEnabled(usesSheetActivity)
         val controller = Robolectric.buildActivity(FragmentActivity::class.java).create()
         val activity = controller.get()
         PaymentConfiguration.init(activity, ApiKeyFixtures.FAKE_PUBLISHABLE_KEY)
@@ -133,8 +141,8 @@ internal class FlowControllerTest {
                 .isSameInstanceAs(sheetCallback)
             controller.start().resume()
             paymentSheet.presentWithPaymentIntent("pi_secret")
-            val args = requireNotNull(PaymentSheetContract.Args.fromIntent(shadowOf(activity).nextStartedActivity))
-            assertThat(args.paymentElementCallbackIdentifier).isEqualTo(sheetIdentifier)
+            val launchedSheet = LaunchedPaymentSheet.fromIntent(requireNotNull(shadowOf(activity).nextStartedActivity))
+            assertThat(launchedSheet.paymentElementCallbackIdentifier).isEqualTo(sheetIdentifier)
         } finally {
             controller.pause().stop().destroy()
         }

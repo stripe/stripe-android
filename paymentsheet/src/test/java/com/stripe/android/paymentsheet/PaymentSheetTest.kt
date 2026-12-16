@@ -10,8 +10,10 @@ import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.core.reactnative.ReactNativeSdkInternal
 import com.stripe.android.core.reactnative.UnregisterSignal
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.utils.PaymentElementCallbackTestRule
 import org.junit.Rule
 import org.junit.Test
@@ -22,9 +24,14 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 
 @RunWith(RobolectricTestParameterInjector::class)
-internal class PaymentSheetTest {
+internal class PaymentSheetTest(
+    @TestParameter usesSheetActivity: Boolean,
+) {
     @get:Rule
     val callbackRule = PaymentElementCallbackTestRule()
+
+    @get:Rule
+    val sheetActivityFlagRule = FeatureFlagTestRule(FeatureFlags.paymentSheetUsesSheetActivity, usesSheetActivity)
 
     @Test
     fun `launch uses the owner's stored identifier`(
@@ -32,9 +39,9 @@ internal class PaymentSheetTest {
     ) = runScenario(construction, savedState = null) {
         paymentSheet.presentWithPaymentIntent("pi_secret")
 
-        val args = requireNotNull(PaymentSheetContract.Args.fromIntent(shadowOf(activity).nextStartedActivity))
-        assertThat(args.paymentElementCallbackIdentifier).isEqualTo(callbackIdentifier)
-        assertThat(args.initializedViaCompose).isFalse()
+        val launchedSheet = launchedSheet()
+        assertThat(launchedSheet.paymentElementCallbackIdentifier).isEqualTo(callbackIdentifier)
+        assertThat(launchedSheet.initializedViaCompose).isFalse()
     }
 
     @Test
@@ -92,8 +99,7 @@ internal class PaymentSheetTest {
 
             paymentSheet.presentWithPaymentIntent("pi_secret")
 
-            val args = requireNotNull(PaymentSheetContract.Args.fromIntent(shadowOf(activity).nextStartedActivity))
-            assertThat(args.paymentElementCallbackIdentifier).isEqualTo(originalIdentifier)
+            assertThat(launchedSheet().paymentElementCallbackIdentifier).isEqualTo(originalIdentifier)
         }
     }
 
@@ -133,6 +139,10 @@ internal class PaymentSheetTest {
     ) {
         val activity: FragmentActivity
             get() = controller.get()
+
+        fun launchedSheet(): LaunchedPaymentSheet {
+            return LaunchedPaymentSheet.fromIntent(requireNotNull(shadowOf(activity).nextStartedActivity))
+        }
     }
 
     enum class Construction(val isFragment: Boolean) {
