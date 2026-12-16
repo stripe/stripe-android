@@ -53,6 +53,9 @@ import com.stripe.android.utils.CompletableSingle
 import com.stripe.android.utils.FakeIntentConfirmationInterceptor
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.RecordingLinkPaymentLauncher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.mockito.kotlin.mock
 import javax.inject.Provider
 import kotlin.coroutines.CoroutineContext
@@ -119,6 +122,41 @@ internal interface CustomerSheetTestHelper {
         confirmationHandler: ConfirmationHandler? = null,
     ): CustomerSheetViewModel {
         val savedStateHandle = SavedStateHandle()
+        val confirmationHandlerFactory = confirmationHandler?.let { ConfirmationHandler.Factory { _ -> it } }
+            ?: createTestConfirmationHandlerFactory(
+                paymentElementCallbackIdentifier = "CustomerSheetTestIdentifier",
+                intentConfirmationInterceptorFactory = intentConfirmationInterceptorFactory,
+                bacsMandateConfirmationLauncherFactory = {
+                    FakeBacsMandateConfirmationLauncher()
+                },
+                stripePaymentLauncherAssistedFactory = object : StripePaymentLauncherAssistedFactory {
+                    override fun create(
+                        apiConfigurationProvider: Provider<ApiConfiguration.State>,
+                        statusBarColor: Int?,
+                        includePaymentSheetNextHandlers: Boolean,
+                        hostActivityLauncher: ActivityResultLauncher<PaymentLauncherContract.Args>
+                    ): StripePaymentLauncher {
+                        return mock()
+                    }
+                },
+                googlePayPaymentMethodLauncherFactory = object : InternalGooglePayPaymentMethodLauncherFactory {
+                    override fun create(
+                        instanceId: String,
+                        lifecycleOwner: LifecycleOwner,
+                        activityResultLauncher:
+                        ActivityResultLauncher<GooglePayPaymentMethodLauncherContractV2.Args>,
+                        onPaymentDataChangedCallback: GooglePayPaymentDataUpdateCallback?,
+                    ): InternalGooglePayPaymentMethodLauncher = mock()
+                },
+                statusBarColor = null,
+                savedStateHandle = savedStateHandle,
+                errorReporter = FakeErrorReporter(),
+                linkLauncher = RecordingLinkPaymentLauncher.noOp(),
+                linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
+                cvcRecollectionLauncherFactory = RecordingCvcRecollectionLauncherFactory.noOp()
+            )
+        val viewModelScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val resolvedConfirmationHandler = confirmationHandlerFactory.create(viewModelScope)
         return CustomerSheetViewModel(
             application = application,
             workContext = workContext,
@@ -137,39 +175,9 @@ internal interface CustomerSheetTestHelper {
             },
             logger = Logger.noop(),
             productUsage = emptySet(),
-            confirmationHandlerFactory = confirmationHandler?.let { ConfirmationHandler.Factory { _ -> it } }
-                ?: createTestConfirmationHandlerFactory(
-                    paymentElementCallbackIdentifier = "CustomerSheetTestIdentifier",
-                    intentConfirmationInterceptorFactory = intentConfirmationInterceptorFactory,
-                    bacsMandateConfirmationLauncherFactory = {
-                        FakeBacsMandateConfirmationLauncher()
-                    },
-                    stripePaymentLauncherAssistedFactory = object : StripePaymentLauncherAssistedFactory {
-                        override fun create(
-                            apiConfigurationProvider: Provider<ApiConfiguration.State>,
-                            statusBarColor: Int?,
-                            includePaymentSheetNextHandlers: Boolean,
-                            hostActivityLauncher: ActivityResultLauncher<PaymentLauncherContract.Args>
-                        ): StripePaymentLauncher {
-                            return mock()
-                        }
-                    },
-                    googlePayPaymentMethodLauncherFactory = object : InternalGooglePayPaymentMethodLauncherFactory {
-                        override fun create(
-                            instanceId: String,
-                            lifecycleOwner: LifecycleOwner,
-                            activityResultLauncher:
-                            ActivityResultLauncher<GooglePayPaymentMethodLauncherContractV2.Args>,
-                            onPaymentDataChangedCallback: GooglePayPaymentDataUpdateCallback?,
-                        ): InternalGooglePayPaymentMethodLauncher = mock()
-                    },
-                    statusBarColor = null,
-                    savedStateHandle = savedStateHandle,
-                    errorReporter = FakeErrorReporter(),
-                    linkLauncher = RecordingLinkPaymentLauncher.noOp(),
-                    linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
-                    cvcRecollectionLauncherFactory = RecordingCvcRecollectionLauncherFactory.noOp()
-                ),
+            confirmationHandler = resolvedConfirmationHandler,
+            bootstrappable = resolvedConfirmationHandler,
+            customViewModelScope = viewModelScope,
             eventReporter = eventReporter,
             customerSheetLoader = customerSheetLoader,
             isNfcScanningAvailable = NoOpIsNfcScanningAvailable(),

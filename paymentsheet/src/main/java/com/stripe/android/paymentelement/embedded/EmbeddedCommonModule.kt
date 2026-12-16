@@ -18,6 +18,7 @@ import com.stripe.android.networking.PaymentElementRequestSurfaceModule
 import com.stripe.android.paymentelement.AnalyticEventCallback
 import com.stripe.android.paymentelement.ExperimentalAnalyticEventCallbackApi
 import com.stripe.android.paymentelement.bootstrap.BootstrapModule
+import com.stripe.android.paymentelement.bootstrap.ServerPaymentMethodIconPrefetchModule
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.payments.core.analytics.ErrorReporter
@@ -57,6 +58,7 @@ import kotlin.coroutines.CoroutineContext
         StripeNetworkClientModule::class,
         PaymentOptionCardArtModule::class,
         BootstrapModule::class,
+        ServerPaymentMethodIconPrefetchModule::class,
         NfcScanningAvailabilityModule::class,
         PrimaryButtonExperimentModule::class,
     ],
