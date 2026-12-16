@@ -43,6 +43,7 @@ open class LegacyAnalyticsRequestFactory(
                 clientId = R_STRIPE_CLIENT_ID,
                 origin = R_STRIPE_ORIGIN,
                 params = params,
+                encoding = AnalyticsRequestV2.Encoding.Flattened,
             )
         } else {
             LegacyAnalyticsRequest(

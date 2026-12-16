@@ -248,7 +248,13 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
 
     @Test
     fun `creates AnalyticsRequestV2 for r when sendAnalyticsToRStripe is enabled`() = withSendAnalyticsToRStripe {
-        val request = createFakeAnalyticsRequestFactory().createRequest(mockEvent, emptyMap())
+        val request = createFakeAnalyticsRequestFactory().createRequest(
+            mockEvent,
+            mapOf(
+                "mpe_config" to mapOf("appearance" to mapOf("theme" to "dark")),
+                "product_usage" to listOf("PaymentSheet", "autopm"),
+            ),
+        )
 
         assertThat(request).isInstanceOf(AnalyticsRequestV2::class.java)
         assertThat(request.url).isEqualTo(AnalyticsRequestV2.ANALYTICS_HOST)
@@ -258,6 +264,8 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
         val postParameters = (request as AnalyticsRequestV2).postParameters
         assertThat(postParameters).contains("client_id=stripe-mobile-payments-sdk&")
         assertThat(postParameters).contains("event_name=${mockEvent.eventName}&")
+        assertThat(postParameters).contains("mpe_config%5Bappearance%5D%5Btheme%5D=dark&")
+        assertThat(postParameters).contains("product_usage%5B0%5D=PaymentSheet&product_usage%5B1%5D=autopm&")
     }
 
     @Test

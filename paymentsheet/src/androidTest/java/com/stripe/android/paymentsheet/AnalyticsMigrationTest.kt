@@ -97,8 +97,13 @@ internal class AnalyticsMigrationTest {
         }
         // Reported before the session is loaded.
         validateAnalyticsRequest(eventName = "mc_load_started", productUsage = productUsage, sentToR = false)
+        validateAnalyticsRequest(
+            eventName = "mc_load_succeeded",
+            productUsage = productUsage,
+            sentToR = analyticsToREnabled,
+            analyticsPayloadField("mpe_config[payment_method_layout]", "horizontal"),
+        )
         validateAnalyticsRequests(
-            "mc_load_succeeded",
             "mc_complete_sheet_newpm_show",
             "mc_form_shown",
             "mc_cardscan_api_check_failed",
@@ -341,6 +346,7 @@ internal class AnalyticsMigrationTest {
         eventName: String,
         productUsage: Set<String>,
         sentToR: Boolean,
+        vararg requestMatchers: RequestMatcher,
     ) {
         if (sentToR) {
             networkRule.validateAnalyticsV2Request(
@@ -351,6 +357,7 @@ internal class AnalyticsMigrationTest {
                 bodyPart("publishable_key", TestApiKeys.PUBLISHABLE),
                 *dataPayloadMatchers(sentToR = true),
                 *rStripeMatchers(),
+                *requestMatchers,
             )
         } else {
             // The publishable key is validated by the default authorization of the request.
@@ -358,6 +365,7 @@ internal class AnalyticsMigrationTest {
                 eventName = eventName,
                 productUsage = productUsage,
                 *dataPayloadMatchers(sentToR = false),
+                *requestMatchers,
             )
         }
     }

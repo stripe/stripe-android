@@ -9,6 +9,7 @@ import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.common.analytics.experiment.LoggableExperiment
 import com.stripe.android.core.exception.LocalStripeException
 import com.stripe.android.core.networking.AnalyticsEvent
+import com.stripe.android.core.networking.AnalyticsRequestV2
 import com.stripe.android.core.networking.toMap
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.UserFacingLogger
@@ -89,6 +90,7 @@ class DefaultEventReporterTest {
 
         val request = analyticsRequestExecutor.requestTurbine.awaitItem()
         assertThat(request.eventName).isEqualTo("elements.experiment_exposure")
+        assertThat((request as AnalyticsRequestV2).encoding).isEqualTo(AnalyticsRequestV2.Encoding.Flattened)
     }
 
     @Test

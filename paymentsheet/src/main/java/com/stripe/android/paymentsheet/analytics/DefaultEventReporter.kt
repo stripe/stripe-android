@@ -5,6 +5,7 @@ import com.stripe.android.common.analytics.experiment.LoggableExperiment
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.AnalyticsRequestV2
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.utils.DurationProvider
@@ -52,6 +53,7 @@ internal class DefaultEventReporter @Inject internal constructor(
         context,
         clientId = CLIENT_ID,
         origin = ORIGIN,
+        encoding = AnalyticsRequestV2.Encoding.Flattened,
     )
 
     override fun onLoadStarted(initializedViaCompose: Boolean, publishableKey: String) {
