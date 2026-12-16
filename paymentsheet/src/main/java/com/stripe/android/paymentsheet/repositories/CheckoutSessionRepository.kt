@@ -10,6 +10,7 @@ import com.stripe.android.core.exception.InvalidRequestException
 import com.stripe.android.core.frauddetection.FraudDetectionDataRepository
 import com.stripe.android.core.model.parsers.StripeErrorJsonParser
 import com.stripe.android.core.networking.ApiRequest
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.networking.StripeNetworkClient
 import com.stripe.android.core.networking.executeRequestWithResultParser
 import com.stripe.android.core.version.StripeSdkVersion
@@ -52,7 +53,7 @@ internal class CheckoutSessionRepository @Inject constructor(
                     ("client_secret" to clientSecret.value),
             ),
             responseJsonParser = CheckoutSessionResponseJsonParser(clientSecret),
-        )
+        ).onSuccess(::applyAnalyticsDestination)
     }
 
     suspend fun init(
@@ -89,7 +90,7 @@ internal class CheckoutSessionRepository @Inject constructor(
                 ),
             ),
             responseJsonParser = CheckoutSessionResponseJsonParser(clientSecret),
-        )
+        ).onSuccess(::applyAnalyticsDestination)
     }
 
     suspend fun confirm(
@@ -268,6 +269,11 @@ internal class CheckoutSessionRepository @Inject constructor(
         return block()
             .onSuccess { measuredOperation.succeeded(it) }
             .onFailure { measuredOperation.failed(checkoutSessionResponse, it) }
+    }
+
+    private fun applyAnalyticsDestination(response: CheckoutSessionResponse) {
+        val elementsSession = response.elementsSession ?: return
+        LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = elementsSession.isAnalyticsToRStripeEnabled
     }
 
     private companion object {

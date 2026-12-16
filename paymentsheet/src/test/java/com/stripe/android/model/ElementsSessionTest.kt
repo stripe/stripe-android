@@ -1,9 +1,18 @@
 package com.stripe.android.model
 
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.core.utils.FeatureFlags
+import com.stripe.android.testing.FeatureFlagTestRule
+import org.junit.Rule
 import org.junit.Test
 
 class ElementsSessionTest {
+
+    @get:Rule
+    val sendAnalyticsToRFeatureFlagRule = FeatureFlagTestRule(
+        featureFlag = FeatureFlags.sendAnalyticsToR,
+        isEnabled = true,
+    )
 
     @Test
     fun `passiveCaptchaParams returns passiveCaptcha when flag is enabled`() {
@@ -400,6 +409,68 @@ class ElementsSessionTest {
         )
 
         assertThat(session.shouldUseAutocompleteProxyEndpoints).isFalse()
+    }
+
+    @Test
+    fun `OCS_MOBILE_ENABLE_ANALYTICS_TO_R flag has correct value`() {
+        assertThat(
+            ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R.flagValue
+        ).isEqualTo("ocs_mobile_enable_analytics_to_r")
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns true when flag is enabled`() {
+        val session = createElementsSession(
+            flags = mapOf(
+                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to true
+            )
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isTrue()
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns false when flag is disabled`() {
+        val session = createElementsSession(
+            flags = mapOf(
+                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to false
+            )
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns false when feature flag is disabled`() {
+        sendAnalyticsToRFeatureFlagRule.setEnabled(false)
+        val session = createElementsSession(
+            flags = mapOf(
+                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to true
+            )
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns false when feature flag is not set`() {
+        sendAnalyticsToRFeatureFlagRule.setEnabled(null)
+        val session = createElementsSession(
+            flags = mapOf(
+                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to true
+            )
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns false when flag is missing`() {
+        val session = createElementsSession(
+            flags = emptyMap()
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
     }
 
     private fun createElementsSession(

@@ -17,6 +17,7 @@ import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.model.CountryUtils
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.FeatureFlag
 import com.stripe.android.core.utils.FeatureFlags
@@ -375,6 +376,8 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             savedPaymentMethodSelection = savedPaymentMethodSelection,
             apiConfiguration = apiConfiguration,
         )
+
+        LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = elementsSession.isAnalyticsToRStripeEnabled
 
         // Preemptively prepare Integrity asynchronously if needed, as warm up can take
         // a few seconds.

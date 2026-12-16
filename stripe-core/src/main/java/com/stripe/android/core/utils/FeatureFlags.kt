@@ -26,6 +26,7 @@ object FeatureFlags {
     val disablePassiveCaptchaWarmup = FeatureFlag("Disable Passive Captcha Warm-Up")
     val forceTapToAddWithTerminal = FeatureFlag("Tap to Add: Force Terminal integration to be available")
     val serverPaymentMethodAvailabilityEnabled = FeatureFlag("Enable mobile_session sidecar")
+    val sendAnalyticsToR = FeatureFlag("Send analytics to r.stripe.com")
 }
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)

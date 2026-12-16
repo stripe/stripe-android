@@ -3,6 +3,7 @@ package com.stripe.android.checkout
 import android.graphics.Bitmap
 import android.os.Bundle
 import com.stripe.android.common.model.CommonConfiguration
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.InternalRowSelectionCallback
@@ -74,6 +75,10 @@ internal class CheckoutStateLoader @Inject constructor(
         collectedDetails: CheckoutCollectedDetails,
         carryForward: CarryForward,
     ): LoadedState {
+        response.elementsSession?.let { elementsSession ->
+            LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = elementsSession.isAnalyticsToRStripeEnabled
+        }
+
         // [CarryForward.cachedFlagImages] carries the previously resolved images forward, so they're
         // reused when the currencies haven't changed.
         val flagImages = flagImageResolver.resolve(response, cached = carryForward.cachedFlagImages)
