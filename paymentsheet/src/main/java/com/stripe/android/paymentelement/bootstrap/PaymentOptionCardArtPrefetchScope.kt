@@ -1,4 +1,4 @@
-package com.stripe.android.paymentelement.confirmation.cardart
+package com.stripe.android.paymentelement.bootstrap
 
 import javax.inject.Qualifier
 

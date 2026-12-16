@@ -1,6 +1,5 @@
-package com.stripe.android.paymentelement.confirmation.cardart
+package com.stripe.android.paymentelement.bootstrap
 
-import com.stripe.android.paymentelement.confirmation.ConfirmationDefinition
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -10,13 +9,10 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 
 @Module
-internal interface PaymentOptionCardArtPrefetchConfirmationModule {
-    @JvmSuppressWildcards
+internal interface PaymentOptionCardArtPrefetchModule {
     @Binds
     @IntoSet
-    fun bindsCardArtPrefetchConfirmationDefinition(
-        definition: PaymentOptionCardArtPrefetchConfirmationDefinition
-    ): ConfirmationDefinition<*, *, *, *>
+    fun bindsPaymentOptionCardArtPrefetcher(prefetcher: PaymentOptionCardArtPrefetcher): Bootstrappable
 
     companion object {
         @OptIn(DelicateCoroutinesApi::class)

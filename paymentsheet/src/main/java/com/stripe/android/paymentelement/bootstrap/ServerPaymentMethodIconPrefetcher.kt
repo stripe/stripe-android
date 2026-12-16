@@ -11,33 +11,18 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.ResolvedPaymentMethod
 import com.stripe.android.uicore.image.StripeImageLoader
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.ceil
 
 /** Starts downloading the icons of server-driven payment methods, so their rows don't show a placeholder first. */
-internal class ServerPaymentMethodIconPrefetcher(
+internal class ServerPaymentMethodIconPrefetcher @Inject constructor(
     private val imageLoader: StripeImageLoader,
-    private val coroutineScope: CoroutineScope,
+    @ServerPaymentMethodIconPrefetchScope private val coroutineScope: CoroutineScope,
     private val context: Context,
-    private val workContext: CoroutineContext,
+    @IOContext private val workContext: CoroutineContext,
 ) : Bootstrappable {
-
-    @OptIn(DelicateCoroutinesApi::class)
-    @Inject
-    constructor(
-        imageLoader: StripeImageLoader,
-        context: Context,
-        @IOContext workContext: CoroutineContext,
-    ) : this(
-        imageLoader = imageLoader,
-        coroutineScope = GlobalScope,
-        context = context,
-        workContext = workContext,
-    )
 
     override fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata) {
         val scale = ceil(context.resources.displayMetrics.density).toInt()

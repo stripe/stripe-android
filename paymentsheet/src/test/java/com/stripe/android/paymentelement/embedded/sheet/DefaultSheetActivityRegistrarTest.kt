@@ -7,6 +7,7 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.testing.CoroutineTestRule
 import kotlinx.coroutines.Dispatchers
@@ -35,8 +36,7 @@ internal class DefaultSheetActivityRegistrarTest {
             assertThat(activityResultCaller).isEqualTo(activityResultCaller)
             assertThat(lifecycleOwner).isEqualTo(lifecycleOwner)
         }
-        assertThat(confirmationHandler.bootstrapTurbine.awaitItem().paymentMethodMetadata)
-            .isEqualTo(paymentMethodMetadata)
+        assertThat(bootstrappable.bootstrapCalls.awaitItem()).isEqualTo(paymentMethodMetadata)
     }
 
     @Test
@@ -55,7 +55,7 @@ internal class DefaultSheetActivityRegistrarTest {
         assertThat(tapToAddHelper.registerCalls.awaitItem()).isNotNull()
         assertThat(tapToAddHelper.registerCalls.awaitItem()).isNotNull()
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        assertThat(bootstrappable.bootstrapCalls.awaitItem()).isEqualTo(paymentMethodMetadata)
     }
 
     private fun testScenario(
@@ -63,12 +63,14 @@ internal class DefaultSheetActivityRegistrarTest {
         block: suspend Scenario.() -> Unit
     ) = runTest {
         val confirmationHandler = FakeConfirmationHandler()
+        val bootstrappable = FakeBootstrappable()
         val tapToAddHelper = FakeTapToAddHelper()
         val activityResultCaller = mock<ActivityResultCaller>()
         val lifecycleOwner = TestLifecycleOwner(coroutineDispatcher = Dispatchers.Unconfined)
 
         val registrar = DefaultSheetActivityRegistrar(
             confirmationHandler = confirmationHandler,
+            bootstrappable = bootstrappable,
             tapToAddHelper = tapToAddHelper,
             paymentMethodMetadata = paymentMethodMetadata,
         )
@@ -76,6 +78,7 @@ internal class DefaultSheetActivityRegistrarTest {
         val scenario = Scenario(
             registrar = registrar,
             confirmationHandler = confirmationHandler,
+            bootstrappable = bootstrappable,
             tapToAddHelper = tapToAddHelper,
             activityResultCaller = activityResultCaller,
             lifecycleOwner = lifecycleOwner,
@@ -84,12 +87,14 @@ internal class DefaultSheetActivityRegistrarTest {
 
         block(scenario)
         confirmationHandler.validate()
+        bootstrappable.ensureAllEventsConsumed()
         tapToAddHelper.validate()
     }
 
     private class Scenario(
         val registrar: DefaultSheetActivityRegistrar,
         val confirmationHandler: FakeConfirmationHandler,
+        val bootstrappable: FakeBootstrappable,
         val tapToAddHelper: FakeTapToAddHelper,
         val activityResultCaller: ActivityResultCaller,
         val lifecycleOwner: LifecycleOwner,
