@@ -26,6 +26,7 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -48,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -69,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import com.stripe.android.core.Logger
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.uicore.BuildConfig
+import com.stripe.android.uicore.LocalFormScrollContext
 import com.stripe.android.uicore.LocalInstrumentationTest
 import com.stripe.android.uicore.LocalTextFieldInsets
 import com.stripe.android.uicore.R
@@ -216,6 +220,12 @@ fun TextField(
                 hasFocus = hasFocus,
             )
             .focusRequester(focusRequester)
+            .then(
+                rememberLastTextFieldFocusReporter(
+                    isLastTextField = imeAction == ImeAction.Done,
+                    hasFocus = hasFocus.value,
+                )
+            )
             .semantics {
                 this.contentDescription = contentDescription.resolve(context)
                 if (!shouldAnnounceFieldValue) this.editableText = AnnotatedString("")
@@ -615,6 +625,37 @@ private fun Modifier.onFocusChanged(
         textFieldController.onFocusChange(it.isFocused)
     }
     hasFocus.value = it.isFocused
+}
+
+/**
+ * Tells the surrounding [LocalFormScrollContext], if any, while the last text field of a form has focus, so that the
+ * content below it (e.g. the primary button) can be revealed instead of staying hidden behind the keyboard.
+ */
+@Composable
+private fun rememberLastTextFieldFocusReporter(
+    isLastTextField: Boolean,
+    hasFocus: Boolean,
+): Modifier {
+    val scrollContext = LocalFormScrollContext.current
+    if (scrollContext == null || !isLastTextField) {
+        return Modifier
+    }
+
+    val topYInRoot = remember { intArrayOf(0) }
+    val topYInRootProvider = remember { { topYInRoot[0] } }
+
+    DisposableEffect(scrollContext, hasFocus) {
+        if (hasFocus) {
+            scrollContext.onLastTextFieldFocused(topYInRootProvider)
+        }
+        onDispose {
+            scrollContext.onLastTextFieldUnfocused(topYInRootProvider)
+        }
+    }
+
+    return remember {
+        Modifier.onGloballyPositioned { topYInRoot[0] = it.positionInRoot().y.toInt() }
+    }
 }
 
 private fun Modifier.conditionallyClickable(onClick: (() -> Unit)?): Modifier {

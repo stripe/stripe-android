@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### PaymentSheet
+* [Changed] When the last text field of a form is focused, the sheet now scrolls so the primary button isn't hidden behind the keyboard.
+
 ## 24.2.0 - 2026-12-14
 
 ### Connect
