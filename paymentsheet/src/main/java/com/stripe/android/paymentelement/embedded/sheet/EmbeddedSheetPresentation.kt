@@ -38,9 +38,10 @@ internal interface EmbeddedSheetPresentation {
                     activity = activity,
                     initialState = source.initialState,
                 )
-                is SheetSource.SelfLoading -> FailedEmbeddedSheetPresentation(
+                is SheetSource.SelfLoading -> SelfLoadingEmbeddedSheetPresentation.create(
                     activity = activity,
-                    error = NotImplementedError("Self-loading sheet is not implemented."),
+                    args = args,
+                    source = source,
                 )
                 SheetSource.Failed -> FailedEmbeddedSheetPresentation(
                     activity = activity,

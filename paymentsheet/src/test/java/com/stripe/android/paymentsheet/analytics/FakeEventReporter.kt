@@ -47,6 +47,9 @@ internal class FakeEventReporter : EventReporter {
     val cannotProperlyReturnFromLinkAndOtherLPMsCalls: ReceiveTurbine<Unit> =
         _cannotProperlyReturnFromLinkAndOtherLPMsCalls
 
+    private val _dismissCalls = Turbine<Unit>()
+    val dismissCalls: ReceiveTurbine<Unit> = _dismissCalls
+
     private val _showNewPaymentOptionsCalls = Turbine<Unit>()
     val showNewPaymentOptionsCalls: ReceiveTurbine<Unit> = _showNewPaymentOptionsCalls
 
@@ -139,6 +142,7 @@ internal class FakeEventReporter : EventReporter {
         _showExistingPaymentOptionsCalls.ensureAllEventsConsumed()
         _cannotProperlyReturnFromLinkAndOtherLPMsCalls.ensureAllEventsConsumed()
         _showNewPaymentOptionsCalls.ensureAllEventsConsumed()
+        _dismissCalls.ensureAllEventsConsumed()
         _showManageSavedPaymentMethods.ensureAllEventsConsumed()
         _experimentExposureCalls.ensureAllEventsConsumed()
         _embeddedLinkInlineAuthEventCalls.ensureAllEventsConsumed()
@@ -164,6 +168,7 @@ internal class FakeEventReporter : EventReporter {
     }
 
     override fun onDismiss() {
+        _dismissCalls.add(Unit)
     }
 
     override fun onShowExistingPaymentOptions() {
