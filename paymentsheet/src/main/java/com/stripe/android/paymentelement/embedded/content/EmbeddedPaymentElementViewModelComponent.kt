@@ -126,6 +126,10 @@ internal interface EmbeddedPaymentElementViewModelComponent {
 )
 internal interface EmbeddedPaymentElementViewModelModule {
     @Binds
+    @IntoSet
+    fun bindsConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable
+
+    @Binds
     fun bindsEmbeddedStateHelper(
         stateHelper: DefaultEmbeddedStateHelper
     ): EmbeddedStateHelper
@@ -294,12 +298,6 @@ internal interface EmbeddedPaymentElementViewModelModule {
             @ViewModelScope coroutineScope: CoroutineScope,
         ): ConfirmationHandler {
             return confirmationHandlerFactory.create(coroutineScope)
-        }
-
-        @Provides
-        @IntoSet
-        fun provideConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable {
-            return confirmationHandler
         }
 
         @Provides

@@ -83,6 +83,10 @@ import javax.inject.Singleton
 @Module
 internal interface EmbeddedActivityModule {
     @Binds
+    @IntoSet
+    fun bindsConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable
+
+    @Binds
     fun bindsEmbeddedManageScreenInteractorFactory(
         factory: DefaultEmbeddedManageScreenInteractorFactory
     ): EmbeddedManageScreenInteractorFactory
@@ -198,12 +202,6 @@ internal interface EmbeddedActivityModule {
             @ViewModelScope coroutineScope: CoroutineScope,
         ): ConfirmationHandler {
             return confirmationHandlerFactory.create(coroutineScope)
-        }
-
-        @Provides
-        @IntoSet
-        fun provideConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable {
-            return confirmationHandler
         }
 
         @Provides

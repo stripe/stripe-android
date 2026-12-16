@@ -64,6 +64,10 @@ import kotlin.coroutines.CoroutineContext
 )
 internal interface CustomerSheetViewModelModule {
     @Binds
+    @IntoSet
+    fun bindsConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable
+
+    @Binds
     fun bindsUserFacingLogger(impl: RealUserFacingLogger): UserFacingLogger
 
     @Binds
@@ -193,12 +197,6 @@ internal interface CustomerSheetViewModelModule {
             @ViewModelScope coroutineScope: CoroutineScope,
         ): ConfirmationHandler {
             return confirmationHandlerFactory.create(coroutineScope)
-        }
-
-        @Provides
-        @IntoSet
-        fun provideConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable {
-            return confirmationHandler
         }
 
         private val savedPaymentSelection: PaymentSelection? = null
