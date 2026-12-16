@@ -124,9 +124,10 @@ class CheckoutSessionRepositoryTest {
     }
 
     @Test
-    fun `applyPromotionCode sends a nested apply operation with the code`() = runTest {
+    fun `applyPromotionCode sends a nested apply with the passive captcha token`() = runTest {
         networkRule.promotionCodeApply(
             "10OFF",
+            bodyPart("promotion_code[passive_captcha_token]", "hcaptcha_token"),
             bodyPart("client_secret", "cs_test_abc123_secret_test"),
         ) { response ->
             response.testBodyFromFile("checkout-session-init.json")
@@ -135,6 +136,25 @@ class CheckoutSessionRepositoryTest {
         val result = repository.applyPromotionCode(
             checkoutSessionResponse = checkoutSessionResponse,
             promotionCode = "10OFF",
+            passiveCaptchaToken = "hcaptcha_token",
+        )
+
+        assertThat(result.getOrThrow().clientSecret.value).isEqualTo("cs_test_abc123_secret_test")
+    }
+
+    @Test
+    fun `applyPromotionCode omits the passive captcha token when there is none`() = runTest {
+        networkRule.promotionCodeApply(
+            "10OFF",
+            not(hasBodyPart("promotion_code[passive_captcha_token]")),
+        ) { response ->
+            response.testBodyFromFile("checkout-session-init.json")
+        }
+
+        val result = repository.applyPromotionCode(
+            checkoutSessionResponse = checkoutSessionResponse,
+            promotionCode = "10OFF",
+            passiveCaptchaToken = null,
         )
 
         assertThat(result.getOrThrow().clientSecret.value).isEqualTo("cs_test_abc123_secret_test")

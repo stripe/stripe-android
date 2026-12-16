@@ -1,5 +1,6 @@
 package com.stripe.hcaptcha.webview
 
+import android.content.Context
 import android.os.Build
 import androidx.fragment.app.FragmentActivity
 import com.google.common.truth.Truth.assertThat
@@ -10,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -44,9 +46,27 @@ class HCaptchaHeadlessWebViewTest {
         headlessWebView.startVerification(activity)
     }
 
-    private fun createHeadlessWebView(activity: FragmentActivity): HCaptchaHeadlessWebView {
+    @Test
+    fun `headless WebView created from an application context loads and executes`() {
+        val application = RuntimeEnvironment.getApplication()
+        val headlessWebView = createHeadlessWebView(application)
+        val webView = headlessWebView.webViewHelper.webView
+
+        assertThat(webView.context).isNotSameInstanceAs(application)
+        assertThat(webView.context.resources.configuration).isEqualTo(application.resources.configuration)
+        assertThat(webView.context.packageName).isEqualTo(application.packageName)
+        assertThat(shadowOf(webView).lastLoadDataWithBaseURL).isNotNull()
+
+        headlessWebView.startVerification(application)
+        assertThat(shadowOf(webView).lastLoadedUrl).isNull()
+
+        headlessWebView.onLoaded()
+        assertThat(shadowOf(webView).lastLoadedUrl).isEqualTo("javascript:resetAndExecute();")
+    }
+
+    private fun createHeadlessWebView(context: Context): HCaptchaHeadlessWebView {
         return HCaptchaHeadlessWebView(
-            activity = activity,
+            context = context,
             config = HCaptchaConfig(siteKey = "test_site_key"),
             internalConfig = HCaptchaInternalConfig(),
             listener = HCaptchaStateListener(

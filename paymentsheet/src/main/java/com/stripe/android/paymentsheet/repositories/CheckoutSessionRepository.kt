@@ -186,6 +186,7 @@ internal class CheckoutSessionRepository @Inject constructor(
     suspend fun applyPromotionCode(
         checkoutSessionResponse: CheckoutSessionResponse,
         promotionCode: String,
+        passiveCaptchaToken: String?,
     ): Result<CheckoutSessionResponse> = measure(
         operation = Operation.ApplyPromotionCode,
         checkoutSessionResponse = checkoutSessionResponse,
@@ -194,10 +195,11 @@ internal class CheckoutSessionRepository @Inject constructor(
         executePost(
             clientSecret = checkoutSessionResponse.clientSecret,
             url = updateUrl(checkoutSessionResponse.clientSecret.sessionId),
-            params = mapOf(
-                "promotion_code[operation]" to "apply",
-                "promotion_code[code]" to promotionCode,
-            ),
+            params = buildMap {
+                put("promotion_code[operation]", "apply")
+                put("promotion_code[code]", promotionCode)
+                passiveCaptchaToken?.let { put("promotion_code[passive_captcha_token]", it) }
+            },
         )
     }
 

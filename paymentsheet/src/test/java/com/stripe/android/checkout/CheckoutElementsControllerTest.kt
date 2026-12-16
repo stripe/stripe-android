@@ -1535,6 +1535,27 @@ internal class CheckoutElementsControllerTest {
     }
 
     @Test
+    fun `applyPromotionCode applies without a token when the passive captcha does not mint`() = runMutationScenario(
+        initModifier = { json ->
+            json.put("flags", JSONObject().put("elements_enable_passive_captcha", true))
+            json.put("passive_captcha", JSONObject().put("site_key", "test_site_key"))
+        },
+    ) {
+        assertThat(committedState().checkoutSessionResponse.elementsSession?.passiveCaptchaParams).isNotNull()
+        // Robolectric's WebView never mints a token, so the challenge fails or runs out its time
+        // limit in virtual time.
+        networkRule.promotionCodeApply(
+            "10OFF",
+            not(hasBodyPart("promotion_code[passive_captcha_token]")),
+            responseFactory = successResponseFactory(),
+        )
+
+        val result = controller.applyPromotionCode("10OFF")
+
+        assertThat(result).isInstanceOf(CheckoutElementsController.OperationResult.Succeeded::class.java)
+    }
+
+    @Test
     fun `applyPromotionCode returns failure and preserves session on error`() = runMutationScenario {
         networkRule.checkoutUpdate { response ->
             response.setResponseCode(400)
