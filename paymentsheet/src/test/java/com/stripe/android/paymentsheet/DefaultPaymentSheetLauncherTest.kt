@@ -1,5 +1,6 @@
 package com.stripe.android.paymentsheet
 
+import android.os.Bundle
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.app.ActivityOptionsCompat
@@ -8,13 +9,25 @@ import androidx.fragment.app.testing.launchFragmentInContainer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.PaymentConfiguration
+import com.stripe.android.core.utils.FeatureFlags
+import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetSource
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.utils.PaymentElementCallbackTestRule
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
@@ -26,6 +39,9 @@ import kotlin.test.Test
 class DefaultPaymentSheetLauncherTest {
     @get:Rule
     val callbackRule = PaymentElementCallbackTestRule()
+
+    @get:Rule
+    val flagRule = FeatureFlagTestRule(FeatureFlags.paymentSheetUsesSheetActivity, false)
 
     @BeforeTest
     fun setup() {
@@ -86,6 +102,65 @@ class DefaultPaymentSheetLauncherTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `present launches PaymentSheetContract when sheet activity flag is disabled`() = runRecordingScenario(
+        result = PaymentSheetResult.Completed(),
+    ) {
+        launcher.present(
+            mode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_fake"),
+            configuration = CONFIGURATION,
+        )
+
+        val input = registry.launchCalls.awaitItem() as PaymentSheetContract.Args
+        assertThat(input.initializationMode).isEqualTo(PaymentElementLoader.InitializationMode.PaymentIntent("pi_fake"))
+        assertThat(input.config).isEqualTo(CONFIGURATION)
+        assertThat(results.awaitItem()).isEqualTo(PaymentSheetResult.Completed())
+    }
+
+    @Test
+    fun `present launches self-loading sheet activity when flag is enabled`() = runRecordingScenario(
+        isSheetActivityEnabled = true,
+        result = EmbeddedActivityResult.Confirmed(
+            synced = SYNCED_STATE,
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+        ),
+    ) {
+        launcher.present(
+            mode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_fake"),
+            configuration = CONFIGURATION,
+        )
+
+        val input = registry.launchCalls.awaitItem() as EmbeddedActivityArgs
+        assertThat(input.productUsage).containsExactly("PaymentSheet")
+        assertThat(input.paymentElementCallbackIdentifier).isEqualTo(CALLBACK_IDENTIFIER)
+        assertThat(input.sheetAction).isEqualTo(SheetAction.Confirm)
+        assertThat(input.sheetBehavior.analytics.session).isEqualTo(SheetAnalyticsSession.SessionOwned)
+        assertThat(input.sheetBehavior.confirmation.allowsManualConfirmation).isFalse()
+        assertThat(input.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
+        assertThat(input.source).isEqualTo(
+            SheetSource.SelfLoading(
+                initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_fake"),
+                configuration = CONFIGURATION,
+                initializedViaCompose = false,
+            )
+        )
+        assertThat(results.awaitItem()).isEqualTo(PaymentSheetResult.Completed())
+    }
+
+    @Test
+    fun `present maps cancelled sheet activity result when flag is enabled`() = runRecordingScenario(
+        isSheetActivityEnabled = true,
+        result = EmbeddedActivityResult.Cancelled(
+            synced = SYNCED_STATE,
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+        ),
+    ) {
+        launcher.present(mode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_fake"))
+
+        assertThat(registry.launchCalls.awaitItem()).isInstanceOf(EmbeddedActivityArgs::class.java)
+        assertThat(results.awaitItem()).isEqualTo(PaymentSheetResult.Canceled())
     }
 
     @Test
@@ -216,9 +291,73 @@ class DefaultPaymentSheetLauncherTest {
         }
     }
 
+    private class RecordingActivityResultRegistry(
+        private val result: Any?,
+    ) : ActivityResultRegistry() {
+        val launchCalls = Turbine<Any?>()
+
+        override fun <I, O> onLaunch(
+            requestCode: Int,
+            contract: ActivityResultContract<I, O>,
+            input: I,
+            options: ActivityOptionsCompat?
+        ) {
+            launchCalls.add(input)
+            dispatchResult(requestCode, result)
+        }
+    }
+
+    private fun runRecordingScenario(
+        isSheetActivityEnabled: Boolean = false,
+        result: Any?,
+        block: suspend RecordingScenario.() -> Unit,
+    ) = runTest {
+        flagRule.setEnabled(isSheetActivityEnabled)
+        val registry = RecordingActivityResultRegistry(result)
+        val results = Turbine<PaymentSheetResult>()
+
+        launchFragmentInContainer(initialState = Lifecycle.State.CREATED) {
+            TestFragment()
+        }.use { fragmentScenario ->
+            lateinit var launcher: DefaultPaymentSheetLauncher
+            fragmentScenario.onFragment { fragment ->
+                launcher = DefaultPaymentSheetLauncher(
+                    fragment = fragment,
+                    registry = registry,
+                    callback = { results.add(it) },
+                    paymentElementCallbackIdentifier = CALLBACK_IDENTIFIER,
+                )
+            }
+            fragmentScenario.moveToState(Lifecycle.State.RESUMED)
+
+            RecordingScenario(
+                launcher = launcher,
+                registry = registry,
+                results = results,
+            ).block()
+        }
+
+        registry.launchCalls.ensureAllEventsConsumed()
+        results.ensureAllEventsConsumed()
+    }
+
+    private class RecordingScenario(
+        val launcher: DefaultPaymentSheetLauncher,
+        val registry: RecordingActivityResultRegistry,
+        val results: Turbine<PaymentSheetResult>,
+    )
+
     internal class TestFragment : Fragment()
 
     private companion object {
         const val CALLBACK_IDENTIFIER = "launcher-callback-id"
+
+        val CONFIGURATION = PaymentSheet.Configuration("Merchant, Inc.")
+
+        val SYNCED_STATE = SheetSyncedState(
+            customerState = null,
+            linkAccountInfo = LinkAccountUpdate.Value(account = null),
+            previousNewSelections = Bundle(),
+        )
     }
 }
