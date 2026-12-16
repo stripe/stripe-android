@@ -100,7 +100,7 @@ internal fun FormActivityPrimaryButton(
     state: SheetActivityStateHolder.State,
     onDisabledClick: () -> Unit,
     onClick: () -> Unit,
-    onProcessingCompleted: () -> Unit = {},
+    onProcessingCompleted: () -> Unit,
 ) {
     Box(
         modifier = Modifier.padding(MaterialTheme.stripeFormInsets.getOuterFormInsets())

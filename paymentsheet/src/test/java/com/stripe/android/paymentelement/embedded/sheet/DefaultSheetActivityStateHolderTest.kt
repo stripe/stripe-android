@@ -916,6 +916,7 @@ internal class DefaultSheetActivityStateHolderTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -937,6 +938,7 @@ internal class DefaultSheetActivityStateHolderTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 

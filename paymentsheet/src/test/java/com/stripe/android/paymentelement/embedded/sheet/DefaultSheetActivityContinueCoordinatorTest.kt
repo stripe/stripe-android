@@ -220,6 +220,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
                 sheetActivityState = stateHolder.state,
                 onContinueClick = {},
                 onPrimaryButtonDisabledClick = {},
+                onProcessingCompleted = {},
             ),
             eventReporter = eventReporter,
         )

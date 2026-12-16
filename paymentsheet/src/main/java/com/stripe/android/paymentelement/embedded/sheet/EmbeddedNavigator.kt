@@ -358,6 +358,7 @@ internal class EmbeddedNavigator private constructor(
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
+            private val onProcessingCompleted: () -> Unit,
         ) : Screen(), Closeable {
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> = stateFlowOf(
                 PaymentSheetTopBarStateFactory.create(
@@ -388,6 +389,7 @@ internal class EmbeddedNavigator private constructor(
                     state = state,
                     onClick = onContinueClick,
                     onDisabledClick = onPrimaryButtonDisabledClick,
+                    onProcessingCompleted = onProcessingCompleted,
                 )
                 PaymentSheetContentPadding()
             }
@@ -402,6 +404,7 @@ internal class EmbeddedNavigator private constructor(
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
+            private val onProcessingCompleted: () -> Unit,
         ) : Screen(), Closeable {
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> = stateFlowOf(
                 PaymentSheetTopBarStateFactory.create(
@@ -432,6 +435,7 @@ internal class EmbeddedNavigator private constructor(
                     state = state,
                     onClick = onContinueClick,
                     onDisabledClick = onPrimaryButtonDisabledClick,
+                    onProcessingCompleted = onProcessingCompleted,
                 )
                 PaymentSheetContentPadding()
             }
@@ -448,6 +452,7 @@ internal class EmbeddedNavigator private constructor(
             private val isContinueButtonVisible: StateFlow<Boolean>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
+            private val onProcessingCompleted: () -> Unit,
         ) : Screen(), Closeable {
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> {
                 return interactor.state.mapAsStateFlow { state ->
@@ -493,6 +498,7 @@ internal class EmbeddedNavigator private constructor(
                         state = state,
                         onClick = onContinueClick,
                         onDisabledClick = onPrimaryButtonDisabledClick,
+                        onProcessingCompleted = onProcessingCompleted,
                     )
                 }
                 if (mandate?.showAbovePrimaryButton == false) {
@@ -518,7 +524,7 @@ internal class EmbeddedNavigator private constructor(
     }
 }
 
-private fun successfulConfirmationResult(
+internal fun successfulConfirmationResult(
     embeddedSelectionHolder: EmbeddedSelectionHolder,
     customerStateHolder: CustomerStateHolder,
     linkAccountHolder: LinkAccountHolder,

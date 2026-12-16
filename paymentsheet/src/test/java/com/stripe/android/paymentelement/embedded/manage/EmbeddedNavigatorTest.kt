@@ -569,6 +569,7 @@ internal class EmbeddedNavigatorTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
         val (formScreen, formInteractor) = createFormScreen()
 
@@ -914,6 +915,7 @@ internal class EmbeddedNavigatorTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -935,6 +937,7 @@ internal class EmbeddedNavigatorTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -957,6 +960,7 @@ internal class EmbeddedNavigatorTest {
             isContinueButtonVisible = stateFlowOf(false),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 

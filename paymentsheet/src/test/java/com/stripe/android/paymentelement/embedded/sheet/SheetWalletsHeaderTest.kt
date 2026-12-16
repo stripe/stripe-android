@@ -58,6 +58,7 @@ internal class SheetWalletsHeaderTest {
                 isContinueButtonVisible = stateFlowOf(false),
                 onContinueClick = {},
                 onPrimaryButtonDisabledClick = {},
+                onProcessingCompleted = {},
             ),
         )
 
@@ -157,6 +158,7 @@ internal class SheetWalletsHeaderTest {
             sheetActivityState = FakeSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -166,6 +168,7 @@ internal class SheetWalletsHeaderTest {
             sheetActivityState = FakeSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 

@@ -12,6 +12,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFact
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
@@ -57,6 +58,7 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import javax.inject.Provider
 
+@Suppress("LargeClass")
 internal class InitialPaymentOptionsScreenFactoryTest {
     private val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
 
@@ -557,6 +559,20 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         onClickOverrideCalls.expectNoEvents()
     }
 
+    @Test
+    fun `completed processing returns a confirmed result`() = testScenario(
+        customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = PaymentMethodFixtures.createCards(1),
+        ),
+    ) {
+        factory.onProcessingCompleted()
+
+        val result = sheetActivityStateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.Confirmed
+        assertThat(result.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
+        assertThat(result.synced.customerState).isEqualTo(customerStateHolder.customer.value)
+        assertThat(result.synced.previousNewSelections).isEqualTo(selectionHolder.previousNewSelections)
+    }
+
     @Suppress("LongMethod")
     private fun testScenario(
         launchMode: EmbeddedLaunchMode = EmbeddedLaunchMode.PaymentOptions,
@@ -649,6 +665,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             sheetActivityState = sheetActivityStateHolder.state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
         val navigator = EmbeddedNavigator(
             coroutineScope = testScope,
@@ -723,8 +740,10 @@ internal class InitialPaymentOptionsScreenFactoryTest {
                 onClickOverrideCalls = onClickOverrideCalls,
                 eventReporter = eventReporter,
                 testScope = testScope,
+                sheetActivityStateHolder = sheetActivityStateHolder,
             ).block()
             eventReporter.validate()
+            sheetActivityStateHolder.resultTurbine.ensureAllEventsConsumed()
             continueCoordinator.validate()
             onClickOverrideCalls.ensureAllEventsConsumed()
         } finally {
@@ -744,6 +763,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val onClickOverrideCalls: Turbine<Unit>,
         val eventReporter: FakeEventReporter,
         val testScope: TestScope,
+        val sheetActivityStateHolder: FakeSheetActivityStateHolder,
     )
 }
 

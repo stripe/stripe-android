@@ -99,6 +99,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             sheetActivityState = sheetActivityStateHolder.state,
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
+            onProcessingCompleted = ::onProcessingCompleted,
         )
         return buildList {
             add(paymentOptionsScreen)
@@ -138,6 +139,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             sheetActivityState = sheetActivityStateHolder.state,
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
+            onProcessingCompleted = ::onProcessingCompleted,
         )
     }
 
@@ -151,6 +153,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             },
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
+            onProcessingCompleted = ::onProcessingCompleted,
         )
     }
 
@@ -211,6 +214,18 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             return
         }
         sheetSubmitter.submit(selectionHolder.selection.value, SheetAttempt.Origin.PrimaryButton)
+    }
+
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal fun onProcessingCompleted() {
+        sheetActivityStateHolder.setResult(
+            successfulConfirmationResult(
+                embeddedSelectionHolder = selectionHolder,
+                customerStateHolder = customerStateHolder,
+                linkAccountHolder = linkAccountHolder,
+                launchMode = launchMode,
+            )
+        )
     }
 
     private fun createFormHelper(coroutineScope: CoroutineScope): FormHelper {

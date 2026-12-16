@@ -187,6 +187,7 @@ internal class EmbeddedSavedPaymentMethodMutatorFactoryTest {
             isContinueButtonVisible = stateFlowOf(false),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 

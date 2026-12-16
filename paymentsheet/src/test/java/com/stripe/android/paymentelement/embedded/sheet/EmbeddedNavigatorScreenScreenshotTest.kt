@@ -202,6 +202,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityState = createSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -235,6 +236,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityState = createSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
 
         snapshot(screen, walletsState = walletsState)
@@ -288,6 +290,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityState = createSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
