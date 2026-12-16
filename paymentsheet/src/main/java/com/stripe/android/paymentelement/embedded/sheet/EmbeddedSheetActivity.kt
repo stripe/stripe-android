@@ -8,6 +8,7 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.core.os.BundleCompat
 import com.stripe.android.common.ui.ElementsBottomSheetLayout
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.ui.PaymentElementTheme
 import com.stripe.android.paymentsheet.utils.renderEdgeToEdge
 import com.stripe.android.uicore.elements.bottomsheet.rememberStripeBottomSheetState
@@ -65,9 +66,13 @@ internal class EmbeddedSheetActivity : AppCompatActivity() {
         coordinator?.handleNewIntent(intent)
     }
 
+    internal fun onSheetSourceLoaded(source: SheetSource.Loaded) {
+        coordinator?.onSourceLoaded(source)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
-        EmbeddedActivityArgs.fromIntent(intent)?.let {
-            outState.putParcelable(STATE_ACTIVITY_ARGS, it)
+        coordinator?.currentArgs?.let { args ->
+            outState.putParcelable(STATE_ACTIVITY_ARGS, args)
         }
         super.onSaveInstanceState(outState)
     }

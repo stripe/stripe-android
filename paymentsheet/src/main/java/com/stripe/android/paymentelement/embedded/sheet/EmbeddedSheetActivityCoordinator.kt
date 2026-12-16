@@ -16,16 +16,9 @@ internal class EmbeddedSheetActivityCoordinator(
     initialArgs: EmbeddedActivityArgs,
     private val presentationFactory: EmbeddedSheetPresentationFactory,
 ) {
-    private var state by mutableStateOf(
-        State(
-            args = initialArgs,
-            presentation = presentationFactory.create(
-                activity = activity,
-                args = initialArgs,
-                activityResultCaller = activity,
-            ),
-        ),
-    )
+    private var state by mutableStateOf(createState(initialArgs))
+
+    val currentArgs: EmbeddedActivityArgs get() = state.args
 
     val appearance: PaymentSheet.Appearance?
         get() = when (val source = state.args.source) {
@@ -63,20 +56,36 @@ internal class EmbeddedSheetActivityCoordinator(
                 updatedArgs.launchMode is EmbeddedLaunchMode.PaymentOptions
         if (!isValidTransition) return
 
+        transitionTo(intent, updatedArgs)
+    }
+
+    fun onSourceLoaded(source: SheetSource.Loaded) {
+        if (activity.isFinishing || state.args.source !is SheetSource.SelfLoading) return
+
+        val updatedArgs = state.args.copy(source = source)
+        val intent = Intent(activity.intent).putExtra(EmbeddedActivityArgs.EXTRA_ARGS, updatedArgs)
+        transitionTo(intent, updatedArgs)
+    }
+
+    private fun transitionTo(intent: Intent, updatedArgs: EmbeddedActivityArgs) {
         activity.intent = intent
         state.presentation.onDestroy()
-        state = State(
-            args = updatedArgs,
+        state = createState(updatedArgs)
+        state.presentation.register()
+    }
+
+    private fun createState(args: EmbeddedActivityArgs): State {
+        return State(
+            args = args,
             presentation = presentationFactory.create(
                 activity = activity,
-                args = updatedArgs,
+                args = args,
                 activityResultCaller = PaymentElementActivityResultCaller(
-                    key = "EmbeddedSheetActivity_${updatedArgs.paymentElementCallbackIdentifier}",
+                    key = "EmbeddedSheetActivity_${args.paymentElementCallbackIdentifier}",
                     registryOwner = activity,
                 ),
             ),
         )
-        state.presentation.register()
     }
 
     fun onDestroy() {

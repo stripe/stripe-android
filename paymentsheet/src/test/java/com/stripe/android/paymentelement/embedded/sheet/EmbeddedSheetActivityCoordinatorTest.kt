@@ -1,7 +1,11 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
+import android.app.Activity
 import android.content.Intent
+import android.os.Bundle
+import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultCaller
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -72,7 +76,7 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     fun `construction creates the presentation`() = runScenario {
         assertThat(createCall.activity).isSameInstanceAs(activity)
         assertThat(createCall.args).isEqualTo(args)
-        assertThat(createCall.activityResultCaller).isSameInstanceAs(activity)
+        assertThat(createCall.activityResultCaller).isNotSameInstanceAs(activity)
     }
 
     @Test
@@ -258,6 +262,65 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     }
 
     @Test
+    fun `self loading source loaded replaces presentation and updates intent`() = runScenario(
+        initialArgs = createArgs(source = createSelfLoadingSource()),
+    ) {
+        val loadedSource = createReadyState()
+
+        coordinator.onSourceLoaded(loadedSource)
+
+        assertThat(initialPresentation.onDestroyCalls.awaitItem()).isEqualTo(Unit)
+        val createCall = presentationFactory.createCalls.awaitItem()
+        assertThat(createCall.args).isEqualTo(args.copy(source = loadedSource))
+        assertThat(createCall.activityResultCaller).isNotSameInstanceAs(activity)
+        assertThat(readyPresentation.registerCalls.awaitItem()).isEqualTo(Unit)
+        assertThat(EmbeddedActivityArgs.fromIntent(activity.intent)).isEqualTo(args.copy(source = loadedSource))
+        assertThat(coordinator.appearance).isSameInstanceAs(loadedSource.configuration.appearance)
+    }
+
+    @Test
+    fun `pending result after self loading is delivered to the recreated ready presentation`() = runScenario(
+        initialArgs = createArgs(source = createSelfLoadingSource()),
+    ) {
+        coordinator.onSourceLoaded(createReadyState())
+        initialPresentation.onDestroyCalls.awaitItem()
+        readyPresentation.registerCalls.awaitItem()
+        val ready = presentationFactory.createCalls.awaitItem()
+        val contract = StartActivityForResult()
+        val launcher = ready.activityResultCaller.registerForActivityResult(contract) { }
+        launcher.launch(Intent("test"))
+        val registryState = Bundle()
+        activity.activityResultRegistry.onSaveInstanceState(registryState)
+        val requestCode = requireNotNull(registryState.getIntegerArrayList("KEY_COMPONENT_ACTIVITY_REGISTERED_RCS"))
+            .single()
+        launcher.unregister()
+
+        val recreated = Robolectric.buildActivity(EmbeddedSheetActivity::class.java).get()
+        recreated.activityResultRegistry.onRestoreInstanceState(registryState)
+        recreated.activityResultRegistry.dispatchResult(requestCode, Activity.RESULT_OK, Intent("restored"))
+        EmbeddedSheetActivityCoordinator(recreated, coordinator.currentArgs, presentationFactory)
+        val results = Turbine<ActivityResult>()
+        val restoredCaller = presentationFactory.createCalls.awaitItem().activityResultCaller
+        restoredCaller.registerForActivityResult(contract, results::add)
+        assertThat(results.awaitItem().data?.action).isEqualTo("restored")
+        results.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `host loading coordinator ignores self loaded source`() = runScenario {
+        assertSourceLoadedIgnored(createReadyState())
+    }
+
+    @Test
+    fun `finishing activity ignores self loaded source`() = runScenario(
+        initialArgs = createArgs(source = createSelfLoadingSource()),
+    ) {
+        activity.finish()
+
+        assertSourceLoadedIgnored(createReadyState())
+    }
+
+    @Test
     fun `finishing activity ignores ready intent`() = runScenario {
         activity.finish()
 
@@ -319,9 +382,17 @@ internal class EmbeddedSheetActivityCoordinatorTest {
         val createCall: FakeEmbeddedSheetPresentationFactory.CreateCall,
     ) {
         suspend fun assertTransitionIgnored(intent: Intent) {
+            assertIgnored { coordinator.handleNewIntent(intent) }
+        }
+
+        suspend fun assertSourceLoadedIgnored(source: SheetSource.Loaded) {
+            assertIgnored { coordinator.onSourceLoaded(source) }
+        }
+
+        private suspend fun assertIgnored(transition: () -> Unit) {
             val originalIntent = activity.intent
 
-            coordinator.handleNewIntent(intent)
+            transition()
 
             assertThat(activity.intent).isSameInstanceAs(originalIntent)
             presentationFactory.createCalls.expectNoEvents()
@@ -406,6 +477,14 @@ internal class EmbeddedSheetActivityCoordinatorTest {
 
     private companion object {
         const val CONTENT_TEST_TAG = "coordinator_content"
+
+        fun createSelfLoadingSource() = SheetSource.SelfLoading(
+            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
+                clientSecret = "pi_test_secret_test",
+            ),
+            configuration = PaymentSheet.Configuration("Merchant"),
+            initializedViaCompose = true,
+        )
 
         fun createReadyState() = SheetSource.Loaded(
             metadata = PaymentMethodMetadataFactory.create(),
