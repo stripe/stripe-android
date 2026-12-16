@@ -69,7 +69,7 @@ internal interface EmbeddedSheetComponent {
             paymentElementCallbackIdentifier: String,
             @BindsInstance application: Application,
             @BindsInstance savedStateHandle: SavedStateHandle,
-            @BindsInstance promotions: List<PaymentMethodMessagePromotion>,
+            @BindsInstance promotions: () -> List<PaymentMethodMessagePromotion>,
             @BindsInstance launchMode: EmbeddedLaunchMode,
             @BindsInstance sheetAction: SheetAction,
             @BindsInstance sheetBehavior: SheetBehavior,

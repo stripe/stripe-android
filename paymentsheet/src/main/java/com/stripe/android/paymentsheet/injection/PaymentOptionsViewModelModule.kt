@@ -57,7 +57,7 @@ internal class PaymentOptionsViewModelModule {
         args: PaymentOptionContract.Args,
         eventReporter: EventReporter
     ): PaymentMethodMessagePromotionsHelper {
-        return PrefetchedPaymentMethodMessagePromotionsHelper(args.promotions, eventReporter)
+        return PrefetchedPaymentMethodMessagePromotionsHelper(args::promotions, eventReporter)
     }
 
     @Provides

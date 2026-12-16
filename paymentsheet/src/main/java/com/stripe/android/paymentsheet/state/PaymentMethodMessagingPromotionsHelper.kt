@@ -116,7 +116,7 @@ internal class DefaultPaymentMethodMessagePromotionsHelper @Inject constructor(
 }
 
 internal class PrefetchedPaymentMethodMessagePromotionsHelper(
-    private val promotions: List<PaymentMethodMessagePromotion>?,
+    private val promotions: () -> List<PaymentMethodMessagePromotion>?,
     private val eventReporter: EventReporter
 ) : PaymentMethodMessagePromotionsHelper {
     override fun fetchPromotionsAsync(intent: StripeIntent, apiConfiguration: ApiConfiguration.State) {
@@ -133,7 +133,7 @@ internal class PrefetchedPaymentMethodMessagePromotionsHelper(
 
         if (variant != "treatment") return null
 
-        return promotions?.find {
+        return promotions()?.find {
             it.paymentMethodType.lowercase() == code
         }
     }
@@ -145,7 +145,7 @@ internal class PrefetchedPaymentMethodMessagePromotionsHelper(
         reportPromotionDisplayedInternal(code, metadata, eventReporter)
     }
 
-    override fun getPromotions(): List<PaymentMethodMessagePromotion>? = promotions
+    override fun getPromotions(): List<PaymentMethodMessagePromotion>? = promotions()
 
     override fun getPromotionProvider(
         code: PaymentMethodCode,

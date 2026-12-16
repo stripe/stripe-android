@@ -286,7 +286,7 @@ internal interface EmbeddedActivityModule {
 
         @Provides
         fun providesPaymentMethodMessagePromotionHelper(
-            promotions: List<PaymentMethodMessagePromotion>,
+            promotions: () -> List<PaymentMethodMessagePromotion>,
             eventReporter: EventReporter,
             paymentMethodMetadata: PaymentMethodMetadata,
         ): PaymentMethodMessagePromotionsHelper {

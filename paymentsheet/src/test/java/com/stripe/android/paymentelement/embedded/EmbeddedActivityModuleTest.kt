@@ -151,7 +151,7 @@ internal class EmbeddedActivityModuleTest {
             ),
         )
         val helper = EmbeddedActivityModule.providesPaymentMethodMessagePromotionHelper(
-            promotions = listOf(promotion),
+            promotions = { listOf(promotion) },
             eventReporter = eventReporter,
             paymentMethodMetadata = metadata,
         )

@@ -68,7 +68,7 @@ class PrefetchedPaymentMethodMessagePromotionsHelperTest {
     ) = runTest {
         val eventReporter = FakeEventReporter()
         val helper = PrefetchedPaymentMethodMessagePromotionsHelper(
-            promotions = promotions,
+            promotions = { promotions },
             eventReporter = eventReporter
         )
 

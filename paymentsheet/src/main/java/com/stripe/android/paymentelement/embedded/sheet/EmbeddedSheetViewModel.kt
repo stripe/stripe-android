@@ -63,7 +63,7 @@ internal class EmbeddedSheetViewModel @Inject constructor(
                 paymentElementCallbackIdentifier = args.paymentElementCallbackIdentifier,
                 application = extras.requireApplication(),
                 savedStateHandle = savedStateHandle,
-                promotions = loadedSource.initialState.promotions,
+                promotions = { loadedSource.initialState.promotions },
                 launchMode = args.launchMode,
                 sheetAction = args.sheetAction,
                 sheetBehavior = args.sheetBehavior,
