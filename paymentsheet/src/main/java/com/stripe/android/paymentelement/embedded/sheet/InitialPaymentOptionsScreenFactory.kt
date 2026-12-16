@@ -116,7 +116,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     private fun createHorizontalInitialScreens(): List<EmbeddedNavigator.Screen> {
         val hasSavedPaymentMethods = customerStateHolder.paymentMethods.value.isNotEmpty()
         if (!hasSavedPaymentMethods &&
-            (!paymentMethodMetadata.isGooglePayReady || walletsInteractor.canShowDirectForm)
+            (!paymentMethodMetadata.isGooglePayReady || walletsInteractor.showsGooglePayInHeader)
         ) {
             return listOf(createHorizontalScreen())
         }

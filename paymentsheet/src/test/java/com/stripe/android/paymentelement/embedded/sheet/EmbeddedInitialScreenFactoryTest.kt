@@ -164,6 +164,7 @@ internal class EmbeddedInitialScreenFactoryTest {
             linkAccountHolder = linkAccountHolder,
             sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
+            sheetAction = SheetAction.Continue,
         )
         val autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory()
         val formHelperFactory = EmbeddedFormHelperFactory(

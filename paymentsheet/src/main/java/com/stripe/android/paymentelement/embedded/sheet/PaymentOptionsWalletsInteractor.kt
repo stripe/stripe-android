@@ -6,6 +6,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.SavedPaymentMethodMutator
@@ -25,6 +26,7 @@ internal class PaymentOptionsWalletsInteractor(
     linkAccountHolder: LinkAccountHolder,
     private val sheetSubmitter: SheetSubmitter,
     sheetActivityStateHolder: SheetActivityStateHolder,
+    sheetAction: SheetAction,
     editing: StateFlow<Boolean>,
 ) {
     @Inject
@@ -35,6 +37,7 @@ internal class PaymentOptionsWalletsInteractor(
         linkAccountHolder: LinkAccountHolder,
         sheetSubmitter: SheetSubmitter,
         sheetActivityStateHolder: SheetActivityStateHolder,
+        sheetAction: SheetAction,
         savedPaymentMethodMutator: SavedPaymentMethodMutator,
     ) : this(
         paymentMethodMetadata = paymentMethodMetadata,
@@ -43,6 +46,7 @@ internal class PaymentOptionsWalletsInteractor(
         linkAccountHolder = linkAccountHolder,
         sheetSubmitter = sheetSubmitter,
         sheetActivityStateHolder = sheetActivityStateHolder,
+        sheetAction = sheetAction,
         editing = savedPaymentMethodMutator.editing,
     )
 
@@ -51,6 +55,9 @@ internal class PaymentOptionsWalletsInteractor(
     // Keep wallet placement stable while saved payment methods are added or removed.
     val canShowDirectForm: Boolean = supportedTypes.size == 1 &&
         customerStateHolder.paymentMethods.value.isEmpty()
+
+    // A confirming sheet pays straight from the wallet button; a continuing sheet lists Google Pay as an option.
+    val showsGooglePayInHeader: Boolean = sheetAction == SheetAction.Confirm || canShowDirectForm
 
     private val buttonsEnabled = combineAsStateFlow(
         sheetActivityStateHolder.state,
@@ -84,7 +91,7 @@ internal class PaymentOptionsWalletsInteractor(
                 onWalletPressed(PaymentSelection.Link(linkBrand))
             },
             isSetupIntent = paymentMethodMetadata.stripeIntent is SetupIntent,
-            walletsAllowedInHeader = if (canShowDirectForm) {
+            walletsAllowedInHeader = if (showsGooglePayInHeader) {
                 WalletType.entries
             } else {
                 listOf(WalletType.Link)

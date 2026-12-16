@@ -279,6 +279,21 @@ internal class InitialPaymentOptionsScreenFactoryTest {
     }
 
     @Test
+    fun `confirming horizontal layout with multiple methods and Google Pay opens the form directly`() = testScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
+                paymentMethodTypes = listOf("card", "cashapp"),
+            ),
+            isGooglePayReady = true,
+            paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
+        ),
+        sheetAction = SheetAction.Confirm,
+    ) {
+        assertThat(factory.createInitialScreen().single())
+            .isInstanceOf<EmbeddedNavigator.Screen.HorizontalPaymentOptions>()
+    }
+
+    @Test
     fun `single horizontal method with Google Pay opens the form directly`() = testScenario(
         paymentMethodMetadata = PaymentMethodMetadataFactory.create(
             isGooglePayReady = true,
@@ -554,6 +569,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Vertical,
         ),
         customerState: CustomerState? = null,
+        sheetAction: SheetAction = SheetAction.Continue,
         testDispatcher: TestDispatcher = UnconfinedTestDispatcher(),
         block: suspend Scenario.() -> Unit,
     ) = runTest {
@@ -572,7 +588,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val sheetSubmitter = DefaultSheetSubmitter(
             sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
-            sheetAction = SheetAction.Continue,
+            sheetAction = sheetAction,
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,
             confirmationHelper = FakeSheetActivityConfirmationHelper(),
@@ -603,6 +619,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             linkAccountHolder = linkAccountHolder,
             sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
+            sheetAction = sheetAction,
         )
         val formScreenFactory = DefaultEmbeddedFormScreenFactory(
             formFactory = EmbeddedNavigator.Screen.Form.Factory(

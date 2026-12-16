@@ -55,6 +55,31 @@ internal class PaymentOptionsWalletsInteractorTest {
     }
 
     @Test
+    fun `confirming payment options list places both wallets in header`() = runScenario(
+        paymentMethodMetadata = createMetadata(paymentMethodTypes = listOf("card", "cashapp")),
+        sheetAction = SheetAction.Confirm,
+    ) {
+        interactor.walletsState.test {
+            val state = awaitItem()!!
+            assertThat(state.link(WalletLocation.HEADER)).isNotNull()
+            assertThat(state.googlePay(WalletLocation.HEADER)).isNotNull()
+            assertThat(state.googlePay(WalletLocation.INLINE)).isNull()
+        }
+    }
+
+    @Test
+    fun `confirming sheet keeps Google Pay in header with saved payment methods`() = runScenario(
+        initialCustomerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = PaymentMethodFixtures.createCards(1),
+        ),
+        sheetAction = SheetAction.Confirm,
+    ) {
+        assertThat(interactor.canShowDirectForm).isFalse()
+        assertThat(interactor.walletsState.value!!.googlePay(WalletLocation.HEADER)).isNotNull()
+        assertThat(interactor.walletsState.value!!.googlePay(WalletLocation.INLINE)).isNull()
+    }
+
+    @Test
     fun `direct form wallet placement remains stable after saved method is added`() = runScenario {
         customerStateHolder.setCustomerState(
             PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
@@ -289,6 +314,7 @@ internal class PaymentOptionsWalletsInteractorTest {
         paymentMethodMetadata: PaymentMethodMetadata = createMetadata(paymentMethodTypes = listOf("card")),
         initialCustomerState: CustomerState? = null,
         initialSelection: PaymentSelection? = null,
+        sheetAction: SheetAction = SheetAction.Continue,
         block: suspend Scenario.() -> Unit,
     ) = runTest {
         val savedStateHandle = SavedStateHandle()
@@ -305,7 +331,7 @@ internal class PaymentOptionsWalletsInteractorTest {
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val sheetSubmitter = DefaultSheetSubmitter(
             sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
-            sheetAction = SheetAction.Continue,
+            sheetAction = sheetAction,
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,
             confirmationHelper = FakeSheetActivityConfirmationHelper(),
@@ -322,6 +348,7 @@ internal class PaymentOptionsWalletsInteractorTest {
             linkAccountHolder = linkAccountHolder,
             sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
+            sheetAction = sheetAction,
         )
 
         Scenario(
