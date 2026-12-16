@@ -7,13 +7,27 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.annotation.ColorInt
 import androidx.annotation.VisibleForTesting
 import androidx.core.os.bundleOf
+import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.utils.getParcelableResultExtra
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.view.ActivityStarter
 import kotlinx.parcelize.Parcelize
 
-internal class PaymentSheetContract :
+internal class PaymentSheetContract(
+    private val errorReporterProvider: () -> ErrorReporter,
+) :
     ActivityResultContract<PaymentSheetContract.Args, PaymentSheetResult>() {
+
+    constructor(context: Context) : this(
+        errorReporterProvider = context.let {
+            val applicationContext = it.applicationContext
+            return@let {
+                ErrorReporter.createFallbackInstance(applicationContext, productUsage = setOf("PaymentSheet"))
+            }
+        },
+    )
 
     override fun createIntent(
         context: Context,
@@ -26,10 +40,35 @@ internal class PaymentSheetContract :
         resultCode: Int,
         intent: Intent?
     ): PaymentSheetResult {
+        val sheetResult = intent?.getParcelableResultExtra(
+            EmbeddedActivityResult.EXTRA_RESULT,
+            EmbeddedActivityResult::class.java,
+        )
+        if (sheetResult != null) return parseSheetResult(sheetResult)
+
         val paymentResult = intent?.getParcelableResultExtra(EXTRA_RESULT, Result::class.java)?.paymentSheetResult
         return paymentResult ?: PaymentSheetResult.Failed(
             IllegalArgumentException("Failed to retrieve a PaymentSheetResult.")
         )
+    }
+
+    private fun parseSheetResult(result: EmbeddedActivityResult): PaymentSheetResult {
+        return when (result) {
+            is EmbeddedActivityResult.Confirmed -> PaymentSheetResult.Completed()
+            is EmbeddedActivityResult.Cancelled -> PaymentSheetResult.Canceled()
+            is EmbeddedActivityResult.Error -> PaymentSheetResult.Failed(result.error)
+            is EmbeddedActivityResult.SelectionReturned,
+            is EmbeddedActivityResult.ManageClosed -> {
+                val error = IllegalStateException(
+                    "Unexpected PaymentSheet sheet activity result: ${result::class.java.simpleName}."
+                )
+                errorReporterProvider().report(
+                    errorEvent = ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_UNEXPECTED_SHEET_ACTIVITY_RESULT,
+                    stripeException = StripeException.create(error),
+                )
+                PaymentSheetResult.Failed(error)
+            }
+        }
     }
 
     @Parcelize

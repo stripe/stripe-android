@@ -139,7 +139,7 @@ internal fun internalRememberPaymentSheet(
     val onResult by rememberUpdatedState(newValue = paymentResultCallback::onPaymentSheetResult)
 
     val activityResultLauncher = rememberLauncherForActivityResult(
-        contract = PaymentSheetContract(),
+        contract = PaymentSheetContract(LocalContext.current),
         onResult = onResult,
     )
 

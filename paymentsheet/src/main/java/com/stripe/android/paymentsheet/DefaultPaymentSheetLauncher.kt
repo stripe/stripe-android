@@ -49,7 +49,7 @@ internal class DefaultPaymentSheetLauncher(
         paymentElementCallbackIdentifier: String
     ) : this(
         activityResultLauncher = activity.registerForActivityResult(
-            PaymentSheetContract()
+            PaymentSheetContract(activity)
         ) {
             callback.onPaymentSheetResult(it)
         },
@@ -71,7 +71,7 @@ internal class DefaultPaymentSheetLauncher(
         activityResultLauncher = registerForReactNativeActivityResult(
             activity,
             signal,
-            PaymentSheetContract(),
+            PaymentSheetContract(activity),
         ) {
             callback.onPaymentSheetResult(it)
         },
@@ -88,7 +88,7 @@ internal class DefaultPaymentSheetLauncher(
         paymentElementCallbackIdentifier: String
     ) : this(
         activityResultLauncher = fragment.registerForActivityResult(
-            PaymentSheetContract()
+            PaymentSheetContract(fragment.requireContext())
         ) {
             callback.onPaymentSheetResult(it)
         },
@@ -107,7 +107,7 @@ internal class DefaultPaymentSheetLauncher(
         paymentElementCallbackIdentifier: String
     ) : this(
         activityResultLauncher = fragment.registerForActivityResult(
-            PaymentSheetContract(),
+            PaymentSheetContract(fragment.requireContext()),
             registry
         ) {
             callback.onPaymentSheetResult(it)

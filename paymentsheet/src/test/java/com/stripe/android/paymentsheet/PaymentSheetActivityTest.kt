@@ -191,7 +191,7 @@ internal class PaymentSheetActivityTest {
 
     private val cvcRecollectionHandler = FakeCvcRecollectionHandler()
 
-    private val contract = PaymentSheetContract()
+    private val contract = PaymentSheetContract(context)
 
     private val intent = contract.createIntent(
         context,

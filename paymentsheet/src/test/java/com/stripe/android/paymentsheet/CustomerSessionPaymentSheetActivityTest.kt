@@ -347,7 +347,7 @@ internal class CustomerSessionPaymentSheetActivityTest {
         val countDownLatch = CountDownLatch(1)
 
         ActivityScenario.launch<PaymentSheetActivity>(
-            PaymentSheetContract().createIntent(
+            PaymentSheetContract(applicationContext).createIntent(
                 ApplicationProvider.getApplicationContext(),
                 PaymentSheetContract.Args(
                     initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
