@@ -38,7 +38,6 @@ dependencies {
 
     // Compose
     api libs.compose.ui
-    implementation libs.compose.uiViewBinding
     implementation libs.compose.foundation
     implementation libs.compose.material
     implementation libs.compose.activity
@@ -137,7 +136,6 @@ android {
 
     buildFeatures {
         compose = true
-        viewBinding true
         buildConfig = true
     }
 
