@@ -100,6 +100,7 @@ class DefaultPaymentSheetLauncherTest {
 
         DefaultPaymentSheetLauncher(
             activityResultLauncher = mock(),
+            sheetActivityResultLauncher = mock(),
             activity = mock(),
             lifecycleOwner = lifecycleOwner,
             application = ApplicationProvider.getApplicationContext(),
@@ -129,6 +130,7 @@ class DefaultPaymentSheetLauncherTest {
 
         DefaultPaymentSheetLauncher(
             activityResultLauncher = mock(),
+            sheetActivityResultLauncher = mock(),
             activity = mock(),
             lifecycleOwner = lifecycleOwner,
             application = ApplicationProvider.getApplicationContext(),
@@ -167,6 +169,7 @@ class DefaultPaymentSheetLauncherTest {
 
         DefaultPaymentSheetLauncher(
             activityResultLauncher = mock(),
+            sheetActivityResultLauncher = mock(),
             activity = mock(),
             lifecycleOwner = lifecycleOwner,
             application = ApplicationProvider.getApplicationContext(),

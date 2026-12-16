@@ -13,8 +13,19 @@ import androidx.lifecycle.LifecycleOwner
 import com.stripe.android.core.reactnative.ReactNativeSdkInternal
 import com.stripe.android.core.reactnative.UnregisterSignal
 import com.stripe.android.core.reactnative.registerForReactNativeActivityResult
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.core.utils.StatusBarCompat
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsPolicy
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetBehavior
+import com.stripe.android.paymentelement.embedded.SheetConfirmationPolicy
+import com.stripe.android.paymentelement.embedded.SheetSource
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.uicore.utils.AnimationConstants
 import org.jetbrains.annotations.TestOnly
@@ -25,6 +36,7 @@ import org.jetbrains.annotations.TestOnly
  */
 internal class DefaultPaymentSheetLauncher(
     private val activityResultLauncher: ActivityResultLauncher<PaymentSheetContract.Args>,
+    private val sheetActivityResultLauncher: ActivityResultLauncher<EmbeddedActivityArgs>,
     private val activity: Activity,
     private val lifecycleOwner: LifecycleOwner,
     private val application: Application,
@@ -53,6 +65,9 @@ internal class DefaultPaymentSheetLauncher(
         ) {
             callback.onPaymentSheetResult(it)
         },
+        sheetActivityResultLauncher = activity.registerForActivityResult(EmbeddedSheetContract) {
+            callback.onPaymentSheetResult(it.toPaymentSheetResult())
+        },
         activity = activity,
         lifecycleOwner = activity,
         application = activity.application,
@@ -75,6 +90,13 @@ internal class DefaultPaymentSheetLauncher(
         ) {
             callback.onPaymentSheetResult(it)
         },
+        sheetActivityResultLauncher = registerForReactNativeActivityResult(
+            activity,
+            signal,
+            EmbeddedSheetContract,
+        ) {
+            callback.onPaymentSheetResult(it.toPaymentSheetResult())
+        },
         activity = activity,
         lifecycleOwner = activity,
         application = activity.application,
@@ -91,6 +113,9 @@ internal class DefaultPaymentSheetLauncher(
             PaymentSheetContract(fragment.requireContext())
         ) {
             callback.onPaymentSheetResult(it)
+        },
+        sheetActivityResultLauncher = fragment.registerForActivityResult(EmbeddedSheetContract) {
+            callback.onPaymentSheetResult(it.toPaymentSheetResult())
         },
         activity = fragment.requireActivity(),
         lifecycleOwner = fragment,
@@ -112,6 +137,9 @@ internal class DefaultPaymentSheetLauncher(
         ) {
             callback.onPaymentSheetResult(it)
         },
+        sheetActivityResultLauncher = fragment.registerForActivityResult(EmbeddedSheetContract, registry) {
+            callback.onPaymentSheetResult(it.toPaymentSheetResult())
+        },
         activity = fragment.requireActivity(),
         lifecycleOwner = fragment,
         application = fragment.requireActivity().application,
@@ -123,13 +151,7 @@ internal class DefaultPaymentSheetLauncher(
         mode: PaymentElementLoader.InitializationMode,
         configuration: PaymentSheet.Configuration?
     ) {
-        val args = PaymentSheetContract.Args(
-            initializationMode = mode,
-            config = configuration ?: PaymentSheet.Configuration.default(activity),
-            statusBarColor = StatusBarCompat.color(activity),
-            paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
-            initializedViaCompose = initializedViaCompose,
-        )
+        val config = configuration ?: PaymentSheet.Configuration.default(activity)
 
         val options = ActivityOptionsCompat.makeCustomAnimation(
             application.applicationContext,
@@ -138,10 +160,65 @@ internal class DefaultPaymentSheetLauncher(
         )
 
         try {
-            activityResultLauncher.launch(args, options)
+            if (FeatureFlags.paymentSheetUsesSheetActivity.isEnabled) {
+                sheetActivityResultLauncher.launch(createSheetActivityArgs(mode, config), options)
+            } else {
+                activityResultLauncher.launch(createPaymentSheetArgs(mode, config), options)
+            }
         } catch (e: IllegalStateException) {
             val message = "The host activity is not in a valid state (${lifecycleOwner.lifecycle.currentState})."
             callback.onPaymentSheetResult(PaymentSheetResult.Failed(IllegalStateException(message, e)))
         }
+    }
+
+    private fun createPaymentSheetArgs(
+        mode: PaymentElementLoader.InitializationMode,
+        config: PaymentSheet.Configuration,
+    ): PaymentSheetContract.Args {
+        return PaymentSheetContract.Args(
+            initializationMode = mode,
+            config = config,
+            statusBarColor = StatusBarCompat.color(activity),
+            paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
+            initializedViaCompose = initializedViaCompose,
+        )
+    }
+
+    private fun createSheetActivityArgs(
+        mode: PaymentElementLoader.InitializationMode,
+        config: PaymentSheet.Configuration,
+    ): EmbeddedActivityArgs {
+        return EmbeddedActivityArgs(
+            productUsage = setOf("PaymentSheet"),
+            paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
+            statusBarColor = StatusBarCompat.color(activity),
+            sheetAction = SheetAction.Confirm,
+            sheetBehavior = SheetBehavior(
+                analytics = SheetAnalyticsPolicy(
+                    session = SheetAnalyticsSession.SessionOwned,
+                ),
+                confirmation = SheetConfirmationPolicy(
+                    allowsManualConfirmation = false,
+                ),
+            ),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+            source = SheetSource.SelfLoading(
+                initializationMode = mode,
+                configuration = config,
+                initializedViaCompose = initializedViaCompose,
+            ),
+        )
+    }
+}
+
+internal fun EmbeddedActivityResult.toPaymentSheetResult(): PaymentSheetResult {
+    return when (this) {
+        is EmbeddedActivityResult.Confirmed -> PaymentSheetResult.Completed()
+        is EmbeddedActivityResult.Cancelled -> PaymentSheetResult.Canceled()
+        is EmbeddedActivityResult.Error -> PaymentSheetResult.Failed(error)
+        is EmbeddedActivityResult.SelectionReturned,
+        is EmbeddedActivityResult.ManageClosed -> PaymentSheetResult.Failed(
+            IllegalStateException("PaymentSheet received an unexpected sheet result: ${this::class.simpleName}")
+        )
     }
 }

@@ -9,9 +9,17 @@ import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.CustomerState
+import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import kotlinx.parcelize.Parcelize
 
 internal sealed interface SheetSource : Parcelable {
+    @Parcelize
+    data class SelfLoading(
+        val initializationMode: PaymentElementLoader.InitializationMode,
+        val configuration: PaymentSheet.Configuration,
+        val initializedViaCompose: Boolean,
+    ) : SheetSource
+
     @Parcelize
     data class Loaded(
         val metadata: PaymentMethodMetadata,

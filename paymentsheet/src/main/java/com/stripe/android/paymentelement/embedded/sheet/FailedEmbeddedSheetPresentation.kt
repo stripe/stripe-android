@@ -6,11 +6,12 @@ import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 
 internal class FailedEmbeddedSheetPresentation(
     private val activity: EmbeddedSheetActivity,
+    private val error: Throwable,
 ) : EmbeddedSheetPresentation {
     override fun register() {
         activity.finishWithResult(
             EmbeddedActivityResult.Error(
-                error = IllegalStateException("Embedded sheet payment options are unavailable."),
+                error = error,
                 launchMode = EmbeddedLaunchMode.PaymentOptions,
             )
         )

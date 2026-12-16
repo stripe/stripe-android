@@ -14,6 +14,7 @@ import com.stripe.android.paymentelement.embedded.content.EmbeddedConfigurationF
 import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import kotlinx.parcelize.parcelableCreator
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +42,16 @@ internal class EmbeddedActivityArgsTest {
             ),
         ),
     )
+
+    @Test
+    fun `self loading source preserves loader inputs through parceling`() {
+        val source = SheetSource.SelfLoading(
+            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_test_secret_test"),
+            configuration = PaymentSheet.Configuration("Self loading merchant"),
+            initializedViaCompose = true,
+        )
+        assertThat(parcelRoundTrip(source).source).isEqualTo(source)
+    }
 
     @Test
     fun `loading state preserves appearance through parceling`() {

@@ -29,6 +29,7 @@ internal class EmbeddedSheetActivityCoordinator(
 
     val appearance: PaymentSheet.Appearance?
         get() = when (val source = state.args.source) {
+            is SheetSource.SelfLoading -> source.configuration.appearance
             is SheetSource.HostLoading -> source.appearance
             is SheetSource.Loaded -> source.configuration.appearance
             SheetSource.Failed -> null
@@ -58,6 +59,7 @@ internal class EmbeddedSheetActivityCoordinator(
                 state.args.source is SheetSource.HostLoading &&
                 state.args.launchMode is EmbeddedLaunchMode.PaymentOptions &&
                 updatedArgs.source !is SheetSource.HostLoading &&
+                updatedArgs.source !is SheetSource.SelfLoading &&
                 updatedArgs.launchMode is EmbeddedLaunchMode.PaymentOptions
         if (!isValidTransition) return
 

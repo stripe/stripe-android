@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stripe.android.common.ui.UpdateCallbacks
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
 import com.stripe.android.utils.rememberActivity
 import java.util.UUID
 
@@ -143,6 +144,11 @@ internal fun internalRememberPaymentSheet(
         onResult = onResult,
     )
 
+    val sheetActivityResultLauncher = rememberLauncherForActivityResult(
+        contract = EmbeddedSheetContract,
+        onResult = { onResult(it.toPaymentSheetResult()) },
+    )
+
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -153,6 +159,7 @@ internal fun internalRememberPaymentSheet(
     return remember(paymentResultCallback) {
         val launcher = DefaultPaymentSheetLauncher(
             activityResultLauncher = activityResultLauncher,
+            sheetActivityResultLauncher = sheetActivityResultLauncher,
             activity = activity,
             application = context.applicationContext as Application,
             lifecycleOwner = lifecycleOwner,

@@ -523,10 +523,7 @@ internal class PlaygroundSettings private constructor(
             UserCountryOverrideSettingsDefinition,
             LinkSettingsDefinition,
             LinkTypeSettingsDefinition,
-            FeatureFlagSettingsDefinition(
-                FeatureFlags.paymentSheetUsesSheetActivity,
-                listOf(PlaygroundConfigurationData.IntegrationType.PaymentSheet),
-            ),
+            FeatureFlagSettingsDefinition(FeatureFlags.paymentSheetUsesSheetActivity),
             FeatureFlagSettingsDefinition(FeatureFlags.forceOnelink),
             FeatureFlagSettingsDefinition(FeatureFlags.forceOnelinkConsumer),
             MerchantSettingsDefinition,

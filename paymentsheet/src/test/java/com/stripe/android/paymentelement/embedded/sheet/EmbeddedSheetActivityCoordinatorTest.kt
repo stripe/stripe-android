@@ -22,6 +22,7 @@ import com.stripe.android.paymentelement.embedded.SheetInitialStateFactory
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.createComposeCleanupRule
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -219,6 +220,23 @@ internal class EmbeddedSheetActivityCoordinatorTest {
     }
 
     @Test
+    fun `self loading intent is ignored`() = runScenario {
+        assertTransitionIgnored(
+            createIntent(
+                createArgs(
+                    source = SheetSource.SelfLoading(
+                        initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
+                            clientSecret = "pi_test_secret_test",
+                        ),
+                        configuration = PaymentSheet.Configuration("Merchant"),
+                        initializedViaCompose = true,
+                    ),
+                )
+            )
+        )
+    }
+
+    @Test
     fun `ready manage intent is ignored`() = runScenario {
         assertTransitionIgnored(
             createIntent(
@@ -330,7 +348,8 @@ internal class EmbeddedSheetActivityCoordinatorTest {
         ): EmbeddedSheetPresentation {
             createCalls.add(CreateCall(activity, args, activityResultCaller))
             return when (args.source) {
-                is SheetSource.HostLoading -> initialPresentation
+                is SheetSource.HostLoading,
+                is SheetSource.SelfLoading -> initialPresentation
                 is SheetSource.Loaded -> readyPresentation
                 SheetSource.Failed -> failedPresentation
             }

@@ -38,7 +38,14 @@ internal interface EmbeddedSheetPresentation {
                     activity = activity,
                     initialState = source.initialState,
                 )
-                SheetSource.Failed -> FailedEmbeddedSheetPresentation(activity)
+                is SheetSource.SelfLoading -> FailedEmbeddedSheetPresentation(
+                    activity = activity,
+                    error = NotImplementedError("Self-loading sheet is not implemented."),
+                )
+                SheetSource.Failed -> FailedEmbeddedSheetPresentation(
+                    activity = activity,
+                    error = IllegalStateException("Embedded sheet payment options are unavailable."),
+                )
                 is SheetSource.Loaded ->
                     EmbeddedSheetViewModel.Factory(source) { args }.createReadyPresentation(
                         activity = activity,
