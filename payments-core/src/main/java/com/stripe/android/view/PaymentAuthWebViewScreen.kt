@@ -58,6 +58,7 @@ fun PaymentAuthWebViewScreen(
     title: String?,
     titleStyle: TextStyle,
     toolbarBackgroundColor: Color?,
+    progressIndicatorColor: Color?,
     navigationIcon: @Composable (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
@@ -114,7 +115,7 @@ fun PaymentAuthWebViewScreen(
 
             if (!isPageLoaded) {
                 CircularProgressIndicator(
-                    color = primaryColor,
+                    color = progressIndicatorColor ?: primaryColor,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .testTag(PAYMENT_AUTH_WEB_VIEW_PROGRESS_TEST_TAG),

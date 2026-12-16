@@ -57,6 +57,7 @@ internal class PaymentAuthWebViewScreenTest {
                 title = title,
                 titleStyle = TextStyle.Default,
                 toolbarBackgroundColor = null,
+                progressIndicatorColor = null,
                 navigationIcon = null,
                 actions = {},
             )

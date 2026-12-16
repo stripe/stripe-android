@@ -130,6 +130,7 @@ class PaymentAuthWebViewActivity : AppCompatActivity() {
                 title = viewModel.toolbarTitle?.text,
                 titleStyle = viewModel.toolbarTitle?.toolbarCustomization?.titleStyle() ?: TextStyle.Default,
                 toolbarBackgroundColor = viewModel.toolbarBackgroundColor?.let { Color(it.toColorInt()) },
+                progressIndicatorColor = null,
                 navigationIcon = null,
                 actions = {
                     PaymentAuthWebViewCloseButton(

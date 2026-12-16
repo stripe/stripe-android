@@ -1,5 +1,6 @@
 package com.stripe.android.paymentsheet.paymentdatacollection.polling
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
@@ -7,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -22,6 +24,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 internal const val QR_CODE_WEB_VIEW_TEST_TAG = "qr_code_web_view"
 
+private val PrimaryColorLight = Color(0xFF6200EE)
+private val PrimaryColorDark = Color(0xFFBA86FC)
+
 @Composable
 internal fun QrCodeWebView(
     url: String,
@@ -30,6 +35,7 @@ internal fun QrCodeWebView(
 ) {
     val isPageLoaded = remember { MutableStateFlow(false) }
     val isPageLoadedState by isPageLoaded.collectAsState()
+    val primaryColor = if (isSystemInDarkTheme()) PrimaryColorDark else PrimaryColorLight
 
     PaymentAuthWebViewScreen(
         isPageLoaded = isPageLoadedState,
@@ -48,7 +54,8 @@ internal fun QrCodeWebView(
         },
         title = null,
         titleStyle = TextStyle.Default,
-        toolbarBackgroundColor = null,
+        toolbarBackgroundColor = primaryColor,
+        progressIndicatorColor = primaryColor,
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(

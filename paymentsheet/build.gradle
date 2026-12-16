@@ -50,7 +50,6 @@ dependencies {
 
     // Other
     implementation libs.playServicesWallet
-    implementation libs.material
 
     // Tooling support (Previews, etc.)
     implementation libs.compose.uiToolingPreview
