@@ -4,12 +4,10 @@ import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
-import com.stripe.android.paymentelement.embedded.InternalRowSelectionCallback
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSelectionChooser
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.isSupportedBy
 import javax.inject.Inject
-import javax.inject.Provider
 
 /**
  * Keeps the customer's selection across checkout reloads while it's still supported.
@@ -18,9 +16,7 @@ import javax.inject.Provider
  * confirmation), never after the merchant reconfigures. A form that gains elements, such as a save checkbox
  * once the session has a customer, therefore doesn't invalidate a new payment method the customer entered.
  */
-internal class CheckoutSelectionChooser @Inject constructor(
-    private val internalRowSelectionCallback: Provider<InternalRowSelectionCallback?>,
-) : EmbeddedSelectionChooser {
+internal class CheckoutSelectionChooser @Inject constructor() : EmbeddedSelectionChooser {
     override fun choose(
         paymentMethodMetadata: PaymentMethodMetadata,
         paymentMethods: List<PaymentMethod>?,
@@ -29,13 +25,6 @@ internal class CheckoutSelectionChooser @Inject constructor(
         newConfiguration: CommonConfiguration,
         formSheetAction: EmbeddedPaymentElement.FormSheetAction,
     ): PaymentSelection? {
-        if (
-            internalRowSelectionCallback.get() != null &&
-            formSheetAction == EmbeddedPaymentElement.FormSheetAction.Confirm
-        ) {
-            return null
-        }
-
         return previousSelection?.takeIf { it.isSupportedBy(paymentMethodMetadata, paymentMethods) }
             ?: newSelection
     }

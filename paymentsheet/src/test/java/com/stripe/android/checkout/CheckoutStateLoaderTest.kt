@@ -611,7 +611,7 @@ internal class CheckoutStateLoaderTest {
     }
 
     private fun realSelectionChooser(): EmbeddedSelectionChooser =
-        CheckoutSelectionChooser(internalRowSelectionCallback = { null })
+        CheckoutSelectionChooser()
 
     private fun defaultConfiguration() = CheckoutElementsController.Configuration()
         .paymentElement(PaymentElement.Configuration())
