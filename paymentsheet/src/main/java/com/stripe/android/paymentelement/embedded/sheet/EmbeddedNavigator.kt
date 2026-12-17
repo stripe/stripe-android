@@ -156,6 +156,9 @@ internal class EmbeddedNavigator private constructor(
     }
 
     sealed class Screen {
+        val isFormScreen: Boolean
+            get() = this is Form || this is HorizontalPaymentOptions
+
         @Composable
         abstract fun Content(showsWalletsHeader: Boolean)
 
@@ -332,6 +335,7 @@ internal class EmbeddedNavigator private constructor(
                     FormActivityError(state)
                     Spacer(Modifier.height(40.dp))
                     FormActivityPrimaryButton(
+                        isFormScreen = isFormScreen,
                         state = state,
                         onProcessingCompleted = {
                             sheetActivityStateHolder.setResult(
@@ -386,6 +390,7 @@ internal class EmbeddedNavigator private constructor(
                 FormActivityError(state)
                 Spacer(Modifier.height(40.dp))
                 FormActivityPrimaryButton(
+                    isFormScreen = isFormScreen,
                     state = state,
                     onClick = onContinueClick,
                     onDisabledClick = onPrimaryButtonDisabledClick,
@@ -432,6 +437,7 @@ internal class EmbeddedNavigator private constructor(
                 FormActivityError(state)
                 Spacer(Modifier.height(40.dp))
                 FormActivityPrimaryButton(
+                    isFormScreen = isFormScreen,
                     state = state,
                     onClick = onContinueClick,
                     onDisabledClick = onPrimaryButtonDisabledClick,
@@ -495,6 +501,7 @@ internal class EmbeddedNavigator private constructor(
                 if (showContinueButton) {
                     Spacer(Modifier.height(40.dp))
                     FormActivityPrimaryButton(
+                        isFormScreen = isFormScreen,
                         state = state,
                         onClick = onContinueClick,
                         onDisabledClick = onPrimaryButtonDisabledClick,

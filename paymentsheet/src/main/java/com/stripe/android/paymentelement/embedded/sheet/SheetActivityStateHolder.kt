@@ -58,6 +58,7 @@ internal interface SheetActivityStateHolder {
     data class State(
         val primaryButtonLabel: ResolvableString,
         val isEnabled: Boolean,
+        val canClickWhileDisabled: Boolean = true,
         val processingState: PrimaryButtonProcessingState,
         val isProcessing: Boolean,
         val primaryButtonIcon: PrimaryButtonIcon,
@@ -229,12 +230,13 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     }
 
     override fun onPrimaryButtonDisabledClick() {
+        if (_state.value.isProcessing) return
         val primaryButtonUiState = usBankAccountFormPrimaryButtonUiState
         if (primaryButtonUiState != null) {
             if (primaryButtonUiState.canClickWhileDisabled) {
                 primaryButtonUiState.onDisabledClick()
             }
-        } else if (!_state.value.isProcessing) {
+        } else {
             coroutineScope.launch {
                 _validationRequested.emit(Unit)
             }
@@ -249,6 +251,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
             _state.update {
                 it.copy(
                     isEnabled = newUiState.enabled,
+                    canClickWhileDisabled = newUiState.canClickWhileDisabled,
                     primaryButtonLabel = newUiState.label,
                 )
             }
@@ -258,6 +261,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                 it.copy(
                     isEnabled = selectionHolder.selection.value != null,
                     primaryButtonLabel = primaryButtonLabel(paymentMethodMetadata.stripeIntent, configuration),
+                    canClickWhileDisabled = true,
                 )
             }
         }

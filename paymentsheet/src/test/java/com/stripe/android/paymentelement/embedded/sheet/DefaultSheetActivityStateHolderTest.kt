@@ -478,6 +478,45 @@ internal class DefaultSheetActivityStateHolderTest {
     }
 
     @Test
+    fun `clearing bank override restores disabled click validation`() = testScenario {
+        stateHolder.updatePrimaryButton {
+            PrimaryButton.UIState(
+                label = "Continue".resolvableString,
+                onClick = {},
+                enabled = false,
+                icon = PrimaryButtonIcon.None,
+                canClickWhileDisabled = false,
+            )
+        }
+        assertThat(stateHolder.state.value.canClickWhileDisabled).isFalse()
+        stateHolder.updatePrimaryButton { null }
+        assertThat(stateHolder.state.value.canClickWhileDisabled).isTrue()
+        stateHolder.validationRequested.test {
+            stateHolder.onPrimaryButtonDisabledClick()
+            assertThat(awaitItem()).isEqualTo(Unit)
+        }
+    }
+
+    @Test
+    fun `processing blocks bank disabled clicks`() = testScenario {
+        val disabledClicks = Turbine<Unit>()
+        stateHolder.updatePrimaryButton {
+            PrimaryButton.UIState(
+                label = "Continue".resolvableString,
+                onClick = {},
+                enabled = false,
+                icon = PrimaryButtonIcon.None,
+                canClickWhileDisabled = true,
+                onDisabledClick = { disabledClicks.add(Unit) },
+            )
+        }
+        assertThat(stateHolder.state.value.canClickWhileDisabled).isTrue()
+        stateHolder.updateProcessing(true)
+        stateHolder.onPrimaryButtonDisabledClick()
+        disabledClicks.ensureAllEventsConsumed()
+    }
+
+    @Test
     fun `updatePrimaryButton updates primary button state`() = testScenario {
         stateHolder.state.test {
             awaitAndVerifyInitialState()
