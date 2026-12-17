@@ -8,7 +8,6 @@ import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_CLI
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_CREATED
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVENT_ID
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVENT_NAME
-import com.stripe.android.core.version.StripeSdkVersion.VERSION_NAME
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -178,7 +177,7 @@ data class AnalyticsRequestV2 private constructor(
     override val headers: Map<String, String> = mapOf(
         HEADER_CONTENT_TYPE to "${MimeType.Form.code}; charset=${Charsets.UTF_8.name()}",
         HEADER_ORIGIN to origin, // required by r.stripe.com
-        HEADER_USER_AGENT to "Stripe/v1 android/$VERSION_NAME" // required by r.stripe.com
+        HEADER_USER_AGENT to RequestHeadersFactory.getUserAgent() // required by r.stripe.com
     )
 
     override val method: Method = Method.POST

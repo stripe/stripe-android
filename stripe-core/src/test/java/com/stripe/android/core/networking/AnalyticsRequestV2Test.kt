@@ -1,12 +1,21 @@
 package com.stripe.android.core.networking
 
 import com.google.common.truth.Truth.assertThat
-import kotlinx.serialization.encodeToString
+import com.stripe.android.core.version.StripeSdkVersion
 import kotlinx.serialization.json.Json
 import org.junit.Test
 import java.net.URLDecoder
 
 class AnalyticsRequestV2Test {
+    @Test
+    fun `user agent header matches the SDK user agent`() {
+        val request = createRequest(emptyMap<String, Any>(), AnalyticsRequestV2.Encoding.Json)
+
+        assertThat(request.headers[HEADER_USER_AGENT]).isEqualTo(RequestHeadersFactory.getUserAgent())
+        assertThat(request.headers[HEADER_USER_AGENT])
+            .isEqualTo("Stripe/v1 AndroidBindings/${StripeSdkVersion.VERSION_NAME}")
+    }
+
     @Test
     fun `flattened encoding sorts maps and indexes every array`() {
         val request = createRequest(

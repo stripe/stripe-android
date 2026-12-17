@@ -398,7 +398,7 @@ internal class AnalyticsMigrationTest {
             hasBodyPart("created"),
             bodyPart("uses_work_manager", "false"),
             header("origin", "stripe-mobile-payments-sdk-android"),
-            header("user-agent", "Stripe/v1 android/${StripeSdkVersion.VERSION_NAME}"),
+            header("user-agent", "Stripe/v1 AndroidBindings/${StripeSdkVersion.VERSION_NAME}"),
         )
     }
 
