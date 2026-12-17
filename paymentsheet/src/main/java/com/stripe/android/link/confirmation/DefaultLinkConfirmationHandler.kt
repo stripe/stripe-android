@@ -21,6 +21,7 @@ import com.stripe.android.model.PaymentMethod.Type.USBankAccount
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.SetupIntent
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.confirmation.intent.CheckoutSessionResponseKey
@@ -37,10 +38,12 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
     private val logger: Logger,
     private val confirmationHandler: ConfirmationHandler,
     private val linkTotalUpdater: LinkTotalUpdater,
+    private val bootstrappable: Bootstrappable,
 ) : LinkConfirmationHandler {
 
     init {
         confirmationHandler.bootstrap(paymentMethodMetadata)
+        bootstrappable.bootstrap(paymentMethodMetadata)
     }
 
     override suspend fun confirm(
@@ -254,6 +257,7 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
         @Named(STATUS_BAR_COLOR) private val statusBarColor: Int?,
         private val logger: Logger,
         private val linkTotalUpdater: LinkTotalUpdater,
+        private val bootstrappable: Bootstrappable,
     ) : LinkConfirmationHandler.Factory {
         override fun create(confirmationHandler: ConfirmationHandler): LinkConfirmationHandler {
             return DefaultLinkConfirmationHandler(
@@ -263,6 +267,7 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
                 configuration = configuration,
                 paymentMethodMetadata = paymentMethodMetadata,
                 statusBarColor = statusBarColor,
+                bootstrappable = bootstrappable,
             )
         }
     }

@@ -29,6 +29,7 @@ import com.stripe.android.model.PaymentMethod.Type.USBankAccount
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.SetupIntentFixtures
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.MutableConfirmationMetadata
@@ -924,6 +925,7 @@ internal class DefaultLinkConfirmationHandlerTest {
             stripeIntent = configuration.stripeIntent,
         ),
         linkTotalUpdater: LinkTotalUpdater = LinkTotalUpdaterFactory.disabled(),
+        bootstrappable: FakeBootstrappable = FakeBootstrappable(),
     ): DefaultLinkConfirmationHandler {
         val handler = DefaultLinkConfirmationHandler(
             confirmationHandler = confirmationHandler,
@@ -932,9 +934,12 @@ internal class DefaultLinkConfirmationHandlerTest {
             paymentMethodMetadata = paymentMethodMetadata,
             statusBarColor = statusBarColor,
             linkTotalUpdater = linkTotalUpdater,
+            bootstrappable = bootstrappable,
         )
         assertThat(confirmationHandler.bootstrapTurbine.awaitItem().paymentMethodMetadata)
             .isEqualTo(paymentMethodMetadata)
+        assertThat(bootstrappable.bootstrapCalls.awaitItem()).isEqualTo(paymentMethodMetadata)
+        bootstrappable.ensureAllEventsConsumed()
         confirmationHandler.validate()
         return handler
     }
