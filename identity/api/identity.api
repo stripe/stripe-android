@@ -79,6 +79,7 @@ public final class com/stripe/android/identity/ui/ComposableSingletons$DocumentS
 	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$DocumentScanScreenKt;
 	public fun <init> ()V
 	public final fun getLambda$-1092792954$identity_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-388964503$identity_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1467661199$identity_release ()Lkotlin/jvm/functions/Function2;
 }
 

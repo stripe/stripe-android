@@ -52,7 +52,7 @@ internal fun BottomSheetHTML(
                 urlString.startsWith(STRIPE_BOTTOM_SHEET) -> {
                     val bottomSheetId = urlString.substringAfterLast('/')
                     bottomSheets?.get(bottomSheetId)?.let { bottomSheetContent ->
-                        bottomSheetViewModel.showBottomSheet(bottomSheetContent)
+                        bottomSheetViewModel.showBottomSheet(bottomSheetContent, onRowClick = null)
                     } ?: run {
                         Log.e(
                             BOTTOM_SHEET_HTML_TAG,

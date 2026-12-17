@@ -6,6 +6,9 @@ NEXT_VERSION_BUMP: PATCH
 ### PaymentSheet
 * [Changed] When the last text field of a form is focused, the sheet now scrolls so the primary button isn't hidden behind the keyboard.
 
+### Identity
+* [ADDED] Document capture in Stripe Identity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
+
 ## 24.2.0 - 2026-12-14
 
 ### Connect
