@@ -18,7 +18,6 @@ import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.model.GooglePayButtonType
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.state.WalletsState
@@ -112,7 +111,6 @@ class VerticalModeInitialScreenFactoryTest {
         hasSavedPaymentMethods: Boolean = false,
         selection: PaymentSelection? = null,
         walletsState: WalletsState? = null,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper? = null,
         block: suspend Scenario.() -> Unit,
     ) = runTest {
         val fakeViewModel = viewModelStoreRule.track(
@@ -147,7 +145,6 @@ class VerticalModeInitialScreenFactoryTest {
             viewModel = fakeViewModel,
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutionsHelper = null,
         )
         Scenario(

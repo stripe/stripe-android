@@ -39,7 +39,6 @@ import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
@@ -144,7 +143,6 @@ internal class EmbeddedInitialScreenFactoryTest {
         val eventReporter = FakeEventReporter()
         val viewModelScope = TestScope(UnconfinedTestDispatcher()).also { coroutineScopeCleanupRule.track(it) }
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
-        val promotionsHelper = FakePaymentMethodMessagePromotionsHelper()
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val sheetSubmitter = DefaultSheetSubmitter(
             sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
@@ -185,7 +183,6 @@ internal class EmbeddedInitialScreenFactoryTest {
                 sheetActivityStateHolder = sheetActivityStateHolder,
                 tapToAddHelper = FakeTapToAddHelper.noOp(),
                 eventReporter = eventReporter,
-                paymentMethodMessagePromotionsHelper = promotionsHelper,
                 autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             ),
             sheetActivityStateHolder = sheetActivityStateHolder,
@@ -210,7 +207,6 @@ internal class EmbeddedInitialScreenFactoryTest {
             sheetActivityStateHolder = sheetActivityStateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
-            paymentMethodMessagePromotionsHelper = promotionsHelper,
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
@@ -250,7 +246,6 @@ internal class EmbeddedInitialScreenFactoryTest {
             viewModelScope = viewModelScope,
             manageInteractorFactory = manageInteractorFactory,
             updateScreenInteractorFactory = updateInteractorFactory,
-            paymentMethodMessagePromotionsHelper = promotionsHelper,
             sheetActivityStateHolder = sheetActivityStateHolder,
             formScreenFactory = DefaultEmbeddedFormScreenFactory(formFactory),
             linkAccountHolder = linkAccountHolder,

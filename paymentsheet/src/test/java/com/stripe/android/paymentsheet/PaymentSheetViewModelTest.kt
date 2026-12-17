@@ -139,7 +139,6 @@ import com.stripe.android.utils.BankFormScreenStateFactory
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentElementLoader
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import com.stripe.android.utils.PaymentElementCallbackTestRule
@@ -831,7 +830,6 @@ internal class PaymentSheetViewModelTest {
                 paymentMethodMetadata = requireNotNull(viewModel.paymentMethodMetadata.value),
                 linkInlineHandler = linkInlineHandler,
                 shouldCreateAutomaticallyLaunchedCardScanFormDataHelper = false,
-                paymentMethodMessagePromotionsHelper = null,
             )
 
             formHelper.onFormFieldValuesChanged(
@@ -1701,7 +1699,6 @@ internal class PaymentSheetViewModelTest {
             paymentMethodMetadata = requireNotNull(viewModel.paymentMethodMetadata.value),
             linkInlineHandler = LinkInlineHandler.create(),
             shouldCreateAutomaticallyLaunchedCardScanFormDataHelper = false,
-            paymentMethodMessagePromotionsHelper = null,
         ).createFormArguments(
             paymentMethodCode = SupportedPaymentMethodFixtures.card.code,
         )
@@ -2938,7 +2935,6 @@ internal class PaymentSheetViewModelTest {
                     paymentMethodMetadata = requireNotNull(viewModel.paymentMethodMetadata.value),
                     linkInlineHandler = linkInlineHandler,
                     shouldCreateAutomaticallyLaunchedCardScanFormDataHelper = false,
-                    paymentMethodMessagePromotionsHelper = null,
                 )
 
                 formHelper.onFormFieldValuesChanged(
@@ -3741,7 +3737,6 @@ internal class PaymentSheetViewModelTest {
                     }
                 },
                 customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
-                paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
                 featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
                 linkAccountHolder = LinkAccountHolder(thisSavedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),

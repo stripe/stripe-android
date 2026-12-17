@@ -111,7 +111,6 @@ import com.stripe.android.utils.FakeIntentConfirmationInterceptor
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentElementLoader
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.InjectableActivityScenario
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
@@ -1219,35 +1218,6 @@ internal class PaymentSheetActivityTest {
         }
     }
 
-    @Test
-    fun `promotion message is displayed when selecting klarna from saved PMs screen`() {
-        val paymentIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-            paymentMethodTypes = listOf("card", "klarna"),
-        )
-        val viewModel = createViewModel(
-            paymentIntent = paymentIntent,
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(
-                promotions = FakePaymentMethodMessagePromotionsHelper.promotions
-            ),
-        )
-        val scenario = activityScenario(viewModel)
-
-        scenario.launch(intent).onActivity {
-            composeTestRule.onNodeWithTag(
-                PaymentOptionsItem.AddCard.viewType.name
-            ).performClick()
-
-            composeTestRule.onNodeWithTag(
-                "PaymentMethodsUITestTagklarna"
-            ).performClick()
-
-            composeTestRule.onNodeWithText(
-                "This is a message",
-                substring = true,
-            ).assertIsDisplayed()
-        }
-    }
-
     private fun activityScenario(
         viewModel: PaymentSheetViewModel = createViewModel(),
     ): InjectableActivityScenario<PaymentSheetActivity> {
@@ -1271,8 +1241,6 @@ internal class PaymentSheetActivityTest {
         cbcEligibility: CardBrandChoiceEligibility = CardBrandChoiceEligibility.Ineligible,
         confirmationHandlerFactory: ConfirmationHandler.Factory? = null,
         integrationMetadata: IntegrationMetadata? = null,
-        paymentMethodMessagePromotionsHelper: FakePaymentMethodMessagePromotionsHelper =
-            FakePaymentMethodMessagePromotionsHelper(),
     ): PaymentSheetViewModel = runBlocking {
         val coordinator = FakeLinkConfigurationCoordinator(
             accountStatus = AccountStatus.SignedOut,
@@ -1347,7 +1315,6 @@ internal class PaymentSheetActivityTest {
                 mode = EventReporter.Mode.Complete,
                 primaryButtonExperiment = FakePrimaryButtonExperiment(),
                 customerStateHolderFactory = DefaultCustomerStateHolder.Factory,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
                 linkAccountHolder = LinkAccountHolder(savedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),

@@ -9,7 +9,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.UiDefinitionFactory
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.ui.core.elements.AffirmHeaderElement
-import com.stripe.android.ui.core.elements.PaymentMethodMessageHeaderElement
 import com.stripe.android.uicore.elements.FormFieldId
 import com.stripe.android.R as StripeR
 import com.stripe.android.ui.core.R as UiCoreR
@@ -46,20 +45,10 @@ private object AffirmUiDefinitionFactory : UiDefinitionFactory.Simple() {
         arguments: UiDefinitionFactory.Arguments,
         builder: FormElementsBuilder,
     ) {
-        val message = arguments.paymentMethodMessagingPromotionsHelper?.getPromotionIfAvailableForCode(
-            PaymentMethod.Type.Affirm.code,
-            metadata
+        val header = AffirmHeaderElement(
+            identifier = FormFieldId.Generic("affirm_header")
         )
-        val header = if (message != null) {
-            PaymentMethodMessageHeaderElement(
-                identifier = FormFieldId.Generic("affirm_promotion"),
-                promotion = message
-            )
-        } else {
-            AffirmHeaderElement(
-                identifier = FormFieldId.Generic("affirm_header")
-            )
-        }
+
         builder.header(header)
     }
 }

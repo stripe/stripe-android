@@ -499,7 +499,6 @@ internal class CustomerSheetViewModel(
                         },
                         autocompleteAddressInteractorFactory = null,
                         automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
-                        paymentMethodMessagingPromotionsHelper = null,
                         isNfcScanningAvailable = isNfcScanningAvailable,
                     ),
                 ) ?: listOf(),
@@ -849,7 +848,6 @@ internal class CustomerSheetViewModel(
                 },
                 autocompleteAddressInteractorFactory = null,
                 automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
-                paymentMethodMessagingPromotionsHelper = null,
                 isNfcScanningAvailable = isNfcScanningAvailable,
             )
         ) ?: emptyList()

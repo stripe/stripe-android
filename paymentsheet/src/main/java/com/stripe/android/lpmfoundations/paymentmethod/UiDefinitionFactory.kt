@@ -23,7 +23,6 @@ import com.stripe.android.paymentsheet.LinkInlineHandler
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.toIdentifierMap
 import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.ui.core.cbc.CardBrandChoiceEligibility
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
 import com.stripe.android.ui.core.elements.FORM_ELEMENT_SET_DEFAULT_MATCHES_SAVE_FOR_FUTURE_DEFAULT_VALUE
@@ -85,7 +84,6 @@ internal sealed interface UiDefinitionFactory {
         val previousLinkSignupCheckboxSelection: Boolean? = null,
         val automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper? = null,
         val tapToAddHelper: TapToAddHelper? = null,
-        val paymentMethodMessagingPromotionsHelper: PaymentMethodMessagePromotionsHelper? = null,
         val isNfcScanningAvailable: IsNfcScanningAvailable? = null,
         val errorReporter: ErrorReporter? = null,
     ) {
@@ -113,7 +111,6 @@ internal sealed interface UiDefinitionFactory {
                 private val automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper? =
                     null,
                 private val tapToAddHelper: TapToAddHelper? = null,
-                private val paymentMethodMessagingPromotionsHelper: PaymentMethodMessagePromotionsHelper? = null,
                 private val isNfcScanningAvailable: IsNfcScanningAvailable? = null,
                 private val errorReporter: ErrorReporter? = null,
             ) : Factory {
@@ -148,7 +145,6 @@ internal sealed interface UiDefinitionFactory {
                         previousLinkSignupCheckboxSelection = previousLinkSignupCheckboxSelection,
                         automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
                         tapToAddHelper = tapToAddHelper,
-                        paymentMethodMessagingPromotionsHelper = paymentMethodMessagingPromotionsHelper,
                         isNfcScanningAvailable = isNfcScanningAvailable,
                         errorReporter = errorReporter,
                     )

@@ -12,7 +12,6 @@ import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.model.currency
 import com.stripe.android.ui.core.elements.AfterpayClearpayHeaderElement
-import com.stripe.android.ui.core.elements.PaymentMethodMessageHeaderElement
 import com.stripe.android.uicore.elements.FormFieldId
 import com.stripe.android.ui.core.R as UiCoreR
 
@@ -62,22 +61,10 @@ private object AfterpayClearpayUiDefinitionFactory : UiDefinitionFactory.Simple(
         arguments: UiDefinitionFactory.Arguments,
         builder: FormElementsBuilder,
     ) {
-        val promotion = arguments.paymentMethodMessagingPromotionsHelper?.getPromotionIfAvailableForCode(
-            PaymentMethod.Type.AfterpayClearpay.code,
-            metadata
+        val header = AfterpayClearpayHeaderElement(
+            identifier = FormFieldId.Generic("afterpay_header"),
+            currency = metadata.stripeIntent.currency
         )
-
-        val header = if (promotion != null) {
-            PaymentMethodMessageHeaderElement(
-                identifier = FormFieldId.Generic("afterpay_promotion"),
-                promotion = promotion
-            )
-        } else {
-            AfterpayClearpayHeaderElement(
-                identifier = FormFieldId.Generic("afterpay_header"),
-                currency = metadata.stripeIntent.currency
-            )
-        }
 
         builder
             .header(header)

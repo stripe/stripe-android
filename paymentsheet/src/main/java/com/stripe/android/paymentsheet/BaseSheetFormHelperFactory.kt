@@ -2,7 +2,6 @@ package com.stripe.android.paymentsheet
 
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.paymentsheet.model.PaymentSelection
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.viewmodels.BaseSheetViewModel
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +22,6 @@ internal class BaseSheetFormHelperFactory(
         paymentMethodMetadata: PaymentMethodMetadata,
         linkInlineHandler: LinkInlineHandler,
         shouldCreateAutomaticallyLaunchedCardScanFormDataHelper: Boolean,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
     ): FormHelper {
         return formFactory.createFormHelper(
             PaymentMethodFormFactory.FormHelperArguments(
@@ -39,7 +37,6 @@ internal class BaseSheetFormHelperFactory(
                     paymentMethodMetadata = paymentMethodMetadata,
                 ),
                 tapToAddHelper = viewModel.tapToAddHelper,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 autocompleteAddressInteractorFactory = viewModel.autocompleteAddressInteractorFactory,
             )
         )

@@ -195,7 +195,6 @@ internal class EmbeddedFormHelperFactoryTest {
             eventReporter = FakeEventReporter(),
             automaticallyLaunchedCardScanFormDataHelper = null,
             tapToAddHelper = null,
-            paymentMethodMessagePromotionsHelper = null,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             selectionUpdater = {},
         )
@@ -242,7 +241,6 @@ internal class EmbeddedFormHelperFactoryTest {
             eventReporter = FakeEventReporter(),
             automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
             tapToAddHelper = null,
-            paymentMethodMessagePromotionsHelper = null,
             autocompleteAddressInteractorFactory = null,
             selectionUpdater = {},
         )

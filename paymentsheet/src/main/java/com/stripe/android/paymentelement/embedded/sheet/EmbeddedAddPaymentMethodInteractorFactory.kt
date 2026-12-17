@@ -15,7 +15,6 @@ import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.paymentMethodType
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.USBankAccountFormArguments
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.ui.AddPaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.DefaultAddPaymentMethodInteractor
 import com.stripe.android.paymentsheet.utils.childScope
@@ -35,7 +34,6 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val tapToAddHelper: TapToAddHelper,
     private val eventReporter: EventReporter,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val customerStateHolder: CustomerStateHolder,
     private val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory,
 ) {
@@ -63,7 +61,6 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
             tapToAddHelper = tapToAddHelper,
             // If no saved payment methods, then first saved payment method is automatically set as default
             setAsDefaultMatchesSaveForFutureUse = !hasSavedPaymentMethods,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
         val bankFormInteractor = BankFormInteractor(

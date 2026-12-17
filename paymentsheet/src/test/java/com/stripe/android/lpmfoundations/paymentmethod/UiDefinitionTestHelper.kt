@@ -7,7 +7,6 @@ import com.stripe.android.link.ui.inline.UserInput
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodExtraParams
 import com.stripe.android.model.PaymentMethodOptionsParams
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
 import com.stripe.android.uicore.elements.AutocompleteAddressInteractor
 import com.stripe.android.uicore.elements.FormElement
@@ -27,7 +26,6 @@ internal fun PaymentMethodDefinition.formElements(
     automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper? = null,
     tapToAddHelper: TapToAddHelper? = null,
     isNfcScanningAvailable: IsNfcScanningAvailable? = null,
-    paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper? = null
 ): List<FormElement> {
     return formElementsInternal(
         coroutineScope = null,
@@ -43,7 +41,6 @@ internal fun PaymentMethodDefinition.formElements(
         automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
         tapToAddHelper = tapToAddHelper,
         isNfcScanningAvailable = isNfcScanningAvailable,
-        paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
     )
 }
 
@@ -61,7 +58,6 @@ internal fun PaymentMethodDefinition.formElements(
     automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper? = null,
     tapToAddHelper: TapToAddHelper? = null,
     isNfcScanningAvailable: IsNfcScanningAvailable? = null,
-    paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper? = null
 ): List<FormElement> {
     return formElementsInternal(
         coroutineScope = coroutineScope,
@@ -77,7 +73,6 @@ internal fun PaymentMethodDefinition.formElements(
         automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
         tapToAddHelper = tapToAddHelper,
         isNfcScanningAvailable = isNfcScanningAvailable,
-        paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
     )
 }
 
@@ -95,7 +90,6 @@ private fun PaymentMethodDefinition.formElementsInternal(
     automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper?,
     tapToAddHelper: TapToAddHelper?,
     isNfcScanningAvailable: IsNfcScanningAvailable?,
-    paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
 ): List<FormElement> {
     return requireNotNull(
         PaymentMethodUIResolver(metadata).formElementsForCode(
@@ -112,7 +106,6 @@ private fun PaymentMethodDefinition.formElementsInternal(
                     setAsDefaultMatchesSaveForFutureUse = setAsDefaultMatchesSaveForFutureUse,
                     automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
                     tapToAddHelper = tapToAddHelper,
-                    paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                     isNfcScanningAvailable = isNfcScanningAvailable,
                 )
             } else {
@@ -128,7 +121,6 @@ private fun PaymentMethodDefinition.formElementsInternal(
                     setAsDefaultMatchesSaveForFutureUse = setAsDefaultMatchesSaveForFutureUse,
                     automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
                     tapToAddHelper = tapToAddHelper,
-                    paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                     isNfcScanningAvailable = isNfcScanningAvailable,
                 )
             }

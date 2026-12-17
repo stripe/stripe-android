@@ -43,7 +43,6 @@ internal class NativeLinkFormHelperFactory(
                 isLinkUI = true,
                 automaticallyLaunchedCardScanFormDataHelper = null,
                 tapToAddHelper = null,
-                paymentMethodMessagePromotionsHelper = null,
                 isNfcScanningAvailable = null,
                 errorReporter = null,
             ),

@@ -22,8 +22,6 @@ import com.stripe.android.ui.core.elements.CardDetailsSectionElement
 import com.stripe.android.ui.core.elements.CardDetailsSectionElementUI
 import com.stripe.android.ui.core.elements.MandateTextElement
 import com.stripe.android.ui.core.elements.MandateTextUI
-import com.stripe.android.ui.core.elements.PaymentMethodMessageHeaderElement
-import com.stripe.android.ui.core.elements.PaymentMethodMessageHeaderUI
 import com.stripe.android.ui.core.elements.RenderableFormElement
 import com.stripe.android.ui.core.elements.SaveForFutureUseElement
 import com.stripe.android.ui.core.elements.SaveForFutureUseElementUI
@@ -244,17 +242,6 @@ private fun FormUIElement(
         )
         is OTPElement -> OTPElementUI(enabled, element)
         is RenderableFormElement -> element.ComposeUI(enabled, hiddenIdentifiers, lastTextFieldIdentifier)
-        is PaymentMethodMessageHeaderElement -> PaymentMethodMessageHeaderUI(
-            element = element,
-            modifier = Modifier.formVerticalPadding(
-                hasVerticalCustomSpacing = hasVerticalCustomSpacing,
-                maxIndex = maxIndex,
-                index = index,
-                top = 8.dp,
-                bottom = 8.dp,
-                start = 2.dp
-            ),
-        )
     }
 }
 

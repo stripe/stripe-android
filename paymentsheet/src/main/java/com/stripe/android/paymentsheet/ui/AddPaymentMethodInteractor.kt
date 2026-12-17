@@ -13,7 +13,6 @@ import com.stripe.android.paymentsheet.model.PaymentMethodIncentive
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.paymentdatacollection.FormArguments
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.USBankAccountFormArguments
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.utils.childScope
 import com.stripe.android.paymentsheet.verticalmode.BankFormInteractor
 import com.stripe.android.paymentsheet.viewmodels.BaseSheetViewModel
@@ -89,7 +88,6 @@ internal class DefaultAddPaymentMethodInteractor(
         fun create(
             viewModel: BaseSheetViewModel,
             paymentMethodMetadata: PaymentMethodMetadata,
-            paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper? = null
         ): AddPaymentMethodInteractor {
             val coroutineScope = viewModel.viewModelScope.childScope(Dispatchers.Main)
             val formHelper = BaseSheetFormHelperFactory(viewModel).create(
@@ -97,7 +95,6 @@ internal class DefaultAddPaymentMethodInteractor(
                 paymentMethodMetadata = paymentMethodMetadata,
                 linkInlineHandler = LinkInlineHandler.create(),
                 shouldCreateAutomaticallyLaunchedCardScanFormDataHelper = true,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
             )
             val bankFormInteractor = BankFormInteractor.create(viewModel)
 

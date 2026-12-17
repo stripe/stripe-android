@@ -45,7 +45,6 @@ import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
@@ -711,7 +710,6 @@ internal class InitialPaymentOptionsScreenFactoryTest {
                     sheetActivityStateHolder = sheetActivityStateHolder,
                     tapToAddHelper = FakeTapToAddHelper.noOp(),
                     eventReporter = FakeEventReporter(),
-                    paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
                     autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
                 ),
                 sheetActivityStateHolder = sheetActivityStateHolder,
@@ -746,7 +744,6 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             sheetActivityStateHolder = sheetActivityStateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = FakeEventReporter(),
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
@@ -780,7 +777,6 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             viewModelScope = testScope,
             manageInteractorFactory = manageInteractorFactory,
             updateScreenInteractorFactory = updateScreenInteractorFactory,
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
             sheetActivityStateHolder = sheetActivityStateHolder,
             formScreenFactory = formScreenFactory,
             linkAccountHolder = linkAccountHolder,

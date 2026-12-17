@@ -77,7 +77,6 @@ import com.stripe.android.uicore.elements.FormFieldId
 import com.stripe.android.uicore.forms.FormFieldEntry
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1416,7 +1415,6 @@ internal class PaymentOptionsViewModelTest {
             paymentMethodMetadata = requireNotNull(viewModel.paymentMethodMetadata.value),
             linkInlineHandler = linkInlineHandler,
             shouldCreateAutomaticallyLaunchedCardScanFormDataHelper = false,
-            paymentMethodMessagePromotionsHelper = null
         )
 
         viewModel.selection.test {
@@ -1517,7 +1515,6 @@ internal class PaymentOptionsViewModelTest {
                 }
             },
             customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
             featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
             stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
             addressLauncherEventReporter = FakeAddressLauncherEventReporter(),

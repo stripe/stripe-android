@@ -10,7 +10,6 @@ import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
 import com.stripe.android.uicore.elements.AutocompleteAddressInteractor
 import kotlinx.coroutines.CoroutineScope
@@ -32,7 +31,6 @@ internal class PaymentMethodFormFactory(
         val setAsDefaultMatchesSaveForFutureUse: Boolean,
         val automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper?,
         val tapToAddHelper: TapToAddHelper?,
-        val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
         val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory?,
     )
 
@@ -44,7 +42,6 @@ internal class PaymentMethodFormFactory(
         val setAsDefaultMatchesSaveForFutureUse: Boolean,
         val automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper?,
         val tapToAddHelper: TapToAddHelper?,
-        val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
         val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory?,
     )
 
@@ -66,7 +63,6 @@ internal class PaymentMethodFormFactory(
                     automaticallyLaunchedCardScanFormDataHelper =
                         arguments.automaticallyLaunchedCardScanFormDataHelper,
                     tapToAddHelper = arguments.tapToAddHelper,
-                    paymentMethodMessagePromotionsHelper = arguments.paymentMethodMessagePromotionsHelper,
                     autocompleteAddressInteractorFactory = arguments.autocompleteAddressInteractorFactory,
                 )
             ),
@@ -87,7 +83,6 @@ internal class PaymentMethodFormFactory(
             automaticallyLaunchedCardScanFormDataHelper =
                 arguments.automaticallyLaunchedCardScanFormDataHelper,
             tapToAddHelper = arguments.tapToAddHelper,
-            paymentMethodMessagePromotionsHelper = arguments.paymentMethodMessagePromotionsHelper,
             isNfcScanningAvailable = isNfcScanningAvailable,
             errorReporter = errorReporter,
         )

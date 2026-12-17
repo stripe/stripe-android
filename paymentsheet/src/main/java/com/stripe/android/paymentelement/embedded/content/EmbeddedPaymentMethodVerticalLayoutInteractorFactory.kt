@@ -75,7 +75,6 @@ internal class DefaultEmbeddedPaymentMethodVerticalLayoutInteractorFactory @Inje
                 selectionHolder.setSelection(it)
                 verticalPaymentSelectionHandler.onSelectionComplete()
             },
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
         )
         val savedPaymentMethodMutator = savedPaymentMethodMutatorFactory.create(
             paymentMethodMetadata = paymentMethodMetadata,
