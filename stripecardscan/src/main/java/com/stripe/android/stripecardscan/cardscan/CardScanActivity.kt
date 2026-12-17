@@ -21,7 +21,8 @@ import com.stripe.android.camera.scanui.util.asRect
 import com.stripe.android.camera.scanui.util.setDrawable
 import com.stripe.android.camera.scanui.util.startAnimation
 import com.stripe.android.stripecardscan.R
-import com.stripe.android.stripecardscan.camera.getScanCameraAdapter
+import com.stripe.android.stripecardscan.camera.CardScanCamera
+import com.stripe.android.stripecardscan.camera.DefaultCardScanCamera
 import com.stripe.android.stripecardscan.cardscan.exception.UnknownScanException
 import com.stripe.android.stripecardscan.cardscan.result.MainLoopAggregator
 import com.stripe.android.stripecardscan.cardscan.result.MainLoopState
@@ -68,8 +69,9 @@ sealed class CardScanState(isFinal: Boolean) : ScanState(isFinal) {
 }
 
 internal class CardScanActivity(
+    cameraFactory: CardScanCamera.Factory = CardScanCamera.Factory(::DefaultCardScanCamera),
     private val scanFlowFactory: CardScanFlow.Factory = CardScanFlow.Factory(::DefaultCardScanFlow),
-) : ScanActivity(), SimpleScanStateful<CardScanState> {
+) : ScanActivity(cameraFactory), SimpleScanStateful<CardScanState> {
 
     @Inject
     lateinit var cardScanEventsReporter: CardScanEventsReporter
@@ -101,8 +103,6 @@ internal class CardScanActivity(
     override var scanStatePrevious: CardScanState? = null
 
     override val scanErrorListener: ScanErrorListener = ScanErrorListener()
-
-    override val cameraAdapterBuilder = ::getScanCameraAdapter
 
     /**
      * The listener which handles results from the scan.

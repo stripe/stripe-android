@@ -1,6 +1,5 @@
 package com.stripe.android.stripecardscan.scanui
 
-import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.PointF
 import android.os.Build
@@ -17,11 +16,11 @@ import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.stripe.android.camera.CameraAdapter
-import com.stripe.android.camera.CameraErrorListener
 import com.stripe.android.camera.CameraPermissionCheckingActivity
 import com.stripe.android.camera.CameraPreviewImage
 import com.stripe.android.camera.DefaultCameraErrorListener
 import com.stripe.android.mlcore.impl.InterpreterInitializerImpl
+import com.stripe.android.stripecardscan.camera.CardScanCamera
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -65,21 +64,18 @@ internal interface ScanResultListener {
 }
 
 @Suppress("TooManyFunctions")
-internal abstract class ScanActivity : CameraPermissionCheckingActivity(), CoroutineScope {
+internal abstract class ScanActivity(
+    cameraFactory: CardScanCamera.Factory,
+) : CameraPermissionCheckingActivity(), CoroutineScope {
 
     override val coroutineContext: CoroutineContext = Dispatchers.Main
 
     protected var isFlashlightOn: Boolean = false
         private set
 
-    abstract val cameraAdapterBuilder: (
-        Activity,
-        ViewGroup,
-        Size,
-        CameraErrorListener
-    ) -> CameraAdapter<CameraPreviewImage<Bitmap>>
-
-    internal val cameraAdapter by lazy { buildCameraAdapter(cameraAdapterBuilder) }
+    internal val cameraAdapter by lazy {
+        cameraFactory.create(this, previewFrame, minimumAnalysisResolution, cameraErrorListener)
+    }
     private val cameraErrorListener by lazy {
         DefaultCameraErrorListener(this) { t -> scanFailure(t) }
     }
@@ -277,14 +273,6 @@ internal abstract class ScanActivity : CameraPermissionCheckingActivity(), Corou
     protected open fun setFocus(point: PointF) {
         cameraAdapter.setFocus(point)
     }
-
-    /**
-     * Generate a camera adapter
-     */
-    internal open fun buildCameraAdapter(
-        cameraProvider: (Activity, ViewGroup, Size, CameraErrorListener) -> CameraAdapter<CameraPreviewImage<Bitmap>>
-    ): CameraAdapter<CameraPreviewImage<Bitmap>> =
-        cameraProvider(this, previewFrame, minimumAnalysisResolution, cameraErrorListener)
 
     protected abstract val previewFrame: ViewGroup
 
