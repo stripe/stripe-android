@@ -8,11 +8,9 @@ import com.stripe.android.GooglePayConfig
 import com.stripe.android.LinkDisallowFundingSourceCreationPreview
 import com.stripe.android.SharedPaymentTokenSessionPreview
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
-import com.stripe.android.common.analytics.experiment.DefaultPaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.common.analytics.experiment.FakePreselectLinkExperiment
 import com.stripe.android.common.analytics.experiment.LogFcLiteExperiment
 import com.stripe.android.common.analytics.experiment.LogLinkHoldbackExperiment
-import com.stripe.android.common.analytics.experiment.PaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.common.analytics.experiment.PreselectLinkExperiment
 import com.stripe.android.common.configuration.ConfigurationDefaults
 import com.stripe.android.common.model.PaymentMethodRemovePermission
@@ -56,7 +54,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.Address
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
-import com.stripe.android.model.ElementsSession.ExperimentAssignment
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.LinkDisabledReason
 import com.stripe.android.model.LinkMode
@@ -83,12 +80,9 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.PaymentSheetFixtures.MERCHANT_DISPLAY_NAME
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
-import com.stripe.android.paymentsheet.analytics.EventReporter
-import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.analytics.FakeLoadingEventReporter
 import com.stripe.android.paymentsheet.analytics.FakeLogFcLiteExperiment
 import com.stripe.android.paymentsheet.analytics.FakeLogLinkHoldbackExperiment
-import com.stripe.android.paymentsheet.analytics.FakePaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.paymentsheet.featuredinstitutions.FakeFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.featuredinstitutions.NoOpFeaturedInstitutionsHelper
@@ -104,7 +98,6 @@ import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFacto
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseJsonParser
 import com.stripe.android.paymentsheet.repositories.CustomerRepository
 import com.stripe.android.paymentsheet.repositories.ElementsSessionRepository
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.PaymentSheetLoadingException.PaymentIntentInTerminalState
 import com.stripe.android.paymentsheet.stripebalance.FakeLoadStripeBalanceFinancialAccounts
 import com.stripe.android.paymentsheet.stripebalance.LoadStripeBalanceFinancialAccounts
@@ -123,7 +116,6 @@ import com.stripe.android.utils.FakeElementsSessionRepository
 import com.stripe.android.utils.FakeElementsSessionRepository.Companion.DEFAULT_ELEMENTS_SESSION_CONFIG_ID
 import com.stripe.android.utils.FakeLinkStore
 import com.stripe.android.utils.FakePaymentMethodFilter
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.attestation.IntegrityRequestManager
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestDispatcher
@@ -4717,26 +4709,6 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
-    fun `checkout payment element does not log pmm exposure or fetch messaging`() = runScenario {
-        assertCheckoutDoesNotLoadPaymentMethodMessaging(
-            integrationConfiguration = PaymentElementLoader.Configuration.Embedded(
-                isRowSelectionImmediateAction = false,
-                configuration = EmbeddedPaymentElement.Configuration.Builder("Merchant").build(),
-                paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
-            ),
-        )
-    }
-
-    @Test
-    fun `express checkout element does not log pmm exposure or fetch messaging`() = runScenario {
-        assertCheckoutDoesNotLoadPaymentMethodMessaging(
-            integrationConfiguration = PaymentElementLoader.Configuration.ExpressCheckoutElement(
-                commonConfiguration = PaymentSheet.Configuration("Merchant").asCommonConfiguration(),
-            ),
-        )
-    }
-
-    @Test
     fun `checkout Payment Element metadata uses the Payment Element subtype`() = runScenario {
         val clientAttributionMetadata = loadCheckoutSessionClientAttributionMetadata(
             integrationConfiguration = PaymentElementLoader.Configuration.Embedded(
@@ -4792,84 +4764,6 @@ internal class DefaultPaymentElementLoaderTest {
         return result.paymentMethodMetadata.clientAttributionMetadata
     }
 
-    private suspend fun Scenario.assertCheckoutDoesNotLoadPaymentMethodMessaging(
-        integrationConfiguration: PaymentElementLoader.Configuration,
-    ) {
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val handler = FakePaymentMethodMessagePromotionsExperimentHandler()
-        val response = createCheckoutSessionResponse(canDetachPaymentMethod = true)
-        val experimentsData = ElementsSession.ExperimentsData(
-            arbId = "arb123",
-            experimentAssignments = mapOf(
-                ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS to "treatment"
-            ),
-        )
-        val loader = createPaymentElementLoader(
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler,
-        )
-
-        val state = loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.CheckoutSession(
-                instancesKey = "DefaultPaymentElementLoaderTest",
-                checkoutSessionResponse = response.copy(
-                    elementsSession = requireNotNull(response.elementsSession).copy(experimentsData = experimentsData),
-                ),
-                collectedEmail = null,
-                configuredElements = emptyList(),
-            ),
-            integrationConfiguration = integrationConfiguration,
-            metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
-        ).getOrThrow()
-
-        assertThat(state.paymentMethodMetadata.experimentsData).isEqualTo(experimentsData)
-        helper.calls.ensureAllEventsConsumed()
-        handler.logExposureCalls.ensureAllEventsConsumed()
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
-    @Test
-    fun `logs exposure and fetches messaging for pmm experiment treatment group`() = runScenario {
-        val reporter = FakeEventReporter()
-        val handler = DefaultPaymentMethodMessagePromotionsExperimentHandler(
-            eventReporter = reporter,
-            mode = EventReporter.Mode.Complete
-        )
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val loader = createPaymentElementLoader(
-            elementsSessionRepository = FakeElementsSessionRepository(
-                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
-                error = null,
-                linkSettings = null,
-                experimentsData = ElementsSession.ExperimentsData(
-                    arbId = "arb123",
-                    experimentAssignments = mapOf(
-                        ElementsSession.ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS to
-                            "treatment"
-                    )
-                )
-            ),
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler
-        )
-        loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
-                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
-            ),
-            paymentSheetConfiguration = PaymentSheet.Configuration("Some Name"),
-            metadata = PaymentElementLoader.Metadata(
-                initializedViaCompose = false,
-            )
-        )
-
-        assertThat(helper.calls.awaitItem()).isNotNull()
-        val exposure = reporter.experimentExposureCalls.awaitItem()
-        assertThat(exposure.experiment.group).isEqualTo("treatment")
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
     @Test
     fun `starts fetching featured institutions with the loaded payment method metadata`() = runScenario {
         val featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper()
@@ -4888,82 +4782,6 @@ internal class DefaultPaymentElementLoaderTest {
         ).getOrThrow()
 
         assertThat(featuredInstitutionsHelper.fetchCalls.awaitItem()).isEqualTo(state.paymentMethodMetadata)
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
-    @Test
-    fun `logs exposure does not fetch messaging for pmm experiment control group`() = runScenario {
-        val reporter = FakeEventReporter()
-        val handler = DefaultPaymentMethodMessagePromotionsExperimentHandler(
-            eventReporter = reporter,
-            mode = EventReporter.Mode.Complete
-        )
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val loader = createPaymentElementLoader(
-            elementsSessionRepository = FakeElementsSessionRepository(
-                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
-                error = null,
-                linkSettings = null,
-                experimentsData = ElementsSession.ExperimentsData(
-                    arbId = "arb123",
-                    experimentAssignments = mapOf(
-                        ElementsSession.ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS to
-                            "control"
-                    )
-                )
-            ),
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler
-        )
-        loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
-                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
-            ),
-            paymentSheetConfiguration = PaymentSheet.Configuration("Some Name"),
-            metadata = PaymentElementLoader.Metadata(
-                initializedViaCompose = false,
-            )
-        )
-        helper.calls.expectNoEvents()
-        val exposure = reporter.experimentExposureCalls.awaitItem()
-        assertThat(exposure.experiment.group).isEqualTo("control")
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
-    @Test
-    fun `does not log exposure or fetch messaging if not assigned to pmm experiment`() = runScenario {
-        val reporter = FakeEventReporter()
-        val handler = DefaultPaymentMethodMessagePromotionsExperimentHandler(
-            eventReporter = reporter,
-            mode = EventReporter.Mode.Complete
-        )
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val loader = createPaymentElementLoader(
-            elementsSessionRepository = FakeElementsSessionRepository(
-                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
-                error = null,
-                linkSettings = null,
-                experimentsData = ElementsSession.ExperimentsData(
-                    arbId = "arb123",
-                    experimentAssignments = mapOf()
-                )
-            ),
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler
-        )
-        loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
-                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
-            ),
-            paymentSheetConfiguration = PaymentSheet.Configuration("Some Name"),
-            metadata = PaymentElementLoader.Metadata(
-                initializedViaCompose = false,
-            )
-        )
-        helper.calls.expectNoEvents()
-        reporter.experimentExposureCalls.expectNoEvents()
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
     }
@@ -5766,12 +5584,8 @@ internal class DefaultPaymentElementLoaderTest {
                 AnalyticsMetadata(emptyMap())
             },
         paymentMethodFilter: PaymentMethodFilter = FakePaymentMethodFilter.noOp(),
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper =
-            FakePaymentMethodMessagePromotionsHelper(),
         featuredInstitutionsHelper: FeaturedInstitutionsHelper = NoOpFeaturedInstitutionsHelper(),
         durationProvider: FakeDurationProvider = FakeDurationProvider(),
-        paymentMethodMessageExperimentHandler: PaymentMethodMessagePromotionsExperimentHandler =
-            FakePaymentMethodMessagePromotionsExperimentHandler(),
         preselectLinkExperiment: PreselectLinkExperiment = this.preselectLinkExperiment,
         createLinkState: CreateLinkState? = null,
         loadStripeBalanceFinancialAccounts: LoadStripeBalanceFinancialAccounts =
@@ -5833,11 +5647,9 @@ internal class DefaultPaymentElementLoaderTest {
             checkoutSessionLoader = CheckoutSessionLoader(),
             elementsSessionLoader = elementsSessionLoader,
             createCustomerMetadata = CreateCustomerMetadata(errorReporter),
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutionsHelper = featuredInstitutionsHelper,
             tapToAddAvailabilityFactory = tapToAddAvailabilityFactory,
             durationProvider = durationProvider,
-            paymentMethodMessagePromotionsExperimentHandler = paymentMethodMessageExperimentHandler,
             preselectLinkExperiment = preselectLinkExperiment,
             loadStripeBalanceFinancialAccounts = loadStripeBalanceFinancialAccounts,
         )

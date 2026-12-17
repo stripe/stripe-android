@@ -235,7 +235,7 @@ private fun PaymentMethodMessagePromotionsHelper.reportPromotionDisplayedInterna
 internal interface PaymentMethodMessagePromotionsHelperModule {
     @Binds
     fun bindsPromotionsHelper(
-        impl: DefaultPaymentMethodMessagePromotionsHelper
+        impl: NoOpPromotionsHelper
     ): PaymentMethodMessagePromotionsHelper
 }
 

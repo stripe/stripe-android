@@ -8,7 +8,6 @@ import com.stripe.android.GooglePayConfig
 import com.stripe.android.SharedPaymentTokenSessionPreview
 import com.stripe.android.common.analytics.experiment.LogFcLiteExperiment
 import com.stripe.android.common.analytics.experiment.LogLinkHoldbackExperiment
-import com.stripe.android.common.analytics.experiment.PaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.common.analytics.experiment.PreselectLinkExperiment
 import com.stripe.android.common.coroutines.runCatching
 import com.stripe.android.common.model.CommonConfiguration
@@ -35,7 +34,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.logUnavailableLink
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailablePaymentMethods
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
-import com.stripe.android.model.ElementsSession.ExperimentAssignment
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
@@ -57,7 +55,6 @@ import com.stripe.android.paymentsheet.model.SetupIntentClientSecret
 import com.stripe.android.paymentsheet.model.validate
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CustomerRepository
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.stripebalance.LoadStripeBalanceFinancialAccounts
 import com.stripe.android.paymentsheet.stripebalance.StripeBalanceFinancialAccounts
 import com.stripe.android.ui.core.elements.ExternalPaymentMethodSpec
@@ -297,11 +294,9 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     private val checkoutSessionLoader: CheckoutSessionLoader,
     private val elementsSessionLoader: ElementsSessionLoader,
     private val createCustomerMetadata: CreateCustomerMetadata,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val featuredInstitutionsHelper: FeaturedInstitutionsHelper,
     private val tapToAddAvailabilityFactory: TapToAddAvailabilityFactory,
     private val durationProvider: DurationProvider,
-    private val paymentMethodMessagePromotionsExperimentHandler: PaymentMethodMessagePromotionsExperimentHandler,
     private val preselectLinkExperiment: PreselectLinkExperiment,
     private val loadStripeBalanceFinancialAccounts: LoadStripeBalanceFinancialAccounts,
 ) : PaymentElementLoader {
@@ -383,12 +378,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         // a few seconds.
         if (elementsSession.shouldWarmUpIntegrity()) {
             launch { integrityRequestManager.prepare() }
-        }
-
-        val isPaymentMethodMessagingEnabled =
-            initializationMode !is PaymentElementLoader.InitializationMode.CheckoutSession
-        if (isPaymentMethodMessagingEnabled) {
-            fetchPaymentMethodMessaging(elementsSession, apiConfiguration)
         }
 
         val isGooglePayReady = isGooglePayReady(
@@ -536,10 +525,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             elementsSession = elementsSession,
             state = state
         )
-
-        if (isPaymentMethodMessagingEnabled) {
-            logPaymentMethodMessagingExposure(pmMetadata)
-        }
 
         reportSuccessfulLoad(
             elementsSession = elementsSession,
@@ -1003,23 +988,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
                     "error \"${unavailableCustomPaymentMethod.error}\"!"
             )
         }
-    }
-
-    private fun fetchPaymentMethodMessaging(
-        elementsSession: ElementsSession,
-        apiConfiguration: ApiConfiguration.State,
-    ) {
-        val variant = elementsSession.experimentsData?.experimentAssignments[
-            ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS
-        ] ?: return
-
-        if (variant == "treatment") {
-            paymentMethodMessagePromotionsHelper.fetchPromotionsAsync(elementsSession.stripeIntent, apiConfiguration)
-        }
-    }
-
-    private fun logPaymentMethodMessagingExposure(metadata: PaymentMethodMetadata) {
-        paymentMethodMessagePromotionsExperimentHandler.logExposure(metadata)
     }
 }
 
