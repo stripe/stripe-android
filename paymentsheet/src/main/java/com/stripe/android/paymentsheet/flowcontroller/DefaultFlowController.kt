@@ -2,6 +2,7 @@ package com.stripe.android.paymentsheet.flowcontroller
 
 import android.app.Activity
 import android.content.Context
+import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.ActivityResultLauncher
@@ -17,8 +18,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.lifecycleScope
 import com.stripe.android.common.configuration.ConfigurationDefaults
 import com.stripe.android.common.exception.stripeErrorMessage
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.injection.ENABLE_LOGGING
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.LinkActivityResult
 import com.stripe.android.link.LinkActivityResult.Canceled.Reason
@@ -43,6 +46,18 @@ import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.intent.DeferredIntentConfirmationType
 import com.stripe.android.paymentelement.confirmation.intent.DeferredIntentConfirmationTypeKey
 import com.stripe.android.paymentelement.confirmation.toConfirmationOption
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsPolicy
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetBehavior
+import com.stripe.android.paymentelement.embedded.SheetConfirmationPolicy
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
+import com.stripe.android.paymentelement.embedded.linkAccountInfoOrNull
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
 import com.stripe.android.payments.paymentlauncher.PaymentResult
@@ -112,6 +127,8 @@ internal class DefaultFlowController @Inject internal constructor(
 ) : PaymentSheet.FlowController {
     private val paymentOptionActivityLauncher: ActivityResultLauncher<PaymentOptionContract.Args>
 
+    private val sheetActivityLauncher: ActivityResultLauncher<EmbeddedActivityArgs>
+
     /**
      * [FlowControllerComponent] is hold to inject into [Activity]s and created
      * after [DefaultFlowController].
@@ -139,6 +156,11 @@ internal class DefaultFlowController @Inject internal constructor(
             ::onPaymentOptionResult
         )
 
+        sheetActivityLauncher = activityResultCaller.registerForActivityResult(
+            EmbeddedSheetContract,
+            ::onSheetActivityResult
+        )
+
         flowControllerLinkLauncher.register(
             key = FLOW_CONTROLLER_LINK_LAUNCHER,
             activityResultRegistry = activityResultRegistryOwner.activityResultRegistry,
@@ -155,6 +177,7 @@ internal class DefaultFlowController @Inject internal constructor(
             object : DefaultLifecycleObserver {
                 override fun onDestroy(owner: LifecycleOwner) {
                     paymentOptionActivityLauncher.unregister()
+                    sheetActivityLauncher.unregister()
                     walletsButtonLinkLauncher.unregister()
                     flowControllerLinkLauncher.unregister()
                     PaymentElementCallbackReferences.remove(paymentElementCallbackIdentifier)
@@ -304,7 +327,26 @@ internal class DefaultFlowController @Inject internal constructor(
         state: State,
         paymentSelection: PaymentSelection?
     ) {
-        val args = PaymentOptionContract.Args(
+        val options = ActivityOptionsCompat.makeCustomAnimation(
+            viewModel.getApplication(),
+            AnimationConstants.FADE_IN,
+            AnimationConstants.FADE_OUT,
+        )
+
+        try {
+            if (FeatureFlags.paymentSheetUsesSheetActivity.isEnabled) {
+                sheetActivityLauncher.launch(createSheetActivityArgs(state, paymentSelection), options)
+            } else {
+                paymentOptionActivityLauncher.launch(createPaymentOptionArgs(state, paymentSelection), options)
+            }
+        } catch (e: IllegalStateException) {
+            val message = "The host activity is not in a valid state (${lifecycleOwner.lifecycle.currentState})."
+            paymentResultCallback.onPaymentSheetResult(PaymentSheetResult.Failed(IllegalStateException(message, e)))
+        }
+    }
+
+    private fun createPaymentOptionArgs(state: State, paymentSelection: PaymentSelection?): PaymentOptionContract.Args {
+        return PaymentOptionContract.Args(
             state = state.paymentSheetState.copy(paymentSelection = paymentSelection),
             configuration = state.config,
             enableLogging = enableLogging,
@@ -315,19 +357,31 @@ internal class DefaultFlowController @Inject internal constructor(
             promotions = paymentMethodMessagePromotionsHelper.getPromotions(),
             featuredInstitutions = featuredInstitutionsHelper.featuredInstitutions?.publishedInstitutions,
         )
+    }
 
-        val options = ActivityOptionsCompat.makeCustomAnimation(
-            viewModel.getApplication(),
-            AnimationConstants.FADE_IN,
-            AnimationConstants.FADE_OUT,
+    private fun createSheetActivityArgs(state: State, paymentSelection: PaymentSelection?): EmbeddedActivityArgs {
+        return EmbeddedActivityArgs(
+            productUsage = productUsage,
+            paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
+            statusBarColor = viewModel.statusBarColor,
+            sheetAction = SheetAction.Continue,
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+            sheetBehavior = SheetBehavior(
+                analytics = SheetAnalyticsPolicy(SheetAnalyticsSession.HostOwned),
+                confirmation = SheetConfirmationPolicy(allowsManualConfirmation = false),
+            ),
+            source = SheetSource.Loaded(
+                metadata = state.paymentSheetState.paymentMethodMetadata,
+                configuration = state.config.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = paymentSelection,
+                    previousNewSelections = Bundle(),
+                    customerState = state.paymentSheetState.customer,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                    promotions = paymentMethodMessagePromotionsHelper.getPromotions().orEmpty(),
+                ),
+            ),
         )
-
-        try {
-            paymentOptionActivityLauncher.launch(args, options)
-        } catch (e: IllegalStateException) {
-            val message = "The host activity is not in a valid state (${lifecycleOwner.lifecycle.currentState})."
-            paymentResultCallback.onPaymentSheetResult(PaymentSheetResult.Failed(IllegalStateException(message, e)))
-        }
     }
 
     fun onLinkResultFromFlowController(result: LinkActivityResult) {
@@ -575,6 +629,24 @@ internal class DefaultFlowController @Inject internal constructor(
                 viewModel.paymentSelection = result?.paymentSelection
                 onPaymentSelection(canceled = true)
             }
+        }
+    }
+
+    private fun onSheetActivityResult(result: EmbeddedActivityResult) {
+        result.linkAccountInfoOrNull?.let(linkAccountHolder::set)
+        when (result) {
+            is EmbeddedActivityResult.SelectionReturned -> {
+                viewModel.state = viewModel.state?.copyPaymentSheetState(customer = result.synced.customerState)
+                viewModel.paymentSelection = result.selection?.also { it.hasAcknowledgedSepaMandate = true }
+                onPaymentSelection(canceled = false)
+            }
+            is EmbeddedActivityResult.Cancelled -> {
+                viewModel.state = viewModel.state?.copyPaymentSheetState(customer = result.synced.customerState)
+                onPaymentSelection(canceled = true)
+            }
+            is EmbeddedActivityResult.Error,
+            is EmbeddedActivityResult.Confirmed,
+            is EmbeddedActivityResult.ManageClosed -> onPaymentSelection(canceled = true)
         }
     }
 

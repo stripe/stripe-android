@@ -13,6 +13,7 @@ import com.stripe.android.PaymentConfiguration
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentsheet.flowcontroller.DefaultFlowController
 import com.stripe.android.paymentsheet.flowcontroller.FlowControllerViewModel
 import com.stripe.android.testing.CoroutineTestRule
@@ -43,11 +44,18 @@ internal class FlowControllerTest {
     @Test
     fun `launch uses the owner's stored identifier`(
         @TestParameter construction: Construction,
+        @TestParameter usesSheetActivity: Boolean,
     ) = runScenario(construction, savedState = null) {
+        sheetActivityFlagRule.setEnabled(usesSheetActivity)
         flowController.presentPaymentOptions()
 
-        val args = requireNotNull(PaymentOptionContract.Args.fromIntent(shadowOf(activity).nextStartedActivity))
-        assertThat(args.paymentElementCallbackIdentifier).isEqualTo(callbackIdentifier)
+        val intent = shadowOf(activity).nextStartedActivity
+        val launchedIdentifier = if (usesSheetActivity) {
+            requireNotNull(EmbeddedActivityArgs.fromIntent(intent)).paymentElementCallbackIdentifier
+        } else {
+            requireNotNull(PaymentOptionContract.Args.fromIntent(intent)).paymentElementCallbackIdentifier
+        }
+        assertThat(launchedIdentifier).isEqualTo(callbackIdentifier)
     }
 
     @Test

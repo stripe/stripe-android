@@ -2,6 +2,8 @@ package com.stripe.android.paymentsheet.flowcontroller
 
 import android.app.Application
 import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.ActivityResultLauncher
 import androidx.lifecycle.Lifecycle
@@ -20,6 +22,7 @@ import com.stripe.android.common.configuration.ConfigurationDefaults
 import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.strings.resolvableString
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.LinkActivityResult
@@ -69,6 +72,14 @@ import com.stripe.android.paymentelement.confirmation.intent.DeferredIntentConfi
 import com.stripe.android.paymentelement.confirmation.intent.InvalidDeferredIntentUsageException
 import com.stripe.android.paymentelement.confirmation.link.LinkConfirmationOption
 import com.stripe.android.paymentelement.confirmation.linkinline.LinkInlineSignupConfirmationOption
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetSource
+import com.stripe.android.paymentelement.embedded.SheetSyncedState
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.paymentlauncher.PaymentResult
 import com.stripe.android.paymentsheet.LinkHandler
@@ -100,6 +111,7 @@ import com.stripe.android.paymentsheet.state.PaymentSheetState
 import com.stripe.android.paymentsheet.utils.ViewModelStoreTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.uicore.image.DefaultStripeImageLoader
 import com.stripe.android.utils.FakeLinkComponent
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
@@ -152,6 +164,11 @@ internal class DefaultFlowControllerTest {
     private val paymentOptionActivityLauncher =
         mock<ActivityResultLauncher<PaymentOptionContract.Args>>()
 
+    private val sheetActivityLauncher = mock<ActivityResultLauncher<EmbeddedActivityArgs>>()
+
+    @get:Rule
+    val sheetActivityFlagRule = FeatureFlagTestRule(FeatureFlags.paymentSheetUsesSheetActivity, false)
+
     private val flowControllerLinkPaymentLauncher = mock<LinkPaymentLauncher>()
     private val walletsButtonLinkPaymentLauncher = mock<LinkPaymentLauncher>()
 
@@ -186,6 +203,10 @@ internal class DefaultFlowControllerTest {
                 any()
             )
         ).thenReturn(paymentOptionActivityLauncher)
+
+        whenever(
+            activityResultCaller.registerForActivityResult(eq(EmbeddedSheetContract), any())
+        ).thenReturn(sheetActivityLauncher)
 
         lifecycleOwner.currentState = Lifecycle.State.RESUMED
     }
@@ -584,6 +605,145 @@ internal class DefaultFlowControllerTest {
         )
 
         verify(paymentOptionActivityLauncher).launch(eq(expectedArgs), anyOrNull())
+    }
+
+    @Test
+    fun `sheet activity launches with loaded state and host configuration`() = runSheetActivityScenario {
+        viewModel.paymentSelection = PaymentSelection.GooglePay
+
+        flowController.presentPaymentOptions()
+
+        val args = argumentCaptor<EmbeddedActivityArgs>()
+        verify(sheetActivityLauncher).launch(args.capture(), anyOrNull())
+        verifyNoInteractions(paymentOptionActivityLauncher)
+        assertThat(args.firstValue.productUsage).isEqualTo(PRODUCT_USAGE)
+        assertThat(args.firstValue.paymentElementCallbackIdentifier).isEqualTo(FLOW_CONTROLLER_CALLBACK_TEST_IDENTIFIER)
+        assertThat(args.firstValue.statusBarColor).isEqualTo(viewModel.statusBarColor)
+        assertThat(args.firstValue.sheetAction).isEqualTo(SheetAction.Continue)
+        assertThat(args.firstValue.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
+        assertThat(args.firstValue.sheetBehavior.analytics.session).isEqualTo(SheetAnalyticsSession.HostOwned)
+        assertThat(args.firstValue.sheetBehavior.confirmation.allowsManualConfirmation).isFalse()
+        val source = args.firstValue.source as SheetSource.Loaded
+        assertThat(source.metadata).isEqualTo(viewModel.state?.paymentSheetState?.paymentMethodMetadata)
+        assertThat(source.configuration).isEqualTo(viewModel.state?.config?.asCommonConfiguration())
+        assertThat(source.initialState.selection).isEqualTo(PaymentSelection.GooglePay)
+        assertThat(source.initialState.customerState).isEqualTo(viewModel.state?.paymentSheetState?.customer)
+        assertThat(source.initialState.linkAccountInfo).isEqualTo(linkAccountHolder.linkAccountInfo.value)
+        assertThat(source.initialState.previousNewSelections.isEmpty).isTrue()
+        assertThat(source.initialState.promotions).containsExactly(KLARNA_PROMOTION)
+    }
+
+    @Test
+    fun `sheet result returns selection and synchronizes customer and Link state`() = runSheetActivityScenario {
+        val selection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+        val customer = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
+        )
+        val linkInfo = LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT)
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = selection,
+                synced = SheetSyncedState(customer, linkInfo, Bundle()),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.paymentSelection).isEqualTo(selection)
+        assertThat(selection.hasAcknowledgedSepaMandate).isTrue()
+        assertThat(viewModel.state?.paymentSheetState?.customer).isEqualTo(customer)
+        assertThat(linkAccountHolder.linkAccountInfo.value).isEqualTo(linkInfo)
+        verify(paymentOptionResultCallback).onPaymentOptionResult(
+            argWhere { !it.didCancel && it.paymentOption != null }
+        )
+    }
+
+    @Test
+    fun `sheet cancellation synchronizes state and preserves selection`() = runSheetActivityScenario {
+        viewModel.paymentSelection = PaymentSelection.GooglePay
+        val linkInfo = LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT)
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.Cancelled(
+                synced = SheetSyncedState(null, linkInfo, Bundle()),
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.paymentSelection).isEqualTo(PaymentSelection.GooglePay)
+        assertThat(viewModel.state?.paymentSheetState?.customer).isNull()
+        assertThat(linkAccountHolder.linkAccountInfo.value).isEqualTo(linkInfo)
+        verify(paymentOptionResultCallback).onPaymentOptionResult(argWhere { it.didCancel && it.paymentOption != null })
+    }
+
+    @Test
+    fun `sheet error reports cancellation`() = runSheetActivityScenario {
+        callback.onActivityResult(
+            EmbeddedActivityResult.Error(IllegalStateException("Failed"), EmbeddedLaunchMode.PaymentOptions)
+        )
+
+        verify(paymentOptionResultCallback).onPaymentOptionResult(argWhere { it.didCancel })
+    }
+
+    @Test
+    fun `sheet launcher is unregistered when owner is destroyed`() {
+        createFlowController()
+
+        lifecycleOwner.currentState = Lifecycle.State.DESTROYED
+
+        verify(sheetActivityLauncher).unregister()
+        verify(paymentOptionActivityLauncher).unregister()
+    }
+
+    @Test
+    fun `sheet launch from invalid host reports failure`() = runSheetActivityScenario {
+        whenever(sheetActivityLauncher.launch(any(), anyOrNull())).thenThrow(IllegalStateException("Boom"))
+
+        flowController.presentPaymentOptions()
+
+        val result = argumentCaptor<PaymentSheetResult.Failed>()
+        verify(paymentResultCallback).onPaymentSheetResult(result.capture())
+        assertThat(result.firstValue.error).hasMessageThat().startsWith("The host activity is not in a valid state")
+    }
+
+    @Test
+    fun `sheet returning no selection clears the previous selection`() = runSheetActivityScenario {
+        viewModel.paymentSelection = PaymentSelection.GooglePay
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = null,
+                synced = SheetSyncedState(null, LinkAccountUpdate.Value(null), Bundle()),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.paymentSelection).isNull()
+        verify(paymentOptionResultCallback).onPaymentOptionResult(
+            argWhere { !it.didCancel && it.paymentOption == null }
+        )
+    }
+
+    private fun runSheetActivityScenario(block: suspend SheetActivityScenario.() -> Unit) = runTest {
+        sheetActivityFlagRule.setEnabled(true)
+        val viewModel = createViewModel()
+        val flowController = createFlowController(viewModel = viewModel, linkState = null)
+        flowController.configureExpectingSuccess()
+        SheetActivityScenario(viewModel, flowController, sheetResultCallback()).block()
+    }
+
+    private class SheetActivityScenario(
+        val viewModel: FlowControllerViewModel,
+        val flowController: DefaultFlowController,
+        val callback: ActivityResultCallback<EmbeddedActivityResult>,
+    )
+
+    private fun sheetResultCallback(): ActivityResultCallback<EmbeddedActivityResult> {
+        val callback = argumentCaptor<ActivityResultCallback<EmbeddedActivityResult>>()
+        verify(activityResultCaller).registerForActivityResult(eq(EmbeddedSheetContract), callback.capture())
+        return callback.firstValue
     }
 
     @Test
