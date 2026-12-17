@@ -61,6 +61,32 @@ internal class PaymentMethodIconTest {
     }
 
     @Test
+    fun `tints the icon when it requires tinting`(@TestParameter type: ImageType) {
+        val image = type.image()
+        assertDisplaysImage(
+            expected = image,
+            icon = image,
+            placeholder = null,
+            iconRequiresTinting = true,
+            placeholderRequiresTinting = false,
+            expectedIsTinted = true,
+        )
+    }
+
+    @Test
+    fun `tints a remote placeholder when the placeholder requires tinting`() {
+        val placeholder = ImageType.Url.image()
+        assertDisplaysImage(
+            expected = placeholder,
+            icon = UrlImage("missing"),
+            placeholder = placeholder,
+            iconRequiresTinting = false,
+            placeholderRequiresTinting = true,
+            expectedIsTinted = true,
+        )
+    }
+
+    @Test
     fun `tints the placeholder when only the placeholder requires tinting`() {
         val placeholder = ImageType.Identifier.image()
         assertDisplaysImage(

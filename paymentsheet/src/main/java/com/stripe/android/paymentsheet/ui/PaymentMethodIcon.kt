@@ -86,6 +86,7 @@ private fun IconFromImage(
                 imageLoader = imageLoader,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
+                colorFilter = colorFilter,
                 alignment = alignment,
                 modifier = modifier,
                 disableAnimations = true,
