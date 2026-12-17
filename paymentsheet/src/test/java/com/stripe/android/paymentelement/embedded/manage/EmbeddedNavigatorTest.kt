@@ -78,6 +78,58 @@ internal class EmbeddedNavigatorTest {
         .around(coroutineScopeCleanupRule)
 
     @Test
+    fun `reset closes displaced screens once and back returns to the fresh root`() = runTest {
+        val rootInteractor = FakeManageScreenInteractor()
+        val freshInteractor = FakeManageScreenInteractor()
+        val confirmInteractor = FakeUpdatePaymentMethodInteractor()
+        val scope = coroutineScopeCleanupRule.track(CoroutineScope(Job() + UnconfinedTestDispatcher(testScheduler)))
+        val reporter = FakeEventReporter()
+        val navigator = EmbeddedNavigator(
+            coroutineScope = scope,
+            initialScreen = EmbeddedNavigator.Screen.ManageAll(rootInteractor),
+            eventReporter = reporter,
+        )
+        reporter.showManageSavedPaymentMethods.awaitItem()
+        val freshRoot = EmbeddedNavigator.Screen.ManageAll(freshInteractor)
+
+        navigator.resetTo(listOf(freshRoot, EmbeddedNavigator.Screen.ManageUpdate(confirmInteractor)))
+        rootInteractor.closeCalls.awaitItem()
+        reporter.showEditablePaymentOptionCalls.awaitItem()
+        navigator.performAction(EmbeddedNavigator.Action.Back)
+        confirmInteractor.closeCalls.awaitItem()
+        reporter.hideEditablePaymentOptionCalls.awaitItem()
+        assertThat(navigator.screen.value).isSameInstanceAs(freshRoot)
+        scope.cancel()
+        freshInteractor.closeCalls.awaitItem()
+        rootInteractor.validate()
+        freshInteractor.validate()
+        confirmInteractor.closeCalls.ensureAllEventsConsumed()
+        reporter.validate()
+    }
+
+    @Test
+    fun `reset during a delayed transition closes unused screens without reporting them`() = runTest {
+        val reporter = FakeEventReporter()
+        val unusedInteractor = FakeUpdatePaymentMethodInteractor()
+        val navigator = EmbeddedNavigator(
+            coroutineScope = this,
+            initialScreen = EmbeddedNavigator.Screen.ManageAll(FakeManageScreenInteractor()),
+            eventReporter = reporter,
+        )
+        reporter.showManageSavedPaymentMethods.awaitItem()
+        val pending = EmbeddedNavigator.Screen.ManageAll(FakeManageScreenInteractor())
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(pending))
+        reporter.showManageSavedPaymentMethods.awaitItem()
+
+        navigator.resetTo(listOf(EmbeddedNavigator.Screen.ManageUpdate(unusedInteractor)))
+
+        unusedInteractor.closeCalls.awaitItem()
+        assertThat(navigator.isTransitioning).isTrue()
+        unusedInteractor.closeCalls.ensureAllEventsConsumed()
+        reporter.validate()
+    }
+
+    @Test
     fun `initial state is correct`() = testScenario {
         assertThat(navigator.canGoBack).isFalse()
         assertThat(navigator.screen.value).isEqualTo(initialScreen)

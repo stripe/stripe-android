@@ -131,6 +131,18 @@ internal class EmbeddedNavigator private constructor(
         }
     }
 
+    fun resetTo(screens: List<Screen>) {
+        require(screens.isNotEmpty())
+        if (isTransitioning) {
+            screens.forEach { (it as? Closeable)?.close() }
+            return
+        }
+        val previousScreen = screen.value
+        navigationHandler.resetTo(screens)
+        onScreenHidden(previousScreen)
+        onScreenShown(screen.value)
+    }
+
     private fun onScreenShown(screen: Screen) {
         when (screen) {
             is Screen.ManageAll -> eventReporter.onShowManageSavedPaymentMethods()

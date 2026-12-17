@@ -92,6 +92,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     private val linkAccountHolder: LinkAccountHolder,
     private val launchMode: EmbeddedLaunchMode,
     private val embeddedNavigatorProvider: Provider<EmbeddedNavigator>,
+    private val initialPaymentOptionsScreenFactoryProvider: Provider<InitialPaymentOptionsScreenFactory>,
     private val savedPaymentMethodConfirmScreenFactoryProvider: Provider<SavedPaymentMethodConfirmScreenFactory>,
 ) : SheetActivityStateHolder {
     private val _state = MutableStateFlow(
@@ -127,21 +128,32 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                         val screen = savedPaymentMethodConfirmScreenFactoryProvider.get().create(
                             selection = result.paymentSelection,
                         )
-                        embeddedNavigatorProvider.get().performAction(
-                            EmbeddedNavigator.Action.ReplaceCurrentScreen(screen)
-                        )
+                        if (resetsPaymentOptionsAfterTapToAdd) {
+                            resetPaymentOptions(listOf(screen))
+                        } else {
+                            embeddedNavigatorProvider.get().performAction(
+                                EmbeddedNavigator.Action.ReplaceCurrentScreen(screen)
+                            )
+                        }
                         null
                     }
-                    is TapToAddNextStep.ShowSavedPaymentMethods -> EmbeddedActivityResult.SelectionReturned(
-                        selection = result.paymentSelection,
-                        synced = SheetSyncedState(
-                            customerState = customerStateHolder.customer.value,
-                            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                            previousNewSelections = selectionHolder.previousNewSelections,
-                        ),
-                        checkoutSessionResponse = null,
-                        launchMode = launchMode,
-                    )
+                    is TapToAddNextStep.ShowSavedPaymentMethods -> {
+                        if (resetsPaymentOptionsAfterTapToAdd) {
+                            resetPaymentOptions(emptyList())
+                            null
+                        } else {
+                            EmbeddedActivityResult.SelectionReturned(
+                                selection = result.paymentSelection,
+                                synced = SheetSyncedState(
+                                    customerState = customerStateHolder.customer.value,
+                                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                                    previousNewSelections = selectionHolder.previousNewSelections,
+                                ),
+                                checkoutSessionResponse = null,
+                                launchMode = launchMode,
+                            )
+                        }
+                    }
                     TapToAddNextStep.Complete -> EmbeddedActivityResult.Confirmed(
                         synced = SheetSyncedState(
                             customerState = customerStateHolder.customer.value,
@@ -194,6 +206,14 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                 }
             }
         }
+    }
+
+    private val resetsPaymentOptionsAfterTapToAdd: Boolean
+        get() = launchMode == EmbeddedLaunchMode.PaymentOptions && sheetAction == SheetAction.Confirm
+
+    private fun resetPaymentOptions(additionalScreens: List<EmbeddedNavigator.Screen>) {
+        val screens = initialPaymentOptionsScreenFactoryProvider.get().createInitialScreen(allowDirectForm = false)
+        embeddedNavigatorProvider.get().resetTo(screens + additionalScreens)
     }
 
     override fun setResult(result: EmbeddedActivityResult) {

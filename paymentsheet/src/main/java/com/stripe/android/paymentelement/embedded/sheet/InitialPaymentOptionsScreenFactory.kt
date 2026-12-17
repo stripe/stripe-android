@@ -76,17 +76,17 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     private val walletsInteractor: PaymentOptionsWalletsInteractor,
     private val linkAccountHolder: LinkAccountHolder,
 ) {
-    fun createInitialScreen(): List<EmbeddedNavigator.Screen> {
+    fun createInitialScreen(allowDirectForm: Boolean = true): List<EmbeddedNavigator.Screen> {
         return when (paymentMethodMetadata.paymentMethodOrientation()) {
-            PaymentMethodOrientation.Vertical -> createVerticalInitialScreens()
+            PaymentMethodOrientation.Vertical -> createVerticalInitialScreens(allowDirectForm)
             PaymentMethodOrientation.Horizontal -> createHorizontalInitialScreens()
         }
     }
 
-    private fun createVerticalInitialScreens(): List<EmbeddedNavigator.Screen> {
+    private fun createVerticalInitialScreens(allowDirectForm: Boolean): List<EmbeddedNavigator.Screen> {
         val canOpenDirectForm = launchMode is EmbeddedLaunchMode.PaymentOptions ||
             selectionHolder.selection.value == null
-        if (walletsInteractor.canShowDirectForm && canOpenDirectForm) {
+        if (allowDirectForm && walletsInteractor.canShowDirectForm && canOpenDirectForm) {
             val paymentMethodCode = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes.single()
             return listOf(formScreenFactory.createFormScreen(paymentMethodCode))
         }

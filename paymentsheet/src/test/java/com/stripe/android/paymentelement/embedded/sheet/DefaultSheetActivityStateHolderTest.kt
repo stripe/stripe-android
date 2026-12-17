@@ -832,7 +832,7 @@ internal class DefaultSheetActivityStateHolderTest {
     }
 
     @Test
-    fun `TapToAddResult confirm saved payment method preserves previous screen and closes replaced form`() {
+    fun `PaymentOptions Continue TapToAdd confirmation preserves previous screen and closes replaced form`() {
         val tapToAddHelper = FakeTapToAddHelper()
         val confirmInteractor = FakeSavedPaymentMethodConfirmInteractor()
         val interactorFactory = RecordingSavedPaymentMethodConfirmInteractorFactory(confirmInteractor)
@@ -843,6 +843,7 @@ internal class DefaultSheetActivityStateHolderTest {
         closeFormInteractorRule.track(formInteractor)
         val formScreen = createFormScreen(formInteractor)
         testScenario(
+            sheetAction = SheetAction.Continue,
             tapToAddHelper = tapToAddHelper,
             launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialBackStack = listOf(paymentOptionsScreen, formScreen),
@@ -943,6 +944,7 @@ internal class DefaultSheetActivityStateHolderTest {
         )
         lateinit var screenFactory: SavedPaymentMethodConfirmScreenFactory
         val stateHolder = DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
             sheetBehavior = behavior,
             linkConfigurationCoordinator = linkCoordinator,
             paymentMethodMetadata = paymentMethodMetadata,

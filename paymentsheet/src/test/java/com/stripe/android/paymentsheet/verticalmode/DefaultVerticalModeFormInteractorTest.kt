@@ -367,6 +367,7 @@ internal class DefaultVerticalModeFormInteractorTest {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
         selectionHolder.setSelection(paymentSelection)
         val stateHolder = DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
             sheetBehavior = SheetBehaviorTestFactory.embedded(),
             linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,

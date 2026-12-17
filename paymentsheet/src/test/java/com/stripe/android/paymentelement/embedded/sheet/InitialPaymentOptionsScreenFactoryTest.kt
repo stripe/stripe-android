@@ -2,8 +2,12 @@ package com.stripe.android.paymentelement.embedded.sheet
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.Turbine
+import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
+import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.account.LinkAccountHolder
@@ -11,6 +15,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodFixtures
+import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
@@ -29,9 +34,11 @@ import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.SavedPaymentMethodMutator
 import com.stripe.android.paymentsheet.addresselement.TestAutocompleteAddressInteractor
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
+import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.verticalmode.FakeManageScreenInteractor
+import com.stripe.android.paymentsheet.verticalmode.FakeSavedPaymentMethodConfirmInteractor
 import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
@@ -65,6 +72,62 @@ internal class InitialPaymentOptionsScreenFactoryTest {
     @get:Rule
     val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
         .around(coroutineScopeCleanupRule)
+
+    @Test
+    fun `Tap to Add cancellation resets a direct vertical form to fresh options with the first card`() = testScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Vertical,
+            hasCustomerConfiguration = true,
+        ),
+        customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE,
+    ) {
+        navigator.resetTo(factory.createInitialScreen())
+        assertThat(navigator.screen.value).isInstanceOf<EmbeddedNavigator.Screen.Form>()
+        val helper = FakeTapToAddHelper()
+        val holder = createTapToAddStateHolder(helper)
+        val selection = PaymentSelection.Saved(
+            PaymentMethodFixtures.CARD_PAYMENT_METHOD
+        )
+        customerStateHolder.addPaymentMethod(selection.paymentMethod)
+        selectionHolder.setSelection(selection)
+
+        holder.result.test {
+            helper.emitNextStep(TapToAddNextStep.ShowSavedPaymentMethods(selection))
+            expectNoEvents()
+        }
+
+        assertThat(navigator.screen.value).isInstanceOf<EmbeddedNavigator.Screen.VerticalPaymentOptions>()
+        assertThat(navigator.canGoBack).isFalse()
+        assertThat(customerStateHolder.paymentMethods.value).containsExactly(selection.paymentMethod)
+        assertThat(selectionHolder.selection.value).isEqualTo(selection)
+        eventReporter.showNewPaymentOptionsCalls.awaitItem()
+    }
+
+    @Test
+    fun `Tap to Add saved confirmation resets with fresh payment options underneath`() = testScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Vertical,
+            hasCustomerConfiguration = true,
+        ),
+        customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE,
+    ) {
+        val helper = FakeTapToAddHelper()
+        val holder = createTapToAddStateHolder(helper)
+        val selection = PaymentSelection.Saved(
+            PaymentMethodFixtures.CARD_PAYMENT_METHOD
+        )
+        customerStateHolder.addPaymentMethod(selection.paymentMethod)
+        selectionHolder.setSelection(selection)
+
+        holder.result.test {
+            helper.emitNextStep(TapToAddNextStep.ConfirmSavedPaymentMethod(selection))
+            expectNoEvents()
+        }
+        assertThat(navigator.screen.value).isInstanceOf<EmbeddedNavigator.Screen.SavedPaymentMethodConfirm>()
+        navigator.performAction(EmbeddedNavigator.Action.Back)
+        assertThat(navigator.screen.value).isInstanceOf<EmbeddedNavigator.Screen.VerticalPaymentOptions>()
+        assertThat(selectionHolder.selection.value).isEqualTo(selection)
+    }
 
     @Test
     fun `returning from Manage to vertical payment options ends editing`() = testScenario(
@@ -732,6 +795,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         try {
             Scenario(
                 factory = factory,
+                paymentMethodMetadata = paymentMethodMetadata,
                 savedPaymentMethodMutator = savedPaymentMethodMutator,
                 selectionHolder = selectionHolder,
                 customerStateHolder = customerStateHolder,
@@ -755,6 +819,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
 
     private class Scenario(
         val factory: InitialPaymentOptionsScreenFactory,
+        val paymentMethodMetadata: PaymentMethodMetadata,
         val savedPaymentMethodMutator: SavedPaymentMethodMutator,
         val selectionHolder: EmbeddedSelectionHolder,
         val customerStateHolder: CustomerStateHolder,
@@ -765,7 +830,46 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val eventReporter: FakeEventReporter,
         val testScope: TestScope,
         val sheetActivityStateHolder: FakeSheetActivityStateHolder,
-    )
+    ) {
+        suspend fun createTapToAddStateHolder(helper: FakeTapToAddHelper): SheetActivityStateHolder {
+            val linkAccountHolder = LinkAccountHolder(SavedStateHandle())
+            lateinit var confirmationFactory: SavedPaymentMethodConfirmScreenFactory
+            val experiment = FakePrimaryButtonExperiment()
+            val holder = DefaultSheetActivityStateHolder(
+                paymentMethodMetadata = paymentMethodMetadata,
+                selectionHolder = selectionHolder,
+                configuration = PaymentSheet.Configuration("Merchant").asCommonConfiguration(),
+                sheetAction = SheetAction.Confirm,
+                sheetBehavior = SheetBehaviorTestFactory.paymentSheet(),
+                linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
+                sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
+                onClickDelegate = OnClickDelegateOverrideImpl(),
+                eventReporter = FakeEventReporter(),
+                primaryButtonExperiment = experiment,
+                coroutineScope = testScope,
+                confirmationHandler = FakeConfirmationHandler(),
+                tapToAddHelper = helper,
+                customerStateHolder = customerStateHolder,
+                linkAccountHolder = linkAccountHolder,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+                embeddedNavigatorProvider = Provider { navigator },
+                initialPaymentOptionsScreenFactoryProvider = Provider { factory },
+                savedPaymentMethodConfirmScreenFactoryProvider = Provider { confirmationFactory },
+            )
+            assertThat(experiment.getIconCalls.awaitItem()).isEqualTo(paymentMethodMetadata)
+            experiment.validate()
+            confirmationFactory = SavedPaymentMethodConfirmScreenFactory(
+                interactorFactory = FakeSavedPaymentMethodConfirmInteractor.Factory(),
+                sheetActivityStateHolder = holder,
+                sheetSubmitter = FakeSheetSubmitter(),
+                embeddedSelectionHolder = selectionHolder,
+                customerStateHolder = customerStateHolder,
+                linkAccountHolder = linkAccountHolder,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+            return holder
+        }
+    }
 }
 
 private class FakeEmbeddedUpdateScreenInteractorFactory : EmbeddedUpdateScreenInteractorFactory {

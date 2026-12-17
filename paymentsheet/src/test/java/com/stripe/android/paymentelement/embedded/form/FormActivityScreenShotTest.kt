@@ -147,6 +147,7 @@ internal class FormActivityScreenShotTest {
             selectedPaymentMethodCode = "card",
         )
         val stateHolder = DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
             sheetBehavior = SheetBehaviorTestFactory.embedded(),
             linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,
@@ -233,6 +234,7 @@ internal class FormActivityScreenShotTest {
         val confirmationHandler = FakeConfirmationHandler()
         confirmationHandler.state.value = confirmationState
         val stateHolder = DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
             sheetBehavior = SheetBehaviorTestFactory.embedded(),
             linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,

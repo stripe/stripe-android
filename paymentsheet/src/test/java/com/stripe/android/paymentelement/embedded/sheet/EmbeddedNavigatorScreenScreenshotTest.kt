@@ -334,6 +334,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         primaryButtonIcon: PrimaryButtonIcon = PrimaryButtonIcon.Lock,
     ): DefaultSheetActivityStateHolder {
         return DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
             sheetBehavior = SheetBehaviorTestFactory.embedded(),
             linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = metadata,
