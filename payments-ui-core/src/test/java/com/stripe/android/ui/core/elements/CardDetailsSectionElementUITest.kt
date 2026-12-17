@@ -1,22 +1,32 @@
 package com.stripe.android.ui.core.elements
 
 import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.stripe.android.DefaultCardBrandFilter
+import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.cards.DefaultCardAccountRangeRepositoryFactory
+import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.testing.createComposeCleanupRule
 import com.stripe.android.ui.core.ApiKeyFixtures
+import com.stripe.android.ui.core.FormUI
 import com.stripe.android.ui.core.R
-import com.stripe.android.ui.core.cbc.CardBrandChoiceEligibility
 import com.stripe.android.ui.core.elements.events.LocalCardNumberCompletedEventReporter
 import com.stripe.android.uicore.elements.FormFieldId
+import com.stripe.android.uicore.elements.SectionElement
+import com.stripe.paymentelementtestpages.BillingDetailsPage
+import com.stripe.paymentelementtestpages.FormPage
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -34,12 +44,26 @@ internal class CardDetailsSectionElementUITest {
     val composeCleanupRule = createComposeCleanupRule()
 
     @Test
-    fun `shows the supplied card details action and its inline content`() {
-        runScenario(
-            cardDetailsAction = FakeCardDetailsAction(contentText = "Tap to add card")
-        ) {
-            composeTestRule.onNodeWithText("Tap to add card").assertExists()
+    fun `inline content hides card and billing fields but keeps the title and action`() {
+        runScenario(cardDetailsAction = FakeCardDetailsAction()) {
+            val form = FormPage(composeTestRule)
+            val fields = listOf(
+                form.cardNumber,
+                form.expirationDate,
+                composeTestRule.onNodeWithText(context.getString(R.string.stripe_billing_details)),
+                BillingDetailsPage(composeTestRule).country,
+            )
+            val action = composeTestRule.onNodeWithText("Scan card")
+            fields.forEach { it.assertIsDisplayed() }
+
+            action.performClick()
+
             composeTestRule.onNodeWithText("Inline action").assertIsDisplayed()
+            composeTestRule.onNodeWithText(
+                context.getString(R.string.stripe_paymentsheet_add_payment_method_card_information)
+            ).assertIsDisplayed()
+            action.assertIsDisplayed()
+            fields.forEach { it.assertDoesNotExist() }
         }
     }
 
@@ -74,17 +98,20 @@ internal class CardDetailsSectionElementUITest {
         }
     }
 
-    private class FakeCardDetailsAction(
-        private val contentText: String,
-    ) : CardDetailsAction {
+    private class FakeCardDetailsAction : CardDetailsAction {
+        private var visible by mutableStateOf(false)
+        override val isInlineContentVisible: Boolean
+            @Composable
+            get() = visible
+
         @Composable
         override fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit) {
-            androidx.compose.material.Text(contentText)
+            Text("Scan card", modifier = Modifier.clickable(enabled = enabled) { visible = true })
         }
 
         @Composable
         override fun InlineContent() {
-            androidx.compose.material.Text("Inline action")
+            if (visible) Text("Inline action")
         }
     }
 
@@ -92,33 +119,42 @@ internal class CardDetailsSectionElementUITest {
         cardDetailsAction: CardDetailsAction?,
         block: suspend Scenario.() -> Unit
     ) = runTest {
-        val controller = CardDetailsSectionController(
+        val card = CardDetailsSectionElement(
+            identifier = FormFieldId.Generic("card_details"),
             cardAccountRangeRepositoryFactory = DefaultCardAccountRangeRepositoryFactory(
                 context = context,
                 publishableKeySupplier = { ApiKeyFixtures.FAKE_PUBLISHABLE_KEY },
             ),
             initialValues = emptyMap(),
             coroutineScope = backgroundScope,
-            collectName = false,
-            cbcEligibility = CardBrandChoiceEligibility.Ineligible,
-            cardBrandFilter = DefaultCardBrandFilter,
+            cardFundingFilter = DefaultCardFundingFilter,
             cardDetailsAction = cardDetailsAction,
+        )
+        val billing = SectionElement.wrap(
+            BillingAddressElement(
+                identifier = FormFieldId.Generic("credit_billing"),
+                autocompleteAddressInteractorFactory = null,
+                sameAsShippingElement = null,
+                shippingValuesMap = null,
+                addressCollectionMode = BillingAddressCollectionMode.Full,
+            ),
+            R.string.stripe_billing_details.resolvableString,
         )
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalCardNumberCompletedEventReporter provides { },
             ) {
-                CardDetailsSectionElementUI(
+                FormUI(
                     enabled = true,
-                    controller = controller,
+                    elements = listOf(card, billing),
                     hiddenIdentifiers = emptySet(),
                     lastTextFieldIdentifier = FormFieldId.PostalCode
                 )
             }
         }
 
-        Scenario(controller).block()
+        Scenario(card.controller).block()
     }
 
     private data class Scenario(

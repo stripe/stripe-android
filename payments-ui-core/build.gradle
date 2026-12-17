@@ -31,6 +31,7 @@ dependencies {
     implementation libs.playServicesWallet
 
     testImplementation project(':stripecardscan')
+    testImplementation project(':payment-element-test-pages')
     testImplementation project(':payments-core-testing')
     testImplementation project(':screenshot-testing')
     testImplementation testLibs.androidx.archCore

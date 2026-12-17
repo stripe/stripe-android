@@ -85,9 +85,13 @@ fun FormUI(
             Arrangement.spacedBy(it.dp)
         } ?: Arrangement.Top,
     ) {
-        val visibleElements = elements.filter { element ->
+        val availableElements = elements.filter { element ->
             !hiddenIdentifiers.contains(element.identifier)
         }
+        val inlineCardSection = availableElements.firstOrNull {
+            it is CardDetailsSectionElement && it.controller.cardDetailsAction?.isInlineContentVisible == true
+        }
+        val visibleElements = if (inlineCardSection != null) listOf(inlineCardSection) else availableElements
 
         visibleElements.forEachIndexed { index, element ->
             FormUIElement(

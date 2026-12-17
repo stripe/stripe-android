@@ -30,6 +30,10 @@ class CardScanAction(
 ) : CardDetailsAction {
     private val showInlineCardScan = MutableStateFlow(false)
 
+    override val isInlineContentVisible: Boolean
+        @Composable
+        get() = showInlineCardScan.collectAsState().value
+
     private val useStripeScanner by lazy {
         isStripeCardScanAllowed && (!disableSsdOcrCardScan || enableMlKitCardScan) &&
             DefaultIsStripeCardScanAvailable().invoke()

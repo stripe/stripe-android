@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 interface CardDetailsAction {
+    val isInlineContentVisible: Boolean
+        @Composable
+        get() = false
+
     @Composable
     fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit)
 
