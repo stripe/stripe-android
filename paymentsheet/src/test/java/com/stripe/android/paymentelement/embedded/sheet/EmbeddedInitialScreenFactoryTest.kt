@@ -177,6 +177,7 @@ internal class EmbeddedInitialScreenFactoryTest {
         )
         val formFactory = EmbeddedNavigator.Screen.Form.Factory(
             interactorFactory = EmbeddedFormInteractorFactory(
+                customerStateHolder = customerStateHolder,
                 paymentMethodMetadata = paymentMethodMetadata,
                 embeddedSelectionHolder = selectionHolder,
                 embeddedFormHelperFactory = formHelperFactory,

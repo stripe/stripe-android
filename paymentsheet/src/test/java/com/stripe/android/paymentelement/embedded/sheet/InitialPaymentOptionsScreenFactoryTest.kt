@@ -640,6 +640,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val formScreenFactory = DefaultEmbeddedFormScreenFactory(
             formFactory = EmbeddedNavigator.Screen.Form.Factory(
                 interactorFactory = EmbeddedFormInteractorFactory(
+                    customerStateHolder = customerStateHolder,
                     paymentMethodMetadata = paymentMethodMetadata,
                     embeddedSelectionHolder = selectionHolder,
                     embeddedFormHelperFactory = formHelperFactory,

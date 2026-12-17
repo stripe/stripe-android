@@ -397,6 +397,13 @@ internal class DefaultVerticalModeFormInteractorTest {
             errorReporter = FakeErrorReporter(),
         )
         return EmbeddedFormInteractorFactory(
+            customerStateHolder = FakeCustomerStateHolder(
+                paymentMethods = if (hasSavedPaymentMethods) {
+                    listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+                } else {
+                    emptyList()
+                },
+            ),
             paymentMethodMetadata = paymentMethodMetadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = formHelperFactory,

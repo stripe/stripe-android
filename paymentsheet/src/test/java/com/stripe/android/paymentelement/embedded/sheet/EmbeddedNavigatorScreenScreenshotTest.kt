@@ -250,6 +250,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         val stateHolder = createSheetActivityStateHolder(metadata, selectionHolder, primaryButtonIcon)
         val eventReporter = FakeEventReporter()
         val interactor = EmbeddedFormInteractorFactory(
+            customerStateHolder = FakeCustomerStateHolder(),
             paymentMethodMetadata = metadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = EmbeddedFormHelperFactory(

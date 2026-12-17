@@ -815,28 +815,25 @@ internal class EmbeddedNavigatorTest {
     }
 
     @Test
-    fun `Form Factory derives hasSavedPaymentMethods per code, ignoring saved methods of other types`() {
-        // A saved card is present, but the selected code is cashapp. A card-only check would resolve to
-        // true here; keying off the selected code correctly resolves to false.
+    fun `Bank form with a saved card keeps its header and does not automatically become default`() {
         val factory = createFormFactory(
             savedPaymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(
                 stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                    paymentMethodTypes = listOf("card", "cashapp"),
+                    paymentMethodTypes = listOf("card", "us_bank_account"),
+                    paymentMethodOptionsJsonString = """{"us_bank_account":{"verification_method":"automatic"}}""",
                 ),
             ),
         )
 
         val screen = factory.create(
-            EmbeddedLaunchMode.Form(
-                selectedPaymentMethodCode = "cashapp",
-            )
+            EmbeddedLaunchMode.Form(selectedPaymentMethodCode = "us_bank_account")
         )
 
-        // setAsDefaultMatchesSaveForFutureUse is !hasSavedPaymentMethods, so true confirms the per-code
-        // derivation resolved to false for cashapp despite the saved card.
+        assertThat(screen.formInteractor.state.value.headerInformation?.displayName)
+            .isEqualTo(PaymentsUiCoreR.string.stripe_paymentsheet_add_us_bank_account.resolvableString)
         assertThat(screen.formInteractor.state.value.usBankAccountFormArguments.setAsDefaultMatchesSaveForFutureUse)
-            .isTrue()
+            .isFalse()
     }
 
     @Test
@@ -851,10 +848,10 @@ internal class EmbeddedNavigatorTest {
             )
         )
 
-        // With no saved payment methods the derivation resolves to false, so the interactor uses the
-        // "Add a card" header rather than "Add new card".
         assertThat(screen.formInteractor.state.value.headerInformation?.displayName)
             .isEqualTo(PaymentsUiCoreR.string.stripe_paymentsheet_add_a_card.resolvableString)
+        assertThat(screen.formInteractor.state.value.usBankAccountFormArguments.setAsDefaultMatchesSaveForFutureUse)
+            .isTrue()
     }
 
     private fun createFormFactory(
@@ -862,7 +859,9 @@ internal class EmbeddedNavigatorTest {
         paymentMethodMetadata: PaymentMethodMetadata = PaymentMethodMetadataFactory.create(),
     ): EmbeddedNavigator.Screen.Form.Factory {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
+        val customerStateHolder = FakeCustomerStateHolder(paymentMethods = savedPaymentMethods)
         val interactorFactory = EmbeddedFormInteractorFactory(
+            customerStateHolder = customerStateHolder,
             paymentMethodMetadata = paymentMethodMetadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = EmbeddedFormHelperFactory(
@@ -880,7 +879,6 @@ internal class EmbeddedNavigatorTest {
             paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
             autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory(),
         )
-        val customerStateHolder = FakeCustomerStateHolder(paymentMethods = savedPaymentMethods)
         return EmbeddedNavigator.Screen.Form.Factory(
             interactorFactory = interactorFactory,
             sheetActivityStateHolder = FakeSheetActivityStateHolder(),

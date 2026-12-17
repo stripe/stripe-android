@@ -10,6 +10,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
 import com.stripe.android.payments.bankaccount.CollectBankAccountLauncher.Companion.HOSTED_SURFACE_PAYMENT_ELEMENT
+import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.FormHelper
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.USBankAccountFormArguments
@@ -28,6 +29,7 @@ import javax.inject.Inject
 internal class EmbeddedFormInteractorFactory @Inject constructor(
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val embeddedSelectionHolder: EmbeddedSelectionHolder,
+    private val customerStateHolder: CustomerStateHolder,
     private val embeddedFormHelperFactory: EmbeddedFormHelperFactory,
     @ViewModelScope private val viewModelScope: CoroutineScope,
     private val sheetActivityStateHolder: SheetActivityStateHolder,
@@ -42,6 +44,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
         paymentMethodCode: PaymentMethodCode,
         hasSavedPaymentMethods: Boolean
     ): DefaultVerticalModeFormInteractor {
+        val setAsDefaultMatchesSaveForFutureUse = customerStateHolder.paymentMethods.value.isEmpty()
         val coroutineScope = viewModelScope.childScope(Dispatchers.Default)
         val formHelperScope = coroutineScope.childScope(Dispatchers.Main)
         val formHelper = embeddedFormHelperFactory.create(
@@ -56,7 +59,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
             selectionUpdater = { embeddedSelectionHolder.setSelection(it) },
             tapToAddHelper = tapToAddHelper,
             // If no saved payment methods, then first saved payment method is automatically set as default
-            setAsDefaultMatchesSaveForFutureUse = !hasSavedPaymentMethods,
+            setAsDefaultMatchesSaveForFutureUse = setAsDefaultMatchesSaveForFutureUse,
             paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
@@ -69,7 +72,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
 
         val usBankAccountFormArguments = createUsBankAccountFormArguments(
             paymentMethodCode = paymentMethodCode,
-            hasSavedPaymentMethods = hasSavedPaymentMethods,
+            hasSavedPaymentMethods = !setAsDefaultMatchesSaveForFutureUse,
             bankFormInteractor = bankFormInteractor,
         )
 

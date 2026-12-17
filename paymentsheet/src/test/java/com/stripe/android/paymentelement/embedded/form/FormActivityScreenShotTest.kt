@@ -259,6 +259,7 @@ internal class FormActivityScreenShotTest {
         )
         val eventReporter = FakeEventReporter()
         val interactor = EmbeddedFormInteractorFactory(
+            customerStateHolder = FakeCustomerStateHolder(),
             paymentMethodMetadata = paymentMethodMetadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = formHelperFactory,
