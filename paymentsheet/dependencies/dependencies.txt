@@ -1007,10 +1007,5 @@
 +--- androidx.compose.material:material:1.12.1 (*)
 +--- androidx.activity:activity-compose:1.12.4 (*)
 +--- androidx.navigation:navigation-compose:2.9.7 (*)
-+--- com.google.accompanist:accompanist-systemuicontroller:0.36.0
-|    +--- androidx.core:core-ktx:1.8.0 -> 1.17.0 (*)
-|    +--- androidx.compose.ui:ui:1.7.0 -> 1.12.1 (*)
-|    +--- org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4 -> 1.10.2 (*)
-|    \--- org.jetbrains.kotlin:kotlin-stdlib:1.9.22 -> 2.3.21 (*)
 +--- com.google.android.gms:play-services-wallet:20.0.0 (*)
 \--- org.jetbrains.kotlin:kotlin-parcelize-runtime:2.3.21 (*)

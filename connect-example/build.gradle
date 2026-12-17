@@ -41,7 +41,6 @@ dependencies {
     implementation libs.compose.material
     implementation libs.compose.activity
     implementation libs.compose.navigation
-    implementation libs.accompanist.systemUiController
 
     // DI
     implementation libs.hilt.android

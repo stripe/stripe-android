@@ -42,7 +42,6 @@ dependencies {
     implementation libs.compose.material
     implementation libs.compose.activity
     implementation libs.compose.navigation
-    implementation libs.accompanist.systemUiController
 
     // Terminal
     compileOnly libs.terminal.core
