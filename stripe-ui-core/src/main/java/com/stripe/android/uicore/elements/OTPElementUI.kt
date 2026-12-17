@@ -49,42 +49,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.getBorderStrokeWidth
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.utils.collectAsState
-
-@Composable
-@Preview(backgroundColor = 0xFFFFFFFF, showBackground = true)
-internal fun OTPElementUIPreview() {
-    StripeTheme {
-        OTPElementUI(
-            enabled = true,
-            element = OTPElement(
-                identifier = FormFieldId.Generic("otp"),
-                controller = OTPController()
-            )
-        )
-    }
-}
-
-@Composable
-@Preview(backgroundColor = 0xFFFFFFFF, showBackground = true)
-internal fun OTPElementUIDisabledPreview() {
-    StripeTheme {
-        OTPElementUI(
-            enabled = false,
-            element = OTPElement(
-                identifier = FormFieldId.Generic("otp"),
-                controller = OTPController()
-            )
-        )
-    }
-}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

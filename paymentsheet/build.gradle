@@ -50,9 +50,6 @@ dependencies {
     // Other
     implementation libs.playServicesWallet
 
-    // Tooling support (Previews, etc.)
-    implementation libs.compose.uiToolingPreview
-    debugImplementation libs.compose.uiTooling
     debugImplementation libs.compose.uiTestManifest
 
     testImplementation project(':checkout-testing')

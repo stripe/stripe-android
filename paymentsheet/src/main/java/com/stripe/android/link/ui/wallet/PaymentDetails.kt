@@ -40,11 +40,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.link.theme.LinkThemeConfig.radioButtonColors
 import com.stripe.android.link.theme.MinimumTouchTargetSize
@@ -57,7 +55,6 @@ import com.stripe.android.model.ConsumerPaymentDetails.BankAccount
 import com.stripe.android.model.ConsumerPaymentDetails.Card
 import com.stripe.android.model.ConsumerPaymentDetails.Display
 import com.stripe.android.model.ConsumerPaymentDetails.Generic
-import com.stripe.android.model.CvcCheck
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.ui.getCardBrandIconForVerticalMode
 import com.stripe.android.uicore.image.LocalStripeImageLoader
@@ -185,105 +182,6 @@ internal fun PaymentDetailsListItem(
             }
         }
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PaymentDetailsListItemPreview() {
-    val card = Card(
-        id = "id",
-        last4 = "4242",
-        isDefault = false,
-        expiryYear = 2100,
-        expiryMonth = 12,
-        brand = CardBrand.Visa,
-        cvcCheck = CvcCheck.Pass,
-        networks = emptyList(),
-        funding = Card.Funding.Credit,
-        nickname = null,
-        billingAddress = null,
-        display = null,
-    )
-    val bank = BankAccount(
-        id = "bank_id",
-        last4 = "1234",
-        isDefault = false,
-        bankIconCode = null,
-        nickname = null,
-        bankAccountName = "Bank of America Checking Account",
-        billingAddress = null,
-        billingEmailAddress = null,
-        display = null,
-    )
-    val generic = Generic(
-        id = "unknown_id",
-        last4 = "4444",
-        isDefault = false,
-        nickname = null,
-        billingAddress = null,
-        billingEmailAddress = null,
-        rawType = "CRYPTO",
-        display = Display(
-            label = "Crypto",
-            sublabel = "0x••••22Dd",
-            icon = null
-        ),
-        nextActionTypes = emptyList()
-    )
-    DefaultLinkTheme {
-        Column {
-            PaymentDetailsListItem(
-                paymentDetails = card.copy(isDefault = true),
-                isClickable = true,
-                isMenuButtonClickable = true,
-                isSelected = true,
-                isAvailable = true,
-                isUpdating = false,
-                onClick = {},
-                onMenuButtonClick = {}
-            )
-            PaymentDetailsListItem(
-                paymentDetails = card.copy(isDefault = true, brand = CardBrand.MasterCard, expiryYear = 0),
-                isClickable = true,
-                isMenuButtonClickable = true,
-                isSelected = false,
-                isAvailable = true,
-                isUpdating = false,
-                onClick = {},
-                onMenuButtonClick = {}
-            )
-            PaymentDetailsListItem(
-                paymentDetails = card,
-                isClickable = false,
-                isMenuButtonClickable = true,
-                isSelected = false,
-                isAvailable = false,
-                isUpdating = true,
-                onClick = {},
-                onMenuButtonClick = {}
-            )
-            PaymentDetailsListItem(
-                paymentDetails = bank,
-                isClickable = false,
-                isMenuButtonClickable = true,
-                isSelected = false,
-                isAvailable = false,
-                isUpdating = true,
-                onClick = {},
-                onMenuButtonClick = {}
-            )
-            PaymentDetailsListItem(
-                paymentDetails = generic,
-                isClickable = true,
-                isMenuButtonClickable = true,
-                isSelected = true,
-                isAvailable = true,
-                isUpdating = false,
-                onClick = {},
-                onMenuButtonClick = {}
-            )
-        }
-    }
 }
 
 @Composable

@@ -37,17 +37,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.strings.resolvableString
-import com.stripe.android.model.CardBrand
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.ui.PaymentSheetTopBar
 import com.stripe.android.paymentsheet.ui.PaymentSheetTopBarState
 import com.stripe.android.paymentsheet.ui.PrimaryButton
 import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
 import com.stripe.android.paymentsheet.ui.SheetTitle
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.elements.Placeholder
 import com.stripe.android.uicore.elements.SectionCard
 import com.stripe.android.uicore.elements.TextFieldColors
@@ -236,21 +233,6 @@ private fun CvcRecollectionButton(
         ) {
             onConfirmPressed.invoke()
         }
-    }
-}
-
-@Composable
-@Preview
-private fun CvcRecollectionFieldPreview() {
-    StripeTheme {
-        CvcRecollectionScreen(
-            lastFour = "4242",
-            cvcState = CvcState(
-                cvc = "",
-                cardBrand = CardBrand.Visa
-            ),
-            viewActionHandler = { }
-        )
     }
 }
 

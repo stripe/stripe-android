@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.connect.PaymentsProps
 import com.stripe.android.connect.example.R
@@ -38,7 +37,6 @@ import com.stripe.android.connect.example.data.DateFilterType
 import com.stripe.android.connect.example.data.PaymentsSettings
 import com.stripe.android.connect.example.ui.common.BackIconButton
 import com.stripe.android.connect.example.ui.common.ConnectExampleScaffold
-import com.stripe.android.connect.example.ui.common.ConnectSdkExampleTheme
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -333,17 +331,5 @@ private fun DatePickerField(
         ) {
             Text(text = displayDate)
         }
-    }
-}
-
-@Preview
-@Composable
-private fun PaymentsSettingsViewPreview() {
-    ConnectSdkExampleTheme {
-        PaymentsSettingsView(
-            paymentsSettings = PaymentsSettings(),
-            onBack = {},
-            onSave = {}
-        )
     }
 }

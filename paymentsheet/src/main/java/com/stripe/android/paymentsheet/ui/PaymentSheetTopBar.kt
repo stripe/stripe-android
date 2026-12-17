@@ -26,14 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
-import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.verticalmode.VerticalModeFormHeaderUI
 import com.stripe.android.ui.core.elements.H4Text
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.StripeThemeDefaults
 import com.stripe.android.uicore.strings.resolve
 import com.stripe.android.uicore.stripeColors
@@ -178,26 +175,6 @@ private fun EditButton(
             color = tintColor,
             fontSize = editButtonFontSize,
             fontFamily = FontFamily(editButtonTypeface),
-        )
-    }
-}
-
-@Preview
-@Composable
-internal fun PaymentSheetTopBar_Preview() {
-    StripeTheme(colors = StripeThemeDefaults.colorsLight.copy(appBarIcon = Color.Red)) {
-        val state = PaymentSheetTopBarState(
-            showEditMenu = true,
-            isEditing = false,
-            onEditIconPressed = {},
-        )
-
-        PaymentSheetTopBar(
-            state = state,
-            title = SheetTitle.Text("Select your payment method".resolvableString),
-            canNavigateBack = true,
-            isEnabled = true,
-            onNavigationIconPressed = {},
         )
     }
 }

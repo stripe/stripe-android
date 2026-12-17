@@ -21,7 +21,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,9 +51,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.ui.LinkLogoStyle
 import com.stripe.android.link.ui.LinkTerms
 import com.stripe.android.link.ui.LinkTermsType
@@ -64,8 +61,6 @@ import com.stripe.android.link.ui.signup.SignUpState
 import com.stripe.android.link.ui.signup.SignUpState.InputtingRemainingFields
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.R
-import com.stripe.android.uicore.elements.EmailConfig
-import com.stripe.android.uicore.elements.NameConfig
 import com.stripe.android.uicore.elements.PhoneNumberController
 import com.stripe.android.uicore.elements.SectionCard
 import com.stripe.android.uicore.elements.SectionController
@@ -563,84 +558,5 @@ internal fun LinkFields(
                 )
             }
         }
-    }
-}
-
-@Preview
-@Composable
-private fun Preview() {
-    DefaultLinkTheme {
-        Surface {
-            LinkInlineSignup(
-                merchantName = "Example, Inc.",
-                sectionController = SectionController(null, emptyList()),
-                emailController = EmailConfig.createController("email@me.co"),
-                phoneNumberController = PhoneNumberController.createPhoneNumberController("5555555555"),
-                nameController = NameConfig.createController("My Name"),
-                signUpState = InputtingRemainingFields,
-                enabled = true,
-                expanded = true,
-                requiresNameCollection = true,
-                allowsDefaultOptIn = false,
-                linkSignUpOptInFeatureEnabled = false,
-                linkBrand = LinkBrand.Link,
-                didAskToChangeSignupDetails = false,
-                errorMessage = null,
-                toggleExpanded = {},
-                changeSignupDetails = {},
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun PreviewDOI() {
-    DefaultLinkTheme {
-        Surface {
-            LinkInlineSignup(
-                merchantName = "Example, Inc.",
-                sectionController = SectionController(null, emptyList()),
-                emailController = EmailConfig.createController(""),
-                phoneNumberController = PhoneNumberController.createPhoneNumberController("5555555555"),
-                nameController = NameConfig.createController("My Name"),
-                signUpState = InputtingRemainingFields,
-                enabled = true,
-                expanded = true,
-                requiresNameCollection = true,
-                allowsDefaultOptIn = true,
-                linkSignUpOptInFeatureEnabled = false,
-                linkBrand = LinkBrand.Link,
-                didAskToChangeSignupDetails = false,
-                errorMessage = null,
-                toggleExpanded = {},
-                changeSignupDetails = {},
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun PreviewSignInFeature() {
-    DefaultLinkTheme {
-        LinkInlineSignup(
-            merchantName = "Example, Inc.",
-            sectionController = SectionController(null, emptyList()),
-            emailController = EmailConfig.createController(""),
-            phoneNumberController = PhoneNumberController.createPhoneNumberController("5555555555"),
-            nameController = NameConfig.createController("My Name"),
-            signUpState = InputtingRemainingFields,
-            enabled = true,
-            expanded = true,
-            requiresNameCollection = false,
-            allowsDefaultOptIn = false,
-            linkSignUpOptInFeatureEnabled = true,
-            linkBrand = LinkBrand.Link,
-            didAskToChangeSignupDetails = false,
-            errorMessage = null,
-            toggleExpanded = {},
-            changeSignupDetails = {},
-        )
     }
 }

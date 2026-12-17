@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -28,12 +27,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.theme.AppBarHeight
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.link.theme.appBarTitle
 import com.stripe.android.model.LinkBrand
@@ -150,51 +146,5 @@ private fun LinkAppBarLogo(
             painter = painterResource(linkBrand.logoRes(LinkLogoStyle.Primary)),
             contentDescription = linkBrand.brandName(),
         )
-    }
-}
-
-@Preview
-@Composable
-private fun LinkAppBarPreview() {
-    DefaultLinkTheme {
-        Surface(
-            color = LinkTheme.colors.surfacePrimary,
-        ) {
-            Column(
-                modifier = Modifier.padding(bottom = 20.dp),
-            ) {
-                LinkAppBar(
-                    state = LinkAppBarState(
-                        showHeader = true,
-                        canNavigateBack = false,
-                        title = null,
-                        isElevated = true,
-                        linkBrand = LinkBrand.Link,
-                    ),
-                    onBackPressed = {},
-                )
-            }
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun LinkAppBarChildScreen() {
-    DefaultLinkTheme {
-        Surface(
-            color = LinkTheme.colors.surfacePrimary,
-        ) {
-            LinkAppBar(
-                state = LinkAppBarState(
-                    showHeader = false,
-                    canNavigateBack = true,
-                    title = "Add a payment method".resolvableString,
-                    isElevated = false,
-                    linkBrand = LinkBrand.Link,
-                ),
-                onBackPressed = {},
-            )
-        }
     }
 }

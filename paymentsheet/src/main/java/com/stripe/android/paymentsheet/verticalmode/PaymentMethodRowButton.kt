@@ -1,6 +1,5 @@
 package com.stripe.android.paymentsheet.verticalmode
 
-import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +30,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,11 +38,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.stripe.android.core.images.image
 import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.AppearanceAPIAdditionsPreview
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance
@@ -53,13 +49,10 @@ import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionI
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
 import com.stripe.android.paymentsheet.toTextStyle
 import com.stripe.android.paymentsheet.ui.DefaultPaymentMethodLabel
-import com.stripe.android.paymentsheet.ui.PaymentMethodIcon
 import com.stripe.android.paymentsheet.ui.PromoBadge
 import com.stripe.android.paymentsheet.ui.enabledStateAlpha
 import com.stripe.android.ui.core.elements.PaymentMethodMessagePromotionText
-import com.stripe.android.uicore.DefaultStripeTheme
 import com.stripe.android.uicore.getBorderStroke
-import com.stripe.android.uicore.image.DefaultStripeImageLoader
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.stripeThemeIsDark
 import com.stripe.android.uicore.R as StripeUiCoreR
@@ -547,67 +540,6 @@ private fun Subtitle(
                 ?: MaterialTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
             color = if (isEnabled) subtitleTextColor else subtitleTextColor.copy(alpha = 0.6f),
         )
-    }
-}
-
-@Composable
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview
-private fun ButtonPreview() {
-    DefaultStripeTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PaymentMethodRowButton(
-                isEnabled = true,
-                isSelected = true,
-                shouldShowDefaultBadge = true,
-                iconContent = {
-                    PaymentMethodIcon(
-                        icon = com.stripe.android.ui.core.R.drawable.stripe_ic_paymentsheet_pm_card.image,
-                        placeholder = null,
-                        imageLoader = DefaultStripeImageLoader(LocalContext.current.applicationContext),
-                        iconRequiresTinting = true,
-                        placeholderRequiresTinting = false,
-                        modifier = Modifier.height(22.dp).width(22.dp),
-                        contentAlignment = Alignment.Center,
-                    )
-                },
-                title = "•••• 4242",
-                subtitle = null,
-                promoText = null,
-                onClick = {},
-                appearance = Appearance.Embedded.default,
-                promotionProvider = { null },
-                featuredInstitutions = null,
-                trailingContent = { Text("Edit") },
-                isExpanded = false
-            )
-            PaymentMethodRowButton(
-                isEnabled = false,
-                isSelected = false,
-                shouldShowDefaultBadge = false,
-                iconContent = {
-                    PaymentMethodIcon(
-                        icon = com.stripe.android.ui.core.R.drawable.stripe_ic_paymentsheet_pm_card.image,
-                        placeholder = null,
-                        imageLoader = DefaultStripeImageLoader(LocalContext.current.applicationContext),
-                        iconRequiresTinting = true,
-                        placeholderRequiresTinting = false,
-                        modifier = Modifier.height(22.dp).width(22.dp),
-                        contentAlignment = Alignment.Center,
-                    )
-                },
-                title = "•••• 4242",
-                subtitle = null,
-                promoText = null,
-                onClick = {},
-                appearance = Appearance.Embedded.default,
-                promotionProvider = { null },
-                featuredInstitutions = null,
-                trailingContent = { Text("Edit") },
-                isExpanded = false
-
-            )
-        }
     }
 }
 

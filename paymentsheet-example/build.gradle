@@ -122,7 +122,6 @@ dependencies {
     implementation libs.compose.liveData
     implementation libs.compose.material
     implementation libs.compose.ui
-    implementation libs.compose.uiToolingPreview
     implementation libs.compose.viewModels
     implementation libs.fuel
     implementation libs.goDaddyColorPicker
@@ -137,7 +136,6 @@ dependencies {
 
     // Needed for createComposeRule, but not createAndroidComposeRule:
     debugImplementation libs.compose.uiTestManifest
-    debugImplementation libs.compose.uiTooling
     debugImplementation libs.leakCanary
 
     testImplementation testLibs.junit

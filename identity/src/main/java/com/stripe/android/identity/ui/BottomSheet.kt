@@ -27,13 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stripe.android.identity.R
-import com.stripe.android.identity.networking.models.VerificationPageIconType
-import com.stripe.android.identity.networking.models.VerificationPageStaticContentBottomSheetContent
 import com.stripe.android.identity.networking.models.VerificationPageStaticContentBottomSheetLineContent
 import com.stripe.android.identity.networking.models.getContentDescriptionId
 import com.stripe.android.identity.networking.models.getResourceId
@@ -182,45 +179,6 @@ private fun String.tryParseUl(): List<String>? {
         items.add(requireNotNull(liMatcher.group(1)))
     }
     return items
-}
-
-@Preview
-@Composable
-@ExperimentalMaterialApi
-internal fun ButtonSheetPreview() {
-    IdentityPreview {
-        val mockViewModel = viewModel<BottomSheetViewModel>()
-        mockViewModel.showBottomSheet(
-            VerificationPageStaticContentBottomSheetContent(
-                bottomSheetId = "testId",
-                title = "BottomSheet title",
-                lines = listOf(
-                    VerificationPageStaticContentBottomSheetLineContent(
-                        icon = VerificationPageIconType.CAMERA,
-                        title = "camera line",
-                        content = "camera line content"
-                    ),
-                    VerificationPageStaticContentBottomSheetLineContent(
-                        title = "no icon line",
-                        content = "no line content with a <a href='https://stripe.com'>link</a>"
-                    ),
-                    VerificationPageStaticContentBottomSheetLineContent(
-                        icon = VerificationPageIconType.CLOUD,
-                        title = "cloud line",
-                        content = "Drivers license cloud line content with another " +
-                            "<a href='https://stripe.com'>link</a>, with multiline content"
-                    ),
-                    VerificationPageStaticContentBottomSheetLineContent(
-                        icon = VerificationPageIconType.WALLET,
-                        title = "bullets line",
-                        content = "<ul><li>Drivers license</li><li>Passport</li><li>National ID</li>" +
-                            "<li>Valid government-issued identification that clearly shows your face</li><ul>"
-                    )
-                )
-            )
-        )
-        BottomSheet()
-    }
 }
 
 internal const val BOTTOM_SHEET_CONTAINER_TAG = "BottomSheetContainer"

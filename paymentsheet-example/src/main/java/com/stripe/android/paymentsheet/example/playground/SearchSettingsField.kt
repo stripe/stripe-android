@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import com.stripe.android.paymentsheet.example.R
 
 @Composable
@@ -94,15 +93,4 @@ internal fun String.matchesQuery(query: String): Boolean {
     return queryWords.all { queryWord ->
         words.any { word -> word.startsWith(queryWord, ignoreCase = true) }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun SearchSettingsFieldPreview() {
-    var query by remember { mutableStateOf("") }
-    SearchSettingsField(
-        query = query,
-        onQueryChanged = { query = it },
-        modifier = Modifier,
-    )
 }

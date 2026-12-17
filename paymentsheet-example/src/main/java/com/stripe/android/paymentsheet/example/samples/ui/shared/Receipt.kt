@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.paymentsheet.example.R
 import com.stripe.android.paymentsheet.example.samples.model.CartProduct
@@ -203,37 +202,5 @@ fun ReceiptRow(
             fontSize = MAIN_FONT_SIZE,
             color = MaterialTheme.colors.onSurface,
         )
-    }
-}
-
-@Preview
-@Composable
-fun Receipt_Editable() {
-    MaterialTheme {
-        Surface {
-            Receipt(
-                isLoading = false,
-                cartState = CartState.default,
-                isEditable = true,
-                onQuantityChanged = { _, _ -> },
-                bottomContent = {},
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-fun Receipt_NotEditable() {
-    MaterialTheme {
-        Surface {
-            Receipt(
-                isLoading = false,
-                cartState = CartState.default,
-                isEditable = false,
-                onQuantityChanged = { _, _ -> },
-                bottomContent = {},
-            )
-        }
     }
 }

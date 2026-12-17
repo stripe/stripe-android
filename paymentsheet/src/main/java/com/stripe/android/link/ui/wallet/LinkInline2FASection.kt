@@ -22,9 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.link.theme.StripeThemeForLink
@@ -36,12 +34,8 @@ import com.stripe.android.link.ui.verification.VERIFICATION_HEADER_IMAGE_TAG
 import com.stripe.android.link.ui.verification.VERIFICATION_OTP_TAG
 import com.stripe.android.link.ui.verification.VerificationSandboxBanner
 import com.stripe.android.link.ui.verification.VerificationViewState
-import com.stripe.android.model.DisplayablePaymentDetails
-import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.uicore.SectionStyle
-import com.stripe.android.uicore.elements.FormFieldId
-import com.stripe.android.uicore.elements.OTPController
 import com.stripe.android.uicore.elements.OTPElement
 import com.stripe.android.uicore.elements.OTPElementColors
 import com.stripe.android.uicore.elements.OTPElementUI
@@ -218,176 +212,5 @@ private fun Title(
         color = LinkTheme.colors.textPrimary,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
-    )
-}
-
-@Preview(name = "Default state", showBackground = true)
-@Composable
-private fun LinkEmbeddedOtpSectionDefaultPreview() {
-    val otpElement = OTPElement(
-        identifier = FormFieldId.Generic("otp"),
-        controller = OTPController()
-    )
-
-    val verificationState = VerificationViewState(
-        isTestMode = false,
-        authFlow = null,
-        isProcessing = false,
-        requestFocus = true,
-        errorMessage = null,
-        isSendingNewCode = false,
-        didSendNewCode = false,
-        redactedPhoneNumber = "***-***-1234",
-        email = "user@example.com",
-        defaultPayment = null,
-        isDialog = false,
-        allowLogout = true,
-        linkBrand = LinkBrand.Link,
-    )
-
-    LinkInline2FASection(
-        verificationState = verificationState,
-        otpElement = otpElement,
-        onResend = {}
-    )
-}
-
-@Preview(name = "Default state", showBackground = true)
-@Composable
-private fun LinkEmbeddedOtpSectionDefaultCardPreview() {
-    val otpElement = OTPElement(
-        identifier = FormFieldId.Generic("otp"),
-        controller = OTPController()
-    )
-
-    val verificationState = VerificationViewState(
-        isTestMode = false,
-        authFlow = null,
-        isProcessing = false,
-        requestFocus = true,
-        errorMessage = null,
-        isSendingNewCode = false,
-        didSendNewCode = false,
-        redactedPhoneNumber = "***-***-1234",
-        email = "user@example.com",
-        defaultPayment = DisplayablePaymentDetails(
-            defaultCardBrand = "mastercard",
-            defaultPaymentType = "CARD",
-            last4 = "1234",
-        ).toDefaultPaymentUI(true),
-        isDialog = false,
-        allowLogout = true,
-        linkBrand = LinkBrand.Link,
-    )
-
-    LinkInline2FASection(
-        verificationState = verificationState,
-        otpElement = otpElement,
-        onResend = {}
-    )
-}
-
-@Preview(name = "Default state", showBackground = true)
-@Composable
-private fun LinkEmbeddedOtpSectionDefaultBankPreview() {
-    val otpElement = OTPElement(
-        identifier = FormFieldId.Generic("otp"),
-        controller = OTPController()
-    )
-
-    val verificationState = VerificationViewState(
-        isTestMode = false,
-        authFlow = null,
-        isProcessing = false,
-        requestFocus = true,
-        errorMessage = null,
-        isSendingNewCode = false,
-        didSendNewCode = false,
-        redactedPhoneNumber = "***-***-1234",
-        email = "user@example.com",
-        defaultPayment = DisplayablePaymentDetails(
-            defaultCardBrand = null,
-            defaultPaymentType = "BANK_ACCOUNT",
-            last4 = "1234",
-        ).toDefaultPaymentUI(true),
-        isDialog = false,
-        allowLogout = true,
-        linkBrand = LinkBrand.Link,
-    )
-
-    LinkInline2FASection(
-        verificationState = verificationState,
-        otpElement = otpElement,
-        onResend = {}
-    )
-}
-
-@Preview(name = "Processing state", showBackground = true)
-@Composable
-private fun LinkEmbeddedOtpSectionProcessingPreview() {
-    val otpElement = OTPElement(
-        identifier = FormFieldId.Generic("otp"),
-        controller = OTPController().apply {
-            onValueChanged(0, "123456")
-        }
-    )
-
-    val verificationState = VerificationViewState(
-        isTestMode = false,
-        authFlow = null,
-        isProcessing = true,
-        requestFocus = false,
-        errorMessage = null,
-        isSendingNewCode = false,
-        didSendNewCode = false,
-        redactedPhoneNumber = "***-***-1234",
-        email = "user@example.com",
-        defaultPayment = null,
-        isDialog = false,
-        allowLogout = true,
-        linkBrand = LinkBrand.Link,
-    )
-
-    Box(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        LinkInline2FASection(
-            verificationState = verificationState,
-            otpElement = otpElement,
-            onResend = {}
-        )
-    }
-}
-
-@Preview(name = "Error state", showBackground = true)
-@Composable
-private fun LinkEmbeddedOtpSectionErrorPreview() {
-    val otpElement = OTPElement(
-        identifier = FormFieldId.Generic("otp"),
-        controller = OTPController().apply {
-            onValueChanged(0, "123")
-        }
-    )
-
-    val verificationState = VerificationViewState(
-        isTestMode = false,
-        authFlow = null,
-        isProcessing = false,
-        requestFocus = false,
-        errorMessage = resolvableString("Invalid verification code. Please try again."),
-        isSendingNewCode = false,
-        didSendNewCode = false,
-        redactedPhoneNumber = "***-***-1234",
-        email = "user@example.com",
-        defaultPayment = null,
-        isDialog = false,
-        allowLogout = true,
-        linkBrand = LinkBrand.Link,
-    )
-
-    LinkInline2FASection(
-        verificationState = verificationState,
-        otpElement = otpElement,
-        onResend = { }
     )
 }

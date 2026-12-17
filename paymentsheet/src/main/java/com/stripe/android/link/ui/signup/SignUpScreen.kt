@@ -38,9 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.link.theme.StripeThemeForLink
 import com.stripe.android.link.ui.ErrorText
@@ -55,8 +53,6 @@ import com.stripe.android.link.utils.LINK_DEFAULT_ANIMATION_DELAY_MILLIS
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.uicore.SectionStyle
-import com.stripe.android.uicore.elements.EmailConfig
-import com.stripe.android.uicore.elements.NameConfig
 import com.stripe.android.uicore.elements.PhoneNumberCollectionSection
 import com.stripe.android.uicore.elements.PhoneNumberController
 import com.stripe.android.uicore.elements.TextField
@@ -391,47 +387,3 @@ private fun detailSpanStyle(color: androidx.compose.ui.graphics.Color) = SpanSty
 
 internal const val SIGN_UP_HEADER_TAG = "signUpHeaderTag"
 internal const val SIGN_UP_ERROR_TAG = "signUpErrorTag"
-
-@Preview
-@Composable
-private fun SignUpScreenLoadingPreview() {
-    DefaultLinkTheme {
-        SignUpBody(
-            emailController = EmailConfig.createController("email@email.com"),
-            phoneNumberController = PhoneNumberController.createPhoneNumberController("5555555555"),
-            nameController = NameConfig.createController("My Name"),
-            signUpScreenState = SignUpScreenState(
-                merchantName = "Example, Inc.",
-                signUpEnabled = false,
-                signUpState = SignUpState.VerifyingEmail,
-                requiresNameCollection = true,
-                canEditEmail = true,
-                linkBrand = LinkBrand.Link,
-            ),
-            onSignUpClick = {},
-            onSuggestedEmailClick = {}
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun SignUpScreenPreview() {
-    DefaultLinkTheme {
-        SignUpBody(
-            emailController = EmailConfig.createController("email"),
-            phoneNumberController = PhoneNumberController.createPhoneNumberController("5555555555"),
-            nameController = NameConfig.createController("My Name"),
-            signUpScreenState = SignUpScreenState(
-                merchantName = "Example, Inc.",
-                signUpEnabled = false,
-                signUpState = SignUpState.InputtingRemainingFields,
-                requiresNameCollection = true,
-                canEditEmail = true,
-                linkBrand = LinkBrand.Link,
-            ),
-            onSignUpClick = {},
-            onSuggestedEmailClick = {}
-        )
-    }
-}

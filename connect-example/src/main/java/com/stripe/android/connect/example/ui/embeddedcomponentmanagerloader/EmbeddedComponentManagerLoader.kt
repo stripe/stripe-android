@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.connect.EmbeddedComponentManager
 import com.stripe.android.connect.example.R
@@ -99,25 +98,3 @@ private fun ErrorScreen(
 }
 
 // Previews
-
-@Preview(showBackground = true)
-@Composable
-private fun EmbeddedComponentLoaderLoadingPreview() {
-    EmbeddedComponentManagerLoader(
-        embeddedComponentAsync = Loading(),
-        reload = {},
-        openSettings = {},
-        content = {},
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun EmbeddedComponentLoaderErrorPreview() {
-    EmbeddedComponentManagerLoader(
-        embeddedComponentAsync = Fail(IllegalStateException("Example error")),
-        reload = {},
-        openSettings = {},
-        content = {},
-    )
-}

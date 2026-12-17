@@ -18,14 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,10 +45,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.strings.ResolvableString
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.link.theme.StripeThemeForLink
 import com.stripe.android.link.ui.AppBarIcon
@@ -65,8 +61,6 @@ import com.stripe.android.model.ConsentUi
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.uicore.SectionStyle
-import com.stripe.android.uicore.elements.FormFieldId
-import com.stripe.android.uicore.elements.OTPController
 import com.stripe.android.uicore.elements.OTPElement
 import com.stripe.android.uicore.elements.OTPElementColors
 import com.stripe.android.uicore.elements.OTPElementUI
@@ -669,55 +663,6 @@ private fun ConsentSection(
         style = LinkTheme.typography.caption.copy(textAlign = TextAlign.Center),
         color = LinkTheme.colors.textTertiary,
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun Preview() {
-    DefaultLinkTheme {
-        Surface {
-            Surface(
-                modifier = Modifier.padding(16.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = LinkTheme.colors.surfacePrimary,
-            ) {
-                VerificationBody(
-                    state = VerificationViewState(
-                        isTestMode = false,
-                        authFlow = null,
-                        isProcessing = false,
-                        requestFocus = false,
-                        errorMessage = null,
-                        isSendingNewCode = false,
-                        didSendNewCode = false,
-                        redactedPhoneNumber = "(•••) ••• ••55",
-                        email = "email@email.com",
-                        defaultPayment = null,
-                        isDialog = true,
-                        allowLogout = false,
-                        linkBrand = LinkBrand.Link,
-                        consentSection = ConsentUi.ConsentSection(
-                            disclaimer = "By continuing you’ll share your name, email, and phone with [Merchant]"
-                        )
-                    ),
-                    otpElement = OTPElement(
-                        identifier = FormFieldId.Generic("otp"),
-                        controller = OTPController(),
-                    ),
-                    phoneNumberController = PhoneNumberController.createPhoneNumberController(),
-                    onBack = {},
-                    onNavigateBack = {},
-                    onFocusRequested = {},
-                    didShowCodeSentNotification = {},
-                    onChangeEmailClick = {},
-                    onResendCodeClick = {},
-                    onEmailCodeClick = {},
-                    onPhoneNumberSubmitted = {},
-                    onConsentShown = {}
-                )
-            }
-        }
-    }
 }
 
 internal const val VERIFICATION_TITLE_TAG = "verification_title"

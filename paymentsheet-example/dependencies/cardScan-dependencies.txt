@@ -1000,17 +1000,6 @@
 |    |    |    |         +--- androidx.navigation:navigation-ui-ktx:2.9.7 (c)
 |    |    |    |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.0.21 -> 2.3.21 (c)
 |    |    |    +--- androidx.compose.ui:ui:1.12.1 (*)
-|    |    |    +--- androidx.compose.ui:ui-tooling-preview:1.12.1
-|    |    |    |    \--- androidx.compose.ui:ui-tooling-preview-android:1.12.1
-|    |    |    |         +--- androidx.annotation:annotation:1.9.1 (*)
-|    |    |    |         +--- androidx.compose.runtime:runtime:1.12.1 (*)
-|    |    |    |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.3.21 (*)
-|    |    |    |         +--- androidx.compose.ui:ui:1.12.1 (c)
-|    |    |    |         +--- androidx.compose.ui:ui-geometry:1.12.1 (c)
-|    |    |    |         +--- androidx.compose.ui:ui-graphics:1.12.1 (c)
-|    |    |    |         +--- androidx.compose.ui:ui-text:1.12.1 (c)
-|    |    |    |         +--- androidx.compose.ui:ui-unit:1.12.1 (c)
-|    |    |    |         \--- androidx.compose.ui:ui-util:1.12.1 (c)
 |    |    |    +--- com.jakewharton:disklrucache:2.0.2
 |    |    |    +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 (*)
 |    |    |    +--- org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2 (*)
@@ -1267,7 +1256,6 @@
 |    |    |    +--- androidx.compose.foundation:foundation:1.12.1 (*)
 |    |    |    +--- androidx.compose.material:material:1.12.1 (*)
 |    |    |    +--- androidx.activity:activity-compose:1.12.4 (*)
-|    |    |    +--- androidx.compose.ui:ui-tooling-preview:1.12.1 (*)
 |    |    |    +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 (*)
 |    |    |    +--- org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2 (*)
 |    |    |    +--- org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0 (*)
@@ -1304,7 +1292,6 @@
 |    |    |    +--- org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4 -> 1.10.2 (*)
 |    |    |    \--- org.jetbrains.kotlin:kotlin-stdlib:1.9.22 -> 2.3.21 (*)
 |    |    +--- com.google.android.gms:play-services-wallet:20.0.0 (*)
-|    |    +--- androidx.compose.ui:ui-tooling-preview:1.12.1 (*)
 |    |    \--- org.jetbrains.kotlin:kotlin-parcelize-runtime:2.3.21 (*)
 |    \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.21 (*)
 +--- project ':financial-connections'
@@ -1326,7 +1313,17 @@
 |    +--- androidx.compose.material:material:1.12.1 (*)
 |    +--- androidx.navigation:navigation-compose:2.9.7 (*)
 |    +--- androidx.compose.ui:ui:1.12.1 (*)
-|    +--- androidx.compose.ui:ui-tooling-preview:1.12.1 (*)
+|    +--- androidx.compose.ui:ui-tooling-preview:1.12.1
+|    |    \--- androidx.compose.ui:ui-tooling-preview-android:1.12.1
+|    |         +--- androidx.annotation:annotation:1.9.1 (*)
+|    |         +--- androidx.compose.runtime:runtime:1.12.1 (*)
+|    |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.3.21 (*)
+|    |         +--- androidx.compose.ui:ui:1.12.1 (c)
+|    |         +--- androidx.compose.ui:ui-geometry:1.12.1 (c)
+|    |         +--- androidx.compose.ui:ui-graphics:1.12.1 (c)
+|    |         +--- androidx.compose.ui:ui-text:1.12.1 (c)
+|    |         +--- androidx.compose.ui:ui-unit:1.12.1 (c)
+|    |         \--- androidx.compose.ui:ui-util:1.12.1 (c)
 |    +--- com.airbnb.android:showkase-annotation:1.0.0-beta18
 |    |    \--- org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.7.10 -> 1.9.24
 |    |         +--- org.jetbrains.kotlin:kotlin-stdlib:1.9.24 -> 2.3.21 (*)
@@ -1426,7 +1423,6 @@
 |    \--- androidx.compose.runtime:runtime-annotation:1.12.1 (c)
 +--- androidx.compose.material:material:1.12.1 (*)
 +--- androidx.compose.ui:ui:1.12.1 (*)
-+--- androidx.compose.ui:ui-tooling-preview:1.12.1 (*)
 +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (*)
 +--- com.github.kittinunf.fuel:fuel:2.3.1
 |    +--- com.github.kittinunf.result:result:3.1.0

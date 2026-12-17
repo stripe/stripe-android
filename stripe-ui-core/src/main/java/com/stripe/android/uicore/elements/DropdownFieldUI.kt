@@ -6,9 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -53,7 +51,6 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.uicore.LocalTextFieldInsets
@@ -63,26 +60,6 @@ import com.stripe.android.uicore.elements.compat.errorSemanticsWithDefault
 import com.stripe.android.uicore.strings.resolve
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.utils.collectAsState
-
-@Preview
-@Composable
-private fun DropDownPreview() {
-    Column {
-        DropDown(
-            controller = DropdownFieldController(
-                CountryConfig(mode = DropdownConfig.Mode.Condensed, autofillType = null)
-            ),
-            enabled = true
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        DropDown(
-            controller = DropdownFieldController(
-                CountryConfig(mode = DropdownConfig.Mode.Full(), autofillType = ContentType.AddressCountry)
-            ),
-            enabled = true
-        )
-    }
-}
 
 /**
  * This composable will handle the display of dropdown items

@@ -75,13 +75,6 @@ public final class com/stripe/android/uicore/elements/ComposableSingletons$Addre
 	public final fun getLambda$-704858027$stripe_ui_core_release ()Lkotlin/jvm/functions/Function2;
 }
 
-public final class com/stripe/android/uicore/elements/ComposableSingletons$OTPElementUIKt {
-	public static final field INSTANCE Lcom/stripe/android/uicore/elements/ComposableSingletons$OTPElementUIKt;
-	public fun <init> ()V
-	public final fun getLambda$1503171109$stripe_ui_core_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1851972617$stripe_ui_core_release ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/stripe/android/uicore/elements/ComposableSingletons$SelectorKt {
 	public static final field INSTANCE Lcom/stripe/android/uicore/elements/ComposableSingletons$SelectorKt;
 	public fun <init> ()V

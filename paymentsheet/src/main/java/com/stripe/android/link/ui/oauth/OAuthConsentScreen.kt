@@ -1,6 +1,5 @@
 package com.stripe.android.link.ui.oauth
 
-import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
@@ -35,10 +33,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.strings.ResolvableString
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.link.ui.ErrorText
 import com.stripe.android.link.ui.LocalLinkContentScrollHandler
@@ -367,73 +363,4 @@ private fun ActionButton(
 private enum class ActionButtonType {
     Secondary,
     Primary,
-}
-
-@PreviewLightDark
-@Composable
-@VisibleForTesting
-internal fun OAuthConsentScreenPreview() {
-    DefaultLinkTheme {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = LinkTheme.colors.surfacePrimary,
-        ) {
-            OAuthConsentScreenPreviewHelper(
-                merchantLogoUrl = null,
-                userEmail = "jane.diaz@example.com",
-                pane = consentPanePreview,
-            )
-        }
-    }
-}
-
-@Composable
-private fun OAuthConsentScreenPreviewHelper(
-    merchantLogoUrl: String?,
-    userEmail: String,
-    pane: ConsentUi.ConsentPane,
-    errorMessage: ResolvableString? = null,
-) {
-    OAuthConsentScreen(
-        merchantLogoUrl = merchantLogoUrl,
-        userEmail = userEmail,
-        pane = pane,
-        errorMessage = errorMessage,
-        onAllowClick = {},
-        onDenyClick = {},
-    )
-}
-
-internal val consentPanePreview = run {
-    val scopeIconUrl =
-        "https://b.stripecdn.com/connections-statics-srv/assets/SailIcon--lock-primary-3x.png"
-    val scopeIcon = ConsentUi.Icon(scopeIconUrl)
-    ConsentUi.ConsentPane(
-        title = "Connect Powdur with Link",
-        scopesSection = ConsentUi.ConsentPane.ScopesSection(
-            header = "Powdur will have access to:",
-            scopes = listOf(
-                ConsentUi.ConsentPane.ScopesSection.Scope(
-                    icon = scopeIcon,
-                    header = "Account",
-                    description = "View and manage your name, email, phone, and shipping addresses",
-                ),
-                ConsentUi.ConsentPane.ScopesSection.Scope(
-                    icon = scopeIcon,
-                    header = "Wallet",
-                    description = "View and manage your cards and bank accounts",
-                ),
-                ConsentUi.ConsentPane.ScopesSection.Scope(
-                    icon = scopeIcon,
-                    header = "Identity",
-                    description = "View your identity information (date of birth, address, " +
-                        "<a href=''>ID documents</a>)",
-                ),
-            ),
-        ),
-        denyButtonLabel = "Cancel",
-        allowButtonLabel = "Continue",
-        disclaimer = "Lorem ipsum <a href=''>dolor</a> sit amet, consectetur adipiscing elit. " +
-            "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-    )
 }

@@ -12,7 +12,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stripe.android.connect.example.R
@@ -43,12 +42,4 @@ fun PrivatePreviewBadge() {
         style = labelMediumEmphasized,
         text = stringResource(R.string.private_preview_all_caps)
     )
-}
-
-@Composable
-@Preview(showBackground = true)
-private fun PrivatePreviewBadgePreview() {
-    ConnectSdkExampleTheme {
-        PrivatePreviewBadge()
-    }
 }

@@ -1436,109 +1436,16 @@ public final class com/stripe/android/link/onramp/ui/ComposableSingletons$Onramp
 	public final fun getLambda$-1308679633$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
-public final class com/stripe/android/link/ui/ComposableSingletons$ErrorTextKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$ErrorTextKt;
-	public fun <init> ()V
-	public final fun getLambda$851973599$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/ComposableSingletons$LinkAppBarKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$LinkAppBarKt;
-	public fun <init> ()V
-	public final fun getLambda$-1787374957$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-184689997$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$741088751$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$957945807$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/stripe/android/link/ui/ComposableSingletons$LinkContentKt {
 	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$LinkContentKt;
 	public fun <init> ()V
 	public final fun getLambda$-1779530385$paymentsheet_release ()Lkotlin/jvm/functions/Function4;
 }
 
-public final class com/stripe/android/link/ui/ComposableSingletons$LinkLoadingScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$LinkLoadingScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-1801501102$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-350180993$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/ComposableSingletons$LinkSpinnerKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$LinkSpinnerKt;
-	public fun <init> ()V
-	public final fun getLambda$1627442911$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/ComposableSingletons$LinkTermsKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$LinkTermsKt;
-	public fun <init> ()V
-	public final fun getLambda$-146480353$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1583971741$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-789569505$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$620731363$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/stripe/android/link/ui/ComposableSingletons$PrimaryButtonKt {
 	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$PrimaryButtonKt;
 	public fun <init> ()V
-	public final fun getLambda$1725442810$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$936997220$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/ComposableSingletons$SecondaryButtonKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/ComposableSingletons$SecondaryButtonKt;
-	public fun <init> ()V
-	public final fun getLambda$1093093247$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/inline/ComposableSingletons$LinkInlineSignupKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/inline/ComposableSingletons$LinkInlineSignupKt;
-	public fun <init> ()V
-	public final fun getLambda$-2000398395$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-218964709$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-549453615$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1855839629$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$924369751$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/inline/ComposableSingletons$LinkOptionalInlineSignupKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/inline/ComposableSingletons$LinkOptionalInlineSignupKt;
-	public fun <init> ()V
-	public final fun getLambda$-1793392299$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-293016919$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-90794131$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1031560905$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1749904785$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1832128909$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/nofundingsources/ComposableSingletons$NoFundingSourcesScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/nofundingsources/ComposableSingletons$NoFundingSourcesScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-1616419435$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$913975993$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/oauth/ComposableSingletons$OAuthConsentScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/oauth/ComposableSingletons$OAuthConsentScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-1038068000$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-491362140$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/signup/ComposableSingletons$SignUpScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/signup/ComposableSingletons$SignUpScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-463730935$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-780417639$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/updatecard/ComposableSingletons$UpdateCardScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/updatecard/ComposableSingletons$UpdateCardScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-349044966$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-852519330$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class com/stripe/android/link/ui/verification/ComposableSingletons$VerificationBodyKt {
@@ -1547,36 +1454,12 @@ public final class com/stripe/android/link/ui/verification/ComposableSingletons$
 	public final fun getLambda$-1576354462$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-2092495767$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-2137421743$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-391428647$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1594811933$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1814127193$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/verification/ComposableSingletons$VerificationDialogKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/verification/ComposableSingletons$VerificationDialogKt;
-	public fun <init> ()V
-	public final fun getLambda$-755570406$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$2046956246$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class com/stripe/android/link/ui/verification/ComposableSingletons$VerificationSandboxBannerKt {
 	public static final field INSTANCE Lcom/stripe/android/link/ui/verification/ComposableSingletons$VerificationSandboxBannerKt;
 	public fun <init> ()V
 	public final fun getLambda$-1297658576$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/verification/ComposableSingletons$VerificationScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/link/ui/verification/ComposableSingletons$VerificationScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$1060885898$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/link/ui/verification/VerificationDialogKt {
-	public static final fun VerificationDialogPreview (Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class com/stripe/android/link/ui/verification/VerificationScreenKt {
-	public static final fun VerificationPreview (Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class com/stripe/android/link/ui/wallet/ComposableSingletons$IconKt {
@@ -3262,27 +3145,11 @@ public final class com/stripe/android/paymentsheet/paymentdatacollection/ach/Com
 	public final fun getLambda$1951545572$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
-public final class com/stripe/android/paymentsheet/paymentdatacollection/bacs/ComposableSingletons$BacsMandateConfirmationFormKt {
-	public static final field INSTANCE Lcom/stripe/android/paymentsheet/paymentdatacollection/bacs/ComposableSingletons$BacsMandateConfirmationFormKt;
-	public fun <init> ()V
-	public final fun getLambda$-374230487$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/paymentsheet/paymentdatacollection/cvcrecollection/ComposableSingletons$CvcRecollectionScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/paymentsheet/paymentdatacollection/cvcrecollection/ComposableSingletons$CvcRecollectionScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-1739181525$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/stripe/android/paymentsheet/paymentdatacollection/polling/ComposableSingletons$PollingScreenKt {
 	public static final field INSTANCE Lcom/stripe/android/paymentsheet/paymentdatacollection/polling/ComposableSingletons$PollingScreenKt;
 	public fun <init> ()V
-	public final fun getLambda$-1411110753$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1743939445$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-2126683352$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-845696550$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$110635542$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1927524451$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$662623310$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$792710640$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
@@ -3302,12 +3169,6 @@ public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$CardA
 	public final fun getLambda$1950496891$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 }
 
-public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$DefaultPaymentMethodLabelKt {
-	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$DefaultPaymentMethodLabelKt;
-	public fun <init> ()V
-	public final fun getLambda$-2033318068$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentMethodIconKt {
 	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentMethodIconKt;
 	public fun <init> ()V
@@ -3320,43 +3181,11 @@ public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$Payme
 	public final fun getLambda$2125430138$paymentsheet_release ()Lkotlin/jvm/functions/Function4;
 }
 
-public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentSheetTopBarKt {
-	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$PaymentSheetTopBarKt;
-	public fun <init> ()V
-	public final fun getLambda$1159340481$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$SavedPaymentMethodTabKt {
-	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$SavedPaymentMethodTabKt;
-	public fun <init> ()V
-	public final fun getLambda$-684400427$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$2089981125$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$258508796$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$SavedPaymentMethodTabLayoutUIKt {
-	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$SavedPaymentMethodTabLayoutUIKt;
-	public fun <init> ()V
-	public final fun getLambda$-641270447$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1720021032$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1765042335$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/stripe/android/paymentsheet/ui/ComposableSingletons$SepaMandateActivityKt {
 	public static final field INSTANCE Lcom/stripe/android/paymentsheet/ui/ComposableSingletons$SepaMandateActivityKt;
 	public fun <init> ()V
 	public final fun getLambda$-1448355750$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$72907088$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class com/stripe/android/paymentsheet/verticalmode/ComposableSingletons$PaymentMethodRowButtonKt {
-	public static final field INSTANCE Lcom/stripe/android/paymentsheet/verticalmode/ComposableSingletons$PaymentMethodRowButtonKt;
-	public fun <init> ()V
-	public final fun getLambda$-1179981339$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1970087443$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-228724754$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1616606426$paymentsheet_release ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$521290230$paymentsheet_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/stripe/android/paymentsheet/verticalmode/ComposableSingletons$SavedPaymentMethodConfirmUIKt {

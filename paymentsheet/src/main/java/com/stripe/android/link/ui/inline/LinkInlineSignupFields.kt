@@ -21,16 +21,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.ui.signup.SignUpState
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.ui.core.elements.HyperlinkedText
-import com.stripe.android.uicore.elements.EmailConfig
 import com.stripe.android.uicore.elements.FieldValidationMessage
-import com.stripe.android.uicore.elements.NameConfig
 import com.stripe.android.uicore.elements.PhoneNumberController
 import com.stripe.android.uicore.elements.PhoneNumberElementUI
 import com.stripe.android.uicore.elements.Section
@@ -202,27 +199,6 @@ private fun LinkInlineErrorText(
             )
         )
     }
-}
-
-@Composable
-@Preview
-internal fun PreviewLinkInlineSignupFields() {
-    LinkInlineSignupFields(
-        validationMessage = null,
-        emailController = EmailConfig.createController(
-            initialValue = "test@test.com",
-        ),
-        phoneNumberController = PhoneNumberController.createPhoneNumberController(),
-        nameController = NameConfig.createController(initialValue = null),
-        signUpState = SignUpState.InputtingRemainingFields,
-        enabled = true,
-        isShowingPhoneFirst = false,
-        requiresNameCollection = false,
-        errorMessage = "This is a large error!",
-        didShowAllFields = false,
-        allowsDefaultOptIn = false,
-        onShowingAllFields = {},
-    )
 }
 
 internal const val LINK_INLINE_SIGNUP_REMAINING_FIELDS_TEST_TAG = "LinkInlineSignupRemainingFields"
