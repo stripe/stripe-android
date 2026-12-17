@@ -19,7 +19,7 @@ import com.stripe.android.camera.CameraAdapter
 import com.stripe.android.camera.CameraPermissionCheckingActivity
 import com.stripe.android.camera.CameraPreviewImage
 import com.stripe.android.camera.DefaultCameraErrorListener
-import com.stripe.android.mlcore.impl.InterpreterInitializerImpl
+import com.stripe.android.mlcore.base.InterpreterInitializer
 import com.stripe.android.stripecardscan.camera.CardScanCamera
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +66,7 @@ internal interface ScanResultListener {
 @Suppress("TooManyFunctions")
 internal abstract class ScanActivity(
     cameraFactory: CardScanCamera.Factory,
+    private val interpreter: InterpreterInitializer,
 ) : CameraPermissionCheckingActivity(), CoroutineScope {
 
     override val coroutineContext: CoroutineContext = Dispatchers.Main
@@ -248,7 +249,7 @@ internal abstract class ScanActivity(
         }
 
         lifecycleScope.launch(Dispatchers.IO) {
-            InterpreterInitializerImpl.initialize(
+            interpreter.initialize(
                 context = this@ScanActivity,
                 onSuccess = {
                     lifecycleScope.launch { onCameraStreamAvailable(cameraAdapter.getImageStream()) }

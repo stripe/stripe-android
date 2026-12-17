@@ -20,6 +20,8 @@ import com.stripe.android.camera.scanui.ViewFinderBackground
 import com.stripe.android.camera.scanui.util.asRect
 import com.stripe.android.camera.scanui.util.setDrawable
 import com.stripe.android.camera.scanui.util.startAnimation
+import com.stripe.android.mlcore.base.InterpreterInitializer
+import com.stripe.android.mlcore.impl.InterpreterInitializerImpl
 import com.stripe.android.stripecardscan.R
 import com.stripe.android.stripecardscan.camera.CardScanCamera
 import com.stripe.android.stripecardscan.camera.DefaultCardScanCamera
@@ -71,7 +73,8 @@ sealed class CardScanState(isFinal: Boolean) : ScanState(isFinal) {
 internal class CardScanActivity(
     cameraFactory: CardScanCamera.Factory = CardScanCamera.Factory(::DefaultCardScanCamera),
     private val scanFlowFactory: CardScanFlow.Factory = CardScanFlow.Factory(::DefaultCardScanFlow),
-) : ScanActivity(cameraFactory), SimpleScanStateful<CardScanState> {
+    interpreter: InterpreterInitializer = InterpreterInitializerImpl,
+) : ScanActivity(cameraFactory, interpreter), SimpleScanStateful<CardScanState> {
 
     @Inject
     lateinit var cardScanEventsReporter: CardScanEventsReporter
