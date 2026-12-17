@@ -42,6 +42,12 @@ internal fun NetworkRule.checkoutConfirmNativeLinkPayment(vararg requestMatchers
     ) { response ->
         response.testBodyFromFile("checkout-session-confirm.json")
     }
+    enqueue(
+        method("POST"),
+        path("/v1/consumers/sessions/log_out"),
+    ) { response ->
+        response.testBodyFromFile("consumer-session-logout-success.json")
+    }
 }
 
 internal fun createNativeLinkCheckoutInitResponse(

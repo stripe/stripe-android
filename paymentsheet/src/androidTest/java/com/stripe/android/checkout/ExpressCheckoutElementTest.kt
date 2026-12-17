@@ -26,10 +26,11 @@ import com.stripe.android.testing.PaymentMethodFactory
 import com.stripe.android.testing.waitUntilWithIdle
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(CheckoutSessionPreview::class)
 internal class ExpressCheckoutElementTest {
-    private val networkRule = NetworkRule()
+    private val networkRule = NetworkRule(validationTimeout = 5.seconds)
 
     @get:Rule
     val testRules: TestRules = TestRules.create(networkRule = networkRule) {

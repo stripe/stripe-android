@@ -9,17 +9,20 @@ import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.model.CountryCode
 import com.stripe.android.core.strings.resolvableString
+import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.LinkPaymentDetails
 import com.stripe.android.link.LinkTotalUpdater
 import com.stripe.android.link.LinkTotalUpdaterFactory
 import com.stripe.android.link.TestFactory
+import com.stripe.android.link.account.FakeLinkAccountManager
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.Address
 import com.stripe.android.model.ConsumerPaymentDetails
+import com.stripe.android.model.ConsumerSession
 import com.stripe.android.model.LinkMode
 import com.stripe.android.model.PassiveCaptchaParams
 import com.stripe.android.model.PassiveCaptchaParamsFactory
@@ -40,7 +43,14 @@ import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
 import com.stripe.android.testing.FakeLogger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -52,6 +62,8 @@ import org.junit.Test
 @Suppress("LargeClass")
 internal class DefaultLinkConfirmationHandlerTest {
     private val dispatcher = UnconfinedTestDispatcher()
+    private val logoutScope = CoroutineScope(StandardTestDispatcher(dispatcher.scheduler))
+    private val linkAccountManager = FakeLinkAccountManager()
 
     @Before
     fun setup() {
@@ -60,6 +72,7 @@ internal class DefaultLinkConfirmationHandlerTest {
 
     @After
     fun cleanup() {
+        logoutScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -99,10 +112,20 @@ internal class DefaultLinkConfirmationHandlerTest {
             ),
             allowRedisplay = PaymentMethod.AllowRedisplay.UNSPECIFIED,
         )
+        testScheduler.runCurrent()
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        linkAccountManager.expectNoLogoutCalls()
     }
 
     @Test
-    fun `successful Checkout Session confirmation preserves the confirmed intent and session`() = runTest(dispatcher) {
+    fun `successful Checkout Session confirmation preserves the confirmed intent and session`() =
+        testCheckoutSessionConfirmation(useLinkPaymentDetails = false)
+
+    @Test
+    fun `successful Checkout Session confirmation with LinkPaymentDetails preserves intent and session`() =
+        testCheckoutSessionConfirmation(useLinkPaymentDetails = true)
+
+    private fun testCheckoutSessionConfirmation(useLinkPaymentDetails: Boolean) = runTest(dispatcher) {
         val configuration = TestFactory.LINK_CONFIGURATION.copy(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
         )
@@ -132,12 +155,21 @@ internal class DefaultLinkConfirmationHandlerTest {
             )
         )
 
-        val result = handler.confirm(
-            paymentDetails = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
-            linkAccount = TestFactory.LINK_ACCOUNT,
-            cvc = CVC,
-            billingPhone = null,
-        ) as Result.Succeeded
+        val result = if (useLinkPaymentDetails) {
+            handler.confirm(
+                paymentDetails = TestFactory.LINK_NEW_PAYMENT_DETAILS,
+                linkAccount = TestFactory.LINK_ACCOUNT,
+                cvc = CVC,
+                billingPhone = null,
+            )
+        } else {
+            handler.confirm(
+                paymentDetails = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
+                linkAccount = TestFactory.LINK_ACCOUNT,
+                cvc = CVC,
+                billingPhone = null,
+            )
+        } as Result.Succeeded
 
         assertThat(result.intent).isEqualTo(confirmedIntent)
         assertThat(result.checkoutSessionResponse).isEqualTo(confirmedSession)
@@ -145,6 +177,9 @@ internal class DefaultLinkConfirmationHandlerTest {
         assertThat(args.intent).isEqualTo(configuration.stripeIntent)
         assertThat(args.paymentMethodMetadata.integrationMetadata).isEqualTo(integrationMetadata)
         confirmationHandler.validate()
+        testScheduler.runCurrent()
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        linkAccountManager.expectNoLogoutCalls()
     }
 
     @Test
@@ -174,6 +209,8 @@ internal class DefaultLinkConfirmationHandlerTest {
         assertThat(taxRegionUpdates.awaitItem()?.postalCode).isEqualTo("12312")
         confirmationHandler.startTurbine.expectNoEvents()
         taxRegionUpdates.ensureAllEventsConsumed()
+        testScheduler.runCurrent()
+        linkAccountManager.expectNoLogoutCalls()
     }
 
     @Test
@@ -338,6 +375,8 @@ internal class DefaultLinkConfirmationHandlerTest {
         assertThat(result).isEqualTo(Result.Failed(errorMessage))
         assertThat(logger.errorLogs)
             .containsExactly("DefaultLinkConfirmationHandler: Failed to confirm payment" to error)
+        testScheduler.runCurrent()
+        linkAccountManager.expectNoLogoutCalls()
     }
 
     @Test
@@ -359,6 +398,8 @@ internal class DefaultLinkConfirmationHandlerTest {
         )
 
         assertThat(result).isEqualTo(Result.Canceled)
+        testScheduler.runCurrent()
+        linkAccountManager.expectNoLogoutCalls()
     }
 
     @Test
@@ -420,6 +461,9 @@ internal class DefaultLinkConfirmationHandlerTest {
             ),
             allowRedisplay = PaymentMethod.AllowRedisplay.UNSPECIFIED,
         )
+        testScheduler.runCurrent()
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        linkAccountManager.expectNoLogoutCalls()
     }
 
     @Test
@@ -451,6 +495,9 @@ internal class DefaultLinkConfirmationHandlerTest {
             paymentDetails = TestFactory.LINK_PASSTHROUGH_PAYMENT_DETAILS,
             cvc = CVC
         )
+        testScheduler.runCurrent()
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        linkAccountManager.expectNoLogoutCalls()
     }
 
     @Test
@@ -870,6 +917,141 @@ internal class DefaultLinkConfirmationHandlerTest {
         )
     }
 
+    @Test
+    fun `verified merchant success does not log out`() = runTest(dispatcher) {
+        val configuration = TestFactory.LINK_CONFIGURATION.copy(useAttestationEndpointsForLink = true)
+        val confirmationHandler = FakeConfirmationHandler()
+        val handler = createHandler(configuration = configuration, confirmationHandler = confirmationHandler)
+        confirmationHandler.awaitResultTurbine.add(
+            ConfirmationHandler.Result.Succeeded(intent = configuration.stripeIntent)
+        )
+
+        val result = handler.confirm(
+            paymentDetails = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
+            linkAccount = TestFactory.LINK_ACCOUNT,
+            cvc = CVC,
+            billingPhone = null,
+        )
+
+        assertThat(result).isEqualTo(Result.Succeeded(configuration.stripeIntent, checkoutSessionResponse = null))
+        confirmationHandler.startTurbine.awaitItem()
+        confirmationHandler.validate()
+        testScheduler.runCurrent()
+        linkAccountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `confirmation succeeds while logout is pending`() = runTest(dispatcher) {
+        val logoutResult = CompletableDeferred<kotlin.Result<ConsumerSession>>()
+        val accountManager = object : FakeLinkAccountManager() {
+            override suspend fun logOut(linkAccount: LinkAccount): kotlin.Result<ConsumerSession> {
+                super.logOut(linkAccount)
+                return logoutResult.await()
+            }
+        }
+        val confirmationHandler = FakeConfirmationHandler()
+        val handler = createHandler(confirmationHandler = confirmationHandler, linkAccountManager = accountManager)
+        confirmationHandler.awaitResultTurbine.add(
+            ConfirmationHandler.Result.Succeeded(intent = TestFactory.LINK_CONFIGURATION.stripeIntent)
+        )
+
+        val result = handler.confirm(
+            paymentDetails = TestFactory.LINK_NEW_PAYMENT_DETAILS,
+            linkAccount = TestFactory.LINK_ACCOUNT,
+            cvc = CVC,
+            billingPhone = null,
+        )
+        testScheduler.runCurrent()
+
+        assertThat(accountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        assertThat(logoutResult.isCompleted).isFalse()
+        assertThat(result).isEqualTo(
+            Result.Succeeded(TestFactory.LINK_CONFIGURATION.stripeIntent, checkoutSessionResponse = null)
+        )
+        confirmationHandler.startTurbine.awaitItem()
+        confirmationHandler.validate()
+        logoutResult.complete(kotlin.Result.success(TestFactory.CONSUMER_SESSION))
+        testScheduler.runCurrent()
+        accountManager.expectNoLogoutCalls()
+    }
+
+    @Test
+    fun `logout survives caller cancellation and targets paying account after holder changes`() = runTest(dispatcher) {
+        val confirmationHandler = FakeConfirmationHandler()
+        val handler = createHandler(confirmationHandler = confirmationHandler)
+        linkAccountManager.linkAccountHolder.set(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT, null))
+        confirmationHandler.awaitResultTurbine.add(
+            ConfirmationHandler.Result.Succeeded(intent = TestFactory.LINK_CONFIGURATION.stripeIntent)
+        )
+        val caller = launch(dispatcher) {
+            val result = handler.confirm(
+                paymentDetails = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
+                linkAccount = TestFactory.LINK_ACCOUNT,
+                cvc = CVC,
+                billingPhone = null,
+            )
+            assertThat(result).isInstanceOf(Result.Succeeded::class.java)
+            awaitCancellation()
+        }
+        linkAccountManager.expectNoLogoutCalls()
+        caller.cancelAndJoin()
+        linkAccountManager.expectNoLogoutCalls()
+        val replacementAccount = LinkAccount(TestFactory.CONSUMER_SESSION.copy(clientSecret = "replacement_secret"))
+        linkAccountManager.linkAccountHolder.set(LinkAccountUpdate.Value(replacementAccount, null))
+
+        testScheduler.runCurrent()
+
+        assertThat(linkAccountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        linkAccountManager.expectNoLogoutCalls()
+        assertThat(linkAccountManager.linkAccountInfo.value.account).isEqualTo(replacementAccount)
+        confirmationHandler.startTurbine.awaitItem()
+        confirmationHandler.validate()
+    }
+
+    @Test
+    fun `logout failure leaves confirmation successful`() = testLogoutFailure(throws = false)
+
+    @Test
+    fun `unexpected logout exception leaves confirmation successful`() = testLogoutFailure(throws = true)
+
+    private fun testLogoutFailure(throws: Boolean) = runTest(dispatcher) {
+        val error = IllegalStateException("logout failed")
+        val accountManager = object : FakeLinkAccountManager() {
+            override suspend fun logOut(linkAccount: LinkAccount): kotlin.Result<ConsumerSession> {
+                super.logOut(linkAccount)
+                if (throws) throw error
+                return kotlin.Result.failure(error)
+            }
+        }
+        val confirmationHandler = FakeConfirmationHandler()
+        val logger = FakeLogger()
+        val handler = createHandler(
+            confirmationHandler = confirmationHandler,
+            linkAccountManager = accountManager,
+            logger = logger,
+        )
+        confirmationHandler.awaitResultTurbine.add(
+            ConfirmationHandler.Result.Succeeded(intent = TestFactory.LINK_CONFIGURATION.stripeIntent)
+        )
+
+        val result = handler.confirm(
+            paymentDetails = TestFactory.LINK_NEW_PAYMENT_DETAILS,
+            linkAccount = TestFactory.LINK_ACCOUNT,
+            cvc = CVC,
+            billingPhone = null,
+        )
+        testScheduler.runCurrent()
+
+        assertThat(result).isEqualTo(
+            Result.Succeeded(TestFactory.LINK_CONFIGURATION.stripeIntent, checkoutSessionResponse = null)
+        )
+        assertThat(accountManager.awaitLogoutCallAccount()).isEqualTo(TestFactory.LINK_ACCOUNT)
+        accountManager.expectNoLogoutCalls()
+        assertThat(logger.errorLogs).isEmpty()
+        confirmationHandler.startTurbine.awaitItem()
+        confirmationHandler.validate()
+    }
+
     private fun ConfirmationHandler.Args.assertConfirmationArgs(
         configuration: LinkConfiguration,
         paymentDetails: ConsumerPaymentDetails.PaymentDetails,
@@ -926,6 +1108,7 @@ internal class DefaultLinkConfirmationHandlerTest {
         ),
         linkTotalUpdater: LinkTotalUpdater = LinkTotalUpdaterFactory.disabled(),
         bootstrappable: FakeBootstrappable = FakeBootstrappable(),
+        linkAccountManager: FakeLinkAccountManager = this.linkAccountManager,
     ): DefaultLinkConfirmationHandler {
         val handler = DefaultLinkConfirmationHandler(
             confirmationHandler = confirmationHandler,
@@ -935,6 +1118,8 @@ internal class DefaultLinkConfirmationHandlerTest {
             statusBarColor = statusBarColor,
             linkTotalUpdater = linkTotalUpdater,
             bootstrappable = bootstrappable,
+            linkAccountManager = linkAccountManager,
+            logoutScope = logoutScope,
         )
         assertThat(confirmationHandler.bootstrapTurbine.awaitItem().paymentMethodMetadata)
             .isEqualTo(paymentMethodMetadata)
