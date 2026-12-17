@@ -1,6 +1,5 @@
 package com.stripe.android.paymentsheet.verticalmode
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.AppearanceAPIAdditionsPreview
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded.RowStyle
@@ -51,7 +49,6 @@ import com.stripe.android.paymentsheet.toTextStyle
 import com.stripe.android.paymentsheet.ui.DefaultPaymentMethodLabel
 import com.stripe.android.paymentsheet.ui.PromoBadge
 import com.stripe.android.paymentsheet.ui.enabledStateAlpha
-import com.stripe.android.ui.core.elements.PaymentMethodMessagePromotionText
 import com.stripe.android.uicore.getBorderStroke
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.stripeThemeIsDark
@@ -72,9 +69,7 @@ internal fun PaymentMethodRowButton(
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
     appearance: Appearance.Embedded = Appearance.Embedded(RowStyle.FloatingButton.default),
-    promotionProvider: (() -> PaymentMethodMessagePromotion?)?,
     featuredInstitutions: FeaturedInstitutions?,
-    isExpanded: Boolean,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val defaultPadding = if (subtitle != null) {
@@ -125,9 +120,6 @@ internal fun PaymentMethodRowButton(
                     iconContent = iconContent,
                     title = title,
                     subtitle = subtitle,
-                    promotionProvider = promotionProvider,
-                    isExpanded = isExpanded,
-                    isSelected = isSelected,
                     contentDescription = contentDescription,
                     appearance = appearance,
                     modifier = innerContentModifier,
@@ -436,9 +428,6 @@ private fun RowButtonInnerContent(
     iconContent: @Composable RowScope.() -> Unit,
     title: String,
     subtitle: String?,
-    promotionProvider: (() -> PaymentMethodMessagePromotion?)?,
-    isExpanded: Boolean,
-    isSelected: Boolean,
     contentDescription: String? = null,
     appearance: Appearance.Embedded,
     modifier: Modifier = Modifier
@@ -454,10 +443,7 @@ private fun RowButtonInnerContent(
         TitleContent(
             title = title,
             subtitle = subtitle,
-            promotionProvider = promotionProvider,
-            isExpanded = isExpanded,
             isEnabled = isEnabled,
-            isSelected = isSelected,
             contentDescription = contentDescription,
             appearance = appearance
         )
@@ -476,10 +462,7 @@ private fun RowButtonInnerContent(
 private fun TitleContent(
     title: String,
     subtitle: String?,
-    promotionProvider: (() -> PaymentMethodMessagePromotion?)?,
-    isExpanded: Boolean,
     isEnabled: Boolean,
-    isSelected: Boolean,
     contentDescription: String?,
     appearance: Appearance.Embedded,
 ) {
@@ -499,28 +482,12 @@ private fun TitleContent(
             }
         )
 
-        if (promotionProvider == null) {
-            if (subtitle != null) {
-                Subtitle(
-                    appearance = appearance,
-                    subtitle = subtitle,
-                    isEnabled = isEnabled
-                )
-            }
-        } else {
-            AnimatedVisibility(isSelected && isExpanded) {
-                val promotion = promotionProvider()
-                if (promotion != null) {
-                    PaymentMethodMessagePromotionText(promotion)
-                } else if (subtitle != null) {
-                    // Fallback to subtitle on click if promotion wasn't fetched successfully
-                    Subtitle(
-                        appearance = appearance,
-                        subtitle = subtitle,
-                        isEnabled = isEnabled
-                    )
-                }
-            }
+        if (subtitle != null) {
+            Subtitle(
+                appearance = appearance,
+                subtitle = subtitle,
+                isEnabled = isEnabled
+            )
         }
     }
 }

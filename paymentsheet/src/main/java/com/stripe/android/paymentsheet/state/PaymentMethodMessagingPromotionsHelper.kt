@@ -1,7 +1,6 @@
 package com.stripe.android.paymentsheet.repositories
 
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodMessagePromotion
 import dagger.Binds
@@ -15,11 +14,6 @@ internal interface PaymentMethodMessagePromotionsHelper {
     ): PaymentMethodMessagePromotion?
 
     fun getPromotions(): List<PaymentMethodMessagePromotion>?
-
-    fun getPromotionProvider(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ): (() -> PaymentMethodMessagePromotion?)?
 }
 
 internal class NoOpPromotionsHelper @Inject constructor() : PaymentMethodMessagePromotionsHelper {
@@ -33,21 +27,6 @@ internal class NoOpPromotionsHelper @Inject constructor() : PaymentMethodMessage
     override fun getPromotions(): List<PaymentMethodMessagePromotion>? {
         return null
     }
-
-    override fun getPromotionProvider(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ): (() -> PaymentMethodMessagePromotion?)? {
-        return null
-    }
-}
-
-internal object PromotionSupportedPaymentMethods {
-    val supportedPaymentMethods = setOf(
-        PaymentMethod.Type.Klarna.code,
-        PaymentMethod.Type.Affirm.code,
-        PaymentMethod.Type.AfterpayClearpay.code
-    )
 }
 
 @Module

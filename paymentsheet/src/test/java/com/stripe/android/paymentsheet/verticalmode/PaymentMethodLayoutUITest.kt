@@ -131,7 +131,6 @@ internal class PaymentMethodLayoutUITest(
                         metadata = metadata,
                     )
                         .asDisplayablePaymentMethod(
-                            isExpanded = false,
                             customerSavedPaymentMethods = emptyList(),
                             incentive = null,
                             onClick = { onClickCalled = true },
@@ -162,11 +161,9 @@ internal class PaymentMethodLayoutUITest(
                         metadata = metadata,
                     )
                         .asDisplayablePaymentMethod(
-                            isExpanded = false,
                             customerSavedPaymentMethods = emptyList(),
                             incentive = null,
                             onClick = { onClickCalled = true },
-                            promotionProvider = null
                         ),
                 ),
                 displayedSavedPaymentMethod = null,
@@ -204,7 +201,6 @@ internal class PaymentMethodLayoutUITest(
         initialState = createState(
             displayablePaymentMethods = supportedPaymentMethods().map {
                 it.asDisplayablePaymentMethod(
-                    isExpanded = false,
                     customerSavedPaymentMethods = emptyList(),
                     incentive = null,
                     onClick = {},
@@ -231,7 +227,6 @@ internal class PaymentMethodLayoutUITest(
         initialState = createState(
             displayablePaymentMethods = supportedPaymentMethods().map {
                 it.asDisplayablePaymentMethod(
-                    isExpanded = false,
                     customerSavedPaymentMethods = emptyList(),
                     incentive = null,
                     onClick = {},
@@ -264,7 +259,6 @@ internal class PaymentMethodLayoutUITest(
             initialState = createState(
                 displayablePaymentMethods = supportedPaymentMethods.map {
                     it.asDisplayablePaymentMethod(
-                        isExpanded = false,
                         customerSavedPaymentMethods = emptyList(),
                         incentive = null,
                         onClick = {},

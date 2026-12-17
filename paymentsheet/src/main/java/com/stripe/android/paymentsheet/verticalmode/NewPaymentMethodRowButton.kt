@@ -9,7 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.stripe.android.core.images.Image
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
 import com.stripe.android.paymentsheet.ui.PaymentMethodIcon
@@ -47,9 +46,7 @@ internal fun NewPaymentMethodRowButton(
         ),
         appearance = appearance,
         trailingContent = trailingContent,
-        promotionProvider = displayablePaymentMethod.promotionProvider,
         featuredInstitutions = displayablePaymentMethod.featuredInstitutions,
-        isExpanded = displayablePaymentMethod.isExpanded
     )
 }
 
@@ -69,9 +66,7 @@ internal fun NewPaymentMethodRowButton(
     modifier: Modifier = Modifier,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
     appearance: Embedded = Embedded(Embedded.RowStyle.FloatingButton.default),
-    promotionProvider: (() -> PaymentMethodMessagePromotion?)? = null,
     featuredInstitutions: FeaturedInstitutions? = null,
-    isExpanded: Boolean
 ) {
     PaymentMethodRowButton(
         isEnabled = isEnabled,
@@ -97,8 +92,6 @@ internal fun NewPaymentMethodRowButton(
         modifier = modifier,
         appearance = appearance,
         trailingContent = trailingContent,
-        promotionProvider = promotionProvider,
         featuredInstitutions = featuredInstitutions,
-        isExpanded = isExpanded
     )
 }

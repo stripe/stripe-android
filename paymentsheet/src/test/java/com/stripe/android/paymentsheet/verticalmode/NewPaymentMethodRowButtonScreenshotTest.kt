@@ -66,7 +66,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         paparazziRule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = true,
-                isExpanded = false,
                 isSelected = false,
                 icon = R.drawable.stripe_ic_paymentsheet_pm_klarna.image,
                 placeholder = null,
@@ -87,7 +86,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         paparazziRule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = true,
-                isExpanded = false,
                 isSelected = false,
                 icon = R.drawable.stripe_ic_paymentsheet_pm_klarna.image,
                 placeholder = null,
@@ -109,7 +107,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         paparazziRule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = true,
-                isExpanded = false,
                 isSelected = true,
                 icon = R.drawable.stripe_ic_paymentsheet_pm_card.image,
                 placeholder = null,
@@ -135,7 +132,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         rule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = state.isEnabled,
-                isExpanded = false,
                 isSelected = state.isSelected,
                 icon = state.iconRes.image,
                 placeholder = null,

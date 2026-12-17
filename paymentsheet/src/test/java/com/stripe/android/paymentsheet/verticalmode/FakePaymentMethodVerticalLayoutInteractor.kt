@@ -29,7 +29,6 @@ internal class FakePaymentMethodVerticalLayoutInteractor(
                 .sortedSupportedPaymentMethods()
                 .map { supportedPaymentMethod ->
                     supportedPaymentMethod.asDisplayablePaymentMethod(
-                        isExpanded = false,
                         customerSavedPaymentMethods = emptyList(),
                         incentive = null,
                         onClick = { throw AssertionError("Not expected.") },

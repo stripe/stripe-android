@@ -1,7 +1,6 @@
 package com.stripe.android.paymentsheet.verticalmode
 
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
@@ -34,7 +33,6 @@ import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.mandateTextFromPaymentMethodMetadata
 import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen
 import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
-import com.stripe.android.paymentsheet.repositories.PromotionSupportedPaymentMethods
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
 import com.stripe.android.paymentsheet.state.WalletLocation
 import com.stripe.android.paymentsheet.state.WalletsState
@@ -159,7 +157,6 @@ internal interface PaymentMethodVerticalLayoutInteractor {
 }
 
 internal class DefaultPaymentMethodVerticalLayoutInteractor(
-    private val savedStateHandle: SavedStateHandle,
     private val paymentMethodMetadata: PaymentMethodMetadata,
     processing: StateFlow<Boolean>,
     savedPaymentMethodSelectionState: StateFlow<SavedPaymentMethodSelectionState>,
@@ -190,13 +187,10 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
     private val linkInlineList: EmbeddedLinkInlineList,
     private val coroutineScope: CoroutineScope,
     mainDispatcher: CoroutineContext = Dispatchers.Main.immediate,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
     private val featuredInstitutions: FeaturedInstitutions?,
 ) : PaymentMethodVerticalLayoutInteractor {
 
     companion object {
-        private const val EXPANDED_PAYMENT_METHODS_KEY = "expanded_payment_methods"
-
         fun create(
             viewModel: BaseSheetViewModel,
             paymentMethodMetadata: PaymentMethodMetadata,
@@ -218,7 +212,6 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
                 it is PaymentSheetScreen.VerticalMode
             }
             return DefaultPaymentMethodVerticalLayoutInteractor(
-                savedStateHandle = viewModel.savedStateHandle,
                 paymentMethodMetadata = paymentMethodMetadata,
                 processing = viewModel.processing,
                 savedPaymentMethodSelectionState = stateFlowOf(SavedPaymentMethodSelectionState.Idle),
@@ -291,7 +284,6 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
                 linkAccount = viewModel.linkAccountHolder.linkAccountInfo,
                 linkInlineList = EmbeddedLinkInlineList.Disabled,
                 coroutineScope = coroutineScope,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutions = featuredInstitutions,
             )
         }
@@ -335,23 +327,16 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         )
     }
 
-    private val expandedPaymentMethods = savedStateHandle.getStateFlow(
-        EXPANDED_PAYMENT_METHODS_KEY,
-        arrayListOf<PaymentMethodCode>(),
-    )
-
     private val displayablePaymentMethods = combineAsStateFlow(
         paymentMethods,
         walletsState,
         paymentMethodIncentiveInteractor.displayedIncentive,
-        expandedPaymentMethods,
         linkInlineList.listOptions,
-    ) { paymentMethods, walletsState, incentive, expandedPaymentMethods, linkInlineListOptions ->
+    ) { paymentMethods, walletsState, incentive, linkInlineListOptions ->
         getDisplayablePaymentMethods(
             paymentMethods = paymentMethods,
             walletsState = walletsState,
             incentive = incentive,
-            expandedPaymentMethods = expandedPaymentMethods,
             placesLinkFirst = linkInlineListOptions.placesLinkFirst,
         )
     }
@@ -508,7 +493,6 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
         paymentMethods: List<PaymentMethod>,
         walletsState: WalletsState?,
         incentive: PaymentMethodIncentive?,
-        expandedPaymentMethods: List<PaymentMethodCode>,
         placesLinkFirst: Boolean,
     ): List<DisplayablePaymentMethod> {
         val lpms = supportedPaymentMethods.map { supportedPaymentMethod ->
@@ -516,15 +500,10 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
             supportedPaymentMethod.asDisplayablePaymentMethod(
                 customerSavedPaymentMethods = paymentMethods,
                 incentive = paymentMethodIncentive,
-                promotionProvider = paymentMethodMessagePromotionsHelper?.getPromotionProvider(
-                    code = supportedPaymentMethod.code,
-                    metadata = paymentMethodMetadata
-                ),
                 // The incentive promo badge replaces the featured institution icons.
                 featuredInstitutions = featuredInstitutions.takeIf {
                     supportedPaymentMethod.code == PaymentMethod.Type.Link.code && paymentMethodIncentive == null
                 },
-                isExpanded = supportedPaymentMethod.code in expandedPaymentMethods,
             ) {
                 handleViewAction(ViewAction.PaymentMethodSelected(supportedPaymentMethod.code))
             }
@@ -557,7 +536,6 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
             code = "google_pay",
             displayName = PaymentsCoreR.string.stripe_google_pay.resolvableString,
             icons = PaymentMethodIcons(PaymentsCoreR.drawable.stripe_google_pay_mark, requiresTinting = false),
-            isExpanded = false,
             subtitle = null,
             onClick = {
                 verticalPaymentSelectionHandler.select(PaymentSelection.GooglePay, false)
@@ -576,7 +554,6 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
             code = PaymentMethod.Type.Link.code,
             displayName = link.linkBrand.brandName().resolvableString,
             icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow, requiresTinting = false),
-            isExpanded = false,
             subtitle = subtitle,
             onClick = {
                 verticalPaymentSelectionHandler.select(PaymentSelection.Link(brand = link.linkBrand), false)
@@ -690,12 +667,6 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
                 reportPaymentMethodTypeSelected(paymentMethodCode)
 
                 val shouldTransition = shouldTransitionToFormScreen(paymentMethodCode)
-                val shouldExpand = !shouldTransition &&
-                    paymentMethodCode in PromotionSupportedPaymentMethods.supportedPaymentMethods
-                val expanded = expandedPaymentMethods.value.toSet()
-                savedStateHandle[EXPANDED_PAYMENT_METHODS_KEY] = ArrayList(
-                    if (shouldExpand) expanded + paymentMethodCode else expanded - paymentMethodCode
-                )
                 if (shouldTransition) {
                     reportFormShown(paymentMethodCode)
                     transitionToFormScreen(paymentMethodCode)

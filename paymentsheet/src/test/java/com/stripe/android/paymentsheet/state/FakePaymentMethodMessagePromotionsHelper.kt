@@ -22,13 +22,6 @@ internal class FakePaymentMethodMessagePromotionsHelper(
         return promotions
     }
 
-    override fun getPromotionProvider(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ): (() -> PaymentMethodMessagePromotion?)? {
-        return { getPromotionIfAvailableForCode(code, metadata) }
-    }
-
     internal object Factory {
         fun create(
             promotions: List<PaymentMethodMessagePromotion>? = Companion.promotions

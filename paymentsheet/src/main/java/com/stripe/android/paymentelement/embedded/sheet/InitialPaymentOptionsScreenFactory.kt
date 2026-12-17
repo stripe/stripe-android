@@ -244,7 +244,6 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
         coroutineScope: CoroutineScope,
     ): PaymentMethodVerticalLayoutInteractor {
         return DefaultPaymentMethodVerticalLayoutInteractor(
-            savedStateHandle = savedStateHandle,
             paymentMethodMetadata = paymentMethodMetadata,
             processing = sheetActivityStateHolder.state.mapAsStateFlow { it.isProcessing },
             savedPaymentMethodSelectionState = stateFlowOf(SavedPaymentMethodSelectionState.Idle),
@@ -294,7 +293,6 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             // Embedded renders mandate text through its own path, not the mandate-above-button handler.
             updateMandateText = null,
             coroutineScope = coroutineScope,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutions = null,
             linkAccount = linkAccountHolder.linkAccountInfo,
             linkInlineList = EmbeddedLinkInlineList.Disabled,

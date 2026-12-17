@@ -77,7 +77,6 @@ class LinkInlineCardTest {
             displayName = code.resolvableString,
             icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow),
             subtitle = null,
-            isExpanded = false,
             onClick = {},
         )
     }
