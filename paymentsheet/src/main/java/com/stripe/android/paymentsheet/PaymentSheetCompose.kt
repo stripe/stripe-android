@@ -139,17 +139,18 @@ internal fun internalRememberPaymentSheet(
 
     val onResult by rememberUpdatedState(newValue = paymentResultCallback::onPaymentSheetResult)
 
+    val context = LocalContext.current
     val activityResultLauncher = rememberLauncherForActivityResult(
-        contract = PaymentSheetContract(LocalContext.current),
+        contract = PaymentSheetContract(context),
         onResult = onResult,
     )
 
+    val errorReporterProvider = paymentSheetErrorReporterProvider(context)
     val sheetActivityResultLauncher = rememberLauncherForActivityResult(
         contract = EmbeddedSheetContract,
-        onResult = { onResult(it.toPaymentSheetResult()) },
+        onResult = { onResult(it.toPaymentSheetResult(errorReporterProvider)) },
     )
 
-    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val activity = rememberActivity {

@@ -24,7 +24,9 @@ import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
+import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
+import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.utils.PaymentElementCallbackTestRule
 import kotlinx.coroutines.test.runTest
@@ -161,6 +163,30 @@ class DefaultPaymentSheetLauncherTest {
 
         assertThat(registry.launchCalls.awaitItem()).isInstanceOf(EmbeddedActivityArgs::class.java)
         assertThat(results.awaitItem()).isEqualTo(PaymentSheetResult.Canceled())
+    }
+
+    @Test
+    fun `present reports unexpected manage closed sheet result when flag is enabled`() = runRecordingScenario(
+        isSheetActivityEnabled = true,
+        result = EmbeddedActivityResult.ManageClosed(
+            selection = null,
+            synced = SYNCED_STATE,
+            checkoutSessionResponse = null,
+            shouldInvokeSelectionCallback = false,
+            launchMode = EmbeddedLaunchMode.Manage,
+        ),
+    ) {
+        launcher.present(mode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_fake"))
+
+        assertThat(registry.launchCalls.awaitItem()).isInstanceOf(EmbeddedActivityArgs::class.java)
+        val result = results.awaitItem() as PaymentSheetResult.Failed
+        assertThat(result.error).isInstanceOf(IllegalStateException::class.java)
+        assertThat(result.error).hasMessageThat()
+            .isEqualTo("Unexpected PaymentSheet sheet activity result: ManageClosed.")
+        val call = errorReporter.awaitCall()
+        assertThat(call.errorEvent)
+            .isEqualTo(ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_UNEXPECTED_SHEET_ACTIVITY_RESULT)
+        assertThat(call.stripeException?.cause).isSameInstanceAs(result.error)
     }
 
     @Test
@@ -315,6 +341,7 @@ class DefaultPaymentSheetLauncherTest {
         flagRule.setEnabled(isSheetActivityEnabled)
         val registry = RecordingActivityResultRegistry(result)
         val results = Turbine<PaymentSheetResult>()
+        val errorReporter = FakeErrorReporter()
 
         launchFragmentInContainer(initialState = Lifecycle.State.CREATED) {
             TestFragment()
@@ -326,6 +353,7 @@ class DefaultPaymentSheetLauncherTest {
                     registry = registry,
                     callback = { results.add(it) },
                     paymentElementCallbackIdentifier = CALLBACK_IDENTIFIER,
+                    errorReporterProvider = { errorReporter },
                 )
             }
             fragmentScenario.moveToState(Lifecycle.State.RESUMED)
@@ -334,17 +362,20 @@ class DefaultPaymentSheetLauncherTest {
                 launcher = launcher,
                 registry = registry,
                 results = results,
+                errorReporter = errorReporter,
             ).block()
         }
 
         registry.launchCalls.ensureAllEventsConsumed()
         results.ensureAllEventsConsumed()
+        errorReporter.ensureAllEventsConsumed()
     }
 
     private class RecordingScenario(
         val launcher: DefaultPaymentSheetLauncher,
         val registry: RecordingActivityResultRegistry,
         val results: Turbine<PaymentSheetResult>,
+        val errorReporter: FakeErrorReporter,
     )
 
     internal class TestFragment : Fragment()

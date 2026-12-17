@@ -21,12 +21,7 @@ internal class PaymentSheetContract(
     ActivityResultContract<PaymentSheetContract.Args, PaymentSheetResult>() {
 
     constructor(context: Context) : this(
-        errorReporterProvider = context.let {
-            val applicationContext = it.applicationContext
-            return@let {
-                ErrorReporter.createFallbackInstance(applicationContext, productUsage = setOf("PaymentSheet"))
-            }
-        },
+        errorReporterProvider = paymentSheetErrorReporterProvider(context),
     )
 
     override fun createIntent(
@@ -44,31 +39,12 @@ internal class PaymentSheetContract(
             EmbeddedActivityResult.EXTRA_RESULT,
             EmbeddedActivityResult::class.java,
         )
-        if (sheetResult != null) return parseSheetResult(sheetResult)
+        if (sheetResult != null) return sheetResult.toPaymentSheetResult(errorReporterProvider)
 
         val paymentResult = intent?.getParcelableResultExtra(EXTRA_RESULT, Result::class.java)?.paymentSheetResult
         return paymentResult ?: PaymentSheetResult.Failed(
             IllegalArgumentException("Failed to retrieve a PaymentSheetResult.")
         )
-    }
-
-    private fun parseSheetResult(result: EmbeddedActivityResult): PaymentSheetResult {
-        return when (result) {
-            is EmbeddedActivityResult.Confirmed -> PaymentSheetResult.Completed()
-            is EmbeddedActivityResult.Cancelled -> PaymentSheetResult.Canceled()
-            is EmbeddedActivityResult.Error -> PaymentSheetResult.Failed(result.error)
-            is EmbeddedActivityResult.SelectionReturned,
-            is EmbeddedActivityResult.ManageClosed -> {
-                val error = IllegalStateException(
-                    "Unexpected PaymentSheet sheet activity result: ${result::class.java.simpleName}."
-                )
-                errorReporterProvider().report(
-                    errorEvent = ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_UNEXPECTED_SHEET_ACTIVITY_RESULT,
-                    stripeException = StripeException.create(error),
-                )
-                PaymentSheetResult.Failed(error)
-            }
-        }
     }
 
     @Parcelize
@@ -106,5 +82,33 @@ internal class PaymentSheetContract(
             "com.stripe.android.paymentsheet.PaymentSheetContract.extra_args"
         private const val EXTRA_RESULT =
             "com.stripe.android.paymentsheet.PaymentSheetContract.extra_result"
+    }
+}
+
+internal fun EmbeddedActivityResult.toPaymentSheetResult(
+    errorReporterProvider: () -> ErrorReporter,
+): PaymentSheetResult {
+    return when (this) {
+        is EmbeddedActivityResult.Confirmed -> PaymentSheetResult.Completed()
+        is EmbeddedActivityResult.Cancelled -> PaymentSheetResult.Canceled()
+        is EmbeddedActivityResult.Error -> PaymentSheetResult.Failed(error)
+        is EmbeddedActivityResult.SelectionReturned,
+        is EmbeddedActivityResult.ManageClosed -> {
+            val error = IllegalStateException(
+                "Unexpected PaymentSheet sheet activity result: ${this::class.java.simpleName}."
+            )
+            errorReporterProvider().report(
+                errorEvent = ErrorReporter.UnexpectedErrorEvent.PAYMENT_SHEET_UNEXPECTED_SHEET_ACTIVITY_RESULT,
+                stripeException = StripeException.create(error),
+            )
+            PaymentSheetResult.Failed(error)
+        }
+    }
+}
+
+internal fun paymentSheetErrorReporterProvider(context: Context): () -> ErrorReporter {
+    val applicationContext = context.applicationContext
+    return {
+        ErrorReporter.createFallbackInstance(applicationContext, productUsage = setOf("PaymentSheet"))
     }
 }
