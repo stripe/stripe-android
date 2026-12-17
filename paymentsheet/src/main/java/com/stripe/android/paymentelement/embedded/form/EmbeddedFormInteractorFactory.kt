@@ -42,7 +42,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
         paymentMethodCode: PaymentMethodCode,
         hasSavedPaymentMethods: Boolean
     ): DefaultVerticalModeFormInteractor {
-        val setAsDefaultMatchesSaveForFutureUse = customerStateHolder.paymentMethods.value.isEmpty()
+        val doesNotHaveSavedPaymentMethods = customerStateHolder.paymentMethods.value.isEmpty()
         val coroutineScope = viewModelScope.childScope(Dispatchers.Default)
         val formHelperScope = coroutineScope.childScope(Dispatchers.Main)
         val formHelper = embeddedFormHelperFactory.create(
@@ -57,7 +57,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
             selectionUpdater = { embeddedSelectionHolder.setSelection(it) },
             tapToAddHelper = tapToAddHelper,
             // If no saved payment methods, then first saved payment method is automatically set as default
-            setAsDefaultMatchesSaveForFutureUse = setAsDefaultMatchesSaveForFutureUse,
+            setAsDefaultMatchesSaveForFutureUse = doesNotHaveSavedPaymentMethods,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
         val bankFormInteractor = BankFormInteractor(
@@ -69,7 +69,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
 
         val usBankAccountFormArguments = createUsBankAccountFormArguments(
             paymentMethodCode = paymentMethodCode,
-            hasSavedPaymentMethods = !setAsDefaultMatchesSaveForFutureUse,
+            hasSavedPaymentMethods = !doesNotHaveSavedPaymentMethods,
             bankFormInteractor = bankFormInteractor,
         )
 
