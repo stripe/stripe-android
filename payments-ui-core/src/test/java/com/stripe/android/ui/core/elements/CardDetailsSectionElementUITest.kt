@@ -1,19 +1,19 @@
 package com.stripe.android.ui.core.elements
 
 import android.content.Context
-import androidx.compose.foundation.clickable
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.cards.DefaultCardAccountRangeRepositoryFactory
@@ -45,7 +45,8 @@ internal class CardDetailsSectionElementUITest {
 
     @Test
     fun `inline content hides card and billing fields but keeps the title and action`() {
-        runScenario(cardDetailsAction = FakeCardDetailsAction()) {
+        val cardAction = FakeCardDetailsAction()
+        runScenario(cardDetailsAction = cardAction) {
             val form = FormPage(composeTestRule)
             val fields = listOf(
                 form.cardNumber,
@@ -53,17 +54,21 @@ internal class CardDetailsSectionElementUITest {
                 composeTestRule.onNodeWithText(context.getString(R.string.stripe_billing_details)),
                 BillingDetailsPage(composeTestRule).country,
             )
-            val action = composeTestRule.onNodeWithText("Scan card")
             fields.forEach { it.assertIsDisplayed() }
+            form.cardNumber.performTextReplacement("4242")
 
-            action.performClick()
+            composeTestRule.runOnIdle { cardAction.visible = true }
 
             composeTestRule.onNodeWithText("Inline action").assertIsDisplayed()
             composeTestRule.onNodeWithText(
                 context.getString(R.string.stripe_paymentsheet_add_payment_method_card_information)
             ).assertIsDisplayed()
-            action.assertIsDisplayed()
+            composeTestRule.onNodeWithText("Header action").assertIsDisplayed()
             fields.forEach { it.assertDoesNotExist() }
+
+            composeTestRule.runOnIdle { cardAction.visible = false }
+            fields.forEach { it.assertIsDisplayed() }
+            form.cardNumber.assertTextContains("4242")
         }
     }
 
@@ -99,18 +104,18 @@ internal class CardDetailsSectionElementUITest {
     }
 
     private class FakeCardDetailsAction : CardDetailsAction {
-        private var visible by mutableStateOf(false)
+        var visible by mutableStateOf(false)
         override val isInlineContentVisible: Boolean
             @Composable
             get() = visible
 
         @Composable
         override fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit) {
-            Text("Scan card", modifier = Modifier.clickable(enabled = enabled) { visible = true })
+            Text("Header action")
         }
 
         @Composable
-        override fun InlineContent() {
+        override fun InlineContent(enabled: Boolean) {
             if (visible) Text("Inline action")
         }
     }

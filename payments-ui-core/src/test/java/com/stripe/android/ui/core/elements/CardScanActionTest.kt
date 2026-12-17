@@ -67,15 +67,26 @@ internal class CardScanActionTest {
     val inlineCardScanFlag = FeatureFlagTestRule(FeatureFlags.inlineCardScan, isEnabled = false)
 
     @Test
-    fun `tapping Scan card shows the inline scanner and restores it with the form`() {
+    fun `can switch from Scan card to manual entry and back`() {
         inlineCardScanFlag.setEnabled(true)
         runAvailableStripeScanScenario {
-            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
-            composeTestRule.onNodeWithText("Scan card").performClick()
+            val preview = composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG)
+            val scanCard = composeTestRule.onNodeWithText("Scan card")
+            val enterManually = composeTestRule.onNodeWithText("Enter card details manually")
+            preview.assertDoesNotExist()
+            enterManually.assertDoesNotExist()
+            scanCard.performClick()
 
-            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertIsDisplayed()
+            preview.assertIsDisplayed()
             stateRestorer.emulateSavedInstanceStateRestore()
-            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertIsDisplayed()
+            preview.assertIsDisplayed()
+            scanCard.assertDoesNotExist()
+            enterManually.performClick()
+
+            preview.assertDoesNotExist()
+            enterManually.assertDoesNotExist()
+            scanCard.performClick()
+            preview.assertIsDisplayed()
             activityLaunches.expectNoEvents()
         }
     }
@@ -93,6 +104,9 @@ internal class CardScanActionTest {
             assertThat(helper.hasAutomaticallyLaunchedCardScan).isTrue()
             stateRestorer.emulateSavedInstanceStateRestore()
             composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertIsDisplayed()
+            composeTestRule.onNodeWithText("Enter card details manually").performClick()
+            composeTestRule.onNodeWithText("Scan card").assertIsDisplayed()
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
             activityLaunches.expectNoEvents()
         }
     }
@@ -450,7 +464,7 @@ internal class CardScanActionTest {
                 ) {
                     Column {
                         action.Content(enabled = true, onScannedCard = onScannedCard)
-                        action.InlineContent()
+                        action.InlineContent(enabled = true)
                     }
                 }
             }

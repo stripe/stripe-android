@@ -13,5 +13,5 @@ interface CardDetailsAction {
     fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit)
 
     @Composable
-    fun InlineContent() = Unit
+    fun InlineContent(enabled: Boolean) = Unit
 }

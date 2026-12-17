@@ -1,5 +1,6 @@
 package com.stripe.android.ui.core.elements
 
+import android.content.Context
 import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -11,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.utils.FeatureFlags
+import com.stripe.android.ui.core.cardscan.CardScanLauncher
 import com.stripe.android.ui.core.cardscan.CardScanLoadingState
 import com.stripe.android.ui.core.cardscan.CardScanResult
 import com.stripe.android.ui.core.cardscan.DefaultIsStripeCardScanAvailable
@@ -70,6 +72,7 @@ class CardScanAction(
             },
         )
 
+        if (isInlineContentVisible) return
         if (launcher == null) {
             backupAction?.Content(
                 enabled = enabled,
@@ -84,11 +87,10 @@ class CardScanAction(
             CardScanLoadingState.Loading -> Unit
             CardScanLoadingState.Available -> {
                 val startCardScan = {
-                    if (useInlineScanner) {
-                        showInlineCardScan.value = true
-                    } else {
-                        launcher.launch(context)
-                    }
+                    startCardScan(
+                        launcher = launcher,
+                        context = context,
+                    )
                 }
                 if (automaticallyLaunchedCardScanFormDataHelper?.shouldLaunchCardScanAutomatically == true) {
                     SideEffect {
@@ -112,11 +114,22 @@ class CardScanAction(
         }
     }
 
+    private fun startCardScan(
+        launcher: CardScanLauncher,
+        context: Context,
+    ) {
+        if (useInlineScanner) {
+            showInlineCardScan.value = true
+        } else {
+            launcher.launch(context)
+        }
+    }
+
     @Composable
-    override fun InlineContent() {
+    override fun InlineContent(enabled: Boolean) {
         val visible by rememberSaveable(this, saver = inlineScanSaver) { showInlineCardScan }.collectAsState()
         if (visible) {
-            InlineCardScanElement()
+            InlineCardScanElement(enabled = enabled, onEnterManually = { showInlineCardScan.value = false })
         }
     }
 }
