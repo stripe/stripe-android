@@ -1569,7 +1569,6 @@ internal class PaymentOptionsViewModelTest {
                 lastUpdateReason = null
             ),
             walletButtonsRendered = false,
-            promotions = null,
             featuredInstitutions = null,
         )
         private val AVAILABLE_LINK_STATE = LinkState(

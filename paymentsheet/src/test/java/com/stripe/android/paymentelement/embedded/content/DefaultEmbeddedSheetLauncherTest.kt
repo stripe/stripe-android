@@ -14,8 +14,6 @@ import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.PaymentMethodFixtures
-import com.stripe.android.model.PaymentMethodMessageLearnMore
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.asCallbackFor
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedRowSelectionImmediateActionHandler
@@ -102,7 +100,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
                 formSheetAction = EmbeddedPaymentElement.FormSheetAction.Continue,
             ),
             customerState = null,
-            promotion = null,
         )
 
         val args = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
@@ -147,14 +144,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
         val code = "test_code"
         val paymentMethodMetadata = PaymentMethodMetadataFactory.create()
         val customerState = createCustomerState()
-        val promotion = PaymentMethodMessagePromotion(
-            paymentMethodType = "KLARNA",
-            message = "Message",
-            learnMore = PaymentMethodMessageLearnMore(
-                message = "Message",
-                url = "https://www.test.com",
-            ),
-        )
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Confirm,
             sheetBehavior = expectedSheetBehavior(),
@@ -174,7 +163,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = LinkAccountUpdate.Value(null),
-                    promotions = listOf(promotion),
                 ),
             ),
         )
@@ -188,7 +176,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
                 formSheetAction = EmbeddedPaymentElement.FormSheetAction.Confirm,
             ),
             customerState = customerState,
-            promotion = promotion,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall()
         assertThat(launchCall).isEqualTo(expectedArgs)
@@ -206,7 +193,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
             paymentMethodMetadata = paymentMethodMetadata,
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -224,7 +210,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
             paymentMethodMetadata = paymentMethodMetadata,
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -241,7 +226,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
             paymentMethodMetadata = paymentMethodMetadata,
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -258,7 +242,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
             paymentMethodMetadata = paymentMethodMetadata,
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -275,7 +258,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
             paymentMethodMetadata = paymentMethodMetadata,
             configuration = null,
             customerState = createCustomerState(),
-            promotion = null,
         )
         val loggedErrors = errorReporter.getLoggedErrors()
         assertThat(loggedErrors.size).isEqualTo(1)
@@ -295,7 +277,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
             paymentMethodMetadata = paymentMethodMetadata,
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
     }
 
@@ -526,7 +507,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = LinkAccountUpdate.Value(null),
-                    promotions = emptyList(),
                 ),
             ),
         )
@@ -743,7 +723,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = linkAccountInfo,
-                    promotions = emptyList(),
                 ),
             ),
         )
@@ -1079,7 +1058,6 @@ internal class DefaultEmbeddedSheetLauncherTest {
                 paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
                 configuration = EmbeddedConfigurationFactory.create(),
                 customerState = null,
-                promotion = null,
             )
             dummyActivityResultCallerScenario.awaitLaunchCall()
         }

@@ -81,7 +81,6 @@ import com.stripe.android.paymentsheet.model.PaymentOptionFactory
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.PaymentSelection.Link
 import com.stripe.android.paymentsheet.model.isLink
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.LinkDisabledState
 import com.stripe.android.paymentsheet.state.LinkState
@@ -122,7 +121,6 @@ internal class DefaultFlowController @Inject internal constructor(
     private val errorReporter: ErrorReporter,
     @InitializedViaCompose private val initializedViaCompose: Boolean,
     @PaymentElementCallbackIdentifier private val paymentElementCallbackIdentifier: String,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val featuredInstitutionsHelper: FeaturedInstitutionsHelper,
 ) : PaymentSheet.FlowController {
     private val paymentOptionActivityLauncher: ActivityResultLauncher<PaymentOptionContract.Args>
@@ -354,7 +352,6 @@ internal class DefaultFlowController @Inject internal constructor(
             linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
             walletButtonsRendered = viewModel.walletButtonsRendered,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
-            promotions = paymentMethodMessagePromotionsHelper.getPromotions(),
             featuredInstitutions = featuredInstitutionsHelper.featuredInstitutions?.publishedInstitutions,
         )
     }
@@ -381,7 +378,6 @@ internal class DefaultFlowController @Inject internal constructor(
                     previousNewSelections = Bundle(),
                     customerState = state.paymentSheetState.customer,
                     linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                    promotions = paymentMethodMessagePromotionsHelper.getPromotions().orEmpty(),
                 ),
             ),
         )

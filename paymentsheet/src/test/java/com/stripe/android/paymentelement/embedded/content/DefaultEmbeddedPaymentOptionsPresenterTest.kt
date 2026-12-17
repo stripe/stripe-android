@@ -7,7 +7,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
 import com.stripe.android.model.PaymentMethodFixtures
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentsheet.CustomerStateHolder
@@ -118,7 +117,6 @@ internal class DefaultEmbeddedPaymentOptionsPresenterTest {
             paymentMethodMetadata: PaymentMethodMetadata,
             configuration: EmbeddedPaymentElement.Configuration?,
             customerState: CustomerState?,
-            promotion: PaymentMethodMessagePromotion?,
         ) = error("Not expected")
 
         override fun launchManage(

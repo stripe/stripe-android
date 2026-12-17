@@ -110,7 +110,6 @@ internal class HorizontalSavedPaymentOptionsWalletsTest {
                         account = null,
                         lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
                     ),
-                    promotions = emptyList(),
                 ),
             ),
         )

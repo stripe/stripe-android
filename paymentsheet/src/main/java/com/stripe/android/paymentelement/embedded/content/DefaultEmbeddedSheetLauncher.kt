@@ -7,7 +7,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
@@ -42,7 +41,6 @@ internal interface EmbeddedSheetLauncher {
         paymentMethodMetadata: PaymentMethodMetadata,
         configuration: EmbeddedPaymentElement.Configuration?,
         customerState: CustomerState?,
-        promotion: PaymentMethodMessagePromotion?,
     )
 
     fun launchManage(
@@ -170,7 +168,6 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         paymentMethodMetadata: PaymentMethodMetadata,
         configuration: EmbeddedPaymentElement.Configuration?,
         customerState: CustomerState?,
-        promotion: PaymentMethodMessagePromotion?,
     ) {
         if (configuration == null) {
             errorReporter.report(
@@ -204,7 +201,6 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                    promotions = listOfNotNull(promotion),
                 ),
             ),
         )
@@ -243,7 +239,6 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                    promotions = emptyList(),
                 ),
             ),
         )
@@ -279,7 +274,6 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                    promotions = emptyList(),
                 ),
             ),
         )

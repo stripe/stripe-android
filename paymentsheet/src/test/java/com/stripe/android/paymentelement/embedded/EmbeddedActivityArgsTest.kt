@@ -8,8 +8,6 @@ import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.PaymentMethodFixtures
-import com.stripe.android.model.PaymentMethodMessageLearnMore
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfigurationFactory
 import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -33,13 +31,6 @@ internal class EmbeddedActivityArgsTest {
         linkAccountInfo = LinkAccountUpdate.Value(
             account = null,
             lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
-        ),
-        promotions = listOf(
-            PaymentMethodMessagePromotion(
-                paymentMethodType = "KLARNA",
-                message = "Message",
-                learnMore = PaymentMethodMessageLearnMore(message = "Learn more", url = "https://stripe.com"),
-            ),
         ),
     )
 
@@ -110,7 +101,6 @@ internal class EmbeddedActivityArgsTest {
             .isEqualTo(previousSelection)
         assertThat(restored.customerState).isEqualTo(initialState.customerState)
         assertThat(restored.linkAccountInfo).isEqualTo(initialState.linkAccountInfo)
-        assertThat(restored.promotions).isEqualTo(initialState.promotions)
     }
 
     private fun parcelRoundTrip(source: SheetSource): EmbeddedActivityArgs {

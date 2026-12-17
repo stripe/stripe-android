@@ -36,7 +36,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethodFixtures
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.networking.RequestSurface
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
@@ -626,7 +625,6 @@ internal class FakePaymentOptionsSheetLauncher : EmbeddedSheetLauncher {
         paymentMethodMetadata: PaymentMethodMetadata,
         configuration: EmbeddedPaymentElement.Configuration?,
         customerState: CustomerState?,
-        promotion: PaymentMethodMessagePromotion?,
     ) = error("Not expected")
 
     override fun launchManage(

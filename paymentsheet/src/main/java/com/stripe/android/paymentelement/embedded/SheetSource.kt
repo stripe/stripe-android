@@ -5,7 +5,6 @@ import android.os.Parcelable
 import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.CustomerState
@@ -43,5 +42,4 @@ internal data class SheetInitialState(
     val previousNewSelections: Bundle,
     val customerState: CustomerState?,
     val linkAccountInfo: LinkAccountUpdate.Value,
-    val promotions: List<PaymentMethodMessagePromotion>,
 ) : Parcelable

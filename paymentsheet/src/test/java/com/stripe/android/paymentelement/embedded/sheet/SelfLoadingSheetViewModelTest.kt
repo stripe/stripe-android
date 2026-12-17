@@ -20,7 +20,6 @@ import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.paymentsheet.state.PaymentSheetLoadingException
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.utils.FakePaymentElementLoader
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,8 +54,6 @@ internal class SelfLoadingSheetViewModelTest {
         assertThat(loaded.source.initialState.linkAccountInfo)
             .isEqualTo(LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT))
         assertThat(loaded.source.initialState.previousNewSelections.isEmpty).isTrue()
-        assertThat(loaded.source.initialState.promotions)
-            .isEqualTo(FakePaymentMethodMessagePromotionsHelper.promotions)
     }
 
     @Test
@@ -127,7 +124,6 @@ internal class SelfLoadingSheetViewModelTest {
             source = SOURCE,
             paymentElementLoader = loader,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()).apply { set(linkAccountInfo) },
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper.Factory.create(),
             eventReporter = eventReporter,
             customViewModelScope = customViewModelScope,
             workContext = testDispatcher,

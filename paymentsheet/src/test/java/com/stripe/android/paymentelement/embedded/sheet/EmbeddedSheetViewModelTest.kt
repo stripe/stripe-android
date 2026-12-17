@@ -212,7 +212,6 @@ internal class EmbeddedSheetViewModelTest {
                     account = null,
                     lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
                 ),
-                promotions = emptyList(),
             ),
         )
         val args = EmbeddedActivityArgs(

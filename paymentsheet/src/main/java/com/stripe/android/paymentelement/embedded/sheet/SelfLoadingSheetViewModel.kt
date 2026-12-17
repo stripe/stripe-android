@@ -15,7 +15,6 @@ import com.stripe.android.paymentelement.embedded.SheetInitialState
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +32,6 @@ internal class SelfLoadingSheetViewModel @Inject constructor(
     private val source: SheetSource.SelfLoading,
     private val paymentElementLoader: PaymentElementLoader,
     private val linkAccountHolder: LinkAccountHolder,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val eventReporter: EventReporter,
     @ViewModelScope private val customViewModelScope: CoroutineScope,
     @IOContext private val workContext: CoroutineContext,
@@ -72,7 +70,6 @@ internal class SelfLoadingSheetViewModel @Inject constructor(
                             previousNewSelections = Bundle(),
                             customerState = loaderState.customer,
                             linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                            promotions = paymentMethodMessagePromotionsHelper.getPromotions().orEmpty(),
                         ),
                     )
                 )

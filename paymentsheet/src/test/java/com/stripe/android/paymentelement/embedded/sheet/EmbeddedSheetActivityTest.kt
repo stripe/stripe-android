@@ -287,7 +287,6 @@ internal class EmbeddedSheetActivityTest {
                                 paymentMethods = paymentMethods,
                             ),
                             linkAccountInfo = LinkAccountUpdate.Value(null),
-                            promotions = emptyList(),
                         ),
                     ),
                 ),

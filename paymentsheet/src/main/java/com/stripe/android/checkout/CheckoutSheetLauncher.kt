@@ -13,7 +13,6 @@ import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
@@ -40,7 +39,6 @@ import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.paymentMethodType
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.CustomerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -86,7 +84,6 @@ internal class CheckoutSheetLauncher @Inject constructor(
     @Named(STATUS_BAR_COLOR) private val statusBarColor: Int?,
     @PaymentElementCallbackIdentifier private val paymentElementCallbackIdentifier: String,
     private val rowSelectionImmediateActionHandler: EmbeddedRowSelectionImmediateActionHandler,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
 ) : EmbeddedSheetLauncher {
 
     init {
@@ -199,7 +196,6 @@ internal class CheckoutSheetLauncher @Inject constructor(
         paymentMethodMetadata: PaymentMethodMetadata,
         configuration: EmbeddedPaymentElement.Configuration?,
         customerState: CustomerState?,
-        promotion: PaymentMethodMessagePromotion?,
     ) {
         val launchConfiguration = getLaunchConfiguration(configuration) ?: return
         sheetStateHolder.sheetIsOpen = true
@@ -224,7 +220,6 @@ internal class CheckoutSheetLauncher @Inject constructor(
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                    promotions = listOfNotNull(promotion),
                 ),
             ),
         )
@@ -254,7 +249,6 @@ internal class CheckoutSheetLauncher @Inject constructor(
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                    promotions = emptyList(),
                 ),
             ),
         )
@@ -358,7 +352,6 @@ internal class CheckoutSheetLauncher @Inject constructor(
             previousNewSelections = selectionHolder.previousNewSelections,
             customerState = customerState,
             linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = paymentMethodMessagePromotionsHelper.getPromotions().orEmpty(),
         )
     }
 

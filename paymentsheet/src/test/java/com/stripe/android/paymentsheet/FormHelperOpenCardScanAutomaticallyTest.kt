@@ -281,7 +281,6 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
             lastUpdateReason = null
         ),
         walletButtonsRendered = false,
-        promotions = null,
         featuredInstitutions = null,
     )
 }

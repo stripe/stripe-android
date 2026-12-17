@@ -552,7 +552,6 @@ internal class PaymentOptionsEmbeddedSheetActivityTest {
                         account = null,
                         lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
                     ),
-                    promotions = emptyList(),
                 ),
             ),
         )

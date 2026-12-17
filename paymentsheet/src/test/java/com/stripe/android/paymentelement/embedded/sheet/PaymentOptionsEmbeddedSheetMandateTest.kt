@@ -253,7 +253,6 @@ internal class PaymentOptionsEmbeddedSheetMandateTest {
                         account = null,
                         lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
                     ),
-                    promotions = emptyList(),
                 ),
             ),
         )

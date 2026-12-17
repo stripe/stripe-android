@@ -445,7 +445,6 @@ internal class EmbeddedSheetActivityCheckoutTest {
                                 paymentMethods = paymentMethods,
                             ),
                             linkAccountInfo = LinkAccountUpdate.Value(null),
-                            promotions = emptyList(),
                         ),
                     ),
                 ),

@@ -315,7 +315,6 @@ internal class EmbeddedSheetActivityTest {
                             previousNewSelections = Bundle(),
                             customerState = createCustomerState(paymentMethods = emptyList()),
                             linkAccountInfo = LinkAccountUpdate.Value(null),
-                            promotions = emptyList(),
                         ),
                     ),
                 ),

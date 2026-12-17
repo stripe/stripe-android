@@ -18,8 +18,6 @@ import com.stripe.android.link.ui.inline.UserInput
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodFixtures
-import com.stripe.android.model.PaymentMethodMessageLearnMore
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
@@ -58,7 +56,6 @@ import com.stripe.android.testing.FakeStripeImageLoader
 import com.stripe.android.testing.PaymentConfigurationTestRule
 import com.stripe.android.testing.asCallbackFor
 import com.stripe.android.uicore.utils.stateFlowOf
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,14 +109,6 @@ internal class CheckoutSheetLauncherTest {
         val code = "test_code"
         val paymentMethodMetadata = PaymentMethodMetadataFactory.create()
         val customerState = createCustomerState()
-        val promotion = PaymentMethodMessagePromotion(
-            paymentMethodType = "KLARNA",
-            message = "Message",
-            learnMore = PaymentMethodMessageLearnMore(
-                message = "Message",
-                url = "https://www.test.com",
-            ),
-        )
         val expectedArgs = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
             sheetBehavior = expectedSheetBehavior(),
@@ -137,7 +126,6 @@ internal class CheckoutSheetLauncherTest {
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = LinkAccountUpdate.Value(null),
-                    promotions = listOf(promotion),
                 ),
             ),
         )
@@ -149,7 +137,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = paymentMethodMetadata,
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = customerState,
-            promotion = promotion,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall()
         assertThat(launchCall).isEqualTo(expectedArgs)
@@ -166,7 +153,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -183,7 +169,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -199,7 +184,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -215,7 +199,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
         val launchCall = dummyActivityResultCallerScenario.awaitLaunchCall() as EmbeddedActivityArgs
         val launchedState = (launchCall.source as SheetSource.Loaded).initialState
@@ -229,7 +212,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = null,
             customerState = createCustomerState(),
-            promotion = null,
         )
         val loggedErrors = errorReporter.getLoggedErrors()
         assertThat(loggedErrors.size).isEqualTo(1)
@@ -247,7 +229,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = createCustomerState(),
-            promotion = null,
         )
     }
 
@@ -451,7 +432,6 @@ internal class CheckoutSheetLauncherTest {
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = LinkAccountUpdate.Value(null),
-                    promotions = emptyList(),
                 ),
             ),
         )
@@ -649,9 +629,7 @@ internal class CheckoutSheetLauncherTest {
     }
 
     @Test
-    fun `launchPaymentOptions launches activity with correct parameters`() = testScenario(
-        promotions = listOf(FakePaymentMethodMessagePromotionsHelper.klarnaPromotion),
-    ) {
+    fun `launchPaymentOptions launches activity with correct parameters`() = testScenario {
         val paymentMethodMetadata = PaymentMethodMetadataFactory.create()
         val customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE
         val selection = PaymentSelection.GooglePay
@@ -670,7 +648,6 @@ internal class CheckoutSheetLauncherTest {
                     previousNewSelections = selectionHolder.previousNewSelections,
                     customerState = customerState,
                     linkAccountInfo = LinkAccountUpdate.Value(null),
-                    promotions = listOf(FakePaymentMethodMessagePromotionsHelper.klarnaPromotion),
                 ),
             ),
         )
@@ -688,9 +665,7 @@ internal class CheckoutSheetLauncherTest {
     }
 
     @Test
-    fun `updating launch sends loading then refreshed ready arguments`() = testScenario(
-        promotions = listOf(FakePaymentMethodMessagePromotionsHelper.klarnaPromotion),
-    ) {
+    fun `updating launch sends loading then refreshed ready arguments`() = testScenario {
         val mutationGate = CompletableDeferred<Unit>()
         coroutineScope.launch {
             operationCoordinator.runMutation {
@@ -715,8 +690,6 @@ internal class CheckoutSheetLauncherTest {
         assertThat(loadingState.initialState.customerState).isNull()
         assertThat(loadingState.initialState.previousNewSelections)
             .isSameInstanceAs(selectionHolder.previousNewSelections)
-        assertThat(loadingState.initialState.promotions)
-            .containsExactly(FakePaymentMethodMessagePromotionsHelper.klarnaPromotion)
 
         val refreshedMetadata = PaymentMethodMetadataFactory.create()
         val refreshedConfiguration = EmbeddedConfigurationFactory.create(merchantDisplayName = "Refreshed merchant")
@@ -1545,7 +1518,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = null,
-            promotion = null,
         )
 
         assertThat(sheetStateHolder.sheetIsOpen).isFalse()
@@ -1578,7 +1550,6 @@ internal class CheckoutSheetLauncherTest {
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedConfigurationFactory.create(),
             customerState = null,
-            promotion = null,
         )
 
         assertThat(sheetStateHolder.sheetIsOpen).isFalse()
@@ -1642,7 +1613,6 @@ internal class CheckoutSheetLauncherTest {
 
     @Suppress("LongMethod")
     private fun testScenario(
-        promotions: List<PaymentMethodMessagePromotion>? = null,
         initialLifecycleState: Lifecycle.State = Lifecycle.State.STARTED,
         block: suspend Scenario.() -> Unit
     ) = runTest {
@@ -1719,7 +1689,6 @@ internal class CheckoutSheetLauncherTest {
                     statusBarColor = null,
                     paymentElementCallbackIdentifier = CALLBACK_IDENTIFIER,
                     rowSelectionImmediateActionHandler = { immediateActionInvoked = true },
-                    paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(promotions),
                 )
             }
 
@@ -1851,7 +1820,6 @@ internal class CheckoutSheetLauncherTest {
                 paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
                 configuration = EmbeddedConfigurationFactory.create(),
                 customerState = null,
-                promotion = null,
             )
             dummyActivityResultCallerScenario.awaitLaunchCall()
         }
