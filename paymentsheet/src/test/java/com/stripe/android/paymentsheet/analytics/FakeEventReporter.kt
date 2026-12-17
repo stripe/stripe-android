@@ -113,10 +113,6 @@ internal class FakeEventReporter : EventReporter {
     val billingAddressCompletedCalls: ReceiveTurbine<BillingAddressCompletedCall> =
         _billingAddressCompletedCalls
 
-    private val _pmmPromotionsDisplayed = Turbine<Boolean>()
-    val pmmPromotionsDisplayed: ReceiveTurbine<Boolean> =
-        _pmmPromotionsDisplayed
-
     private val _featuredInstitutionsShownCalls = Turbine<Unit>()
     val featuredInstitutionsShownCalls: ReceiveTurbine<Unit> = _featuredInstitutionsShownCalls
 
@@ -156,7 +152,6 @@ internal class FakeEventReporter : EventReporter {
         _failedToAddCardWithTapToAddCalls.ensureAllEventsConsumed()
         _tapToAddAttemptWithUnsupportedDeviceCalls.ensureAllEventsConsumed()
         _billingAddressCompletedCalls.ensureAllEventsConsumed()
-        _pmmPromotionsDisplayed.ensureAllEventsConsumed()
         _featuredInstitutionsShownCalls.ensureAllEventsConsumed()
         _featuredInstitutionsInsufficientCalls.ensureAllEventsConsumed()
         _featuredInstitutionsLoadFailedCalls.ensureAllEventsConsumed()
@@ -325,10 +320,6 @@ internal class FakeEventReporter : EventReporter {
                 editDistance = editDistance,
             )
         )
-    }
-
-    override fun onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully: Boolean) {
-        _pmmPromotionsDisplayed.add(displayedSuccessfully)
     }
 
     override fun onFeaturedInstitutionsShown() {

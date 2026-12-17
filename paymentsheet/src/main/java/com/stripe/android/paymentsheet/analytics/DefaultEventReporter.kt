@@ -142,7 +142,6 @@ internal class DefaultEventReporter @Inject internal constructor(
                     DurationProvider.Key.ExpressCheckoutElement,
                     DurationProvider.Key.IntentConfirmationChallenge,
                     DurationProvider.Key.IntentConfirmationChallengeWebViewLoaded,
-                    DurationProvider.Key.PaymentMethodMessaging,
                     DurationProvider.Key.AddressAutocompleteSession,
                     DurationProvider.Key.AddressAutocompleteFetch,
                     DurationProvider.Key.AddressAutocompleteDetailsFetch,
@@ -601,13 +600,6 @@ internal class DefaultEventReporter @Inject internal constructor(
                 autocompleteResultSelected = autocompleteResultSelected,
                 editDistance = editDistance,
             )
-        )
-    }
-
-    override fun onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully: Boolean) {
-        val duration = durationProvider.elapsed(DurationProvider.Key.PaymentMethodMessaging)
-        fireEvent(
-            PaymentSheetEvent.PaymentMethodMessaging.Displayed(duration, displayedSuccessfully)
         )
     }
 

@@ -601,16 +601,6 @@ internal sealed class PaymentSheetEvent : AnalyticsEvent {
         }
     }
 
-    sealed class PaymentMethodMessaging : PaymentSheetEvent() {
-
-        class Displayed(val duration: Duration?, displayedSuccessfully: Boolean) : PaymentMethodMessaging() {
-            override val eventName: String = "payment_method_messaging_displayed"
-            override val params: Map<String, Any?> = duration.mapOfDurationInSeconds() + mapOf(
-                "displayed_successfully" to displayedSuccessfully
-            )
-        }
-    }
-
     sealed class FeaturedInstitutions : PaymentSheetEvent() {
 
         class Shown : FeaturedInstitutions() {

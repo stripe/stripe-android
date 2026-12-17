@@ -689,10 +689,6 @@ internal class DefaultPaymentMethodVerticalLayoutInteractor(
                 val paymentMethodCode = viewAction.selectedPaymentMethodCode
                 reportPaymentMethodTypeSelected(paymentMethodCode)
 
-                paymentMethodMessagePromotionsHelper?.reportPromotionDisplayed(
-                    paymentMethodCode,
-                    paymentMethodMetadata
-                )
                 val shouldTransition = shouldTransitionToFormScreen(paymentMethodCode)
                 val shouldExpand = !shouldTransition &&
                     paymentMethodCode in PromotionSupportedPaymentMethods.supportedPaymentMethods

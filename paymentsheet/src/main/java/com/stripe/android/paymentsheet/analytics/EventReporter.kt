@@ -268,11 +268,6 @@ internal interface EventReporter : CardScanEventsReporter {
     )
 
     /**
-     * Attempted to display promotions.
-     */
-    fun onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully: Boolean)
-
-    /**
      * The featured bank institution icons on the instant debits row became visible for the first time in a load.
      */
     fun onFeaturedInstitutionsShown()

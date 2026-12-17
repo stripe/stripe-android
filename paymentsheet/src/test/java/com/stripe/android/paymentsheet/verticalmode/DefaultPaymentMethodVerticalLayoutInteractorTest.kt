@@ -1000,25 +1000,6 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
     }
 
     @Test
-    fun handleViewAction_PaymentMethodSelected_reportsPromotionDisplayed_whenTransitioningToFormScreen() {
-        val promotionsHelper = FakePaymentMethodMessagePromotionsHelper(
-            promotions = FakePaymentMethodMessagePromotionsHelper.promotions
-        )
-        runScenario(
-            formTypeForCode = { FormHelper.FormType.UserInteractionRequired },
-            promotionsHelper = promotionsHelper,
-        ) {
-            interactor.handleViewAction(ViewAction.PaymentMethodSelected("klarna"))
-            assertThat(transitionToFormScreenTurbine.awaitItem()).isEqualTo("klarna")
-            assertThat(reportPaymentMethodTypeSelectedTurbine.awaitItem()).isEqualTo("klarna")
-            assertThat(reportFormShownTurbine.awaitItem()).isEqualTo("klarna")
-            val reported = promotionsHelper.reportPromotionDisplayedCalls.awaitItem()
-            assertThat(reported.first).isEqualTo("klarna")
-            assertThat(reported.second).isTrue()
-        }
-    }
-
-    @Test
     fun handleViewAction_PaymentMethodSelected_updatesSelectedLPM() {
         runScenario(
             formTypeForCode = { FormHelper.FormType.Empty },
@@ -2215,7 +2196,6 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
             row.onClick()
             assertThat(formTypeCalls.awaitItem()).isEqualTo(paymentMethodCode)
             assertThat(reportPaymentMethodTypeSelectedTurbine.awaitItem()).isEqualTo(paymentMethodCode)
-            assertThat(promotionsHelper.reportPromotionDisplayedCalls.awaitItem().first).isEqualTo(paymentMethodCode)
             if (formType == FormHelper.FormType.UserInteractionRequired ||
                 (displaysMandatesInFormScreen && formType is FormHelper.FormType.MandateOnly)
             ) {
@@ -2229,7 +2209,6 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
             formTypeCalls.expectNoEvents()
         }
         formTypeCalls.ensureAllEventsConsumed()
-        promotionsHelper.reportPromotionDisplayedCalls.ensureAllEventsConsumed()
     }
 
     @Test

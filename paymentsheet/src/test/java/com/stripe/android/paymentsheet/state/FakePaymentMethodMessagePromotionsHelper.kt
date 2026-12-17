@@ -1,7 +1,5 @@
 package com.stripe.android.utils
 
-import app.cash.turbine.ReceiveTurbine
-import app.cash.turbine.Turbine
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodMessageLearnMore
@@ -11,10 +9,6 @@ import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotio
 internal class FakePaymentMethodMessagePromotionsHelper(
     private val promotions: List<PaymentMethodMessagePromotion>? = null
 ) : PaymentMethodMessagePromotionsHelper {
-    private val _reportPromotionDisplayedCalls = Turbine<Pair<PaymentMethodCode, Boolean>>()
-    val reportPromotionDisplayedCalls: ReceiveTurbine<Pair<PaymentMethodCode, Boolean>> =
-        _reportPromotionDisplayedCalls
-
     override fun getPromotionIfAvailableForCode(
         code: PaymentMethodCode,
         metadata: PaymentMethodMetadata
@@ -33,14 +27,6 @@ internal class FakePaymentMethodMessagePromotionsHelper(
         metadata: PaymentMethodMetadata
     ): (() -> PaymentMethodMessagePromotion?)? {
         return { getPromotionIfAvailableForCode(code, metadata) }
-    }
-
-    override fun reportPromotionDisplayed(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ) {
-        val displayedSuccessfully = getPromotionIfAvailableForCode(code, metadata) != null
-        _reportPromotionDisplayedCalls.add(code to displayedSuccessfully)
     }
 
     internal object Factory {

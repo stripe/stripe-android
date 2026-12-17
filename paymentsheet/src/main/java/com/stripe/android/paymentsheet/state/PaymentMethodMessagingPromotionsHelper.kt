@@ -20,11 +20,6 @@ internal interface PaymentMethodMessagePromotionsHelper {
         code: PaymentMethodCode,
         metadata: PaymentMethodMetadata
     ): (() -> PaymentMethodMessagePromotion?)?
-
-    fun reportPromotionDisplayed(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    )
 }
 
 internal class NoOpPromotionsHelper @Inject constructor() : PaymentMethodMessagePromotionsHelper {
@@ -33,13 +28,6 @@ internal class NoOpPromotionsHelper @Inject constructor() : PaymentMethodMessage
         metadata: PaymentMethodMetadata
     ): PaymentMethodMessagePromotion? {
         return null
-    }
-
-    override fun reportPromotionDisplayed(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ) {
-        // NO-OP
     }
 
     override fun getPromotions(): List<PaymentMethodMessagePromotion>? {

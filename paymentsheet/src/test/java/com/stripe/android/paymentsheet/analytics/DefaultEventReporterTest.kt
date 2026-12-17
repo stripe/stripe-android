@@ -1638,24 +1638,6 @@ class DefaultEventReporterTest {
         assertThat(blob).doesNotContainKey("edit_distance")
     }
 
-    @Test
-    fun `onPaymentMethodMessagePromotionDisplayed fires event with duration`() = runScenario {
-        paymentMethodMetadataStack.push(paymentMethodMetadataWithTestAnalyticsMetadata)
-        durationProvider.elapsedCalls.push(
-            FakeDurationProvider.ElapsedCall(
-                key = DurationProvider.Key.PaymentMethodMessaging,
-                duration = 3.seconds,
-            )
-        )
-
-        eventReporter.onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully = true)
-
-        val request = analyticsRequestExecutor.requestTurbine.awaitItem()
-        assertThat(request.params).containsEntry("event", "payment_method_messaging_displayed")
-        assertThat(request.params).containsEntry("duration", 3.0f)
-        assertThat(request.params).containsEntry("displayed_successfully", true)
-    }
-
     private fun runScenario(
         throwInAnalyticsCallback: Boolean = false,
         block: suspend Scenario.() -> Unit

@@ -86,9 +86,6 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
             reportFieldInteraction = eventReporter::onPaymentMethodFormInteraction,
             onFormFieldValuesChanged = formHelper::onFormFieldValuesChanged,
             reportPaymentMethodTypeSelected = eventReporter::onSelectPaymentMethod,
-            reportPromotionDisplayed = { code ->
-                paymentMethodMessagePromotionsHelper.reportPromotionDisplayed(code, paymentMethodMetadata)
-            },
             createUSBankAccountFormArguments = { code ->
                 createUsBankAccountFormArguments(code, hasSavedPaymentMethods, bankFormInteractor)
             },
