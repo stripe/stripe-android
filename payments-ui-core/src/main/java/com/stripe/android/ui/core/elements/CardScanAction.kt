@@ -1,23 +1,22 @@
 package com.stripe.android.ui.core.elements
 
-import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.utils.FeatureFlags
-import com.stripe.android.stripecardscan.cardscan.CardScanSheet
 import com.stripe.android.ui.core.cardscan.CardScanLoadingState
 import com.stripe.android.ui.core.cardscan.CardScanResult
 import com.stripe.android.ui.core.cardscan.DefaultIsStripeCardScanAvailable
 import com.stripe.android.ui.core.cardscan.rememberCardScanLauncher
 import com.stripe.android.uicore.utils.collectAsState
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 class CardScanAction(
@@ -29,10 +28,19 @@ class CardScanAction(
     val automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper?,
     private val backupAction: CardDetailsAction?,
 ) : CardDetailsAction {
+    private val showInlineCardScan = MutableStateFlow(false)
+
     private val useStripeScanner by lazy {
         isStripeCardScanAllowed && (!disableSsdOcrCardScan || enableMlKitCardScan) &&
             DefaultIsStripeCardScanAvailable().invoke()
     }
+
+    private val useInlineScanner get() = useStripeScanner && FeatureFlags.inlineCardScan.isEnabled
+
+    private val inlineScanSaver = Saver<MutableStateFlow<Boolean>, Boolean>(
+        save = { it.value },
+        restore = { requested -> showInlineCardScan.apply { value = requested && useInlineScanner } },
+    )
 
     @Composable
     override fun Content(enabled: Boolean, onScannedCard: (ScannedCardDetails) -> Unit) {
@@ -71,17 +79,24 @@ class CardScanAction(
         when (loadingState) {
             CardScanLoadingState.Loading -> Unit
             CardScanLoadingState.Available -> {
+                val startCardScan = {
+                    if (useInlineScanner) {
+                        showInlineCardScan.value = true
+                    } else {
+                        launcher.launch(context)
+                    }
+                }
                 if (automaticallyLaunchedCardScanFormDataHelper?.shouldLaunchCardScanAutomatically == true) {
                     SideEffect {
                         automaticallyLaunchedCardScanFormDataHelper.hasAutomaticallyLaunchedCardScan = true
-                        launcher.launch(context)
+                        startCardScan()
                     }
                 }
 
                 ScanCardButtonUI(
                     enabled = enabled,
                     isRescan = hasScannedCard,
-                    cardScanLauncher = launcher,
+                    onClick = startCardScan,
                 )
             }
             CardScanLoadingState.Unavailable -> {
@@ -95,10 +110,8 @@ class CardScanAction(
 
     @Composable
     override fun InlineContent() {
-        if (!FeatureFlags.inlineCardScan.isEnabled || !useStripeScanner) return
-        LocalActivityResultRegistryOwner.current ?: return
-        val context = LocalContext.current.applicationContext
-        if (remember(context) { CardScanSheet.isSupported(context) }) {
+        val visible by rememberSaveable(this, saver = inlineScanSaver) { showInlineCardScan }.collectAsState()
+        if (visible) {
             InlineCardScanElement()
         }
     }

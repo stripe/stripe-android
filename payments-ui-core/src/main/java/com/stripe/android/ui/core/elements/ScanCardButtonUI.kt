@@ -19,12 +19,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.stripe.android.ui.core.R
-import com.stripe.android.ui.core.cardscan.CardScanLauncher
 import com.stripe.android.ui.core.cardscan.LocalCardScanEventsReporter
 import com.stripe.android.uicore.IconStyle
 import com.stripe.android.uicore.LocalIconStyle
@@ -33,9 +31,8 @@ import com.stripe.android.uicore.LocalIconStyle
 internal fun ScanCardButtonUI(
     enabled: Boolean,
     isRescan: Boolean,
-    cardScanLauncher: CardScanLauncher,
+    onClick: () -> Unit,
 ) {
-    val context = LocalContext.current
     val eventsReporter = LocalCardScanEventsReporter.current
     var hasReportedCardScanButtonShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -51,9 +48,7 @@ internal fun ScanCardButtonUI(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
             enabled = enabled,
-            onClick = {
-                cardScanLauncher.launch(context)
-            }
+            onClick = onClick,
         )
     ) {
         val iconStyle = LocalIconStyle.current
