@@ -3,9 +3,6 @@ package com.stripe.android.paymentelement.confirmation.attestation
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.attestation.AttestationActivityContract
 import com.stripe.android.attestation.AttestationActivityResult
-import com.stripe.android.attestation.FakeAttestationWarmer
-import com.stripe.android.attestation.analytics.AttestationAnalyticsEventsReporter
-import com.stripe.android.attestation.analytics.FakeAttestationAnalyticsEventsReporter
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
@@ -28,24 +25,14 @@ import com.stripe.android.paymentelement.confirmation.asLaunch
 import com.stripe.android.paymentelement.confirmation.asNextStep
 import com.stripe.android.paymentelement.confirmation.fakeLifecycleOwner
 import com.stripe.android.payments.core.analytics.ErrorReporter
-import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.DummyActivityResultCaller
 import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.RadarOptionsFactory
 import com.stripe.android.utils.FakeActivityResultLauncher
-import com.stripe.attestation.AttestationWarmer
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.Rule
 import org.junit.Test
-import kotlin.coroutines.CoroutineContext
 
 internal class AttestationConfirmationDefinitionTest {
-
-    @get:Rule
-    val coroutineScopeCleanupRule = CleanupTestRule<CoroutineScope> { cancel() }
 
     @Test
     fun `'key' should be 'Attestation'`() {
@@ -491,159 +478,6 @@ internal class AttestationConfirmationDefinitionTest {
     }
 
     @Test
-    fun `'bootstrap' should start AttestationWarmer when attestation is enabled`() = runTest {
-        val fakeAttestationWarmer = FakeAttestationWarmer()
-        val definition = createAttestationConfirmationDefinition(
-            attestationWarmer = fakeAttestationWarmer
-        )
-
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-            attestOnIntentConfirmation = true
-        )
-
-        definition.bootstrap(paymentMethodMetadata)
-
-        fakeAttestationWarmer.awaitStartCall()
-        fakeAttestationWarmer.ensureAllEventsConsumed()
-    }
-
-    @Test
-    fun `'bootstrap' should not start AttestationWarmer when attestation is disabled`() {
-        val fakeAttestationWarmer = FakeAttestationWarmer()
-        val definition = createAttestationConfirmationDefinition(
-            attestationWarmer = fakeAttestationWarmer
-        )
-
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-            attestOnIntentConfirmation = false
-        )
-
-        definition.bootstrap(paymentMethodMetadata)
-
-        fakeAttestationWarmer.ensureAllEventsConsumed()
-    }
-
-    @Test
-    fun `'bootstrap' should report error when AttestationWarmer fails`() = runTest {
-        val fakeErrorReporter = FakeErrorReporter()
-        val fakeAttestationWarmer = FakeAttestationWarmer(
-            result = Result.failure(RuntimeException("Preparation failed"))
-        )
-        val definition = createAttestationConfirmationDefinition(
-            errorReporter = fakeErrorReporter,
-            attestationWarmer = fakeAttestationWarmer
-        )
-
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-            attestOnIntentConfirmation = true
-        )
-
-        definition.bootstrap(paymentMethodMetadata)
-        fakeAttestationWarmer.awaitStartCall()
-
-        val call = fakeErrorReporter.awaitCall()
-        assertThat(call.errorEvent).isEqualTo(
-            ErrorReporter.ExpectedErrorEvent.INTENT_CONFIRMATION_HANDLER_ATTESTATION_FAILED_TO_PREPARE
-        )
-        assertThat(call.stripeException?.message).isEqualTo("Preparation failed")
-        fakeAttestationWarmer.ensureAllEventsConsumed()
-    }
-
-    @Test
-    fun `'bootstrap' should call prepare on eventsReporter when attestation is enabled`() = runTest {
-        val fakeEventsReporter = FakeAttestationAnalyticsEventsReporter()
-        val fakeAttestationWarmer = FakeAttestationWarmer()
-        val definition = createAttestationConfirmationDefinition(
-            eventsReporter = fakeEventsReporter,
-            attestationWarmer = fakeAttestationWarmer
-        )
-
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-            attestOnIntentConfirmation = true
-        )
-
-        definition.bootstrap(paymentMethodMetadata)
-
-        val call = fakeEventsReporter.awaitCall()
-        assertThat(call).isEqualTo(FakeAttestationAnalyticsEventsReporter.Call.Prepare)
-        fakeAttestationWarmer.awaitStartCall()
-        fakeAttestationWarmer.ensureAllEventsConsumed()
-    }
-
-    @Test
-    fun `'bootstrap' should call prepareSucceeded on eventsReporter when AttestationWarmer succeeds`() =
-        runTest {
-            val fakeEventsReporter = FakeAttestationAnalyticsEventsReporter()
-            val fakeAttestationWarmer = FakeAttestationWarmer()
-            val definition = createAttestationConfirmationDefinition(
-                eventsReporter = fakeEventsReporter,
-                attestationWarmer = fakeAttestationWarmer
-            )
-
-            val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-                attestOnIntentConfirmation = true
-            )
-
-            definition.bootstrap(paymentMethodMetadata)
-            fakeAttestationWarmer.awaitStartCall()
-
-            val prepareCall = fakeEventsReporter.awaitCall()
-            assertThat(prepareCall).isEqualTo(FakeAttestationAnalyticsEventsReporter.Call.Prepare)
-
-            val prepareSucceededCall = fakeEventsReporter.awaitCall()
-            assertThat(prepareSucceededCall).isEqualTo(FakeAttestationAnalyticsEventsReporter.Call.PrepareSucceeded)
-            fakeAttestationWarmer.ensureAllEventsConsumed()
-        }
-
-    @Test
-    fun `'bootstrap' should call prepareFailed on eventsReporter when AttestationWarmer fails`() =
-        runTest {
-            val fakeEventsReporter = FakeAttestationAnalyticsEventsReporter()
-            val exception = RuntimeException("Preparation failed")
-            val fakeAttestationWarmer = FakeAttestationWarmer(
-                result = Result.failure(exception)
-            )
-            val definition = createAttestationConfirmationDefinition(
-                eventsReporter = fakeEventsReporter,
-                attestationWarmer = fakeAttestationWarmer
-            )
-
-            val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-                attestOnIntentConfirmation = true
-            )
-
-            definition.bootstrap(paymentMethodMetadata)
-            fakeAttestationWarmer.awaitStartCall()
-
-            val prepareCall = fakeEventsReporter.awaitCall()
-            assertThat(prepareCall).isEqualTo(FakeAttestationAnalyticsEventsReporter.Call.Prepare)
-
-            val prepareFailedCall = fakeEventsReporter.awaitCall()
-            assertThat(prepareFailedCall)
-                .isEqualTo(FakeAttestationAnalyticsEventsReporter.Call.PrepareFailed(exception))
-            fakeAttestationWarmer.ensureAllEventsConsumed()
-        }
-
-    @Test
-    fun `'bootstrap' should not call eventsReporter when attestation is disabled`() {
-        val fakeEventsReporter = FakeAttestationAnalyticsEventsReporter()
-        val fakeAttestationWarmer = FakeAttestationWarmer()
-        val definition = createAttestationConfirmationDefinition(
-            eventsReporter = fakeEventsReporter,
-            attestationWarmer = fakeAttestationWarmer
-        )
-
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
-            attestOnIntentConfirmation = false
-        )
-
-        definition.bootstrap(paymentMethodMetadata)
-
-        fakeEventsReporter.ensureAllEventsConsumed()
-        fakeAttestationWarmer.ensureAllEventsConsumed()
-    }
-
-    @Test
     fun `'canConfirm' should return false when not eligible for confirmation challenge`() {
         val definition = createAttestationConfirmationDefinition(
             isEligibleForConfirmationChallenge = FakeIsEligibleForConfirmationChallenge(isEligible = false)
@@ -659,22 +493,14 @@ internal class AttestationConfirmationDefinitionTest {
 
     private fun createAttestationConfirmationDefinition(
         errorReporter: ErrorReporter = FakeErrorReporter(),
-        attestationWarmer: AttestationWarmer = FakeAttestationWarmer(),
-        coroutineScope: CoroutineScope = coroutineScopeCleanupRule.track(CoroutineScope(UnconfinedTestDispatcher())),
-        workContext: CoroutineContext = UnconfinedTestDispatcher(),
         productUsage: Set<String> = launcherArgs.productUsage,
-        eventsReporter: AttestationAnalyticsEventsReporter = FakeAttestationAnalyticsEventsReporter(),
         isEligibleForConfirmationChallenge: IsEligibleForConfirmationChallenge =
             FakeIsEligibleForConfirmationChallenge(),
         appId: String = APP_ID
     ): AttestationConfirmationDefinition {
         return AttestationConfirmationDefinition(
             errorReporter = errorReporter,
-            attestationWarmer = attestationWarmer,
-            coroutineScope = coroutineScope,
-            workContext = workContext,
             productUsage = productUsage,
-            attestationAnalyticsEventsReporter = eventsReporter,
             isEligibleForConfirmationChallenge = isEligibleForConfirmationChallenge,
             appId = appId
         )
