@@ -11,8 +11,10 @@ import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.LinkAccountUpdate
+import com.stripe.android.link.TestFactory
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.PaymentMethodFixtures.CARD_PAYMENT_METHOD
@@ -28,6 +30,7 @@ import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
+import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
@@ -37,6 +40,7 @@ import com.stripe.android.paymentelement.embedded.form.confirmationStateConfirmi
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.ui.FakeAddPaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.PrimaryButton
 import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
@@ -50,6 +54,7 @@ import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.ui.core.R
 import com.stripe.android.uicore.utils.stateFlowOf
+import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -72,6 +77,96 @@ internal class DefaultSheetActivityStateHolderTest {
     val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
         .around(closeFormInteractorRule)
         .around(coroutineScopeCleanupRule)
+
+    @Test
+    fun `PaymentSheet logs out the attempted Link selection after scope cancellation`() = testScenario(
+        behavior = SheetBehaviorTestFactory.paymentSheet(),
+        attempt = SheetAttempt(PaymentSelection.Link(brand = LinkBrand.Link), SheetAttempt.Origin.WalletButton),
+        linkState = signedInLinkState(),
+    ) {
+        selectionHolder.setSelection(PaymentSelection.Saved(CARD_PAYMENT_METHOD))
+        confirmationHandler.state.value = confirmationStateComplete(true)
+        viewModelScope.cancel()
+
+        assertThat(eventReporter.paymentSuccessCalls.awaitItem().paymentSelection)
+            .isEqualTo(PaymentSelection.Link(brand = LinkBrand.Link))
+        assertThat(linkCoordinator.logOutCalls.awaitItem()).isEqualTo(TestFactory.LINK_CONFIGURATION)
+        assertThat(stateHolder.state.value.processingState).isEqualTo(PrimaryButtonProcessingState.Completed)
+        eventReporter.paymentSuccessCalls.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `Link failure and cancellation do not log out and retry success logs out once`() = testScenario(
+        behavior = SheetBehaviorTestFactory.paymentSheet(),
+        attempt = SheetAttempt(PaymentSelection.Link(brand = LinkBrand.Link), SheetAttempt.Origin.PrimaryButton),
+        linkState = signedInLinkState(),
+    ) {
+        confirmationHandler.state.value = ConfirmationHandler.State.Complete(
+            ConfirmationHandler.Result.Failed(
+                cause = IllegalStateException(),
+                message = "Failed".resolvableString,
+                type = ConfirmationHandler.Result.Failed.ErrorType.Transaction(),
+            )
+        )
+        eventReporter.paymentFailureCalls.awaitItem()
+        confirmationHandler.state.value = ConfirmationHandler.State.Complete(
+            ConfirmationHandler.Result.Canceled(ConfirmationHandler.Result.Canceled.Action.None)
+        )
+        linkCoordinator.logOutCalls.expectNoEvents()
+        confirmationHandler.state.value = confirmationStateComplete(true)
+        eventReporter.paymentSuccessCalls.awaitItem()
+        assertThat(linkCoordinator.logOutCalls.awaitItem()).isEqualTo(TestFactory.LINK_CONFIGURATION)
+    }
+
+    @Test
+    fun `PaymentSheet non-Link success does not log out a Link current row`() = testScenario(
+        behavior = SheetBehaviorTestFactory.paymentSheet(),
+        attempt = SheetAttempt(PaymentSelection.Saved(CARD_PAYMENT_METHOD), SheetAttempt.Origin.PrimaryButton),
+        linkState = signedInLinkState(),
+    ) {
+        selectionHolder.setSelection(PaymentSelection.Link(brand = LinkBrand.Link))
+        confirmationHandler.state.value = confirmationStateComplete(true)
+        eventReporter.paymentSuccessCalls.awaitItem()
+    }
+
+    @Test
+    fun `Embedded Link success does not log out`() = testScenario(
+        attempt = SheetAttempt(PaymentSelection.Link(brand = LinkBrand.Link), SheetAttempt.Origin.PrimaryButton),
+        linkState = signedInLinkState(),
+    ) {
+        confirmationHandler.state.value = confirmationStateComplete(true)
+        eventReporter.paymentSuccessCalls.awaitItem()
+    }
+
+    @Test
+    fun `Checkout Link success does not log out`() = testScenario(
+        behavior = SheetBehaviorTestFactory.checkout(),
+        attempt = SheetAttempt(PaymentSelection.Link(brand = LinkBrand.Link), SheetAttempt.Origin.PrimaryButton),
+        linkState = signedInLinkState(),
+    ) {
+        confirmationHandler.state.value = confirmationStateComplete(true)
+        eventReporter.paymentSuccessCalls.awaitItem()
+    }
+
+    @Test
+    fun `logout failure preserves successful payment state`() = testScenario(
+        behavior = SheetBehaviorTestFactory.paymentSheet(),
+        attempt = SheetAttempt(PaymentSelection.Link(brand = LinkBrand.Link), SheetAttempt.Origin.PrimaryButton),
+        linkState = signedInLinkState(),
+        linkCoordinator = FakeLinkConfigurationCoordinator(logOutResult = Result.failure(IllegalStateException())),
+    ) {
+        confirmationHandler.state.value = confirmationStateComplete(true)
+        eventReporter.paymentSuccessCalls.awaitItem()
+        linkCoordinator.logOutCalls.awaitItem()
+        assertThat(stateHolder.state.value.processingState).isEqualTo(PrimaryButtonProcessingState.Completed)
+        assertThat(stateHolder.state.value.error).isNull()
+    }
+
+    private fun signedInLinkState() = LinkState(
+        configuration = TestFactory.LINK_CONFIGURATION,
+        loginState = LinkState.LoginState.LoggedIn,
+        signupMode = null,
+    )
 
     @Test
     fun `wallet result analytics uses the attempt while preserving the saved selection`() = testScenario(
@@ -801,8 +896,11 @@ internal class DefaultSheetActivityStateHolderTest {
         val navigator: EmbeddedNavigator,
         val primaryButtonExperiment: FakePrimaryButtonExperiment,
         val eventReporter: FakeEventReporter,
+        val linkCoordinator: FakeLinkConfigurationCoordinator,
+        val viewModelScope: CoroutineScope,
     )
 
+    @Suppress("LongMethod")
     private fun testScenario(
         stripeIntent: StripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
         primaryButtonIcon: PrimaryButtonIcon = PrimaryButtonIcon.Lock,
@@ -812,6 +910,9 @@ internal class DefaultSheetActivityStateHolderTest {
             EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
         },
         attempt: SheetAttempt? = null,
+        behavior: SheetBehavior = SheetBehaviorTestFactory.embedded(),
+        linkState: LinkState? = null,
+        linkCoordinator: FakeLinkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
         tapToAddHelper: FakeTapToAddHelper = FakeTapToAddHelper.noOp(),
         customerStateHolder: FakeCustomerStateHolder = FakeCustomerStateHolder(),
         launchMode: EmbeddedLaunchMode = EmbeddedLaunchMode.Form(
@@ -827,6 +928,7 @@ internal class DefaultSheetActivityStateHolderTest {
     ) = runTest {
         val paymentMethodMetadata = PaymentMethodMetadataFactory.create(
             stripeIntent = stripeIntent,
+            linkState = linkState,
         )
         val eventReporter = FakeEventReporter()
         val primaryButtonExperiment = FakePrimaryButtonExperiment(icon = primaryButtonIcon)
@@ -841,6 +943,8 @@ internal class DefaultSheetActivityStateHolderTest {
         )
         lateinit var screenFactory: SavedPaymentMethodConfirmScreenFactory
         val stateHolder = DefaultSheetActivityStateHolder(
+            sheetBehavior = behavior,
+            linkConfigurationCoordinator = linkCoordinator,
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
             configuration = config.asCommonConfiguration(),
@@ -881,7 +985,10 @@ internal class DefaultSheetActivityStateHolderTest {
             onClickOverrideDelegate = onClickOverrideDelegate,
             navigator = navigator,
             primaryButtonExperiment = primaryButtonExperiment,
+            linkCoordinator = linkCoordinator,
+            viewModelScope = viewModelScope,
         ).block()
+        linkCoordinator.logOutCalls.ensureAllEventsConsumed()
         primaryButtonExperiment.validate()
         eventReporter.experimentExposureCalls.ensureAllEventsConsumed()
     }

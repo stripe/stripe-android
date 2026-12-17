@@ -29,6 +29,7 @@ import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationSt
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStateHolder
+import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.TestAutocompleteAddressInteractor
@@ -366,6 +367,8 @@ internal class DefaultVerticalModeFormInteractorTest {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
         selectionHolder.setSelection(paymentSelection)
         val stateHolder = DefaultSheetActivityStateHolder(
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
             configuration = configuration.asCommonConfiguration(),

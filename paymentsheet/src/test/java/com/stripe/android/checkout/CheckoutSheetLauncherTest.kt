@@ -1867,6 +1867,7 @@ internal class CheckoutSheetLauncherTest {
         ),
         confirmation = SheetConfirmationPolicy(
             allowsManualConfirmation = true,
+            logOutLinkOnSuccess = false,
         ),
     )
 }

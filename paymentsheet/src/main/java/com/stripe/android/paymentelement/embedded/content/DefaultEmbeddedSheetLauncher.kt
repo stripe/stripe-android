@@ -93,6 +93,7 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         ),
         confirmation = SheetConfirmationPolicy(
             allowsManualConfirmation = true,
+            logOutLinkOnSuccess = false,
         ),
     )
 

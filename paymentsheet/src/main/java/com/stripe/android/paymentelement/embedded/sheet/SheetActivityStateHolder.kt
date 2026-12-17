@@ -6,6 +6,7 @@ import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.core.strings.ResolvableString
+import com.stripe.android.link.LinkConfigurationCoordinator
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.PaymentIntent
@@ -15,7 +16,9 @@ import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
+import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentsheet.CustomerStateHolder
@@ -23,6 +26,7 @@ import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.amount
 import com.stripe.android.paymentsheet.model.currency
+import com.stripe.android.paymentsheet.model.isLink
 import com.stripe.android.paymentsheet.ui.PrimaryButton
 import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
 import com.stripe.android.paymentsheet.ui.PrimaryButtonProcessingState
@@ -31,6 +35,8 @@ import com.stripe.android.paymentsheet.utils.continueButtonLabel
 import com.stripe.android.paymentsheet.utils.reportPaymentResult
 import com.stripe.android.ui.core.Amount
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -73,6 +79,8 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     private val selectionHolder: EmbeddedSelectionHolder,
     private val configuration: CommonConfiguration,
     private val sheetAction: SheetAction,
+    private val sheetBehavior: SheetBehavior,
+    private val linkConfigurationCoordinator: LinkConfigurationCoordinator,
     private val sheetAttemptHolder: SheetAttemptHolder,
     private val onClickDelegate: OnClickOverrideDelegate,
     private val eventReporter: EventReporter,
@@ -162,8 +170,12 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
 
         coroutineScope.launch {
             confirmationHandler.state.collectLatest { confirmationState ->
+                val attempt = sheetAttemptHolder.attempt
                 _state.update {
                     it.updateWithConfirmationState(confirmationState)
+                }
+                if (confirmationState is ConfirmationHandler.State.Complete) {
+                    onConfirmationComplete(confirmationState, attempt)
                 }
             }
         }
@@ -267,15 +279,26 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
         }
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun onConfirmationComplete(state: ConfirmationHandler.State.Complete, attempt: SheetAttempt?) {
+        val selection = attempt?.selection ?: selectionHolder.selection.value
+        eventReporter.reportPaymentResult(state.result, selection)
+        if (state.result is ConfirmationHandler.Result.Succeeded &&
+            sheetBehavior.confirmation.logOutLinkOnSuccess && selection?.isLink == true
+        ) {
+            val configuration = paymentMethodMetadata.linkState?.configuration ?: return
+            // Logout must survive activity completion and ViewModel cancellation.
+            GlobalScope.launch {
+                runCatching { linkConfigurationCoordinator.logOut(configuration) }
+            }
+        }
+    }
+
     private fun SheetActivityStateHolder.State.updateWithConfirmationState(
         state: ConfirmationHandler.State
     ): SheetActivityStateHolder.State {
         return when (state) {
             is ConfirmationHandler.State.Complete -> {
-                eventReporter.reportPaymentResult(
-                    state.result,
-                    sheetAttemptHolder.attempt?.selection ?: selectionHolder.selection.value,
-                )
                 when (state.result) {
                     is ConfirmationHandler.Result.Succeeded -> copy(
                         processingState = PrimaryButtonProcessingState.Completed,

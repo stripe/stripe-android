@@ -31,6 +31,7 @@ import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStat
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
 import com.stripe.android.paymentelement.embedded.sheet.FakeSheetSubmitter
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
+import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.TestAutocompleteAddressInteractor
@@ -146,6 +147,8 @@ internal class FormActivityScreenShotTest {
             selectedPaymentMethodCode = "card",
         )
         val stateHolder = DefaultSheetActivityStateHolder(
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
             configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),
@@ -230,6 +233,8 @@ internal class FormActivityScreenShotTest {
         val confirmationHandler = FakeConfirmationHandler()
         confirmationHandler.state.value = confirmationState
         val stateHolder = DefaultSheetActivityStateHolder(
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
             configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),

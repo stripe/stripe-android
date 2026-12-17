@@ -623,6 +623,7 @@ internal class DefaultFlowControllerTest {
         assertThat(args.firstValue.launchMode).isEqualTo(EmbeddedLaunchMode.PaymentOptions)
         assertThat(args.firstValue.sheetBehavior.analytics.session).isEqualTo(SheetAnalyticsSession.HostOwned)
         assertThat(args.firstValue.sheetBehavior.confirmation.allowsManualConfirmation).isFalse()
+        assertThat(args.firstValue.sheetBehavior.confirmation.logOutLinkOnSuccess).isFalse()
         val source = args.firstValue.source as SheetSource.Loaded
         assertThat(source.metadata).isEqualTo(viewModel.state?.paymentSheetState?.paymentMethodMetadata)
         assertThat(source.configuration).isEqualTo(viewModel.state?.config?.asCommonConfiguration())

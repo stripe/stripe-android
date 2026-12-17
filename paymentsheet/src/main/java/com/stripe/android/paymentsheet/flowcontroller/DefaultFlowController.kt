@@ -368,7 +368,10 @@ internal class DefaultFlowController @Inject internal constructor(
             launchMode = EmbeddedLaunchMode.PaymentOptions,
             sheetBehavior = SheetBehavior(
                 analytics = SheetAnalyticsPolicy(SheetAnalyticsSession.HostOwned),
-                confirmation = SheetConfirmationPolicy(allowsManualConfirmation = false),
+                confirmation = SheetConfirmationPolicy(
+                    allowsManualConfirmation = false,
+                    logOutLinkOnSuccess = false,
+                ),
             ),
             source = SheetSource.Loaded(
                 metadata = state.paymentSheetState.paymentMethodMetadata,

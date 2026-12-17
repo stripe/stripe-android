@@ -106,6 +106,7 @@ internal class CheckoutSheetLauncher @Inject constructor(
         ),
         confirmation = SheetConfirmationPolicy(
             allowsManualConfirmation = true,
+            logOutLinkOnSuccess = false,
         ),
     )
 

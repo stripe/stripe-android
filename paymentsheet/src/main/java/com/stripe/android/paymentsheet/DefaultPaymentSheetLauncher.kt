@@ -199,6 +199,7 @@ internal class DefaultPaymentSheetLauncher(
                 ),
                 confirmation = SheetConfirmationPolicy(
                     allowsManualConfirmation = false,
+                    logOutLinkOnSuccess = true,
                 ),
             ),
             launchMode = EmbeddedLaunchMode.PaymentOptions,

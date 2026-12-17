@@ -1091,6 +1091,7 @@ internal class DefaultEmbeddedSheetLauncherTest {
         ),
         confirmation = SheetConfirmationPolicy(
             allowsManualConfirmation = true,
+            logOutLinkOnSuccess = false,
         ),
     )
 }

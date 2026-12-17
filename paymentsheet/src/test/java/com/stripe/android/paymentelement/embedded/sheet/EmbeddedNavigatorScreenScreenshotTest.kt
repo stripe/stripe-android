@@ -334,6 +334,8 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         primaryButtonIcon: PrimaryButtonIcon = PrimaryButtonIcon.Lock,
     ): DefaultSheetActivityStateHolder {
         return DefaultSheetActivityStateHolder(
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = metadata,
             selectionHolder = selectionHolder,
             configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),

@@ -12,6 +12,7 @@ internal object SheetBehaviorTestFactory {
         ),
         confirmation = SheetConfirmationPolicy(
             allowsManualConfirmation = true,
+            logOutLinkOnSuccess = false,
         ),
     )
 
@@ -21,6 +22,7 @@ internal object SheetBehaviorTestFactory {
         ),
         confirmation = SheetConfirmationPolicy(
             allowsManualConfirmation = true,
+            logOutLinkOnSuccess = false,
         ),
     )
 
@@ -30,6 +32,7 @@ internal object SheetBehaviorTestFactory {
         ),
         confirmation = SheetConfirmationPolicy(
             allowsManualConfirmation = false,
+            logOutLinkOnSuccess = true,
         ),
     )
 }

@@ -1,5 +1,6 @@
 package com.stripe.android.utils
 
+import app.cash.turbine.Turbine
 import com.stripe.android.core.model.CountryCode
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.LinkConfigurationCoordinator
@@ -78,8 +79,16 @@ internal class FakeLinkConfigurationCoordinator(
     private val linkGate: LinkGate = FakeLinkGate(),
     private val linkAttestationCheck: LinkAttestationCheck = FakeLinkAttestationCheck(),
     private val email: String? = null,
-    private val component: LinkComponent = mock()
+    private val component: LinkComponent = mock(),
+    private val logOutResult: Result<ConsumerSession> = Result.success(
+        ConsumerSession(
+            emailAddress = "email@email.com",
+            redactedPhoneNumber = "+1********55",
+            redactedFormattedPhoneNumber = "(***) *** **55",
+        )
+    ),
 ) : LinkConfigurationCoordinator {
+    val logOutCalls = Turbine<LinkConfiguration>()
 
     override val accountFlow: StateFlow<LinkAccount?>
         get() = stateFlowOf(null)
@@ -123,12 +132,7 @@ internal class FakeLinkConfigurationCoordinator(
     }
 
     override suspend fun logOut(configuration: LinkConfiguration): Result<ConsumerSession> {
-        return Result.success(
-            ConsumerSession(
-                emailAddress = "email@email.com",
-                redactedPhoneNumber = "+1********55",
-                redactedFormattedPhoneNumber = "(***) *** **55",
-            )
-        )
+        logOutCalls.add(configuration)
+        return logOutResult
     }
 }
