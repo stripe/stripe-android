@@ -1,18 +1,9 @@
 package com.stripe.android.model
 
 import com.google.common.truth.Truth.assertThat
-import com.stripe.android.core.utils.FeatureFlags
-import com.stripe.android.testing.FeatureFlagTestRule
-import org.junit.Rule
 import org.junit.Test
 
 class ElementsSessionTest {
-
-    @get:Rule
-    val sendAnalyticsToRFeatureFlagRule = FeatureFlagTestRule(
-        featureFlag = FeatureFlags.sendAnalyticsToR,
-        isEnabled = true,
-    )
 
     @Test
     fun `passiveCaptchaParams returns passiveCaptcha when flag is enabled`() {
@@ -434,30 +425,6 @@ class ElementsSessionTest {
         val session = createElementsSession(
             flags = mapOf(
                 ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to false
-            )
-        )
-
-        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
-    }
-
-    @Test
-    fun `isAnalyticsToRStripeEnabled returns false when feature flag is disabled`() {
-        sendAnalyticsToRFeatureFlagRule.setEnabled(false)
-        val session = createElementsSession(
-            flags = mapOf(
-                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to true
-            )
-        )
-
-        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
-    }
-
-    @Test
-    fun `isAnalyticsToRStripeEnabled returns false when feature flag is not set`() {
-        sendAnalyticsToRFeatureFlagRule.setEnabled(null)
-        val session = createElementsSession(
-            flags = mapOf(
-                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to true
             )
         )
 

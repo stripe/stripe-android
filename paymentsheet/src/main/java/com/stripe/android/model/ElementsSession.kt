@@ -1,7 +1,6 @@
 package com.stripe.android.model
 
 import com.stripe.android.core.model.StripeModel
-import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.model.PaymentMethod.Type.Link
 import com.stripe.android.paymentsheet.model.MobileSession
 import kotlinx.parcelize.Parcelize
@@ -123,7 +122,7 @@ internal data class ElementsSession(
         get() = flags[Flag.OCS_MOBILE_SHOULD_USE_AUTOCOMPLETE_PROXY_ENDPOINTS] == true
 
     val isAnalyticsToRStripeEnabled: Boolean
-        get() = FeatureFlags.sendAnalyticsToR.isEnabled && flags[Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R] == true
+        get() = flags[Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R] == true
 
     // Killswitch: a missing flag means the feature is enabled.
     val isFeaturedInstitutionsEnabled: Boolean

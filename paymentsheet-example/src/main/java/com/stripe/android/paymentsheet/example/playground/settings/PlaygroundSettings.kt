@@ -609,7 +609,6 @@ internal class PlaygroundSettings private constructor(
             CaptureMethodSettingsDefinition,
             FeatureFlagSettingsDefinition(FeatureFlags.disableNfcScanning),
             FeatureFlagSettingsDefinition(FeatureFlags.disableNfcScanningSecurity),
-            FeatureFlagSettingsDefinition(FeatureFlags.sendAnalyticsToR),
             UseApiConfigurationSettingsDefinition,
         )
 

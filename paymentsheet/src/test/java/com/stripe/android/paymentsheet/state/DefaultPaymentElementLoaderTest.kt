@@ -24,7 +24,6 @@ import com.stripe.android.core.model.CountryCode
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.DurationProvider
-import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.core.version.StripeSdkVersion
@@ -114,7 +113,6 @@ import com.stripe.android.paymentsheet.stripebalance.StripeBalanceFinancialAccou
 import com.stripe.android.paymentsheet.utils.FakeUserFacingLogger
 import com.stripe.android.testing.CustomerFactory
 import com.stripe.android.testing.FakeErrorReporter
-import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.testing.PaymentIntentFactory
 import com.stripe.android.testing.PaymentMethodFactory
 import com.stripe.android.ui.core.cbc.CardBrandChoiceEligibility
@@ -133,19 +131,12 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.Rule
 import org.mockito.kotlin.mock
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
 internal class DefaultPaymentElementLoaderTest {
-
-    @get:Rule
-    val sendAnalyticsToRFeatureFlagRule = FeatureFlagTestRule(
-        featureFlag = FeatureFlags.sendAnalyticsToR,
-        isEnabled = true,
-    )
 
     @AfterTest
     fun tearDown() {

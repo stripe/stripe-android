@@ -11,7 +11,6 @@ import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
 import com.stripe.android.checkouttesting.checkoutConfirm
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
-import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
@@ -38,7 +37,6 @@ import com.stripe.android.paymentsheet.utils.GooglePayRepositoryTestRule
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.paymentsheet.utils.assertCompleted
 import com.stripe.android.paymentsheet.utils.runPaymentSheetTest
-import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.paymentelementtestpages.FormPage
 import com.stripe.paymentelementtestpages.SheetPage
 import org.json.JSONObject
@@ -62,7 +60,6 @@ internal class AnalyticsMigrationTest {
     val testRules: TestRules = TestRules.create(networkRule = networkRule) {
         around(AdvancedFraudSignalsTestRule())
             .around(GooglePayRepositoryTestRule())
-            .around(FeatureFlagTestRule(FeatureFlags.sendAnalyticsToR, isEnabled = true))
     }
 
     private val sheetPage = SheetPage(testRules.compose)
