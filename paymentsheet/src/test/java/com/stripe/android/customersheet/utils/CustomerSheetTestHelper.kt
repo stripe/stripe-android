@@ -34,6 +34,8 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixt
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodFixtures.CARD_PAYMENT_METHOD
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.createTestConfirmationHandlerFactory
 import com.stripe.android.paymentelement.confirmation.intent.IntentConfirmationInterceptor
@@ -120,6 +122,7 @@ internal interface CustomerSheetTestHelper {
         ),
         errorReporter: ErrorReporter = FakeErrorReporter(),
         confirmationHandler: ConfirmationHandler? = null,
+        bootstrappable: Bootstrappable = FakeBootstrappable(),
     ): CustomerSheetViewModel {
         val savedStateHandle = SavedStateHandle()
         val confirmationHandlerFactory = confirmationHandler?.let { ConfirmationHandler.Factory { _ -> it } }
@@ -176,7 +179,7 @@ internal interface CustomerSheetTestHelper {
             logger = Logger.noop(),
             productUsage = emptySet(),
             confirmationHandler = resolvedConfirmationHandler,
-            bootstrappable = resolvedConfirmationHandler,
+            bootstrappable = bootstrappable,
             customViewModelScope = viewModelScope,
             eventReporter = eventReporter,
             customerSheetLoader = customerSheetLoader,

@@ -424,10 +424,6 @@ internal class LinkConfirmationDefinitionTest {
         val definition = createLinkConfirmationDefinition()
 
         val paymentMethodMetadata = createMetadata(attestOnIntentConfirmation = attestOnIntentConfirmation ?: false)
-        if (attestOnIntentConfirmation != null) {
-            definition.bootstrap(paymentMethodMetadata)
-        }
-
         definition.launch(
             confirmationOption = LINK_CONFIRMATION_OPTION,
             confirmationArgs = CONFIRMATION_PARAMETERS.copy(

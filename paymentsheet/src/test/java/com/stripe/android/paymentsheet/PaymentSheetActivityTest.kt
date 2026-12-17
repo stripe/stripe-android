@@ -63,6 +63,7 @@ import com.stripe.android.model.PaymentMethodCreateParamsFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.networktesting.NetworkRule
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.createTestConfirmationHandlerFactory
@@ -1351,7 +1352,7 @@ internal class PaymentSheetActivityTest {
                 linkAccountHolder = LinkAccountHolder(savedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
-                bootstrappable = confirmationHandler,
+                bootstrappable = FakeBootstrappable(),
             )
         }.also { viewModelStoreRule.track(it) }
     }

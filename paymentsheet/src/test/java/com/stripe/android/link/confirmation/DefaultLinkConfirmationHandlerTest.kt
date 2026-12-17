@@ -1121,8 +1121,6 @@ internal class DefaultLinkConfirmationHandlerTest {
             linkAccountManager = linkAccountManager,
             logoutScope = logoutScope,
         )
-        assertThat(confirmationHandler.bootstrapTurbine.awaitItem().paymentMethodMetadata)
-            .isEqualTo(paymentMethodMetadata)
         assertThat(bootstrappable.bootstrapCalls.awaitItem()).isEqualTo(paymentMethodMetadata)
         bootstrappable.ensureAllEventsConsumed()
         confirmationHandler.validate()

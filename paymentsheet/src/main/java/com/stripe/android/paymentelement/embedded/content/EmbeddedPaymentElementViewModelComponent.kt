@@ -14,7 +14,6 @@ import com.stripe.android.googlepaylauncher.injection.GooglePayLauncherModule
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.link.injection.PaymentsIntegrityModule
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.confirmation.ALLOWS_MANUAL_CONFIRMATION
@@ -71,7 +70,6 @@ import dagger.BindsInstance
 import dagger.Component
 import dagger.Module
 import dagger.Provides
-import dagger.multibindings.IntoSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -125,10 +123,6 @@ internal interface EmbeddedPaymentElementViewModelComponent {
     ],
 )
 internal interface EmbeddedPaymentElementViewModelModule {
-    @Binds
-    @IntoSet
-    fun bindsConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable
-
     @Binds
     fun bindsEmbeddedStateHelper(
         stateHelper: DefaultEmbeddedStateHelper

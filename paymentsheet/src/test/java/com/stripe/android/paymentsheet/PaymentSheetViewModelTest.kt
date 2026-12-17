@@ -66,6 +66,8 @@ import com.stripe.android.model.PaymentMethodUpdateParams
 import com.stripe.android.model.SetupIntentFixtures
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.model.wallets.Wallet
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.MutableConfirmationMetadata
@@ -3339,20 +3341,22 @@ internal class PaymentSheetViewModelTest {
         }
 
     @Test
-    fun `confirmation handler is bootstrapped after payment sheet is loaded`() =
-        confirmationTest(consumeBootstrap = false) {
-            val viewModel = createViewModel(
-                paymentElementLoader = FakePaymentElementLoader(
-                    stripeIntent = PAYMENT_INTENT,
-                )
-            )
+    fun `bootstrappable is bootstrapped after payment sheet is loaded`() = runTest {
+        val bootstrappable = FakeBootstrappable()
+        val viewModel = createViewModel(
+            paymentElementLoader = FakePaymentElementLoader(
+                stripeIntent = PAYMENT_INTENT,
+            ),
+            bootstrappable = bootstrappable,
+        )
 
-            val bootstrapCall = bootstrapTurbine.awaitItem()
-            viewModel.paymentMethodMetadata.test {
-                val paymentMethodMetadata = awaitItem()
-                assertThat(paymentMethodMetadata).isEqualTo(bootstrapCall.paymentMethodMetadata)
-            }
+        val bootstrappedMetadata = bootstrappable.bootstrapCalls.awaitItem()
+        viewModel.paymentMethodMetadata.test {
+            val paymentMethodMetadata = awaitItem()
+            assertThat(paymentMethodMetadata).isEqualTo(bootstrappedMetadata)
         }
+        bootstrappable.ensureAllEventsConsumed()
+    }
 
     @Test
     fun `Tap to add helper is created with mode complete`() = runTest {
@@ -3504,7 +3508,6 @@ internal class PaymentSheetViewModelTest {
         confirmationTest(
             hasReloadedFromProcessDeath = true,
             emitNullResults = false,
-            consumeBootstrap = false,
         ) {
             val eventReporter = FakeEventReporter()
             val savedStateHandle = SavedStateHandle(
@@ -3546,7 +3549,6 @@ internal class PaymentSheetViewModelTest {
     ) = confirmationTest(
         hasReloadedFromProcessDeath = true,
         emitNullResults = false,
-        consumeBootstrap = false,
     ) {
         val stripeIntent = PaymentIntentFactory.create(status = StripeIntent.Status.Succeeded)
 
@@ -3691,6 +3693,7 @@ internal class PaymentSheetViewModelTest {
         confirmationHandlerFactory: ConfirmationHandler.Factory? = null,
         tapToAddHelperFactory: TapToAddHelper.Factory = FakeTapToAddHelper.Factory.noOp(),
         customerStateHolder: CustomerStateHolder? = null,
+        bootstrappable: Bootstrappable = FakeBootstrappable(),
     ): PaymentSheetViewModel {
         val resolvedConfirmationHandlerFactory = confirmationHandlerFactory ?: ConfirmationHandler.Factory {
             FakeConfirmationHandler().apply {
@@ -3743,7 +3746,7 @@ internal class PaymentSheetViewModelTest {
                 linkAccountHolder = LinkAccountHolder(thisSavedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
-                bootstrappable = confirmationHandler,
+                bootstrappable = bootstrappable,
             )
         }
         return viewModelStoreRule.track(viewModel)
@@ -3897,7 +3900,6 @@ internal class PaymentSheetViewModelTest {
     private fun confirmationTest(
         hasReloadedFromProcessDeath: Boolean = false,
         emitNullResults: Boolean = true,
-        consumeBootstrap: Boolean = true,
         block: suspend FakeConfirmationHandler.Scenario.(scope: TestScope) -> Unit,
     ) = runTest {
         FakeConfirmationHandler.test(
@@ -3910,11 +3912,6 @@ internal class PaymentSheetViewModelTest {
             }
 
             block(this@runTest)
-
-            // Consume the bootstrap call that happens when ViewModel is created
-            if (consumeBootstrap) {
-                bootstrapTurbine.awaitItem()
-            }
         }
     }
 

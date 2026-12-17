@@ -50,7 +50,6 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
 ) : LinkConfirmationHandler {
 
     init {
-        confirmationHandler.bootstrap(paymentMethodMetadata)
         bootstrappable.bootstrap(paymentMethodMetadata)
     }
 

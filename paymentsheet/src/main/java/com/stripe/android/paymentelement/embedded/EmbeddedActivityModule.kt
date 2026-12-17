@@ -22,7 +22,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.checkoutSessionResponse
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodMessagePromotion
-import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
@@ -72,7 +71,6 @@ import com.stripe.android.uicore.utils.stateFlowOf
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
-import dagger.multibindings.IntoSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Named
@@ -82,10 +80,6 @@ import javax.inject.Singleton
 @Suppress("TooManyFunctions")
 @Module
 internal interface EmbeddedActivityModule {
-    @Binds
-    @IntoSet
-    fun bindsConfirmationHandlerBootstrappable(confirmationHandler: ConfirmationHandler): Bootstrappable
-
     @Binds
     fun bindsEmbeddedManageScreenInteractorFactory(
         factory: DefaultEmbeddedManageScreenInteractorFactory

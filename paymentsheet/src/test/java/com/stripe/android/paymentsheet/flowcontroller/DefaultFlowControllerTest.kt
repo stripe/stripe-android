@@ -60,6 +60,8 @@ import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.networktesting.NetworkRule
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
@@ -2497,16 +2499,20 @@ internal class DefaultFlowControllerTest {
     }
 
     @Test
-    fun `confirmation handler is bootstrapped after flowController is configured`() =
-        confirmationTest(consumeBootstrap = false) {
-            val viewModel = createViewModel()
-            val flowController = createFlowController(viewModel = viewModel)
-            flowController.configureExpectingSuccess()
-            viewModel.stateFlow.test {
-                val paymentMethodMetadata = awaitItem()?.paymentSheetState?.paymentMethodMetadata
-                assertThat(bootstrapTurbine.awaitItem().paymentMethodMetadata).isEqualTo(paymentMethodMetadata)
-            }
+    fun `bootstrappable is bootstrapped after flowController is configured`() = runTest {
+        val bootstrappable = FakeBootstrappable()
+        val viewModel = createViewModel()
+        val flowController = createFlowController(
+            viewModel = viewModel,
+            bootstrappable = bootstrappable,
+        )
+        flowController.configureExpectingSuccess()
+        viewModel.stateFlow.test {
+            val paymentMethodMetadata = awaitItem()?.paymentSheetState?.paymentMethodMetadata
+            assertThat(bootstrappable.bootstrapCalls.awaitItem()).isEqualTo(paymentMethodMetadata)
         }
+        bootstrappable.ensureAllEventsConsumed()
+    }
 
     private fun runPaymentOptionScenario(
         state: DefaultFlowController.State?,
@@ -2900,16 +2906,12 @@ internal class DefaultFlowControllerTest {
     }
 
     private fun confirmationTest(
-        consumeBootstrap: Boolean = true,
         block: suspend FakeFlowControllerConfirmationHandler.Scenario.(scope: TestScope) -> Unit,
     ) = runTest {
         FakeFlowControllerConfirmationHandler.test(
             initialState = ConfirmationHandler.State.Idle,
         ) {
             block(this@runTest)
-            if (consumeBootstrap) {
-                bootstrapTurbine.awaitItem()
-            }
         }
     }
 
@@ -2965,7 +2967,8 @@ internal class DefaultFlowControllerTest {
         eventReporter: EventReporter = this.eventReporter,
         confirmationHandler: FlowControllerConfirmationHandler? = null,
         linkHandler: LinkHandler? = null,
-        passiveCaptchaParams: PassiveCaptchaParams? = null
+        passiveCaptchaParams: PassiveCaptchaParams? = null,
+        bootstrappable: Bootstrappable = FakeBootstrappable(),
     ): DefaultFlowController {
         return createFlowController(
             FakePaymentElementLoader(
@@ -2980,6 +2983,7 @@ internal class DefaultFlowControllerTest {
             eventReporter,
             confirmationHandler,
             linkHandler,
+            bootstrappable = bootstrappable,
         )
     }
 
@@ -3003,6 +3007,7 @@ internal class DefaultFlowControllerTest {
             context = context,
         ),
         linkAccountHolder: LinkAccountHolder = this.linkAccountHolder,
+        bootstrappable: Bootstrappable = FakeBootstrappable(),
     ): DefaultFlowController {
         val resolvedLinkHandler = linkHandler ?: mock()
         return DefaultFlowController(
@@ -3022,7 +3027,7 @@ internal class DefaultFlowControllerTest {
                 uiContext = testDispatcher,
                 viewModel = viewModel,
                 paymentSelectionUpdater = paymentSelectionUpdater,
-                bootstrappable = confirmationHandler ?: FakeFlowControllerConfirmationHandler(),
+                bootstrappable = bootstrappable,
                 linkAccountHolder = linkAccountHolder,
                 linkHandler = resolvedLinkHandler,
                 customerResetGeneration = CustomerResetGeneration(context),
