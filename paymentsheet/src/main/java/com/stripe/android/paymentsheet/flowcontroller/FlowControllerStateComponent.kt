@@ -26,7 +26,6 @@ import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
 import com.stripe.android.paymentsheet.injection.ApiConfigurationModule
 import com.stripe.android.paymentsheet.injection.LinkHoldbackExposureModule
 import com.stripe.android.paymentsheet.injection.PaymentSheetCommonModule
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelperModule
 import com.stripe.android.paymentsheet.state.TapToAddConnectionStarterModule
 import com.stripe.android.paymentsheet.ui.WalletButtonsContent
 import dagger.BindsInstance
@@ -55,7 +54,6 @@ import javax.inject.Singleton
         CoreCommonModule::class,
         ElementsSessionClientParamsModule::class,
         LinkHoldbackExposureModule::class,
-        PaymentMethodMessagePromotionsHelperModule::class,
         FeaturedInstitutionsHelperModule::class,
     ]
 )

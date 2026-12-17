@@ -1,5 +1,0 @@
-package com.stripe.android.utils
-
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
-
-internal class FakePaymentMethodMessagePromotionsHelper : PaymentMethodMessagePromotionsHelper

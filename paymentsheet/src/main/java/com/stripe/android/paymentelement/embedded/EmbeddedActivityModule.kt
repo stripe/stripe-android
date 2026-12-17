@@ -55,8 +55,6 @@ import com.stripe.android.paymentsheet.addresselement.analytics.DefaultAddressLa
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
-import com.stripe.android.paymentsheet.repositories.NoOpPromotionsHelper
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
 import com.stripe.android.paymentsheet.verticalmode.DefaultSavedPaymentMethodConfirmInteractor
 import com.stripe.android.paymentsheet.verticalmode.SavedPaymentMethodConfirmInteractor
@@ -279,11 +277,6 @@ internal interface EmbeddedActivityModule {
                 linkAccountHolder = linkAccountHolder,
                 coroutineScope = coroutineScope,
             )
-        }
-
-        @Provides
-        fun providesPaymentMethodMessagePromotionHelper(): PaymentMethodMessagePromotionsHelper {
-            return NoOpPromotionsHelper()
         }
     }
 }
