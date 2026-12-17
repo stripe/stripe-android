@@ -67,7 +67,9 @@ sealed class CardScanState(isFinal: Boolean) : ScanState(isFinal) {
     data object Correct : CardScanState(isFinal = true)
 }
 
-internal class CardScanActivity : ScanActivity(), SimpleScanStateful<CardScanState> {
+internal class CardScanActivity(
+    private val scanFlowFactory: CardScanFlow.Factory = CardScanFlow.Factory(::DefaultCardScanFlow),
+) : ScanActivity(), SimpleScanStateful<CardScanState> {
 
     @Inject
     lateinit var cardScanEventsReporter: CardScanEventsReporter
@@ -144,11 +146,8 @@ internal class CardScanActivity : ScanActivity(), SimpleScanStateful<CardScanSta
      */
     private lateinit var scanFlow: CardScanFlow
 
-    private fun createScanFlow(
-        enableMlKitTextRecognition: Boolean,
-        disableSsdOcr: Boolean,
-    ): CardScanFlow {
-        return object : CardScanFlow(scanErrorListener, enableMlKitTextRecognition, disableSsdOcr) {
+    private fun createRecognitionListener(): CardScanFlow.Listener {
+        return object : CardScanFlow.Listener {
             /**
              * A final result was received from the aggregator. Set the result from this activity.
              */
@@ -223,10 +222,7 @@ internal class CardScanActivity : ScanActivity(), SimpleScanStateful<CardScanSta
         val cardScanConfiguration = cardScanSheetParams?.cardScanConfiguration
             ?: CardScanConfiguration(elementsSessionId = null)
 
-        scanFlow = createScanFlow(
-            enableMlKitTextRecognition = cardScanConfiguration.enableMlKitTextRecognition,
-            disableSsdOcr = cardScanConfiguration.disableSsdOcr,
-        )
+        scanFlow = scanFlowFactory.create(scanErrorListener, cardScanConfiguration, createRecognitionListener())
 
         DaggerCardScanComponent.factory()
             .build(
