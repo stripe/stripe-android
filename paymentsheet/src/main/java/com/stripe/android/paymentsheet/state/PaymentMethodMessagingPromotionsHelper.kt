@@ -1,33 +1,14 @@
 package com.stripe.android.paymentsheet.repositories
 
-import com.stripe.android.core.ApiConfiguration
-import com.stripe.android.core.injection.IOContext
-import com.stripe.android.core.injection.ViewModelScope
-import com.stripe.android.core.networking.toRequestOptions
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.ElementsSession.ExperimentAssignment
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodMessagePromotion
-import com.stripe.android.model.PaymentMethodMessagePromotionList
-import com.stripe.android.model.StripeIntent
-import com.stripe.android.networking.StripeRepository
-import com.stripe.android.paymentsheet.analytics.EventReporter
-import com.stripe.android.paymentsheet.model.amount
-import com.stripe.android.paymentsheet.model.currency
 import dagger.Binds
 import dagger.Module
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import java.util.Locale
 import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.coroutines.CoroutineContext
 
 internal interface PaymentMethodMessagePromotionsHelper {
-    fun fetchPromotionsAsync(intent: StripeIntent, apiConfiguration: ApiConfiguration.State)
-
     fun getPromotionIfAvailableForCode(
         code: PaymentMethodCode,
         metadata: PaymentMethodMetadata
@@ -46,123 +27,7 @@ internal interface PaymentMethodMessagePromotionsHelper {
     )
 }
 
-@Singleton
-internal class DefaultPaymentMethodMessagePromotionsHelper @Inject constructor(
-    private val stripeRepository: StripeRepository,
-    @ViewModelScope private val viewModelScope: CoroutineScope,
-    @IOContext private val workContext: CoroutineContext,
-    private val eventReporter: EventReporter
-) : PaymentMethodMessagePromotionsHelper {
-    private var promotionsDeferred: Deferred<Result<PaymentMethodMessagePromotionList>>? = null
-
-    override fun fetchPromotionsAsync(intent: StripeIntent, apiConfiguration: ApiConfiguration.State) {
-        eventReporter.onPaymentMethodMessagePromotionsFetchBegin(apiConfiguration.publishableKey)
-        promotionsDeferred?.cancel()
-        promotionsDeferred = null
-        promotionsDeferred = viewModelScope.async(workContext) {
-            stripeRepository.retrievePaymentMethodMessagePromotionsForPaymentSheet(
-                amount = intent.amount?.toInt() ?: 0,
-                currency = intent.currency ?: "usd",
-                country = intent.countryCode,
-                locale = Locale.getDefault().language,
-                requestOptions = apiConfiguration.toRequestOptions(idempotencyKey = null)
-            )
-        }
-    }
-
-    override fun getPromotionIfAvailableForCode(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata,
-    ): PaymentMethodMessagePromotion? {
-        val variant = metadata.experimentsData?.experimentAssignments[
-            ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS
-        ] ?: return null
-
-        if (variant != "treatment") return null
-
-        return if (promotionsDeferred?.isCompleted == true) {
-            promotionsDeferred?.getCompleted()?.getOrNull()?.promotions?.find {
-                it.paymentMethodType.lowercase() == code
-            }
-        } else {
-            null
-        }
-    }
-
-    override fun reportPromotionDisplayed(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ) {
-        reportPromotionDisplayedInternal(code, metadata, eventReporter)
-    }
-
-    override fun getPromotions(): List<PaymentMethodMessagePromotion>? {
-        return if (promotionsDeferred?.isCompleted == true) {
-            promotionsDeferred?.getCompleted()?.getOrNull()?.promotions
-        } else {
-            null
-        }
-    }
-
-    override fun getPromotionProvider(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ): (() -> PaymentMethodMessagePromotion?)? {
-        return getPromotionProviderInternal(
-            code = code,
-            metadata = metadata,
-        )
-    }
-}
-
-internal class PrefetchedPaymentMethodMessagePromotionsHelper(
-    private val promotions: () -> List<PaymentMethodMessagePromotion>?,
-    private val eventReporter: EventReporter
-) : PaymentMethodMessagePromotionsHelper {
-    override fun fetchPromotionsAsync(intent: StripeIntent, apiConfiguration: ApiConfiguration.State) {
-        // NO-OP
-    }
-
-    override fun getPromotionIfAvailableForCode(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ): PaymentMethodMessagePromotion? {
-        val variant = metadata.experimentsData?.experimentAssignments[
-            ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS
-        ] ?: return null
-
-        if (variant != "treatment") return null
-
-        return promotions()?.find {
-            it.paymentMethodType.lowercase() == code
-        }
-    }
-
-    override fun reportPromotionDisplayed(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ) {
-        reportPromotionDisplayedInternal(code, metadata, eventReporter)
-    }
-
-    override fun getPromotions(): List<PaymentMethodMessagePromotion>? = promotions()
-
-    override fun getPromotionProvider(
-        code: PaymentMethodCode,
-        metadata: PaymentMethodMetadata
-    ): (() -> PaymentMethodMessagePromotion?)? {
-        return getPromotionProviderInternal(
-            code = code,
-            metadata = metadata,
-        )
-    }
-}
-
 internal class NoOpPromotionsHelper @Inject constructor() : PaymentMethodMessagePromotionsHelper {
-    override fun fetchPromotionsAsync(intent: StripeIntent, apiConfiguration: ApiConfiguration.State) {
-        // NO-OP
-    }
-
     override fun getPromotionIfAvailableForCode(
         code: PaymentMethodCode,
         metadata: PaymentMethodMetadata
@@ -195,40 +60,6 @@ internal object PromotionSupportedPaymentMethods {
         PaymentMethod.Type.Affirm.code,
         PaymentMethod.Type.AfterpayClearpay.code
     )
-}
-
-private fun PaymentMethodMessagePromotionsHelper.getPromotionProviderInternal(
-    code: PaymentMethodCode,
-    metadata: PaymentMethodMetadata,
-): (() -> PaymentMethodMessagePromotion?)? {
-    if (!PromotionSupportedPaymentMethods.supportedPaymentMethods.contains(code)) return null
-
-    val variant = metadata.experimentsData?.experimentAssignments[
-        ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS
-    ]
-
-    return if (variant == "treatment") {
-        { getPromotionIfAvailableForCode(code, metadata) }
-    } else {
-        null
-    }
-}
-
-private fun PaymentMethodMessagePromotionsHelper.reportPromotionDisplayedInternal(
-    code: PaymentMethodCode,
-    metadata: PaymentMethodMetadata,
-    eventReporter: EventReporter
-) {
-    if (!PromotionSupportedPaymentMethods.supportedPaymentMethods.contains(code)) return
-
-    val variant = metadata.experimentsData?.experimentAssignments[
-        ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS
-    ] ?: return
-
-    if (variant != "treatment") return
-
-    val displayedSuccessfully = getPromotionIfAvailableForCode(code, metadata) != null
-    eventReporter.onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully)
 }
 
 @Module

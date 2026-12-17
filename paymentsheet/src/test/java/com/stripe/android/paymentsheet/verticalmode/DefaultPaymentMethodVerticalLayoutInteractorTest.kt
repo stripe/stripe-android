@@ -2229,7 +2229,6 @@ class DefaultPaymentMethodVerticalLayoutInteractorTest {
             formTypeCalls.expectNoEvents()
         }
         formTypeCalls.ensureAllEventsConsumed()
-        promotionsHelper.validate()
         promotionsHelper.reportPromotionDisplayedCalls.ensureAllEventsConsumed()
     }
 

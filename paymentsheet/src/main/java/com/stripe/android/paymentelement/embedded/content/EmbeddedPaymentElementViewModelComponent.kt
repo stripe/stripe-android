@@ -36,7 +36,6 @@ import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionsHelperModule
 import com.stripe.android.paymentsheet.injection.ApiConfigurationResolverModule
 import com.stripe.android.paymentsheet.injection.LinkHoldbackExposureModule
-import com.stripe.android.paymentsheet.injection.PaymentMethodMessagePromotionsExperimentHandlerModule
 import com.stripe.android.paymentsheet.injection.PreselectLinkExperimentModule
 import com.stripe.android.paymentsheet.injection.StripeBalanceModule
 import com.stripe.android.paymentsheet.repositories.ElementsSessionRepository
@@ -93,7 +92,6 @@ import javax.inject.Singleton
         LinkHoldbackExposureModule::class,
         PaymentMethodMessagePromotionsHelperModule::class,
         FeaturedInstitutionsHelperModule::class,
-        PaymentMethodMessagePromotionsExperimentHandlerModule::class,
         PreselectLinkExperimentModule::class,
         NoEmbeddedLinkInlineVerificationGateModule::class,
         ApiConfigurationResolverModule::class,

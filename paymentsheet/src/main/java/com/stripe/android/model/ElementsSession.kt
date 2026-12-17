@@ -293,7 +293,6 @@ internal data class ElementsSession(
         LINK_GLOBAL_HOLD_BACK_AA("link_global_holdback_aa"),
         LINK_AB_TEST("link_ab_test"),
         OCS_MOBILE_NFC_SCANNING_FEATURE_HOLDBACK("ocs_mobile_nfc_scanning_feature_holdback"),
-        OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS("ocs_mobile_payment_method_messaging_promotions"),
         OCS_MOBILE_REMOVE_PRIMARY_BUTTON_PADLOCK("ocs_mobile_remove_primary_button_padlock"),
         OCS_MOBILE_PRESELECT_LINK("ocs_mobile_preselect_link"),
         OCS_MOBILE_EMBEDDED_LINK_INLINE_OTP("ocs_mobile_embedded_link_inline_otp"),

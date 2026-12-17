@@ -280,7 +280,6 @@ internal class EmbeddedInitialScreenFactoryTest {
         continueCoordinator.validate()
         sheetActivityStateHolder.validate()
         customerStateHolder.validate()
-        promotionsHelper.validate()
         eventReporter.validate()
         navigatorEventReporter.validate()
     }

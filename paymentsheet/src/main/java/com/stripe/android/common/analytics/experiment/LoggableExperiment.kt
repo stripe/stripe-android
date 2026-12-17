@@ -92,21 +92,6 @@ internal sealed class LoggableExperiment(
         )
     )
 
-    data class OcsMobilePaymentMethodMessagingPromotions(
-        val experimentsData: ElementsSession.ExperimentsData,
-        override val group: String,
-        val metadata: PaymentMethodMetadata,
-        val mode: EventReporter.Mode,
-        val layout: String,
-    ) : LoggableExperiment(
-        arbId = experimentsData.arbId,
-        experiment = ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS,
-        group = group,
-        dimensions = CommonElementsDimensions.getDimensions(metadata, mode) + mapOf(
-            "in_app_elements_layout" to layout,
-        ).filterNotNullValues()
-    )
-
     data class OcsMobileRemovePrimaryButtonPadlock(
         val experimentsData: ElementsSession.ExperimentsData,
         override val group: String,

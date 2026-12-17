@@ -604,14 +604,6 @@ internal class DefaultEventReporter @Inject internal constructor(
         )
     }
 
-    override fun onPaymentMethodMessagePromotionsFetchBegin(publishableKey: String) {
-        durationProvider.start(DurationProvider.Key.PaymentMethodMessaging)
-        fireEvent(
-            event = PaymentSheetEvent.PaymentMethodMessaging.Fetched(),
-            publishableKey = publishableKey,
-        )
-    }
-
     override fun onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully: Boolean) {
         val duration = durationProvider.elapsed(DurationProvider.Key.PaymentMethodMessaging)
         fireEvent(

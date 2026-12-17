@@ -603,10 +603,6 @@ internal sealed class PaymentSheetEvent : AnalyticsEvent {
 
     sealed class PaymentMethodMessaging : PaymentSheetEvent() {
 
-        class Fetched : PaymentMethodMessaging() {
-            override val eventName: String = "payment_method_messaging_fetch_begin"
-        }
-
         class Displayed(val duration: Duration?, displayedSuccessfully: Boolean) : PaymentMethodMessaging() {
             override val eventName: String = "payment_method_messaging_displayed"
             override val params: Map<String, Any?> = duration.mapOfDurationInSeconds() + mapOf(

@@ -41,7 +41,6 @@ import javax.inject.Singleton
         PaymentElementConfirmationModule::class,
         PaymentMethodMessagePromotionsHelperModule::class,
         FeaturedInstitutionsHelperModule::class,
-        PaymentMethodMessagePromotionsExperimentHandlerModule::class,
     ]
 )
 internal interface PaymentSheetLauncherComponent {

@@ -268,11 +268,6 @@ internal interface EventReporter : CardScanEventsReporter {
     )
 
     /**
-     * Promotions fetched from PMM API.
-     */
-    fun onPaymentMethodMessagePromotionsFetchBegin(publishableKey: String)
-
-    /**
      * Attempted to display promotions.
      */
     fun onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully: Boolean)
