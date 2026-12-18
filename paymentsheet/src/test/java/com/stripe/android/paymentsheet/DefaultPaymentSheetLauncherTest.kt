@@ -13,6 +13,8 @@ import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.PaymentConfiguration
+import com.stripe.android.core.reactnative.ReactNativeSdkInternal
+import com.stripe.android.core.reactnative.UnregisterSignal
 import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
@@ -104,6 +106,42 @@ class DefaultPaymentSheetLauncherTest {
                 )
             }
         }
+    }
+
+    @Test
+    @OptIn(ReactNativeSdkInternal::class)
+    fun `unregister signal unregisters both React Native launchers`() {
+        val signal = UnregisterSignal()
+        val results = Turbine<PaymentSheetResult>()
+
+        launchFragmentInContainer(initialState = Lifecycle.State.CREATED) {
+            TestFragment()
+        }.use { fragmentScenario ->
+            fragmentScenario.onFragment { fragment ->
+                val launcher = DefaultPaymentSheetLauncher(
+                    activity = fragment.requireActivity(),
+                    signal = signal,
+                    callback = { results.add(it) },
+                    paymentElementCallbackIdentifier = CALLBACK_IDENTIFIER,
+                )
+
+                signal.unregister()
+
+                listOf(false, true).forEach { isSheetActivityEnabled ->
+                    flagRule.setEnabled(isSheetActivityEnabled)
+                    launcher.present(mode = PaymentElementLoader.InitializationMode.PaymentIntent("pi_fake"))
+
+                    val result = results.takeItem()
+                    assertThat(result).isInstanceOf(PaymentSheetResult.Failed::class.java)
+                    val error = (result as PaymentSheetResult.Failed).error
+                    assertThat(error).isInstanceOf(IllegalStateException::class.java)
+                    assertThat(error.cause).isInstanceOf(IllegalStateException::class.java)
+                    assertThat(error.cause).hasMessageThat().contains("Attempting to launch an unregistered")
+                }
+            }
+        }
+
+        results.ensureAllEventsConsumed()
     }
 
     @Test

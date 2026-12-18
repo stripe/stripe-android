@@ -5,14 +5,15 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 @ReactNativeSdkInternal
 class UnregisterSignal {
-    private var listener: (() -> Unit)? = null
+    private val listeners = mutableListOf<() -> Unit>()
 
     fun addListener(listener: () -> Unit) {
-        this.listener = listener
+        listeners.add(listener)
     }
 
     fun unregister() {
-        listener?.invoke()
-        listener = null
+        val currentListeners = listeners.toList()
+        listeners.clear()
+        currentListeners.forEach { it.invoke() }
     }
 }
