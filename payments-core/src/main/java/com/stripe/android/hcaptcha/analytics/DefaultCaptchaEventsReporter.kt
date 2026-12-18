@@ -56,10 +56,20 @@ internal class DefaultCaptchaEventsReporter @Inject constructor(
         durationProvider.start(DurationProvider.Key.CaptchaAttach)
     }
 
-    override fun attachEnd(siteKey: String, isReady: Boolean) {
+    override fun attachEnd(
+        siteKey: String,
+        isReady: Boolean,
+        cacheSkipped: Boolean,
+        timedOut: Boolean,
+    ) {
         val duration = durationProvider.end(DurationProvider.Key.CaptchaAttach)
         fireEvent(
-            event = CaptchaAnalyticsEvent.Attach(isReady, siteKey),
+            event = CaptchaAnalyticsEvent.Attach(
+                isReady = isReady,
+                siteKey = siteKey,
+                cacheSkipped = cacheSkipped,
+                timedOut = timedOut,
+            ),
             additionalParams = durationInMsFromStart(duration)
         )
     }

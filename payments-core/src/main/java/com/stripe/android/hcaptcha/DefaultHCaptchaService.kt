@@ -80,9 +80,17 @@ internal class DefaultHCaptchaService(
         siteKey: String,
         rqData: String?
     ): HCaptchaService.Result {
-        return withTimeoutOrNull(TIMEOUT) {
+        captchaEventsReporter.attachStart()
+        val result = withTimeoutOrNull(TIMEOUT) {
             performPassiveHCaptchaHelper(context, siteKey, rqData)
-        } ?: HCaptchaService.Result.Failure(TimeoutException("Passive captcha timed out after $TIMEOUT"))
+        }
+        captchaEventsReporter.attachEnd(
+            siteKey = siteKey,
+            isReady = false,
+            cacheSkipped = true,
+            timedOut = result == null,
+        )
+        return result ?: HCaptchaService.Result.Failure(TimeoutException("Passive captcha timed out after $TIMEOUT"))
     }
 
     private suspend fun startVerification(

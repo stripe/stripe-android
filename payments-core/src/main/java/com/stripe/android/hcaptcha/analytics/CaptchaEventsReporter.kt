@@ -14,5 +14,10 @@ interface CaptchaEventsReporter {
 
     fun attachStart()
 
-    fun attachEnd(siteKey: String, isReady: Boolean)
+    fun attachEnd(
+        siteKey: String,
+        isReady: Boolean,
+        cacheSkipped: Boolean = false,
+        timedOut: Boolean = false,
+    )
 }

@@ -26,7 +26,7 @@ interface HCaptchaService {
      * Applies the same six-second limit as [performPassiveHCaptcha] and returns [Result.Failure] on timeout.
      *
      * Shares the passive captcha analytics events with [warmUp] (init, execute, success or error, and their
-     * duration) and reports no attach events.
+     * duration). The attach event reports latency, that the cache was skipped, and whether the mint timed out.
      *
      * Runs in a WebView that is never attached to a window, so [context] does not need to be an activity.
      * Must be called on the main thread.

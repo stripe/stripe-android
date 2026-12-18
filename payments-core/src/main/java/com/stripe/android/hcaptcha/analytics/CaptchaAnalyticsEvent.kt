@@ -41,19 +41,27 @@ internal sealed interface CaptchaAnalyticsEvent : AnalyticsEvent {
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     class Attach(
-        val isReady: Boolean,
-        override val siteKey: String
+        isReady: Boolean,
+        override val siteKey: String,
+        cacheSkipped: Boolean,
+        timedOut: Boolean,
     ) : CaptchaAnalyticsEvent {
         override val eventName = "elements.captcha.passive.attach"
 
-        override val additionalParams = mapOf(
-            FIELD_IS_READY to isReady
-        )
+        override val additionalParams = buildMap {
+            put(FIELD_IS_READY, isReady)
+            if (cacheSkipped) {
+                put(FIELD_CACHE_SKIPPED, cacheSkipped)
+                put(FIELD_TIMED_OUT, timedOut)
+            }
+        }
     }
 
     companion object {
         internal const val FIELD_ERROR_MESSAGE = "error_message"
         internal const val FIELD_SITE_KEY = "site_key"
         internal const val FIELD_IS_READY = "is_ready"
+        internal const val FIELD_CACHE_SKIPPED = "cache_skipped"
+        internal const val FIELD_TIMED_OUT = "timed_out"
     }
 }

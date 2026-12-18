@@ -793,8 +793,32 @@ internal class DefaultHCaptchaServiceTest {
             assertThat(storage.value).isEqualTo(saved)
             webViewStarter.awaitCall()
             hCaptchaProvider.awaitCall()
+            assertThat(captchaEventsReporter.awaitCall())
+                .isEqualTo(FakeCaptchaEventsReporter.Call.AttachStart)
             assertSuccessfulVerificationEvents()
+            assertMintAttachEnd(timedOut = false)
         }
+    }
+
+    @Test
+    fun `mintUncached reports ordinary failure without a timeout`() = runMintUncachedScenario(CachedResult.Idle) {
+        val exception = HCaptchaException(HCaptchaError.NETWORK_ERROR)
+        hCaptchaProvider.hCaptchaHandler = SetupFailedHCaptcha(exception)
+
+        val result = service.mintUncached(activity, TEST_SITE_KEY, null)
+
+        assertThat(result).isEqualTo(HCaptchaService.Result.Failure(exception))
+        webViewStarter.awaitCall()
+        hCaptchaProvider.awaitCall()
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.AttachStart)
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.Init(TEST_SITE_KEY))
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.Execute(TEST_SITE_KEY))
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.Error(exception, TEST_SITE_KEY))
+        assertMintAttachEnd(timedOut = false)
     }
 
     @Test
@@ -809,12 +833,15 @@ internal class DefaultHCaptchaServiceTest {
             webViewStarter.awaitCall()
             hCaptchaProvider.awaitCall()
             assertThat(captchaEventsReporter.awaitCall())
+                .isEqualTo(FakeCaptchaEventsReporter.Call.AttachStart)
+            assertThat(captchaEventsReporter.awaitCall())
                 .isEqualTo(FakeCaptchaEventsReporter.Call.Init(TEST_SITE_KEY))
             assertThat(captchaEventsReporter.awaitCall())
                 .isEqualTo(FakeCaptchaEventsReporter.Call.Execute(TEST_SITE_KEY))
             val timeoutCall = captchaEventsReporter.awaitCall() as FakeCaptchaEventsReporter.Call.Error
             assertThat(timeoutCall.siteKey).isEqualTo(TEST_SITE_KEY)
             assertThat(timeoutCall.error).isInstanceOf<TimeoutCancellationException>()
+            assertMintAttachEnd(timedOut = true)
             assertThat(storage.value).isEqualTo(CachedResult.Idle)
         }
 
@@ -851,6 +878,18 @@ internal class DefaultHCaptchaServiceTest {
         assertSuccessfulVerificationEvents()
         assertThat(captchaEventsReporter.awaitCall())
             .isEqualTo(FakeCaptchaEventsReporter.Call.AttachEnd(isReady = false, TEST_SITE_KEY))
+    }
+
+    private suspend fun Scenario.assertMintAttachEnd(timedOut: Boolean) {
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(
+                FakeCaptchaEventsReporter.Call.AttachEnd(
+                    isReady = false,
+                    siteKey = TEST_SITE_KEY,
+                    cacheSkipped = true,
+                    timedOut = timedOut,
+                )
+            )
     }
 
     private suspend fun Scenario.assertCancellationErrorEvent() {
