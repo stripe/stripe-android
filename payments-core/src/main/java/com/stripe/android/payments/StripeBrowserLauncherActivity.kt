@@ -2,6 +2,9 @@ package com.stripe.android.payments
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -26,6 +29,8 @@ import com.stripe.android.view.PaymentAuthWebViewActivity
  * - the confirmation request's `return_url` is set to [DefaultReturnUrl.value]
  *
  * See [BrowserCapabilities] and [PaymentBrowserAuthContract.Args.hasDefaultReturnUrl].
+ * When [PaymentBrowserAuthContract.Args.preferNativeApp] is set, it first tries to open the URL
+ * in a non-browser app that handles it on Android 11 and later.
  */
 internal class StripeBrowserLauncherActivity : AppCompatActivity() {
     private val args: PaymentBrowserAuthContract.Args? by lazy {
@@ -35,6 +40,9 @@ internal class StripeBrowserLauncherActivity : AppCompatActivity() {
     private val viewModel: StripeBrowserLauncherViewModel by viewModels {
         StripeBrowserLauncherViewModel.Factory(requireNotNull(args))
     }
+
+    private var wasStopped = false
+    private var launchedNativeApp = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +62,9 @@ internal class StripeBrowserLauncherActivity : AppCompatActivity() {
 
         if (viewModel.hasLaunched) {
             finishWithSuccess(args)
+        } else if (args.shouldUseNativeAppLauncher(DefaultReturnUrl.create(this)) && tryLaunchNativeApp(args)) {
+            viewModel.hasLaunched = true
+            launchedNativeApp = true
         } else {
             launchBrowser(args)
         }
@@ -63,6 +74,45 @@ internal class StripeBrowserLauncherActivity : AppCompatActivity() {
             view.updatePaddingRelative(systemBars.bottom)
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // The default return URL's proxy starts this singleTask Activity without new arguments.
+        if (launchedNativeApp) {
+            args?.let(::finishWithSuccess)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        wasStopped = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (launchedNativeApp && wasStopped) {
+            args?.let(::finishWithSuccess)
+        }
+    }
+
+    private fun tryLaunchNativeApp(args: PaymentBrowserAuthContract.Args): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(args.url))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+        val launched = try {
+            // A new-task launch for result returns immediately, before authentication completes.
+            // Wait for the return intent or a manual switch back instead.
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+        viewModel.logNativeAppLaunch(launched)
+        return launched
     }
 
     private fun launchBrowser(args: PaymentBrowserAuthContract.Args) {
@@ -100,6 +150,7 @@ internal class StripeBrowserLauncherActivity : AppCompatActivity() {
     }
 
     private fun finishWithSuccess(args: PaymentBrowserAuthContract.Args) {
+        if (isFinishing) return
         setResult(
             Activity.RESULT_OK,
             viewModel.getResultIntent(args)

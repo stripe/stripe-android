@@ -1,6 +1,7 @@
 package com.stripe.android.payments.core.authentication
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
@@ -16,14 +17,20 @@ import com.stripe.android.core.networking.AnalyticsFields
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.model.PaymentIntentFixtures
+import com.stripe.android.model.PaymentMethod
+import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.SetupIntentFixtures
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.model.parsers.PaymentIntentJsonParser
+import com.stripe.android.model.parsers.SetupIntentJsonParser
 import com.stripe.android.networking.PaymentAnalyticsEvent
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import com.stripe.android.payments.DefaultReturnUrl
 import com.stripe.android.view.AuthActivityStarterHost
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -164,6 +171,138 @@ class WebIntentNextActionHandlerTest {
         }
     }
 
+    @Test
+    fun `PayPay payment redirect prefers native app`() {
+        verifyPayPayRedirect("https://www.paypay.ne.jp/authorize", preferNativeApp = true)
+    }
+
+    @Test
+    fun `PayPay setup redirect prefers native app`() {
+        val url = "https://www.paypay.ne.jp/authorize"
+        verifyAuthenticate(
+            stripeIntent = SetupIntentFixtures.SI_NEXT_ACTION_REDIRECT.copy(
+                paymentMethodTypes = listOf("card", "paypay"),
+                paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD.copy(
+                    type = PaymentMethod.Type.PayPay,
+                    code = PaymentMethod.Type.PayPay.code,
+                ),
+                nextActionData = StripeIntent.NextActionData.RedirectToUrl(Uri.parse(url), "example://return"),
+            ),
+            expectedUrl = url,
+            expectedReturnUrl = "example://return",
+            expectedRequestCode = SETUP_REQUEST_CODE,
+            expectedAnalyticsEvent = PaymentAnalyticsEvent.AuthRedirect,
+            expectedPreferNativeApp = true,
+        )
+    }
+
+    @Test
+    fun `unexpanded PayPay PaymentIntent does not prefer native app`() {
+        val intent = requireNotNull(
+            PaymentIntentJsonParser().parse(unexpandedIntentJson("payment_intent", listOf("paypay")))
+        )
+        verifyUnexpandedRedirect(intent, PAYMENT_REQUEST_CODE)
+    }
+
+    @Test
+    fun `unexpanded SetupIntent with multiple payment method types does not prefer native app`() {
+        val intent = requireNotNull(
+            SetupIntentJsonParser().parse(unexpandedIntentJson("setup_intent", listOf("card", "paypay")))
+        )
+        verifyUnexpandedRedirect(intent, SETUP_REQUEST_CODE)
+    }
+
+    @Test
+    fun `card redirect does not prefer native app`() {
+        val url = "https://example.com/authorize"
+        verifyAuthenticate(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_REDIRECT.copy(
+                paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD,
+                paymentMethodTypes = listOf("paypay"),
+                nextActionData = StripeIntent.NextActionData.RedirectToUrl(Uri.parse(url), "example://return"),
+            ),
+            expectedUrl = url,
+            expectedReturnUrl = "example://return",
+            expectedRequestCode = PAYMENT_REQUEST_CODE,
+            expectedAnalyticsEvent = PaymentAnalyticsEvent.AuthRedirect,
+        )
+    }
+
+    @Test
+    fun `PayPay Stripe hosted redirect does not prefer native app`() {
+        verifyPayPayRedirect("https://pm-redirects.stripe.com/authorize", preferNativeApp = false)
+    }
+
+    @Test
+    fun `PayPay Stripe root host does not prefer native app`() {
+        verifyPayPayRedirect("https://STRIPE.com/authorize", preferNativeApp = false)
+    }
+
+    @Test
+    fun `PayPay HTTP redirect does not prefer native app`() {
+        verifyPayPayRedirect("http://www.paypay.ne.jp/authorize", preferNativeApp = false)
+    }
+
+    @Test
+    fun `PayPay redirect uses resolved URL for native preference`() {
+        val url = "https://pm-redirects.stripe.com/authorize?followRedirectsInSDK=true"
+        val resolvedUrl = "https://www.paypay.ne.jp/authorize"
+        verifyPayPayRedirect(url, preferNativeApp = true, expectedUrl = resolvedUrl) {
+            redirectResolver.turbine.add { resolvedUrl }
+        }
+    }
+
+    private fun unexpandedIntentJson(objectType: String, paymentMethodTypes: List<String>): JSONObject =
+        JSONObject()
+            .put("object", objectType)
+            .put("payment_method", "pm_example")
+            .put("payment_method_types", JSONArray(paymentMethodTypes))
+            .put(
+                "next_action",
+                JSONObject().put("type", "redirect_to_url").put(
+                    "redirect_to_url",
+                    JSONObject()
+                        .put("url", "https://www.paypay.ne.jp/authorize")
+                        .put("return_url", "example://return"),
+                )
+            )
+
+    private fun verifyUnexpandedRedirect(intent: StripeIntent, requestCode: Int) {
+        assertThat(intent.paymentMethod).isNull()
+        verifyAuthenticate(
+            stripeIntent = intent,
+            expectedUrl = "https://www.paypay.ne.jp/authorize",
+            expectedReturnUrl = "example://return",
+            expectedRequestCode = requestCode,
+            expectedAnalyticsEvent = PaymentAnalyticsEvent.AuthRedirect,
+            expectedPreferNativeApp = false,
+        )
+    }
+
+    private fun verifyPayPayRedirect(
+        url: String,
+        preferNativeApp: Boolean,
+        expectedUrl: String = url,
+        beforePerformNextAction: TestParams.() -> Unit = {},
+    ) {
+        verifyAuthenticate(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_REDIRECT.copy(
+                paymentMethodTypes = listOf("card", "paypay"),
+                paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD.copy(
+                    type = PaymentMethod.Type.PayPay,
+                    code = PaymentMethod.Type.PayPay.code,
+                ),
+                nextActionData = StripeIntent.NextActionData.RedirectToUrl(Uri.parse(url), "example://return"),
+            ),
+            expectedUrl = expectedUrl,
+            expectedReturnUrl = "example://return",
+            expectedRequestCode = PAYMENT_REQUEST_CODE,
+            expectedAnalyticsEvent = PaymentAnalyticsEvent.AuthRedirect,
+            expectedPreferNativeApp = preferNativeApp,
+            beforePerformNextAction = beforePerformNextAction,
+        )
+    }
+
     private fun verifyAuthenticate(
         stripeIntent: StripeIntent,
         expectedUrl: String,
@@ -173,6 +312,7 @@ class WebIntentNextActionHandlerTest {
         expectedRequestCode: Int,
         expectedShouldCancelIntentOnUserNavigation: Boolean = true,
         expectedAnalyticsEvent: PaymentAnalyticsEvent?,
+        expectedPreferNativeApp: Boolean = false,
         beforePerformNextAction: TestParams.() -> Unit = {},
     ) = runTest {
         val redirectResolver = TurbineRedirectResolver()
@@ -216,6 +356,7 @@ class WebIntentNextActionHandlerTest {
             expectedShouldCancelIntentOnUserNavigation
         )
         assertThat(args.forceInAppWebView).isEqualTo(expectedForceInAppWebView)
+        assertThat(args.preferNativeApp).isEqualTo(expectedPreferNativeApp)
 
         expectedAnalyticsEvent?.let {
             verifyAnalytics(it)

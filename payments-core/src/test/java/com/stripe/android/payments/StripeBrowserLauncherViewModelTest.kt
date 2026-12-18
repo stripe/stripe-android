@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.auth.PaymentBrowserAuthContract
@@ -26,7 +27,7 @@ class StripeBrowserLauncherViewModelTest {
     val viewModelStoreRule = ViewModelStoreTestRule()
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
-    private val analyticsRequests = mutableListOf<AnalyticsRequest>()
+    private val analyticsRequests = Turbine<AnalyticsRequest>()
     private val analyticsRequestExecutor = AnalyticsRequestExecutor {
         analyticsRequests.add(it)
     }
@@ -38,23 +39,15 @@ class StripeBrowserLauncherViewModelTest {
     private val savedStateHandle = SavedStateHandle()
 
     @Test
-    fun `createLaunchIntent() should create an intent and wrap in a Chooser Intent`() {
+    fun `createLaunchIntent() sets URL and logs Custom Tabs event`() {
         val viewModel = createViewModel()
         val launchIntent = viewModel.createLaunchIntent(ARGS)
 
         assertThat(launchIntent.action).isEqualTo(Intent.ACTION_VIEW)
         assertThat(launchIntent.data).isEqualTo(Uri.parse("https://bank.com"))
-    }
-
-    @Test
-    fun `logCapabilities() should log expected event when using Chrome Custom Tabs`() {
-        val viewModel = createViewModel(browserCapabilities = BrowserCapabilities.CustomTabs)
-
-        viewModel.createLaunchIntent(ARGS)
-        assertThat(analyticsRequests).hasSize(1)
-
-        assertThat(analyticsRequests.first().params["event"])
+        assertThat(analyticsRequests.takeItem().params["event"])
             .isEqualTo("stripe_android.auth_with_customtabs")
+        analyticsRequests.ensureAllEventsConsumed()
     }
 
     @Test
@@ -62,10 +55,9 @@ class StripeBrowserLauncherViewModelTest {
         val viewModel = createViewModel(browserCapabilities = BrowserCapabilities.Unknown)
 
         viewModel.createLaunchIntent(ARGS)
-        assertThat(analyticsRequests).hasSize(1)
-
-        assertThat(analyticsRequests.first().params["event"])
+        assertThat(analyticsRequests.takeItem().params["event"])
             .isEqualTo("stripe_android.auth_with_defaultbrowser")
+        analyticsRequests.ensureAllEventsConsumed()
     }
 
     @Test
@@ -100,6 +92,24 @@ class StripeBrowserLauncherViewModelTest {
         ).isTrue()
     }
 
+    @Test
+    fun `native launch success logs native app event`() {
+        createViewModel().logNativeAppLaunch(true)
+
+        assertThat(analyticsRequests.takeItem().params["event"])
+            .isEqualTo("stripe_android.auth_with_nativeapp")
+        analyticsRequests.ensureAllEventsConsumed()
+    }
+
+    @Test
+    fun `native launch failure logs unavailable event`() {
+        createViewModel().logNativeAppLaunch(false)
+
+        assertThat(analyticsRequests.takeItem().params["event"])
+            .isEqualTo("stripe_android.auth_nativeapp_unavailable")
+        analyticsRequests.ensureAllEventsConsumed()
+    }
+
     private fun createViewModel(
         browserCapabilities: BrowserCapabilities = BrowserCapabilities.CustomTabs,
     ): StripeBrowserLauncherViewModel {
@@ -121,7 +131,8 @@ class StripeBrowserLauncherViewModelTest {
             url = "https://bank.com",
             statusBarColor = Color.RED,
             apiConfiguration = ApiConfiguration.State(ApiKeyFixtures.FAKE_PUBLISHABLE_KEY, "acct_123"),
-            isInstantApp = false
+            isInstantApp = false,
+            preferNativeApp = false,
         )
     }
 }

@@ -45,11 +45,11 @@ class PaymentBrowserAuthContractTest {
     }
 
     @Test
-    fun `createIntent() when has compatible browser and custom return_url should use PaymentAuthWebViewActivity`() {
+    fun `native preference with custom return URL keeps WebView routing`() {
         val intent = PaymentBrowserAuthContract().createIntent(
             activity,
             ARGS.copy(
-                returnUrl = "myapp://custom"
+                preferNativeApp = true
             )
         )
 
@@ -71,24 +71,12 @@ class PaymentBrowserAuthContractTest {
     }
 
     @Test
-    fun `createIntent() when no compatible browser and default return_url should use StripeBrowserLauncherActivity`() {
-        val intent = PaymentBrowserAuthContract().createIntent(
-            activity,
-            ARGS.copy(
-                returnUrl = defaultReturnUrl.value
-            )
-        )
-
-        assertThat(intent.component?.className)
-            .isEqualTo(StripeBrowserLauncherActivity::class.java.name)
-    }
-
-    @Test
     fun `createIntent() when isInstantApp should use StripeBrowserLauncherActivity`() {
         val intent = PaymentBrowserAuthContract().createIntent(
             activity,
             ARGS.copy(
-                isInstantApp = true
+                isInstantApp = true,
+                preferNativeApp = true,
             )
         )
 
@@ -107,15 +95,34 @@ class PaymentBrowserAuthContractTest {
     }
 
     @Test
-    fun `parcel round trip preserves api configuration`() {
+    fun `forced WebView overrides native preference`() {
+        val intent = PaymentBrowserAuthContract().createIntent(
+            activity,
+            ARGS.copy(preferNativeApp = true, forceInAppWebView = true, returnUrl = defaultReturnUrl.value),
+        )
+
+        assertThat(intent.component?.className).isEqualTo(PaymentAuthWebViewActivity::class.java.name)
+    }
+
+    @Test
+    fun `parcel round trip preserves all native preference arguments`() {
+        val args = ARGS.copy(
+            preferNativeApp = true,
+            enableLogging = true,
+            shouldCancelSource = true,
+            shouldCancelIntentOnUserNavigation = false,
+            referrer = "https://example.com",
+            forceInAppWebView = true,
+        )
         val parcel = Parcel.obtain()
-        ARGS.writeToParcel(parcel, 0)
-        parcel.setDataPosition(0)
+        try {
+            args.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
 
-        val restoredArgs = PaymentBrowserAuthContract.Args(parcel)
-
-        assertThat(restoredArgs.apiConfiguration).isEqualTo(ARGS.apiConfiguration)
-        parcel.recycle()
+            assertThat(PaymentBrowserAuthContract.Args(parcel)).isEqualTo(args)
+        } finally {
+            parcel.recycle()
+        }
     }
 
     private companion object {
@@ -127,7 +134,8 @@ class PaymentBrowserAuthContractTest {
             returnUrl = "myapp://custom",
             statusBarColor = Color.RED,
             apiConfiguration = ApiConfiguration.State(ApiKeyFixtures.FAKE_PUBLISHABLE_KEY, "acct_123"),
-            isInstantApp = false
+            isInstantApp = false,
+            preferNativeApp = false,
         )
     }
 

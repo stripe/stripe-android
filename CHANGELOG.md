@@ -9,6 +9,9 @@ NEXT_VERSION_BUMP: PATCH
 ### Identity
 * [ADDED] Document capture in Stripe Identity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
 
+### Payments
+* [CHANGED] On Android 11 and later, PayPay redirects now open in the PayPay app when it is installed and the SDK's default return URL is used, falling back to the browser otherwise.
+
 ## 24.2.0 - 2026-12-14
 
 ### Connect

@@ -187,7 +187,8 @@ internal class PaymentAuthWebViewActivityTest {
             url = "https://example.com",
             statusBarColor = Color.RED,
             apiConfiguration = ApiConfiguration.State(ApiKeyFixtures.FAKE_PUBLISHABLE_KEY, "acct_123"),
-            isInstantApp = false
+            isInstantApp = false,
+            preferNativeApp = false,
         )
     }
 }

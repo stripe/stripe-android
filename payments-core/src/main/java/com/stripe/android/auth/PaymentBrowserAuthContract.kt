@@ -77,6 +77,10 @@ internal class PaymentBrowserAuthContract :
         val isInstantApp: Boolean,
         val referrer: String? = null,
         val forceInAppWebView: Boolean = false,
+        /**
+         * Prefer the payment method's app for eligible redirects using the SDK's default return URL.
+         */
+        val preferNativeApp: Boolean,
     ) : Parcelable {
 
         /**
@@ -102,6 +106,7 @@ internal class PaymentBrowserAuthContract :
             parcel.readByte() != 0.toByte(),
             parcel.readString(),
             parcel.readByte() != 0.toByte(),
+            parcel.readByte() != 0.toByte(),
         )
 
         /**
@@ -113,6 +118,9 @@ internal class PaymentBrowserAuthContract :
         ): Boolean {
             return returnUrl == defaultReturnUrl.value
         }
+
+        internal fun shouldUseNativeAppLauncher(defaultReturnUrl: DefaultReturnUrl): Boolean =
+            preferNativeApp && hasDefaultReturnUrl(defaultReturnUrl) && !isInstantApp && !forceInAppWebView
 
         fun toBundle() = bundleOf(EXTRA_ARGS to this)
 
@@ -132,6 +140,7 @@ internal class PaymentBrowserAuthContract :
             parcel.writeByte(if (isInstantApp) 1 else 0)
             parcel.writeString(referrer)
             parcel.writeByte(if (forceInAppWebView) 1 else 0)
+            parcel.writeByte(if (preferNativeApp) 1 else 0)
         }
 
         override fun describeContents(): Int {
