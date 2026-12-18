@@ -26,6 +26,16 @@ internal object SheetBehaviorTestFactory {
         ),
     )
 
+    fun flowController() = SheetBehavior(
+        analytics = SheetAnalyticsPolicy(
+            session = SheetAnalyticsSession.CustomHostOwned,
+        ),
+        confirmation = SheetConfirmationPolicy(
+            allowsManualConfirmation = false,
+            logOutLinkOnSuccess = false,
+        ),
+    )
+
     fun paymentSheet() = SheetBehavior(
         analytics = SheetAnalyticsPolicy(
             session = SheetAnalyticsSession.SessionOwned,

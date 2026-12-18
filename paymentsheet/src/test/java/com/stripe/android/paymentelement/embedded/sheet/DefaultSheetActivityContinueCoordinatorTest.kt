@@ -25,8 +25,10 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
+import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionRepository
@@ -55,11 +57,15 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
     val networkRule = NetworkRule()
 
     @Test
-    fun `without tax region update returns complete synchronously`() = runScenario(
+    fun `flow controller continue reports selection once and returns complete synchronously`() = runScenario(
         paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        sheetBehavior = SheetBehaviorTestFactory.flowController(),
+        launchMode = EmbeddedLaunchMode.PaymentOptions,
     ) {
         continueCoordinator.onContinue()
 
+        assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        selectionCalls.expectNoEvents()
         assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
             completeResult(checkoutSessionResponse = null)
         )
@@ -87,6 +93,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         runScenario(paymentMethodMetadata = CHECKOUT_SESSION_METADATA) {
             continueCoordinator.onContinue()
 
+            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             assertThat(stateHolder.state.value.isProcessing).isTrue()
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
 
@@ -111,6 +118,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
 
         runScenario(paymentMethodMetadata = CHECKOUT_SESSION_METADATA) {
             continueCoordinator.onContinue()
+            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             selectionHolder.setSelection(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
             testScope.runCurrent()
 
@@ -135,6 +143,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
 
         runScenario(paymentMethodMetadata = CHECKOUT_SESSION_METADATA) {
             continueCoordinator.onContinue()
+            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
@@ -148,6 +157,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
                 response.testBodyFromFile("checkout-session-init.json")
             }
             continueCoordinator.onContinue()
+            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
@@ -189,6 +199,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             manageInteractor.validate()
 
             continueCoordinator.onContinue()
+            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
@@ -200,9 +211,66 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         updateCalls.ensureAllEventsConsumed()
     }
 
+    @Test
+    fun `embedded continue does not report a payment option selection`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        sheetBehavior = SheetBehaviorTestFactory.embedded(),
+        launchMode = EmbeddedLaunchMode.PaymentOptions,
+    ) {
+        continueCoordinator.onContinue()
+
+        selectionCalls.expectNoEvents()
+        assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
+            completeResult(checkoutSessionResponse = null)
+        )
+    }
+
+    @Test
+    fun `form continue does not report a payment option selection`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        launchMode = EmbeddedLaunchMode.Form("card"),
+    ) {
+        continueCoordinator.onContinue()
+
+        assertThat(stateHolder.resultTurbine.awaitItem().launchMode).isEqualTo(EmbeddedLaunchMode.Form("card"))
+        selectionCalls.expectNoEvents()
+    }
+
+    @Test
+    fun `continue without a selection does not report a payment option selection`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        selection = null,
+    ) {
+        continueCoordinator.onContinue()
+
+        val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.SelectionReturned
+        assertThat(result.selection).isNull()
+        selectionCalls.expectNoEvents()
+    }
+
+    @Test
+    fun `analytics mode follows the sheet host`() {
+        assertThat(SheetBehaviorModule.provideEventReporterMode(SheetBehaviorTestFactory.flowController()))
+            .isEqualTo(EventReporter.Mode.Custom)
+        assertThat(SheetBehaviorModule.provideEventReporterMode(SheetBehaviorTestFactory.embedded()))
+            .isEqualTo(EventReporter.Mode.Embedded)
+        assertThat(SheetBehaviorModule.provideEventReporterMode(SheetBehaviorTestFactory.paymentSheet()))
+            .isEqualTo(EventReporter.Mode.Complete)
+    }
+
+    private class FakeContinueEventReporter(delegate: EventReporter) : EventReporter by delegate {
+        val selectionCalls = Turbine<PaymentSelection>()
+
+        override fun onSelectPaymentOption(paymentSelection: PaymentSelection) {
+            selectionCalls.add(paymentSelection)
+        }
+    }
+
     private fun runScenario(
         paymentMethodMetadata: PaymentMethodMetadata,
         selection: PaymentSelection? = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
+        launchMode: EmbeddedLaunchMode = LAUNCH_MODE,
+        sheetBehavior: SheetBehavior = SheetBehaviorTestFactory.flowController(),
         taxRegionUpdater: SheetTaxRegionUpdater = SheetTaxRegionUpdater(checkoutSessionTaxRegionUpdater()),
         block: suspend Scenario.() -> Unit,
     ) = runTest {
@@ -225,6 +293,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             eventReporter = eventReporter,
         )
         assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
+        val continueEventReporter = FakeContinueEventReporter(eventReporter)
         val continueCoordinator = DefaultSheetActivityContinueCoordinator(
             taxRegionUpdater = taxRegionUpdater,
             paymentMethodMetadata = paymentMethodMetadata,
@@ -232,7 +301,9 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             selectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
-            launchMode = LAUNCH_MODE,
+            launchMode = launchMode,
+            eventReporter = continueEventReporter,
+            sheetBehavior = sheetBehavior,
             embeddedNavigatorProvider = Provider { navigator },
             coroutineScope = this,
         )
@@ -245,12 +316,14 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             testScope = this,
             navigator = navigator,
             eventReporter = eventReporter,
+            selectionCalls = continueEventReporter.selectionCalls,
         ).block()
 
         backgroundScope.cancel()
         assertThat(interactor.closeCalls.awaitItem()).isEqualTo(Unit)
         interactor.validate()
         eventReporter.validate()
+        continueEventReporter.selectionCalls.ensureAllEventsConsumed()
         stateHolder.validate()
         customerStateHolder.validate()
     }
@@ -286,6 +359,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         val testScope: TestScope,
         val navigator: EmbeddedNavigator,
         val eventReporter: FakeEventReporter,
+        val selectionCalls: Turbine<PaymentSelection>,
     ) {
         fun completeResult(
             selection: PaymentSelection? = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,

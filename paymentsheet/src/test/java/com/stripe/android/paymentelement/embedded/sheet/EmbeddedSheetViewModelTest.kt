@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.MutableCreationExtras
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.model.asCommonConfiguration
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.LinkAccountHolder
@@ -22,6 +23,7 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetInitialState
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
@@ -90,6 +92,29 @@ internal class EmbeddedSheetViewModelTest {
 
         assertThat(selectionHolder.selection.value).isNull()
         assertThat(customerStateHolder.customer.value).isNull()
+    }
+
+    @Test
+    fun `embedded sheet retains the session already used by its host`() = runScenario {
+        assertThat(LegacyAnalyticsRequestFactory.sessionId).isEqualTo(initialSessionId)
+    }
+
+    @Test
+    fun `PaymentSheet ready sheet retains the session already used for loading`() = runScenario(
+        behavior = SheetBehaviorTestFactory.paymentSheet(),
+    ) {
+        assertThat(LegacyAnalyticsRequestFactory.sessionId).isEqualTo(initialSessionId)
+    }
+
+    @Test
+    fun `FlowController sheet retains the existing session across recreation`() = runScenario(
+        behavior = SheetBehaviorTestFactory.flowController(),
+    ) {
+        assertThat(LegacyAnalyticsRequestFactory.sessionId).isEqualTo(initialSessionId)
+
+        recreate()
+
+        assertThat(LegacyAnalyticsRequestFactory.sessionId).isEqualTo(initialSessionId)
     }
 
     @Test
@@ -185,8 +210,11 @@ internal class EmbeddedSheetViewModelTest {
         ): ReadyEmbeddedSheetPresentation = error("Presentation should not be created")
     }
 
-    private fun runScenario(block: suspend Scenario.() -> Unit) = runTest {
-        val scenario = Scenario()
+    private fun runScenario(
+        behavior: SheetBehavior = SheetBehaviorTestFactory.embedded(),
+        block: suspend Scenario.() -> Unit,
+    ) = runTest {
+        val scenario = Scenario(behavior)
         try {
             scenario.block()
         } finally {
@@ -194,7 +222,8 @@ internal class EmbeddedSheetViewModelTest {
         }
     }
 
-    private class Scenario {
+    private class Scenario(behavior: SheetBehavior) {
+        val initialSessionId = LegacyAnalyticsRequestFactory.sessionId
         private val readyState = SheetSource.Loaded(
             metadata = PaymentMethodMetadataFactory.create(),
             configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
@@ -216,7 +245,7 @@ internal class EmbeddedSheetViewModelTest {
         )
         val args = EmbeddedActivityArgs(
             sheetAction = SheetAction.Continue,
-            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            sheetBehavior = behavior,
             productUsage = setOf("PaymentSheet.FlowController"),
             paymentElementCallbackIdentifier = "EmbeddedSheetViewModelTest",
             statusBarColor = null,

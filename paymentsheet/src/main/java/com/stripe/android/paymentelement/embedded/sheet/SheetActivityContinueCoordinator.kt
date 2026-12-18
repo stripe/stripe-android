@@ -8,8 +8,11 @@ import com.stripe.android.lpmfoundations.paymentmethod.checkoutSessionResponse
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.CustomerStateHolder
+import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +32,8 @@ internal class DefaultSheetActivityContinueCoordinator @Inject constructor(
     private val customerStateHolder: CustomerStateHolder,
     private val linkAccountHolder: LinkAccountHolder,
     private val launchMode: EmbeddedLaunchMode,
+    private val eventReporter: EventReporter,
+    private val sheetBehavior: SheetBehavior,
     private val embeddedNavigatorProvider: Provider<EmbeddedNavigator>,
     @ViewModelScope private val coroutineScope: CoroutineScope,
 ) : SheetActivityContinueCoordinator {
@@ -38,6 +43,13 @@ internal class DefaultSheetActivityContinueCoordinator @Inject constructor(
         if (stateHolder.state.value.isProcessing || embeddedNavigatorProvider.get().isTransitioning) return
 
         val selection = selectionHolder.selection.value
+        if (
+            launchMode is EmbeddedLaunchMode.PaymentOptions &&
+            selection != null &&
+            sheetBehavior.analytics.session != SheetAnalyticsSession.HostOwned
+        ) {
+            eventReporter.onSelectPaymentOption(selection)
+        }
         val taxRegionUpdate = taxRegionUpdater.prepareUpdate(
             checkoutSessionResponse = paymentMethodMetadata.checkoutSessionResponse,
             selection = selection,

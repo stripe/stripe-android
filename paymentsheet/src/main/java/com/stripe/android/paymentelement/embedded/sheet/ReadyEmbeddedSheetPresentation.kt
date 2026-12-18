@@ -17,12 +17,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import com.stripe.android.common.ui.BottomSheetScaffold
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
+import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
 import com.stripe.android.paymentsheet.analytics.EventReporter
+import com.stripe.android.paymentsheet.analytics.previouslySentDeepLinkEvent
 import com.stripe.android.paymentsheet.ui.PaymentSheetTopBar
 import com.stripe.android.paymentsheet.utils.EventReporterProvider
+import com.stripe.android.paymentsheet.utils.applicationIsTaskOwner
 import com.stripe.android.uicore.utils.collectAsState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -39,8 +44,17 @@ internal class ReadyEmbeddedSheetPresentation @AssistedInject constructor(
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val dismissalHandler: SheetDismissalHandler,
     private val walletsInteractor: PaymentOptionsWalletsInteractor,
+    private val savedStateHandle: SavedStateHandle,
 ) : EmbeddedSheetPresentation {
     override fun register() {
+        if (
+            args.sheetBehavior.analytics.session != SheetAnalyticsSession.HostOwned &&
+            !activity.applicationIsTaskOwner() && !savedStateHandle.previouslySentDeepLinkEvent
+        ) {
+            eventReporter.onCannotProperlyReturnFromLinkAndOtherLPMs()
+            savedStateHandle.previouslySentDeepLinkEvent = true
+        }
+
         sheetActivityRegistrar.registerAndBootstrap(
             activityResultCaller = activityResultCaller,
             lifecycleOwner = activity,
@@ -62,7 +76,12 @@ internal class ReadyEmbeddedSheetPresentation @AssistedInject constructor(
     }
 
     override fun onDismissed() {
-        activity.finishWithResult(dismissalHandler.createDismissalResult())
+        if (!activity.isFinishing) {
+            if (args.sheetBehavior.analytics.session != SheetAnalyticsSession.HostOwned) {
+                eventReporter.onDismiss()
+            }
+            activity.finishWithResult(dismissalHandler.createDismissalResult())
+        }
     }
 
     @Composable
@@ -71,14 +90,23 @@ internal class ReadyEmbeddedSheetPresentation @AssistedInject constructor(
             EmbeddedSheetReadyContent(
                 navigator = embeddedNavigator,
                 onResult = { result ->
-                    activity.finishWithResult(dismissalHandler.createNavigatorResult(result))
+                    if (!activity.isFinishing) {
+                        val activityResult = dismissalHandler.createNavigatorResult(result)
+                        if (
+                            activityResult is EmbeddedActivityResult.Cancelled &&
+                            args.sheetBehavior.analytics.session != SheetAnalyticsSession.HostOwned
+                        ) {
+                            eventReporter.onDismiss()
+                        }
+                        activity.finishWithResult(activityResult)
+                    }
                 },
             )
         }
     }
 
     override fun onDestroy() {
-        if (activity.isFinishing) {
+        if (args.sheetBehavior.analytics.session == SheetAnalyticsSession.HostOwned && activity.isFinishing) {
             eventReporter.onDismiss()
         }
     }

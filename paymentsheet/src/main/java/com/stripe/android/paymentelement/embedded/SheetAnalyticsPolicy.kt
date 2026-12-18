@@ -16,6 +16,9 @@ internal enum class SheetAnalyticsSession(
     HostOwned(
         mode = EventReporter.Mode.Embedded,
     ),
+    CustomHostOwned(
+        mode = EventReporter.Mode.Custom,
+    ),
     SessionOwned(
         mode = EventReporter.Mode.Complete,
     ),
