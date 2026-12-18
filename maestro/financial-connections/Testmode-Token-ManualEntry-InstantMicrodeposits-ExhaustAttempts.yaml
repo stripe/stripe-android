@@ -1,0 +1,46 @@
+appId: com.stripe.android.financialconnections.example
+tags:
+  - all
+  - edge
+  - testmode-token
+---
+# Exhausts the verification attempts, then connects another bank account.
+# The backend responses for instant microdeposits are simulated by the example app.
+- startRecording: ${'/tmp/test_results/testmode-token_manualentry-instantmicrodeposits-exhaustattempts-' + new Date().getTime()}
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-amounts-pane.yaml
+    env:
+      SIMULATION: "true"
+# INCORRECT AMOUNTS, THREE TIMES
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-verify-amounts.yaml
+    env:
+      FIRST_AMOUNT: "10"
+      SECOND_AMOUNT: "11"
+- extendedWaitUntil:
+    visible: "Invalid amounts. 2 verification attempts remaining."
+    timeout: 30000
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-verify-amounts.yaml
+    env:
+      FIRST_AMOUNT: "10"
+      SECOND_AMOUNT: "11"
+- extendedWaitUntil:
+    visible: "Invalid amounts. 1 verification attempt remaining."
+    timeout: 30000
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-verify-amounts.yaml
+    env:
+      FIRST_AMOUNT: "10"
+      SECOND_AMOUNT: "11"
+# ATTEMPTS EXHAUSTED
+- extendedWaitUntil:
+    visible: "We couldn't verify this account"
+    timeout: 30000
+- tapOn:
+    id: "instant_microdeposit_status_cta"
+# CONNECT ANOTHER ACCOUNT
+- extendedWaitUntil:
+    visible: "Enter bank details"
+    timeout: 30000
+- stopRecording

@@ -1,0 +1,24 @@
+appId: com.stripe.android.financialconnections.example
+tags:
+  - all
+  - edge
+  - testmode-token
+---
+# Shows the failed pane when the instant microdeposits can't be delivered, and completes the session.
+# The backend responses for instant microdeposits are simulated by the example app.
+- startRecording: ${'/tmp/test_results/testmode-token_manualentry-instantmicrodeposits-deliveryfailure-' + new Date().getTime()}
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-amounts-pane.yaml
+    env:
+      SIMULATION: "delivery_failure"
+# DELIVERY FAILURE, reported by the background status polling (every 10 seconds).
+- extendedWaitUntil:
+    visible: "Instant deposit failed"
+    timeout: 45000
+- tapOn:
+    id: "instant_microdeposit_status_cta"
+- scrollUntilVisible:
+    element:
+      text: ".*Completed!.*"
+    timeout: 30000
+- stopRecording

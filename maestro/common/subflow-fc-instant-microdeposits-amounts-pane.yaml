@@ -1,0 +1,35 @@
+appId: com.stripe.android.financialconnections.example
+# Opens the playground with simulated instant microdeposits, enters the test bank account manually, and continues
+# to the amounts verification pane.
+# Params: SIMULATION, the simulate_instant_microdeposits option: "true", or "delivery_failure".
+---
+- clearState
+- openLink: stripeconnectionsexample://playground?integration_type=Standalone&experience=FinancialConnections&flow=Token&financial_connections_override_native=native&financial_connections_test_mode=true&merchant=testmode&permissions=balances,payment_method&simulate_instant_microdeposits=${SIMULATION}
+- scrollUntilVisible:
+    element:
+      id: "connect_accounts"
+    timeout: 30000
+- tapOn:
+    id: "connect_accounts"
+- extendedWaitUntil:
+    visible:
+      id: "consent_cta"
+    timeout: 30000
+- tapOn: "Manually verify instead"
+# MANUALLY ENTER BANK ACCOUNT
+- assertVisible: "Enter bank details"
+# Fills in the test routing and account numbers, and submits them.
+- tapOn: "Use test account"
+# SENDING MICRODEPOSITS
+- extendedWaitUntil:
+    visible: "Sending deposits"
+    timeout: 30000
+- tapOn:
+    id: "instant_microdeposit_status_cta"
+# AMOUNTS VERIFICATION
+# Wait for the first amount rather than the title: on small screens, the keyboard opened by the focused amount
+# scrolls the title away.
+- extendedWaitUntil:
+    visible:
+      id: "instant_microdeposit_first_amount"
+    timeout: 30000

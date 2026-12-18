@@ -1,0 +1,40 @@
+appId: com.stripe.android.financialconnections.example
+tags:
+  - all
+  - edge
+  - testmode-token
+---
+# Verifies the bank account with instant microdeposits after an incorrect attempt.
+# The backend responses for instant microdeposits are simulated by the example app.
+- startRecording: ${'/tmp/test_results/testmode-token_manualentry-instantmicrodeposits-incorrectattempt-' + new Date().getTime()}
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-amounts-pane.yaml
+    env:
+      SIMULATION: "true"
+# INCORRECT AMOUNTS
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-verify-amounts.yaml
+    env:
+      FIRST_AMOUNT: "10"
+      SECOND_AMOUNT: "11"
+- extendedWaitUntil:
+    visible: "Invalid amounts. 2 verification attempts remaining."
+    timeout: 30000
+# CORRECT AMOUNTS
+- runFlow:
+    file: ../common/subflow-fc-instant-microdeposits-verify-amounts.yaml
+    env:
+      FIRST_AMOUNT: "32"
+      SECOND_AMOUNT: "45"
+# CONFIRM AND COMPLETE
+- extendedWaitUntil:
+    visible:
+      id: "done_button"
+    timeout: 30000
+- assertVisible: "Your bank account was verified.*"
+- tapOn:
+    id: "done_button"
+- scrollUntilVisible:
+    element:
+      text: ".*Completed!.*"
+- stopRecording

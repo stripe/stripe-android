@@ -211,6 +211,7 @@ internal data class PlaygroundSettings(
             FlowSetting(),
             ConfirmIntentSetting(),
             NativeSetting(),
+            SimulateInstantMicrodepositsSetting(),
             PermissionsSetting(),
             EmailSetting(),
             CustomerIdSetting(),
