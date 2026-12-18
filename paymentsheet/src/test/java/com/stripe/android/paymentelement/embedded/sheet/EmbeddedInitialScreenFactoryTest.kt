@@ -209,6 +209,7 @@ internal class EmbeddedInitialScreenFactoryTest {
             eventReporter = eventReporter,
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
+            walletsInteractor = walletsInteractor,
         )
         val savedPaymentMethodMutator = SavedPaymentMethodMutator(
             paymentMethodMetadataFlow = stateFlowOf(paymentMethodMetadata),

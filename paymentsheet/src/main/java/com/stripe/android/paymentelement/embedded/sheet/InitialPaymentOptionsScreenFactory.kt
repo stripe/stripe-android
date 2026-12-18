@@ -115,7 +115,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
         if (!hasSavedPaymentMethods &&
             (!paymentMethodMetadata.isGooglePayReady || walletsInteractor.showsGooglePayInHeader)
         ) {
-            return listOf(createHorizontalScreen())
+            return listOf(createHorizontalScreen(showsWalletsHeader = true))
         }
 
         return buildList {
@@ -123,15 +123,15 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             when (selectionHolder.selection.value) {
                 is PaymentSelection.New,
                 is PaymentSelection.CustomPaymentMethod,
-                is PaymentSelection.ExternalPaymentMethod -> add(createHorizontalScreen())
+                is PaymentSelection.ExternalPaymentMethod -> add(createHorizontalScreen(showsWalletsHeader = false))
                 else -> Unit
             }
         }
     }
 
-    private fun createHorizontalScreen(): EmbeddedNavigator.Screen {
+    private fun createHorizontalScreen(showsWalletsHeader: Boolean): EmbeddedNavigator.Screen {
         return EmbeddedNavigator.Screen.HorizontalPaymentOptions(
-            interactor = addPaymentMethodInteractorFactory.create(),
+            interactor = addPaymentMethodInteractorFactory.create(showsWalletsHeader = showsWalletsHeader),
             sheetActivityState = sheetActivityStateHolder.state,
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
@@ -188,7 +188,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             onAddCardPressed = {
                 embeddedNavigatorProvider.get().performAction(
                     EmbeddedNavigator.Action.GoToScreen(
-                        createHorizontalScreen()
+                        createHorizontalScreen(showsWalletsHeader = false)
                     )
                 )
             },
@@ -281,7 +281,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
                 eventReporter.onInitiallyDisplayedPaymentMethodVisibilitySnapshot(
                     visiblePaymentMethods = visiblePaymentMethods,
                     hiddenPaymentMethods = hiddenPaymentMethods,
-                    walletsState = null,
+                    walletsState = walletsInteractor.walletsState.value,
                     isVerticalLayout = true,
                 )
             },

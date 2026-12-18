@@ -34,11 +34,12 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val tapToAddHelper: TapToAddHelper,
     private val eventReporter: EventReporter,
+    private val walletsInteractor: PaymentOptionsWalletsInteractor,
     private val customerStateHolder: CustomerStateHolder,
     private val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory,
 ) {
     @Suppress("LongMethod")
-    fun create(): AddPaymentMethodInteractor {
+    fun create(showsWalletsHeader: Boolean): AddPaymentMethodInteractor {
         val coroutineScope = viewModelScope.childScope(Dispatchers.Main)
         val initialCode = when (val selection = embeddedSelectionHolder.selection.value) {
             is PaymentSelection.New,
@@ -93,7 +94,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
                 eventReporter.onInitiallyDisplayedPaymentMethodVisibilitySnapshot(
                     visiblePaymentMethods = visiblePaymentMethods,
                     hiddenPaymentMethods = hiddenPaymentMethods,
-                    walletsState = null,
+                    walletsState = if (showsWalletsHeader) walletsInteractor.walletsState.value else null,
                     isVerticalLayout = false,
                 )
             },

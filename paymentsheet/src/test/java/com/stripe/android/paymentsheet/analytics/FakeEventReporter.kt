@@ -122,7 +122,10 @@ internal class FakeEventReporter : EventReporter {
     private val _featuredInstitutionsLoadFailedCalls = Turbine<Throwable>()
     val featuredInstitutionsLoadFailedCalls: ReceiveTurbine<Throwable> = _featuredInstitutionsLoadFailedCalls
 
+    val initiallyDisplayedPaymentMethodsCalls = Turbine<InitiallyDisplayedPaymentMethodsCall>()
+
     fun validate() {
+        initiallyDisplayedPaymentMethodsCalls.ensureAllEventsConsumed()
         _paymentFailureCalls.ensureAllEventsConsumed()
         _paymentSuccessCalls.ensureAllEventsConsumed()
         _updatePaymentMethodSucceededCalls.ensureAllEventsConsumed()
@@ -364,7 +367,19 @@ internal class FakeEventReporter : EventReporter {
         walletsState: WalletsState?,
         isVerticalLayout: Boolean
     ) {
+        initiallyDisplayedPaymentMethodsCalls.add(
+            InitiallyDisplayedPaymentMethodsCall(
+                visiblePaymentMethods, hiddenPaymentMethods, walletsState, isVerticalLayout,
+            )
+        )
     }
+
+    data class InitiallyDisplayedPaymentMethodsCall(
+        val visiblePaymentMethods: List<String>,
+        val hiddenPaymentMethods: List<String>,
+        val walletsState: WalletsState?,
+        val isVerticalLayout: Boolean,
+    )
 
     override fun onTapToAddButtonShown() {
         _tapToAddButtonShownCalls.add(Unit)

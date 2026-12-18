@@ -1,5 +1,6 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.Turbine
 import app.cash.turbine.test
@@ -37,8 +38,14 @@ import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.LinkState
+import com.stripe.android.paymentsheet.state.WalletLocation
+import com.stripe.android.paymentsheet.ui.AddPaymentMethodInitialVisibilityTrackerData
+import com.stripe.android.paymentsheet.ui.AddPaymentMethodInteractor
+import com.stripe.android.paymentsheet.ui.SelectSavedPaymentMethodsInteractor
+import com.stripe.android.paymentsheet.verticalmode.FakeLayoutCoordinatesFixtures
 import com.stripe.android.paymentsheet.verticalmode.FakeManageScreenInteractor
 import com.stripe.android.paymentsheet.verticalmode.FakeSavedPaymentMethodConfirmInteractor
+import com.stripe.android.paymentsheet.verticalmode.PaymentMethodVerticalLayoutInteractor
 import com.stripe.android.testing.CleanupTestRule
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
@@ -71,6 +78,44 @@ internal class InitialPaymentOptionsScreenFactoryTest {
     @get:Rule
     val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
         .around(coroutineScopeCleanupRule)
+
+    @Test
+    fun `vertical visibility snapshot includes available wallets`() = testScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
+                paymentMethodTypes = listOf("card", "cashapp"),
+            ),
+            isGooglePayReady = true,
+            linkState = LinkState(
+                configuration = TestFactory.LINK_CONFIGURATION,
+                loginState = LinkState.LoginState.LoggedOut,
+                signupMode = null,
+            ),
+            paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Vertical,
+        ),
+        sheetAction = SheetAction.Confirm,
+        testDispatcher = StandardTestDispatcher(),
+    ) {
+        val screen = factory.createInitialScreen().single() as EmbeddedNavigator.Screen.VerticalPaymentOptions
+        screen.interactor.handleViewAction(
+            PaymentMethodVerticalLayoutInteractor.ViewAction.UpdatePaymentMethodVisibility(
+                "card", FakeLayoutCoordinatesFixtures.FULLY_VISIBLE_COORDINATES,
+            )
+        )
+        screen.interactor.handleViewAction(
+            PaymentMethodVerticalLayoutInteractor.ViewAction.UpdatePaymentMethodVisibility(
+                "cashapp", FakeLayoutCoordinatesFixtures.FULLY_HIDDEN_COORDINATES,
+            )
+        )
+        testScope.testScheduler.advanceUntilIdle()
+
+        val call = eventReporter.initiallyDisplayedPaymentMethodsCalls.awaitItem()
+        assertThat(call.visiblePaymentMethods).containsExactly("card")
+        assertThat(call.hiddenPaymentMethods).containsExactly("cashapp")
+        assertThat(call.isVerticalLayout).isTrue()
+        assertThat(call.walletsState?.link(WalletLocation.HEADER)).isNotNull()
+        assertThat(call.walletsState?.googlePay(WalletLocation.HEADER)).isNotNull()
+    }
 
     @Test
     fun `Tap to Add cancellation resets a direct vertical form to fresh options with the first card`() = testScenario(
@@ -383,6 +428,35 @@ internal class InitialPaymentOptionsScreenFactoryTest {
 
         assertThat(screens).hasSize(1)
         assertThat(screens.first()).isInstanceOf<EmbeddedNavigator.Screen.HorizontalPaymentOptions>()
+        val screen = screens.single() as EmbeddedNavigator.Screen.HorizontalPaymentOptions
+        reportHorizontalVisibility(screen)
+        val call = eventReporter.initiallyDisplayedPaymentMethodsCalls.awaitItem()
+        assertThat(call.walletsState?.link(WalletLocation.HEADER)).isNotNull()
+        assertThat(call.isVerticalLayout).isFalse()
+    }
+
+    @Test
+    fun `horizontal add another screen excludes wallets from visibility snapshot`() = testScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            linkState = LinkState(
+                configuration = TestFactory.LINK_CONFIGURATION,
+                loginState = LinkState.LoginState.LoggedOut,
+                signupMode = null,
+            ),
+            paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
+        ),
+        customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = PaymentMethodFixtures.createCards(1),
+        ),
+    ) {
+        val screen = factory.createInitialScreen().single() as EmbeddedNavigator.Screen.HorizontalSavedPaymentOptions
+        screen.interactor.handleViewAction(SelectSavedPaymentMethodsInteractor.ViewAction.AddCardPressed)
+        assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
+
+        testScope.testScheduler.advanceUntilIdle()
+        val addScreen = navigator.screen.value as EmbeddedNavigator.Screen.HorizontalPaymentOptions
+        reportHorizontalVisibility(addScreen)
+        assertThat(eventReporter.initiallyDisplayedPaymentMethodsCalls.awaitItem().walletsState).isNull()
     }
 
     @Test
@@ -409,6 +483,9 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         assertThat(screens).hasSize(2)
         assertThat(screens.first()).isInstanceOf<EmbeddedNavigator.Screen.HorizontalSavedPaymentOptions>()
         assertThat(screens[1]).isInstanceOf<EmbeddedNavigator.Screen.HorizontalPaymentOptions>()
+        val screen = screens[1] as EmbeddedNavigator.Screen.HorizontalPaymentOptions
+        reportHorizontalVisibility(screen)
+        assertThat(eventReporter.initiallyDisplayedPaymentMethodsCalls.awaitItem().walletsState).isNull()
 
         navigator.performAction(EmbeddedNavigator.Action.ReplaceCurrentScreen(screens.last()))
         assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
@@ -743,9 +820,10 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             viewModelScope = testScope,
             sheetActivityStateHolder = sheetActivityStateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
-            eventReporter = FakeEventReporter(),
+            eventReporter = eventReporter,
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
+            walletsInteractor = walletsInteractor,
         )
         val savedPaymentMethodMutator = SavedPaymentMethodMutator(
             paymentMethodMetadataFlow = stateFlowOf(paymentMethodMetadata),
@@ -826,6 +904,19 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val testScope: TestScope,
         val sheetActivityStateHolder: FakeSheetActivityStateHolder,
     ) {
+        fun reportHorizontalVisibility(screen: EmbeddedNavigator.Screen.HorizontalPaymentOptions) {
+            screen.interactor.handleViewAction(
+                AddPaymentMethodInteractor.ViewAction.UpdatePaymentMethodVisibility(
+                    AddPaymentMethodInitialVisibilityTrackerData(
+                        paymentMethodCodes = listOf("card"),
+                        tabWidth = 100.dp,
+                        screenWidth = 100.dp,
+                        innerPadding = 0.dp,
+                    )
+                )
+            )
+        }
+
         suspend fun createTapToAddStateHolder(helper: FakeTapToAddHelper): SheetActivityStateHolder {
             val linkAccountHolder = LinkAccountHolder(SavedStateHandle())
             lateinit var confirmationFactory: SavedPaymentMethodConfirmScreenFactory

@@ -1,5 +1,6 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -370,7 +371,8 @@ internal class EmbeddedNavigator private constructor(
         }
 
         class VerticalPaymentOptions(
-            private val interactor: PaymentMethodVerticalLayoutInteractor,
+            @get:VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+            val interactor: PaymentMethodVerticalLayoutInteractor,
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
@@ -417,7 +419,8 @@ internal class EmbeddedNavigator private constructor(
         }
 
         class HorizontalPaymentOptions(
-            private val interactor: AddPaymentMethodInteractor,
+            @get:VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+            val interactor: AddPaymentMethodInteractor,
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
@@ -464,7 +467,8 @@ internal class EmbeddedNavigator private constructor(
         }
 
         class HorizontalSavedPaymentOptions(
-            private val interactor: SelectSavedPaymentMethodsInteractor,
+            @get:VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+            val interactor: SelectSavedPaymentMethodsInteractor,
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val mandateText: StateFlow<MandateText?>,
             private val isContinueButtonVisible: StateFlow<Boolean>,
