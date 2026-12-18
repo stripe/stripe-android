@@ -1,7 +1,6 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import androidx.annotation.VisibleForTesting
-import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
@@ -53,7 +52,6 @@ import javax.inject.Inject
 import javax.inject.Provider
 
 internal class InitialPaymentOptionsScreenFactory @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
     private val launchMode: EmbeddedLaunchMode,
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val customerStateHolder: CustomerStateHolder,

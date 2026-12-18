@@ -767,7 +767,6 @@ internal class InitialPaymentOptionsScreenFactoryTest {
 
         val factory = InitialPaymentOptionsScreenFactory(
             launchMode = launchMode,
-            savedStateHandle = savedStateHandle,
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,

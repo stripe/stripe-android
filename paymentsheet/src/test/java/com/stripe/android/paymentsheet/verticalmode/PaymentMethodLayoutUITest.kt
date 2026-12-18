@@ -147,7 +147,7 @@ internal class PaymentMethodLayoutUITest(
     }
 
     @Test
-    fun displays_subtitle_if_promotion_provider_is_null() {
+    fun displays_subtitle() {
         val metadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
                 paymentMethodTypes = listOf("card", "affirm")
