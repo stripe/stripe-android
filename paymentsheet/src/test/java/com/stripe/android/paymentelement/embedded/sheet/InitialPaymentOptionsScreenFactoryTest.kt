@@ -661,6 +661,20 @@ internal class InitialPaymentOptionsScreenFactoryTest {
     }
 
     @Test
+    fun `horizontal primary button reports its selection and continues`() = testScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
+        ),
+    ) {
+        selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        factory.onContinueClick()
+
+        assertThat(eventReporter.pressConfirmButtonCalls.awaitItem())
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        assertThat(continueCoordinator.onContinueCalls.awaitItem()).isEqualTo(Unit)
+    }
+
+    @Test
     fun `continue invokes override once without completing for an existing selection`() = testScenario {
         selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
         onClickOverrideDelegate.set { onClickOverrideCalls.add(Unit) }
@@ -741,16 +755,16 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val testScope = TestScope(testDispatcher).also { coroutineScopeCleanupRule.track(it) }
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
+        val onClickOverrideDelegate = OnClickDelegateOverrideImpl()
         val sheetSubmitter = DefaultSheetSubmitter(
             sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
             sheetAction = sheetAction,
             selectionHolder = selectionHolder,
             continueCoordinator = continueCoordinator,
             confirmationHelper = FakeSheetActivityConfirmationHelper(),
-            onClickDelegate = OnClickDelegateOverrideImpl(),
-            eventReporter = FakeEventReporter(),
+            onClickDelegate = onClickOverrideDelegate,
+            eventReporter = eventReporter,
         )
-        val onClickOverrideDelegate = OnClickDelegateOverrideImpl()
         val onClickOverrideCalls = Turbine<Unit>()
         val autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory()
         val formHelperFactory = EmbeddedFormHelperFactory(
@@ -860,7 +874,6 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             addPaymentMethodInteractorFactory = addPaymentMethodInteractorFactory,
             sheetSubmitter = sheetSubmitter,
             savedRowTapHandler = SavedRowTapHandler(SheetAction.Continue, selectionHolder, continueCoordinator),
-            onClickOverrideDelegate = onClickOverrideDelegate,
             savedPaymentMethodMutator = savedPaymentMethodMutator,
             walletsInteractor = walletsInteractor,
         )

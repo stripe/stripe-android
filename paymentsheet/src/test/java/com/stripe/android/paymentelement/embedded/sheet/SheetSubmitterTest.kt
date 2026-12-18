@@ -75,21 +75,39 @@ internal class SheetSubmitterTest {
     }
 
     @Test
-    fun `form button override precedes Continue submit`() = runScenario(SheetAction.Continue) {
-        val calls = Turbine<Unit>()
-        onClickDelegate.set { calls.add(Unit) }
+    fun `form button override precedes Continue submit and reporting`() = runScenario(
+        SheetAction.Continue,
+        initialSelection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
+    ) {
+        onClickDelegate.set { overrideCalls.add(Unit) }
 
         submitter.onPrimaryButtonClick()
 
-        assertThat(calls.awaitItem()).isEqualTo(Unit)
-        calls.ensureAllEventsConsumed()
+        assertThat(overrideCalls.awaitItem()).isEqualTo(Unit)
         assertThat(sheetAttemptHolder.attempt).isNull()
         confirmationHelper.confirmCalls.expectNoEvents()
         continueCoordinator.onContinueCalls.expectNoEvents()
+        eventReporter.pressConfirmButtonCalls.expectNoEvents()
     }
 
     @Test
-    fun `clearing form button override permits Confirm submit`() = runScenario(
+    fun `form button override precedes Confirm submit and reporting`() = runScenario(
+        SheetAction.Confirm,
+        initialSelection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
+    ) {
+        onClickDelegate.set { overrideCalls.add(Unit) }
+
+        submitter.onPrimaryButtonClick()
+
+        assertThat(overrideCalls.awaitItem()).isEqualTo(Unit)
+        assertThat(sheetAttemptHolder.attempt).isNull()
+        confirmationHelper.confirmCalls.expectNoEvents()
+        continueCoordinator.onContinueCalls.expectNoEvents()
+        eventReporter.pressConfirmButtonCalls.expectNoEvents()
+    }
+
+    @Test
+    fun `clearing form button override permits Confirm submit and reporting`() = runScenario(
         SheetAction.Confirm,
         initialSelection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
     ) {
@@ -141,6 +159,7 @@ internal class SheetSubmitterTest {
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
         val confirmationHelper = FakeSheetActivityConfirmationHelper()
         val onClickDelegate = OnClickDelegateOverrideImpl()
+        val overrideCalls = Turbine<Unit>()
         val eventReporter = FakeEventReporter()
         val sheetAttemptHolder = SheetAttemptHolder(savedStateHandle)
         val submitter = DefaultSheetSubmitter(
@@ -159,12 +178,14 @@ internal class SheetSubmitterTest {
             continueCoordinator = continueCoordinator,
             confirmationHelper = confirmationHelper,
             onClickDelegate = onClickDelegate,
+            overrideCalls = overrideCalls,
             eventReporter = eventReporter,
         ).block()
         continueCoordinator.validate()
         confirmationHelper.validate()
         eventReporter.validate()
         selectionHolder.setSelectionCalls.ensureAllEventsConsumed()
+        overrideCalls.ensureAllEventsConsumed()
     }
 
     private class FakeSelectionHolder(
@@ -185,6 +206,7 @@ internal class SheetSubmitterTest {
         val continueCoordinator: FakeSheetActivityContinueCoordinator,
         val confirmationHelper: FakeSheetActivityConfirmationHelper,
         val onClickDelegate: OnClickDelegateOverrideImpl,
+        val overrideCalls: Turbine<Unit>,
         val eventReporter: FakeEventReporter,
     )
 }

@@ -11,8 +11,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
-import com.stripe.android.paymentelement.embedded.SheetAttempt
-import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineList
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedManageScreenInteractorFactory
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedUpdateScreenInteractorFactory
@@ -67,7 +65,6 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     private val addPaymentMethodInteractorFactory: EmbeddedAddPaymentMethodInteractorFactory,
     private val sheetSubmitter: SheetSubmitter,
     private val savedRowTapHandler: SavedRowTapHandler,
-    private val onClickOverrideDelegate: OnClickOverrideDelegate,
     private val savedPaymentMethodMutator: SavedPaymentMethodMutator,
     private val walletsInteractor: PaymentOptionsWalletsInteractor,
     private val linkAccountHolder: LinkAccountHolder,
@@ -204,12 +201,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun onContinueClick() {
-        val onClickOverride = onClickOverrideDelegate.onClickOverride
-        if (onClickOverride != null) {
-            onClickOverride()
-            return
-        }
-        sheetSubmitter.submit(selectionHolder.selection.value, SheetAttempt.Origin.PrimaryButton)
+        sheetSubmitter.onPrimaryButtonClick()
     }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
