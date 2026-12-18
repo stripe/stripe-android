@@ -32,7 +32,17 @@ internal fun LineItemsSection(session: Session) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text("${item.displayName} x${item.quantity}", style = MaterialTheme.typography.body2)
-                        Text(item.amountDetails.total.amount, style = MaterialTheme.typography.body2)
+                        Text(item.amountDetails.subtotal.amount, style = MaterialTheme.typography.body2)
+                    }
+                    val itemDiscount = item.amountDetails.discount
+                    if (itemDiscount.minorUnitsAmount > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("Item savings", style = MaterialTheme.typography.caption)
+                            Text("-${itemDiscount.amount}", style = MaterialTheme.typography.caption)
+                        }
                     }
                 }
             }
@@ -45,9 +55,15 @@ internal fun TotalSummarySection(session: Session) {
     val summary = session.totals
     Column(modifier = Modifier.fillMaxWidth()) {
         Divider(modifier = Modifier.padding(vertical = 12.dp))
-        SummaryRow("Subtotal", summary.subtotal.amount)
         session.discountAmounts.forEach { discount ->
-            SummaryRow(discount.displayName, "-${discount.amount}")
+            Text("${discount.displayName.ifEmpty { "Discount" }} applied")
+            discount.percentOff?.let { percentOff ->
+                Text("${formatPercent(percentOff)}% off", style = MaterialTheme.typography.caption)
+            }
+        }
+        SummaryRow("Subtotal", summary.subtotal.amount)
+        if (summary.discount.minorUnitsAmount > 0) {
+            SummaryRow("Discount", "-${summary.discount.amount}")
         }
         TaxSummaryRows(taxStatus = session.tax?.status) {
             session.taxAmounts.orEmpty().forEach { tax ->
@@ -97,4 +113,8 @@ private fun SummaryRow(label: String, amount: String) {
         Text(label)
         Text(amount)
     }
+}
+
+private fun formatPercent(percent: Double): String {
+    return if (percent % 1.0 == 0.0) percent.toLong().toString() else percent.toString()
 }

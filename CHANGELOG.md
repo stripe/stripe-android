@@ -1,7 +1,10 @@
 # CHANGELOG
 
-NEXT_VERSION_BUMP: PATCH
+NEXT_VERSION_BUMP: MINOR
 ## XX.XX.XX - 20XX-XX-XX
+
+### Mobile Checkout Elements (private preview)
+* [ADDED] `discount` to `CheckoutElementsController.Session.OrderSummaryItem.OneTimePrice.Item.AmountDetails`, the discount amount applied to each order summary item.
 
 ### PaymentSheet
 * [Changed] When the last text field of a form is focused, the sheet now scrolls so the primary button isn't hidden behind the keyboard.

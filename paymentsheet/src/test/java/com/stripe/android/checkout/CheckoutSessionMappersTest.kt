@@ -105,12 +105,16 @@ class CheckoutSessionMappersTest {
     @Test
     fun `maps nested item using stable inner key and server computed amounts`() {
         val item = CheckoutSessionResponseFactory.create(
-            checkoutItems = listOf(CheckoutSessionResponseFactory.checkoutItem(total = 2500, subtotal = 2400))
+            checkoutItems = listOf(
+                CheckoutSessionResponseFactory.checkoutItem(total = 2500, subtotal = 2600, discount = 100)
+            )
         ).session().orderSummaryItems.single() as Session.OrderSummaryItem.OneTimePrice
 
         assertThat(item.key).isEqualTo("group_1")
         assertThat(item.items.single().key).isEqualTo("item_1")
-        assertThat(item.items.single().amountDetails.subtotal.minorUnitsAmount).isEqualTo(2400L)
+        assertThat(item.items.single().amountDetails.subtotal.minorUnitsAmount).isEqualTo(2600L)
+        assertThat(item.items.single().amountDetails.discount.minorUnitsAmount).isEqualTo(100L)
+        assertThat(item.items.single().amountDetails.discount.amount).isEqualTo("$1.00")
         assertThat(item.items.single().amountDetails.total.minorUnitsAmount).isEqualTo(2500L)
     }
 

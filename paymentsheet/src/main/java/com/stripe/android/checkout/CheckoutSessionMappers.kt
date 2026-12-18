@@ -119,6 +119,7 @@ private fun CheckoutSessionResponse.CheckoutItem.asOrderSummaryItem(locale: Loca
                     total = amount(item.total, itemCurrency, locale),
                     subtotal = amount(item.subtotal, itemCurrency, locale),
                     taxAmounts = item.taxAmounts.map { it.asTaxAmount(itemCurrency, locale) }.ifEmpty { null },
+                    discount = amount(item.discount, itemCurrency, locale),
                     taxInclusive = amount(item.taxInclusive, itemCurrency, locale),
                     taxExclusive = amount(item.taxExclusive, itemCurrency, locale),
                 ),

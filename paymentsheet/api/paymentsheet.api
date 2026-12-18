@@ -209,6 +209,7 @@ public final class com/stripe/android/checkout/CheckoutElementsController$Sessio
 public final class com/stripe/android/checkout/CheckoutElementsController$Session$OrderSummaryItem$OneTimePrice$Item$AmountDetails {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiscount ()Lcom/stripe/android/checkout/CheckoutElementsController$Session$Amount;
 	public final fun getSubtotal ()Lcom/stripe/android/checkout/CheckoutElementsController$Session$Amount;
 	public final fun getTaxAmounts ()Ljava/util/List;
 	public final fun getTaxExclusive ()Lcom/stripe/android/checkout/CheckoutElementsController$Session$Amount;

@@ -162,6 +162,7 @@ internal class CheckoutSessionResponseJsonParser(
             quantity = json.requiredInt("quantity").also { require(it >= 0) },
             subtotal = amounts.requiredLong("subtotal").also { require(it >= 0) },
             total = amounts.requiredLong("total").also { require(it >= 0) },
+            discount = amounts.requiredLong("discount").also { require(it >= 0) },
             unitAmount = unitAmount,
             unitAmountDecimal = unitAmountDecimal,
             unitLabel = json.optionalString("unit_label"),

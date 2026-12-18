@@ -1045,13 +1045,17 @@ class CheckoutElementsController @Inject internal constructor(
                          */
                         val total: Amount,
                         /**
-                         * The subtotal amount for the Price before exclusive tax.
+                         * The subtotal amount for the Price before discounts and exclusive tax.
                          */
                         val subtotal: Amount,
                         /**
                          * The tax amounts applied to the Price, or `null` when no tax was applied.
                          */
                         val taxAmounts: List<TaxAmount>?,
+                        /**
+                         * The discount amount applied to the Price.
+                         */
+                        val discount: Amount,
                         /**
                          * The tax amount included in the Price.
                          */

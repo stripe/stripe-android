@@ -103,6 +103,7 @@ internal data class CheckoutSessionResponse(
         val quantity: Int,
         val subtotal: Long,
         val total: Long,
+        val discount: Long,
         val unitAmount: Long?,
         val unitAmountDecimal: BigDecimal?,
         val unitLabel: String?,
