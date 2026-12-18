@@ -58,6 +58,7 @@ import com.stripe.android.testing.waitUntilWithIdle
 import com.stripe.paymentelementnetwork.setupV1PaymentMethodsResponse
 import okhttp3.mockwebserver.SocketPolicy
 import com.stripe.paymentelementtestpages.SheetPage
+import com.stripe.paymentelementtestpages.flowControllerActivityClass
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -488,7 +489,7 @@ internal class FlowControllerTest(
         }
 
         initializeActivity()
-        val activityLaunchObserver = ActivityLaunchObserver(PaymentOptionsActivity::class.java)
+        val activityLaunchObserver = ActivityLaunchObserver(flowControllerActivityClass())
         scenario.onActivity {
             flowController.configureWithPaymentIntent(
                 paymentIntentClientSecret = "pi_example_secret_example",
@@ -1205,7 +1206,7 @@ internal class FlowControllerTest(
 
         networkRule.enqueueConsumerSessionLookup()
 
-        val activityLaunchObserver = ActivityLaunchObserver(PaymentOptionsActivity::class.java)
+        val activityLaunchObserver = ActivityLaunchObserver(flowControllerActivityClass())
 
         testContext.scenario.onActivity {
             activityLaunchObserver.prepareForLaunch(it)

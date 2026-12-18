@@ -14,6 +14,7 @@ import com.stripe.android.paymentsheet.utils.ActivityLaunchObserver
 import com.stripe.android.paymentsheet.utils.TestRules
 import com.stripe.android.testing.PaymentConfigurationTestRule
 import com.stripe.paymentelementtestpages.SheetPage
+import com.stripe.paymentelementtestpages.flowControllerActivityClass
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +45,7 @@ class FlowControllerRecreationTest {
         }
 
         val results = Turbine<PaymentSheetResult>()
-        val activityLaunchObserver = ActivityLaunchObserver(PaymentOptionsActivity::class.java)
+        val activityLaunchObserver = ActivityLaunchObserver(flowControllerActivityClass())
         val paymentOptionCallbackCountDownLatch = CountDownLatch(1)
         lateinit var flowController: PaymentSheet.FlowController
 
