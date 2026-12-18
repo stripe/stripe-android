@@ -156,6 +156,23 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
         }
     }
 
+    @Test
+    fun `bank form reset clears the retained bank draft`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
+                paymentMethodTypes = listOf("us_bank_account"),
+            ),
+        ),
+        initialSelection = PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION,
+    ) {
+        val arguments = interactor.state.value.usBankAccountFormArguments
+        assertThat(arguments.draftPaymentSelection).isEqualTo(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+
+        arguments.onBankAccountReset()
+
+        assertThat(selectionHolder.getPreviousNewSelection("us_bank_account")).isNull()
+    }
+
     private fun runScenario(
         paymentMethodMetadata: PaymentMethodMetadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
@@ -205,6 +222,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
 
         Scenario(
             interactor = interactor,
+            selectionHolder = selectionHolder,
             sheetActivityStateHolder = sheetActivityStateHolder,
             paymentMethodMetadata = paymentMethodMetadata,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
@@ -217,6 +235,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
 
     private data class Scenario(
         val interactor: AddPaymentMethodInteractor,
+        val selectionHolder: DefaultEmbeddedSelectionHolder,
         val sheetActivityStateHolder: FakeSheetActivityStateHolder,
         val paymentMethodMetadata: PaymentMethodMetadata,
         val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory,

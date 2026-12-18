@@ -901,6 +901,7 @@ internal class CustomerSheetViewModel(
             onMandateTextChanged = { mandate, showAbove ->
                 handleViewAction(CustomerSheetViewAction.OnUpdateMandateText(mandate, showAbove))
             },
+            onBankAccountReset = {},
             onLinkedBankAccountChanged = {
                 handleViewAction(CustomerSheetViewAction.OnBankAccountSelectionChanged(it))
             },

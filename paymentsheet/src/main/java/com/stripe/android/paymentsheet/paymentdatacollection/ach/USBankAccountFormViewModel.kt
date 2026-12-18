@@ -516,6 +516,7 @@ internal class USBankAccountFormViewModel @Inject internal constructor(
     }
 
     fun reset(error: ResolvableString? = null) {
+        args.onReset()
         hasLaunched = false
         shouldReset = false
         setValidationState(false)
@@ -868,6 +869,7 @@ internal class USBankAccountFormViewModel @Inject internal constructor(
     }
 
     data class Args(
+        val onReset: () -> Unit,
         val instantDebits: Boolean,
         val requiresBillingAddressForAutomaticTax: Boolean,
         val incentive: PaymentMethodIncentive?,

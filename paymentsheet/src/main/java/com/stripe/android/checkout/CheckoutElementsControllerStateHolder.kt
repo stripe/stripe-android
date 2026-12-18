@@ -86,10 +86,14 @@ internal class CheckoutElementsControllerStateHolder @Inject constructor(
 
     override fun setPreviousNewSelections(bundle: Bundle) {
         val current = requireState(operation = "setPreviousNewSelections") ?: return
-        val previousNewSelections = Bundle(current.previousNewSelections).apply {
-            putAll(bundle)
-        }
-        state = current.copy(previousNewSelections = previousNewSelections)
+        state = current.copy(previousNewSelections = Bundle(bundle))
+    }
+
+    override fun clearPreviousNewSelection(code: PaymentMethodCode) {
+        val current = requireState(operation = "clearPreviousNewSelection") ?: return
+        state = current.copy(
+            previousNewSelections = Bundle(current.previousNewSelections).apply { remove(code) },
+        )
     }
 
     override fun getPreviousNewSelection(code: PaymentMethodCode): PaymentSelection.New? {

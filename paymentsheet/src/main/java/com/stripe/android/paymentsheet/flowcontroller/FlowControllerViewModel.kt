@@ -1,6 +1,7 @@
 package com.stripe.android.paymentsheet.flowcontroller
 
 import android.app.Application
+import android.os.Bundle
 import androidx.annotation.ColorInt
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -35,6 +36,8 @@ internal class FlowControllerViewModel(
                 flowControllerViewModel = this,
                 viewModelScope = viewModelScope,
             )
+
+    var previousNewSelections: Bundle = Bundle()
 
     var walletButtonsRendered: Boolean = false
 
@@ -79,6 +82,7 @@ internal class FlowControllerViewModel(
     }
 
     fun resetSession() {
+        previousNewSelections = Bundle()
         autocompleteFilledAddress = null
         restartSession()
     }

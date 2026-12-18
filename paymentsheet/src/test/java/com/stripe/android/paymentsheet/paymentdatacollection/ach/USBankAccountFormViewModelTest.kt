@@ -3,6 +3,7 @@ package com.stripe.android.paymentsheet.paymentdatacollection.ach
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.Turbine
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
@@ -25,6 +26,7 @@ import com.stripe.android.model.LinkMode
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodExtraParams
+import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
@@ -67,6 +69,7 @@ import kotlin.test.Test
 class USBankAccountFormViewModelTest {
 
     private val defaultArgs = USBankAccountFormViewModel.Args(
+        onReset = {},
         requiresBillingAddressForAutomaticTax = false,
         instantDebits = false,
         incentive = null,
@@ -1129,18 +1132,40 @@ class USBankAccountFormViewModelTest {
     }
 
     @Test
+    fun `leaving the bank form keeps the linked account draft`() {
+        val resets = Turbine<Unit>()
+        val viewModel = createViewModel(
+            defaultArgs.copy(
+                savedPaymentMethod = PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION,
+                onReset = { resets.add(Unit) },
+            )
+        )
+        assertThat(viewModel.currentScreenState.value.linkedBankAccount).isNotNull()
+
+        viewModel.onDestroy()
+
+        assertThat(viewModel.currentScreenState.value.linkedBankAccount).isNotNull()
+        resets.ensureAllEventsConsumed()
+    }
+
+    @Test
     fun `When the view model is reset, collect bank account result should be null`() = runTest {
-        val viewModel = createViewModel()
+        val resets = Turbine<Unit>()
+        val viewModel = createViewModel(defaultArgs.copy(onReset = { resets.add(Unit) }))
+        resets.expectNoEvents()
 
         viewModel.linkedAccount.test {
             assertThat(awaitItem()).isNull()
 
             viewModel.handleCollectBankAccountResult(mockVerifiedBankAccount())
             assertThat(awaitItem()).isNotNull()
+            resets.expectNoEvents()
 
             viewModel.reset()
+            assertThat(resets.awaitItem()).isEqualTo(Unit)
             assertThat(awaitItem()).isNull()
         }
+        resets.ensureAllEventsConsumed()
     }
 
     @Test

@@ -119,6 +119,7 @@ internal class CustomerSheetScreenshotTest {
         hostedSurface = CollectBankAccountLauncher.HOSTED_SURFACE_CUSTOMER_SHEET,
         themeMode = PaymentSheet.ThemeMode.Automatic,
         onMandateTextChanged = { _, _ -> },
+        onBankAccountReset = {},
         onLinkedBankAccountChanged = { },
         onUpdatePrimaryButtonState = { },
         onUpdatePrimaryButtonUIState = { },

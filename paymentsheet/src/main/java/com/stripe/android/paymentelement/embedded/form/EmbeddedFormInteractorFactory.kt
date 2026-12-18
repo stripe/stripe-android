@@ -61,6 +61,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
         val bankFormInteractor = BankFormInteractor(
+            onBankAccountReset = embeddedSelectionHolder::clearPreviousNewSelection,
             updateSelection = embeddedSelectionHolder::setSelection,
             paymentMethodIncentiveInteractor = PaymentMethodIncentiveInteractor(
                 paymentMethodMetadata.paymentMethodIncentive

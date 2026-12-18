@@ -49,7 +49,7 @@ internal object PaymentOptionsResultFactory {
      * - Clears Link payment details when there is no current Link account.
      * - Restores the previously selected Link payment method when the current selection omits it.
      */
-    private fun PaymentSelection.withLinkDetails(
+    fun PaymentSelection.withLinkDetails(
         initialPaymentSelection: PaymentSelection?,
         linkAccountInfo: LinkAccountUpdate.Value,
     ): PaymentSelection {
@@ -65,7 +65,7 @@ internal object PaymentOptionsResultFactory {
         }
     }
 
-    private fun PaymentSelection.rebindSavedPaymentMethod(
+    fun PaymentSelection.rebindSavedPaymentMethod(
         paymentMethods: List<PaymentMethod>,
     ): PaymentSelection? {
         if (this !is PaymentSelection.Saved) {
@@ -73,7 +73,9 @@ internal object PaymentOptionsResultFactory {
         }
 
         return paymentMethods.firstOrNull { it.id == paymentMethod.id }?.let { paymentMethod ->
-            copy(paymentMethod = paymentMethod)
+            copy(paymentMethod = paymentMethod).also {
+                it.hasAcknowledgedSepaMandate = hasAcknowledgedSepaMandate
+            }
         }
     }
 }

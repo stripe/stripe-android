@@ -818,9 +818,12 @@ internal class DefaultEmbeddedSheetLauncherTest {
     }
 
     @Test
-    fun `paymentOptionsResult merges returned previous new selections into selection holder`() = testScenario {
+    fun `paymentOptionsResult replaces drafts including removed bank accounts`() = testScenario {
         sheetStateHolder.sheetIsOpen = true
-        val returnedSelections = Bundle().apply {
+        selectionHolder.setSelection(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+        selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val returnedSelections = Bundle(selectionHolder.previousNewSelections).apply {
+            remove("us_bank_account")
             stashNewSelection(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
         }
         val result = EmbeddedActivityResult.SelectionReturned(
@@ -837,6 +840,9 @@ internal class DefaultEmbeddedSheetLauncherTest {
         val callback = registerCall.callback.asCallbackFor<EmbeddedActivityResult>()
         callback.onActivityResult(result)
 
+        assertThat(selectionHolder.getPreviousNewSelection("us_bank_account")).isNull()
+        assertThat(selectionHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
         assertThat(selectionHolder.getPreviousNewSelection("cashapp"))
             .isEqualTo(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
     }

@@ -234,6 +234,7 @@ internal class CheckoutSheetLauncherTest {
 
     @Test
     fun `formActivityLauncher sets selection and customer state on complete result`() = testScenario {
+        selectionHolder.setSelection(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
         selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
         launchForm("cashapp")
 
@@ -243,7 +244,9 @@ internal class CheckoutSheetLauncherTest {
             synced = SheetSyncedState(
                 customerState = customerState,
                 linkAccountInfo = LinkAccountUpdate.Value(null),
-                previousNewSelections = Bundle(),
+                previousNewSelections = Bundle(selectionHolder.previousNewSelections).apply {
+                    remove("us_bank_account")
+                },
             ),
             checkoutSessionResponse = null,
             launchMode = EmbeddedLaunchMode.Form(
@@ -257,6 +260,9 @@ internal class CheckoutSheetLauncherTest {
         assertThat(selectionHolder.temporarySelection.value).isNull()
         assertThat(selectionHolder.selection.value).isEqualTo(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
         assertThat(customerStateHolder.customer.value).isEqualTo(customerState)
+        assertThat(selectionHolder.getPreviousNewSelection("us_bank_account")).isNull()
+        assertThat(selectionHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
     }
 
     @Test

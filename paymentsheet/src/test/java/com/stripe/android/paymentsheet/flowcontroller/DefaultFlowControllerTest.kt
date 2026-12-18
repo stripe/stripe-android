@@ -14,6 +14,7 @@ import app.cash.turbine.Turbine
 import app.cash.turbine.plusAssign
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.google.testing.junit.testparameterinjector.TestParameter
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.PaymentConfiguration
@@ -42,6 +43,7 @@ import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.ui.inline.LinkSignupMode
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
+import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
 import com.stripe.android.model.Address
 import com.stripe.android.model.CardBrand
@@ -73,6 +75,7 @@ import com.stripe.android.paymentelement.confirmation.intent.DeferredIntentConfi
 import com.stripe.android.paymentelement.confirmation.intent.InvalidDeferredIntentUsageException
 import com.stripe.android.paymentelement.confirmation.link.LinkConfirmationOption
 import com.stripe.android.paymentelement.confirmation.linkinline.LinkInlineSignupConfirmationOption
+import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
@@ -80,7 +83,9 @@ import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
 import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
+import com.stripe.android.paymentelement.embedded.previousNewSelection
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
+import com.stripe.android.paymentelement.embedded.stashNewSelection
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.paymentlauncher.PaymentResult
 import com.stripe.android.paymentsheet.LinkHandler
@@ -106,15 +111,20 @@ import com.stripe.android.paymentsheet.model.PaymentMethodIcons
 import com.stripe.android.paymentsheet.model.PaymentOption
 import com.stripe.android.paymentsheet.model.PaymentOptionFactory
 import com.stripe.android.paymentsheet.model.PaymentSelection
+import com.stripe.android.paymentsheet.paymentdatacollection.ach.USBankAccountFormArguments
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.paymentsheet.state.PaymentSheetState
+import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
 import com.stripe.android.paymentsheet.utils.ViewModelStoreTestRule
+import com.stripe.android.paymentsheet.verticalmode.BankFormInteractor
+import com.stripe.android.paymentsheet.verticalmode.PaymentMethodIncentiveInteractor
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.uicore.image.DefaultStripeImageLoader
+import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakeLinkComponent
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentElementLoader
@@ -140,13 +150,13 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.RobolectricTestParameterInjector
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 @OptIn(CheckoutSessionPreview::class)
 @Suppress("DEPRECATION")
-@RunWith(RobolectricTestRunner::class)
+@RunWith(RobolectricTestParameterInjector::class)
 internal class DefaultFlowControllerTest {
 
     private val networkRule = NetworkRule()
@@ -271,6 +281,7 @@ internal class DefaultFlowControllerTest {
         )
 
         viewModel.paymentSelection = paymentSelection
+        viewModel.previousNewSelections.stashNewSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
 
         confirmationState.value = ConfirmationHandler.State.Complete(
             ConfirmationHandler.Result.Succeeded(
@@ -280,6 +291,8 @@ internal class DefaultFlowControllerTest {
         )
 
         assertThat(viewModel.paymentSelection).isEqualTo(paymentSelection)
+        assertThat(viewModel.previousNewSelections.previousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
         assertThat(viewModel.state).isNotNull()
         assertThat(viewModel.previousConfigureRequest).isNotNull()
     }
@@ -727,6 +740,263 @@ internal class DefaultFlowControllerTest {
     }
 
     @Test
+    fun `sheet cancel restores the updated saved payment method`() = runSheetActivityScenario {
+        val initialMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD
+        viewModel.paymentSelection = PaymentSelection.Saved(initialMethod)
+        val updatedMethod = initialMethod.copy(
+            billingDetails = PaymentMethod.BillingDetails(name = "Updated name"),
+        )
+        val customer = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(paymentMethods = listOf(updatedMethod))
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.Cancelled(
+                SheetSyncedState(customer, LinkAccountUpdate.Value(null), Bundle()),
+                EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat((viewModel.paymentSelection as PaymentSelection.Saved).paymentMethod).isEqualTo(updatedMethod)
+        assertThat(viewModel.state?.paymentSheetState?.customer).isEqualTo(customer)
+        verify(paymentOptionResultCallback).onPaymentOptionResult(argWhere { it.didCancel && it.paymentOption != null })
+    }
+
+    @Test
+    fun `sheet cancel preserves an acknowledged saved SEPA mandate`() = runSheetActivityScenario {
+        val paymentMethod = PaymentMethodFixtures.SEPA_DEBIT_PAYMENT_METHOD
+        viewModel.paymentSelection = PaymentSelection.Saved(paymentMethod).also {
+            it.hasAcknowledgedSepaMandate = true
+        }
+        val customer = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(paymentMethods = listOf(paymentMethod))
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.Cancelled(
+                SheetSyncedState(customer, LinkAccountUpdate.Value(null), Bundle()),
+                EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat((viewModel.paymentSelection as PaymentSelection.Saved).paymentMethod).isEqualTo(paymentMethod)
+        assertThat(viewModel.paymentSelection?.hasAcknowledgedSepaMandate).isTrue()
+    }
+
+    @Test
+    fun `sheet cancel clears a saved payment method removed from the customer`() = runSheetActivityScenario {
+        viewModel.paymentSelection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.Cancelled(
+                SheetSyncedState(PaymentSheetFixtures.EMPTY_CUSTOMER_STATE, LinkAccountUpdate.Value(null), Bundle()),
+                EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.paymentSelection).isNull()
+        verify(paymentOptionResultCallback).onPaymentOptionResult(argWhere { it.didCancel && it.paymentOption == null })
+    }
+
+    @Test
+    fun `sheet Link re-selection preserves previous payment details when omitted`() = runSheetActivityScenario {
+        viewModel.paymentSelection = LINK_SELECTION
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = LINK_SELECTION.copy(selectedPayment = null),
+                synced = SheetSyncedState(null, LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT), Bundle()),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.paymentSelection).isEqualTo(LINK_SELECTION)
+    }
+
+    @Test
+    fun `sheet Link re-selection retains returned payment details`() = runSheetActivityScenario {
+        viewModel.paymentSelection = LINK_SELECTION
+        val updatedSelection = LINK_SELECTION.copy(
+            selectedPayment = LinkPaymentMethod.ConsumerPaymentDetails(
+                details = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
+                collectedCvc = "123",
+                billingPhone = null,
+            ),
+        )
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = updatedSelection,
+                synced = SheetSyncedState(null, LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT), Bundle()),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.paymentSelection).isEqualTo(updatedSelection)
+    }
+
+    @Test
+    fun `sheet Link selection after logout clears previous payment details`() = runSheetActivityScenario {
+        viewModel.paymentSelection = LINK_SELECTION
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = LINK_SELECTION,
+                synced = SheetSyncedState(null, LinkAccountUpdate.Value(null), Bundle()),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat((viewModel.paymentSelection as PaymentSelection.Link).selectedPayment).isNull()
+    }
+
+    @Test
+    fun `sheet cancel after Link logout clears restored payment details`() = runSheetActivityScenario {
+        viewModel.paymentSelection = LINK_SELECTION
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.Cancelled(
+                SheetSyncedState(null, LinkAccountUpdate.Value(null), Bundle()),
+                EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat((viewModel.paymentSelection as PaymentSelection.Link).selectedPayment).isNull()
+    }
+
+    @Test
+    fun `sheet cancel preserves restored Link payment details while logged in`() = runSheetActivityScenario {
+        viewModel.paymentSelection = LINK_SELECTION
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.Cancelled(
+                SheetSyncedState(null, LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT), Bundle()),
+                EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.paymentSelection).isEqualTo(LINK_SELECTION)
+    }
+
+    @Test
+    fun `sheet continue persists new selection drafts for the next launch`() = runSheetActivityScenario {
+        val drafts = Bundle().apply { stashNewSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION) }
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = PaymentSelection.GooglePay,
+                synced = SheetSyncedState(null, LinkAccountUpdate.Value(null), drafts),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+        flowController.presentPaymentOptions()
+
+        val args = argumentCaptor<EmbeddedActivityArgs>()
+        verify(sheetActivityLauncher).launch(args.capture(), anyOrNull())
+        val initialState = (args.firstValue.source as SheetSource.Loaded).initialState
+        assertThat(initialState.previousNewSelections.previousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+    }
+
+    @Test
+    fun `sheet cancel persists new selection drafts for the next launch`() = runSheetActivityScenario {
+        val drafts = Bundle().apply { stashNewSelection(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION) }
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.Cancelled(
+                SheetSyncedState(null, LinkAccountUpdate.Value(null), drafts),
+                EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+        flowController.presentPaymentOptions()
+
+        val args = argumentCaptor<EmbeddedActivityArgs>()
+        verify(sheetActivityLauncher).launch(args.capture(), anyOrNull())
+        val initialState = (args.firstValue.source as SheetSource.Loaded).initialState
+        assertThat(initialState.previousNewSelections.previousNewSelection("cashapp"))
+            .isEqualTo(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
+    }
+
+    @Test
+    fun `bank draft removal survives sheet result and reopening while switching retains drafts`(
+        @TestParameter(value = ["USBankAccount", "Link"]) bankType: PaymentMethod.Type,
+        @TestParameter removeAccount: Boolean,
+        @TestParameter cancel: Boolean,
+    ) = runSheetActivityScenario {
+        assertThat(viewModel.paymentSelection).isNull()
+        val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
+        val bankSelection = PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION.copy(
+            paymentMethodCreateParams = if (bankType == PaymentMethod.Type.Link) {
+                PaymentMethodCreateParams.createInstantDebits(
+                    requiresMandate = true,
+                    productUsage = emptySet(),
+                    clientAttributionMetadata = PaymentMethodMetadataFixtures.CLIENT_ATTRIBUTION_METADATA,
+                )
+            } else {
+                PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION.paymentMethodCreateParams
+            },
+        )
+        val bankArguments = bankFormArguments(selectionHolder, bankType)
+        selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        bankArguments.onLinkedBankAccountChanged(bankSelection)
+        assertThat(selectionHolder.getPreviousNewSelection(bankType.code)).isEqualTo(bankSelection)
+        if (removeAccount) {
+            bankArguments.onBankAccountReset()
+            bankArguments.onLinkedBankAccountChanged(null)
+        } else {
+            selectionHolder.setSelection(null)
+            selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        }
+        val synced = SheetSyncedState(null, LinkAccountUpdate.Value(null), selectionHolder.previousNewSelections)
+        callback.onActivityResult(
+            if (cancel) {
+                EmbeddedActivityResult.Cancelled(synced, EmbeddedLaunchMode.PaymentOptions)
+            } else {
+                EmbeddedActivityResult.SelectionReturned(
+                    selection = selectionHolder.selection.value,
+                    synced = synced,
+                    checkoutSessionResponse = null,
+                    launchMode = EmbeddedLaunchMode.PaymentOptions,
+                )
+            }
+        )
+        flowController.presentPaymentOptions()
+
+        val args = argumentCaptor<EmbeddedActivityArgs>()
+        verify(sheetActivityLauncher).launch(args.capture(), anyOrNull())
+        val initialState = (args.firstValue.source as SheetSource.Loaded).initialState
+        val reopenedHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()).apply {
+            setPreviousNewSelections(initialState.previousNewSelections)
+        }
+        val reopenedBank = bankFormArguments(reopenedHolder, bankType)
+            .draftPaymentSelection as? PaymentSelection.New.USBankAccount
+        assertThat(reopenedBank?.screenState?.linkedBankAccount)
+            .isEqualTo(bankSelection.screenState.linkedBankAccount.takeUnless { removeAccount })
+        assertThat(reopenedHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+    }
+
+    @Test
+    fun `payment completion discards new selection drafts`() = runSheetActivityScenario {
+        viewModel.previousNewSelections.stashNewSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        assertThat(viewModel.previousNewSelections.isEmpty).isFalse()
+
+        flowController.onPaymentResult(PaymentResult.Completed)
+
+        assertThat(viewModel.previousNewSelections.isEmpty).isTrue()
+    }
+
+    @Test
+    fun `session reset discards new selection drafts`() = runSheetActivityScenario {
+        viewModel.previousNewSelections.stashNewSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        assertThat(viewModel.previousNewSelections.isEmpty).isFalse()
+
+        viewModel.resetSession()
+
+        assertThat(viewModel.previousNewSelections.isEmpty).isTrue()
+    }
+
+    @Test
     fun `sheet autocomplete address is retained for billing analytics on confirm`() = runSheetActivityScenario {
         val autocompleteAddress = Address(line1 = "123 Main St", postalCode = "94107", country = "US")
         val selection = NEW_CARD_PAYMENT_SELECTION.copy(
@@ -771,6 +1041,32 @@ internal class DefaultFlowControllerTest {
         )
 
         assertThat(viewModel.autocompleteFilledAddress).isNull()
+    }
+
+    private fun bankFormArguments(
+        holder: DefaultEmbeddedSelectionHolder,
+        bankType: PaymentMethod.Type,
+    ): USBankAccountFormArguments {
+        return USBankAccountFormArguments.createForEmbedded(
+            paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+            selectedPaymentMethodCode = bankType.code,
+            hostedSurface = "test_surface",
+            isCompleteFlow = false,
+            primaryButtonIcon = stateFlowOf(PrimaryButtonIcon.None),
+            draftPaymentSelection = holder.getPreviousNewSelection(bankType.code),
+            bankFormInteractor = BankFormInteractor(
+                onBankAccountReset = holder::clearPreviousNewSelection,
+                updateSelection = holder::setSelection,
+                paymentMethodIncentiveInteractor = PaymentMethodIncentiveInteractor(incentive = null),
+            ),
+            hasSavedPaymentMethods = false,
+            autocompleteAddressInteractorFactory = null,
+            onMandateTextChanged = { _, _ -> },
+            onAnalyticsEvent = {},
+            onUpdatePrimaryButtonUIState = {},
+            onError = {},
+            onFormCompleted = {},
+        )
     }
 
     private fun runSheetActivityScenario(block: suspend SheetActivityScenario.() -> Unit) = runTest {

@@ -67,6 +67,8 @@ import com.stripe.android.paymentsheet.PaymentOptionContract
 import com.stripe.android.paymentsheet.PaymentOptionResult
 import com.stripe.android.paymentsheet.PaymentOptionResultCallback
 import com.stripe.android.paymentsheet.PaymentOptionsActivityResult
+import com.stripe.android.paymentsheet.PaymentOptionsResultFactory.rebindSavedPaymentMethod
+import com.stripe.android.paymentsheet.PaymentOptionsResultFactory.withLinkDetails
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetResult
 import com.stripe.android.paymentsheet.PaymentSheetResultCallback
@@ -375,7 +377,7 @@ internal class DefaultFlowController @Inject internal constructor(
                 configuration = state.config.asCommonConfiguration(),
                 initialState = SheetInitialState(
                     selection = paymentSelection,
-                    previousNewSelections = Bundle(),
+                    previousNewSelections = viewModel.previousNewSelections,
                     customerState = state.paymentSheetState.customer,
                     linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
                 ),
@@ -636,12 +638,21 @@ internal class DefaultFlowController @Inject internal constructor(
         when (result) {
             is EmbeddedActivityResult.SelectionReturned -> {
                 viewModel.state = viewModel.state?.copyPaymentSheetState(customer = result.synced.customerState)
+                viewModel.previousNewSelections = result.synced.previousNewSelections
                 viewModel.autocompleteFilledAddress = result.autocompleteFilledAddress
-                viewModel.paymentSelection = result.selection?.also { it.hasAcknowledgedSepaMandate = true }
+                viewModel.paymentSelection = result.selection?.withLinkDetails(
+                    initialPaymentSelection = viewModel.paymentSelection,
+                    linkAccountInfo = result.synced.linkAccountInfo,
+                )?.also { it.hasAcknowledgedSepaMandate = true }
                 onPaymentSelection(canceled = false)
             }
             is EmbeddedActivityResult.Cancelled -> {
                 viewModel.state = viewModel.state?.copyPaymentSheetState(customer = result.synced.customerState)
+                viewModel.previousNewSelections = result.synced.previousNewSelections
+                viewModel.paymentSelection = viewModel.paymentSelection?.withLinkDetails(
+                    initialPaymentSelection = viewModel.paymentSelection,
+                    linkAccountInfo = result.synced.linkAccountInfo,
+                )?.rebindSavedPaymentMethod(result.synced.customerState?.paymentMethods.orEmpty())
                 onPaymentSelection(canceled = true)
             }
             is EmbeddedActivityResult.Error,
@@ -733,6 +744,7 @@ internal class DefaultFlowController @Inject internal constructor(
         }
 
         if (paymentResult is PaymentResult.Completed && shouldResetOnCompleted) {
+            viewModel.previousNewSelections = Bundle()
             viewModel.paymentSelection = null
             viewModel.autocompleteFilledAddress = null
             viewModel.state = null

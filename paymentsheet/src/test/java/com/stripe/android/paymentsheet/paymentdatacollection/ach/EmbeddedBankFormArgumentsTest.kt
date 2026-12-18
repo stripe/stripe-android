@@ -39,6 +39,7 @@ internal class EmbeddedBankFormArgumentsTest {
             primaryButtonIcon = stateFlowOf(PrimaryButtonIcon.None),
             draftPaymentSelection = null,
             bankFormInteractor = BankFormInteractor(
+                onBankAccountReset = {},
                 updateSelection = {},
                 paymentMethodIncentiveInteractor = PaymentMethodIncentiveInteractor(incentive = null),
             ),
