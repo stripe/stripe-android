@@ -178,6 +178,9 @@ internal class IdentityViewModel(
     internal val selfieTrainingConsent: Boolean
         get() = savedStateHandle[SELFIE_TRAINING_CONSENT] ?: false
 
+    internal val digitalIdChosen: Boolean
+        get() = savedStateHandle[DIGITAL_ID_CHOSEN] ?: false
+
     /**
      * StateFlow to track analytics status.
      */
@@ -1847,6 +1850,10 @@ internal class IdentityViewModel(
         )
     }
 
+    fun setDigitalIdChosen(chosen: Boolean) {
+        savedStateHandle[DIGITAL_ID_CHOSEN] = chosen
+    }
+
     suspend fun postVerificationPageDataForIndividual(
         individualCollectedStates: IndividualCollectedStates,
         navController: NavController
@@ -2519,6 +2526,7 @@ internal class IdentityViewModel(
         private const val COLLECTED_DATA = "collected_data"
         private const val MISSING_REQUIREMENTS = "missing_requirements"
         private const val CAMERA_PERMISSION_GRANTED = "cameraPermissionGranted"
+        private const val DIGITAL_ID_CHOSEN = "digital_id_chosen"
         private const val VERIFICATION_PAGE = "verification_page"
         private const val VERIFICATION_PAGE_DATA = "verification_page_data"
         private const val VERIFICATION_PAGE_SUBMIT = "verification_page_submit"

@@ -16,6 +16,7 @@ import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Com
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.PARAM_CAMERA_ACCESS_STATE
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.PARAM_CAMERA_EVENT_KIND
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.PARAM_CAMERA_SOURCE
+import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.PARAM_DIGITAL_ID_UPLOAD_ENABLED
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.PARAM_ERROR_CONTEXT
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.PARAM_ERROR_DETAILS
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.PARAM_EVENT_META_DATA
@@ -30,6 +31,7 @@ import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Com
 import com.stripe.android.identity.networking.IdentityRepository
 import com.stripe.android.identity.networking.models.VerificationPage
 import com.stripe.android.identity.networking.models.VerificationPage.Companion.IDPROD_3D_FACE_CAPTURE_MOBILE_EXPERIMENT
+import com.stripe.android.identity.networking.models.VerificationPageStaticContentDocumentCapturePage
 import com.stripe.android.identity.networking.models.VerificationPageStaticContentExperiment
 import com.stripe.android.identity.states.IdentityScanState
 import com.stripe.android.testing.CleanupTestRule
@@ -69,6 +71,10 @@ class IdentityAnalyticsRequestFactoryTest {
         coroutineScopeCleanupRule.track(CoroutineScope(UnconfinedTestDispatcher()))
     )
 
+    private val digitalIdDocumentCapture = mock<VerificationPageStaticContentDocumentCapturePage> {
+        on { digitalIdUploadEnabled }.thenReturn(true)
+    }
+
     private val mockPageScreenPresented = mock<VerificationPage> {
         on { userSessionId }.thenReturn(USER_SESSION_ID)
         on { experiments }.thenReturn(
@@ -83,6 +89,7 @@ class IdentityAnalyticsRequestFactoryTest {
             )
         )
         on { livemode }.thenReturn(true)
+        on { documentCapture }.thenReturn(digitalIdDocumentCapture)
     }
 
     private val mockPageUnmatchedEvent = mock<VerificationPage> {
@@ -99,10 +106,12 @@ class IdentityAnalyticsRequestFactoryTest {
             )
         )
         on { livemode }.thenReturn(true)
+        on { documentCapture }.thenReturn(digitalIdDocumentCapture)
     }
 
     private val liveModePage = mock<VerificationPage> {
         on { livemode }.thenReturn(true)
+        on { documentCapture }.thenReturn(digitalIdDocumentCapture)
     }
 
     @After
@@ -122,7 +131,8 @@ class IdentityAnalyticsRequestFactoryTest {
                 it.eventName == EVENT_SHEET_CLOSED &&
                     metadata[PARAM_SESSION_RESULT] == sessionResult &&
                     metadata[PARAM_LAST_SCREEN_NAME] == TEST_SCREEN_NAME &&
-                    metadata[PARAM_LIVE_MODE] == true
+                    metadata[PARAM_LIVE_MODE] == true &&
+                    metadata[PARAM_DIGITAL_ID_UPLOAD_ENABLED] == true
             }
         )
     }
@@ -236,6 +246,7 @@ class IdentityAnalyticsRequestFactoryTest {
                 )
             )
             on { livemode }.thenReturn(true)
+            on { documentCapture }.thenReturn(digitalIdDocumentCapture)
         }
 
         factory.screenPresented(
@@ -267,6 +278,7 @@ class IdentityAnalyticsRequestFactoryTest {
                 )
             )
             on { livemode }.thenReturn(true)
+            on { documentCapture }.thenReturn(digitalIdDocumentCapture)
         }
 
         factory.screenPresented(

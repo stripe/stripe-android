@@ -1,7 +1,10 @@
 # CHANGELOG
 
-NEXT_VERSION_BUMP: PATCH
+NEXT_VERSION_BUMP: MINOR
 ## XX.XX.XX - 20XX-XX-XX
+
+### Identity
+* [ADDED] For eligible verification sessions, Identity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 
 ## 24.2.0 - 2026-12-14
 

@@ -3,6 +3,7 @@ package com.stripe.android.identity.networking.models
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.identity.networking.models.VerificationPage.Companion.enable3DFaceCapture
 import com.stripe.android.identity.networking.models.VerificationPage.Companion.has3DFaceCaptureExperiment
+import com.stripe.android.identity.networking.models.VerificationPage.Companion.offersDigitalIdUpload
 import com.stripe.android.identity.networking.models.VerificationPage.Companion.shouldSubmit3DFaceCaptureData
 import org.junit.Test
 import org.mockito.kotlin.doReturn
@@ -91,6 +92,42 @@ internal class VerificationPageTest {
         )
 
         assertThat(page.shouldSubmit3DFaceCaptureData()).isFalse()
+    }
+
+    @Test
+    fun `offersDigitalIdUpload is false when not enabled`() {
+        assertThat(digitalIdPageWith(digitalIdUploadEnabled = false).offersDigitalIdUpload()).isFalse()
+    }
+
+    @Test
+    fun `offersDigitalIdUpload is false when live capture is required`() {
+        assertThat(digitalIdPageWith(requireLiveCapture = true).offersDigitalIdUpload()).isFalse()
+    }
+
+    @Test
+    fun `offersDigitalIdUpload is false when passport is the only accepted ID`() {
+        assertThat(digitalIdPageWith(allowedTypes = listOf("passport")).offersDigitalIdUpload()).isFalse()
+    }
+
+    private fun digitalIdPageWith(
+        digitalIdUploadEnabled: Boolean = true,
+        requireLiveCapture: Boolean = false,
+        allowedTypes: List<String> = listOf("passport", "driving_license", "id_card")
+    ): VerificationPage {
+        val documentCapture = mock<VerificationPageStaticContentDocumentCapturePage> {
+            on { this.digitalIdUploadEnabled } doReturn digitalIdUploadEnabled
+            on { this.requireLiveCapture } doReturn requireLiveCapture
+        }
+        val documentSelect = VerificationPageStaticContentDocumentSelectPage(
+            buttonText = "unused",
+            idDocumentTypeAllowlist = allowedTypes.associateWith { it },
+            title = "unused",
+            body = null
+        )
+        return mock {
+            on { this.documentCapture } doReturn documentCapture
+            on { this.documentSelect } doReturn documentSelect
+        }
     }
 
     private fun verificationPageWith(

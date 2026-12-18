@@ -63,8 +63,9 @@ internal class IdentityAnalyticsRequestFactory @Inject constructor(
         eventMetadata: Map<String, Any?>
     ): Map<String, Any?> {
         val metadataMap = eventMetadata.toMutableMap()
-        verificationPage?.livemode?.let { liveMode ->
-            metadataMap[PARAM_LIVE_MODE] = liveMode
+        verificationPage?.let { page ->
+            metadataMap[PARAM_LIVE_MODE] = page.livemode
+            metadataMap[PARAM_DIGITAL_ID_UPLOAD_ENABLED] = page.documentCapture.digitalIdUploadEnabled
         }
 
         return mapOf(
@@ -314,6 +315,16 @@ internal class IdentityAnalyticsRequestFactory @Inject constructor(
         eventName = EVENT_CAMERA_PERMISSION_APP_SETTINGS_CLICKED
     )
 
+    fun haveDigitalIdClicked() = maybeLogExperimentAndSendLog(
+        eventName = EVENT_HAVE_DIGITAL_ID_CLICKED,
+        additionalParams = additionalParamWithEventMetadata()
+    )
+
+    fun havePhysicalIdClicked() = maybeLogExperimentAndSendLog(
+        eventName = EVENT_HAVE_PHYSICAL_ID_CLICKED,
+        additionalParams = additionalParamWithEventMetadata()
+    )
+
     fun documentTimeout(
         scanType: IdentityScanState.ScanType
     ) = maybeLogExperimentAndSendLog(
@@ -489,6 +500,8 @@ internal class IdentityAnalyticsRequestFactory @Inject constructor(
         const val EVENT_CAMERA_PERMISSION_RATIONALE_SHOWN = "camera_permission_rationale_shown"
         const val EVENT_CAMERA_PERMISSION_APP_SETTINGS_CLICKED =
             "camera_permission_app_settings_clicked"
+        const val EVENT_HAVE_DIGITAL_ID_CLICKED = "have_digital_id_clicked"
+        const val EVENT_HAVE_PHYSICAL_ID_CLICKED = "have_physical_id_clicked"
         const val EVENT_DOCUMENT_TIMEOUT = "document_timeout"
         const val EVENT_SELFIE_TIMEOUT = "selfie_timeout"
         const val EVENT_AVERAGE_FPS = "average_fps"
@@ -551,6 +564,7 @@ internal class IdentityAnalyticsRequestFactory @Inject constructor(
         const val PARAM_FILE_NAME = "file_name"
         const val PARAM_FILE_SIZE = "file_size"
         const val PARAM_LIVE_MODE = "live_mode"
+        const val PARAM_DIGITAL_ID_UPLOAD_ENABLED = "digital_id_upload_enabled"
         const val PARAM_REQUIRED = "required"
         const val PARAM_INIT_SUCCESS = "init_success"
         const val PARAM_INIT_FAILED_REASON = "init_failed_reason"
@@ -560,6 +574,7 @@ internal class IdentityAnalyticsRequestFactory @Inject constructor(
 
         const val SCREEN_NAME_CONSENT = "consent"
         const val SCREEN_NAME_DOC_WARMUP = "document_warmup"
+        const val SCREEN_NAME_DOC_CHOOSE_ID = "document_choose_id"
         const val SCREEN_NAME_SELFIE_WARMUP = "selfie_warmup"
         const val SCREEN_NAME_SELFIE = "selfie"
         const val SCREEN_NAME_LIVE_CAPTURE = "live_capture"

@@ -133,7 +133,13 @@ internal fun UploadScreen(
                 )
             )
             Text(
-                text = stringResource(id = R.string.stripe_file_upload_content_id),
+                text = stringResource(
+                    id = if (identityViewModel.digitalIdChosen) {
+                        R.string.stripe_digital_id_file_upload_content
+                    } else {
+                        R.string.stripe_file_upload_content_id
+                    }
+                ),
                 modifier = Modifier.padding(
                     bottom = 32.dp
                 )

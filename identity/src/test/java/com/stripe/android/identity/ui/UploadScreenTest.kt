@@ -1,5 +1,6 @@
 package com.stripe.android.identity.ui
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -7,9 +8,12 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.MutableLiveData
 import androidx.navigation.NavController
+import androidx.test.core.app.ApplicationProvider
+import com.stripe.android.identity.R
 import com.stripe.android.identity.TestApplication
 import com.stripe.android.identity.navigation.DocumentUploadDestination
 import com.stripe.android.identity.networking.Resource
@@ -32,6 +36,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.same
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -55,6 +60,7 @@ class UploadScreenTest {
     private val missingRequirements =
         MutableStateFlow(setOf(Requirement.IDDOCUMENTFRONT, Requirement.IDDOCUMENTBACK))
 
+    private val context = ApplicationProvider.getApplicationContext<Context>()
     private val cameraPermissionGranted = MutableStateFlow(true)
 
     private val documentCaptureRequireLiveCaptureMock =
@@ -86,6 +92,24 @@ class UploadScreenTest {
             onNodeWithTag(FRONT_ROW_TAG).assertExists()
             onNodeWithTag(BACK_ROW_TAG).assertDoesNotExist()
             onNodeWithTag(UPLOAD_SCREEN_CONTINUE_BUTTON_TAG).onChildAt(0).assertIsNotEnabled()
+        }
+    }
+
+    @Test
+    fun `when the user did not choose a digital ID, the standard instruction shows`() {
+        testUploadScreen {
+            onNodeWithText(context.getString(R.string.stripe_file_upload_content_id)).assertExists()
+            onNodeWithText(context.getString(R.string.stripe_digital_id_file_upload_content))
+                .assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `when the user chose a digital ID, the digital ID instruction shows`() {
+        whenever(mockIdentityViewModel.digitalIdChosen).thenReturn(true)
+        testUploadScreen {
+            onNodeWithText(context.getString(R.string.stripe_digital_id_file_upload_content)).assertExists()
+            onNodeWithText(context.getString(R.string.stripe_file_upload_content_id)).assertDoesNotExist()
         }
     }
 

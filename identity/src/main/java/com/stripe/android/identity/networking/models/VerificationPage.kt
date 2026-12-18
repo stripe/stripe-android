@@ -100,5 +100,11 @@ internal data class VerificationPage(
 
         fun VerificationPage.shouldSubmit3DFaceCaptureData(): Boolean =
             enable3DFaceCapture()
+
+        fun VerificationPage.offersDigitalIdUpload(): Boolean =
+            documentCapture.digitalIdUploadEnabled &&
+                !documentCapture.requireLiveCapture &&
+                // Digital passports don't exist.
+                documentSelect.idDocumentTypeAllowlist.keys != setOf("passport")
     }
 }

@@ -28,6 +28,8 @@ internal data class VerificationPageStaticContentDocumentCapturePage(
     val models: VerificationPageStaticContentDocumentCaptureModels,
     @SerialName("require_live_capture")
     val requireLiveCapture: Boolean,
+    @SerialName("digital_id_upload_enabled")
+    val digitalIdUploadEnabled: Boolean = false,
     @SerialName("motion_blur_min_duration")
     val motionBlurMinDuration: Int,
     @SerialName("motion_blur_min_iou")

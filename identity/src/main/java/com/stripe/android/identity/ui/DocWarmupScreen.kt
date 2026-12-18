@@ -32,6 +32,9 @@ import com.stripe.android.camera.CameraPermissionEnsureable
 import com.stripe.android.identity.R
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.CameraSource
+import com.stripe.android.identity.navigation.DocumentUploadDestination
+import com.stripe.android.identity.navigation.navigateTo
+import com.stripe.android.identity.networking.models.VerificationPage.Companion.offersDigitalIdUpload
 import com.stripe.android.identity.networking.models.VerificationPageStaticContentDocumentSelectPage
 import com.stripe.android.identity.viewmodel.IdentityViewModel
 
@@ -40,6 +43,8 @@ internal const val DRIVING_LICENSE_KEY = "driving_license"
 internal const val ID_CARD_KEY = "id_card"
 internal const val DOC_FRONT_CONTINUE_BUTTON_TAG = "DocFrontContinueButtonTag"
 internal const val DOC_FRONT_ACCEPTED_IDS_TAG = "AcceptedFormsOfIdTag"
+internal const val DOC_FRONT_UPLOAD_DIGITAL_ID_BUTTON_TAG = "DocFrontUploadDigitalIdButtonTag"
+internal const val DOC_FRONT_SCAN_PHYSICAL_ID_BUTTON_TAG = "DocFrontScanPhysicalIdButtonTag"
 
 @Composable
 internal fun DocWarmupScreen(
@@ -51,15 +56,34 @@ internal fun DocWarmupScreen(
         identityViewModel = identityViewModel,
         navController = navController
     ) {
+        val offersDigitalIdUpload = it.offersDigitalIdUpload()
+        val screenName = if (offersDigitalIdUpload) {
+            IdentityAnalyticsRequestFactory.SCREEN_NAME_DOC_CHOOSE_ID
+        } else {
+            IdentityAnalyticsRequestFactory.SCREEN_NAME_DOC_WARMUP
+        }
         ScreenTransitionLaunchedEffect(
             identityViewModel = identityViewModel,
-            screenName = IdentityAnalyticsRequestFactory.SCREEN_NAME_DOC_WARMUP
+            screenName = screenName
         )
-        DocWarmupView(documentSelectPage = it.documentSelect) {
+        DocWarmupView(
+            documentSelectPage = it.documentSelect,
+            offersDigitalIdUpload = offersDigitalIdUpload,
+            onUploadDigitalIdClick = {
+                identityViewModel.identityAnalyticsRequestFactory.haveDigitalIdClicked()
+                identityViewModel.setDigitalIdChosen(true)
+                identityViewModel.screenTracker.screenTransitionStart(screenName)
+                navController.navigateTo(DocumentUploadDestination)
+            }
+        ) {
+            if (offersDigitalIdUpload) {
+                identityViewModel.identityAnalyticsRequestFactory.havePhysicalIdClicked()
+                identityViewModel.setDigitalIdChosen(false)
+            }
             identityViewModel.checkPermissionAndNavigate(
                 navController = navController,
                 cameraPermissionEnsureable = cameraPermissionEnsureable,
-                screenName = IdentityAnalyticsRequestFactory.SCREEN_NAME_DOC_WARMUP,
+                screenName = screenName,
                 cameraSource = CameraSource.CAMERA_SESSION
             )
         }
@@ -69,6 +93,8 @@ internal fun DocWarmupScreen(
 @Composable
 internal fun DocWarmupView(
     documentSelectPage: VerificationPageStaticContentDocumentSelectPage,
+    offersDigitalIdUpload: Boolean,
+    onUploadDigitalIdClick: () -> Unit,
     onContinueClick: () -> Unit
 ) {
     Column(
@@ -80,6 +106,9 @@ internal fun DocWarmupView(
             )
     ) {
         var continueButtonState by remember {
+            mutableStateOf(LoadingButtonState.Idle)
+        }
+        var uploadDigitalIdButtonState by remember {
             mutableStateOf(LoadingButtonState.Idle)
         }
 
@@ -98,7 +127,13 @@ internal fun DocWarmupView(
                 contentDescription = ""
             )
             Text(
-                text = stringResource(id = R.string.stripe_doc_front_warmup_title),
+                text = stringResource(
+                    id = if (offersDigitalIdUpload) {
+                        R.string.stripe_doc_choose_id_warmup_title
+                    } else {
+                        R.string.stripe_doc_front_warmup_title
+                    }
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
@@ -136,27 +171,63 @@ internal fun DocWarmupView(
                 style = MaterialTheme.typography.subtitle1.merge(lineHeight = 22.sp),
                 textAlign = TextAlign.Center
             )
+
+            if (offersDigitalIdUpload) {
+                Text(
+                    text = stringResource(id = R.string.stripe_digital_id_upload_hint),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            top = dimensionResource(id = R.dimen.stripe_item_vertical_margin),
+                        ),
+                    style = MaterialTheme.typography.subtitle1.merge(lineHeight = 22.sp),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
-        Text(
-            text = stringResource(id = R.string.stripe_doc_front_warmup_body),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    vertical = dimensionResource(id = R.dimen.stripe_item_vertical_margin),
-                ),
-            style = MaterialTheme.typography.subtitle1,
-            textAlign = TextAlign.Center
-        )
+        if (offersDigitalIdUpload) {
+            LoadingButton(
+                modifier = Modifier.testTag(DOC_FRONT_UPLOAD_DIGITAL_ID_BUTTON_TAG),
+                text = stringResource(id = R.string.stripe_upload_digital_id),
+                uppercase = true,
+                state = uploadDigitalIdButtonState
+            ) {
+                uploadDigitalIdButtonState = LoadingButtonState.Loading
+                continueButtonState = LoadingButtonState.Disabled
+                onUploadDigitalIdClick()
+            }
+            LoadingTextButton(
+                modifier = Modifier.testTag(DOC_FRONT_SCAN_PHYSICAL_ID_BUTTON_TAG),
+                text = stringResource(id = R.string.stripe_scan_physical_id),
+                uppercase = true,
+                state = continueButtonState
+            ) {
+                // Keep upload available: a camera permission dialog can close without navigating.
+                continueButtonState = LoadingButtonState.Loading
+                onContinueClick()
+            }
+        } else {
+            Text(
+                text = stringResource(id = R.string.stripe_doc_front_warmup_body),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        vertical = dimensionResource(id = R.dimen.stripe_item_vertical_margin),
+                    ),
+                style = MaterialTheme.typography.subtitle1,
+                textAlign = TextAlign.Center
+            )
 
-        LoadingButton(
-            modifier = Modifier.testTag(DOC_FRONT_CONTINUE_BUTTON_TAG),
-            text = stringResource(id = R.string.stripe_im_ready),
-            uppercase = true,
-            state = continueButtonState
-        ) {
-            continueButtonState = LoadingButtonState.Loading
-            onContinueClick()
+            LoadingButton(
+                modifier = Modifier.testTag(DOC_FRONT_CONTINUE_BUTTON_TAG),
+                text = stringResource(id = R.string.stripe_im_ready),
+                uppercase = true,
+                state = continueButtonState
+            ) {
+                continueButtonState = LoadingButtonState.Loading
+                onContinueClick()
+            }
         }
     }
 }
@@ -176,7 +247,9 @@ internal fun DocWarmupPreview() {
                     "driving_license" to "Driver's license",
                     "id_card" to "Identity card"
                 )
-            )
+            ),
+            offersDigitalIdUpload = false,
+            onUploadDigitalIdClick = {}
         ) {}
     }
 }
