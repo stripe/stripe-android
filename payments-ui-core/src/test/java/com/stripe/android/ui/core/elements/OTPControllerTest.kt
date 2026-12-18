@@ -46,4 +46,36 @@ class OTPControllerTest {
             assertThat(awaitItem()).isEqualTo("123456")
         }
     }
+
+    @Test
+    fun `multiple digits in last field only use remaining field`() {
+        otpConfig.onValueChanged(0, "12345")
+
+        assertThat(otpConfig.onValueChanged(5, "67")).isEqualTo(1)
+        assertThat(otpConfig.fieldValue.value).isEqualTo("123456")
+    }
+
+    @Test
+    fun `paste longer than otp is truncated from starting field`() {
+        otpConfig.onValueChanged(0, "123456")
+
+        assertThat(otpConfig.onValueChanged(3, "9876543")).isEqualTo(3)
+        assertThat(otpConfig.fieldValue.value).isEqualTo("123987")
+    }
+
+    @Test
+    fun `paste exactly filling remaining fields uses every digit`() {
+        otpConfig.onValueChanged(0, "123456")
+
+        assertThat(otpConfig.onValueChanged(4, "98")).isEqualTo(2)
+        assertThat(otpConfig.fieldValue.value).isEqualTo("123498")
+    }
+
+    @Test
+    fun `full filtered otp replaces all fields regardless of starting field`() {
+        otpConfig.onValueChanged(0, "123456")
+
+        assertThat(otpConfig.onValueChanged(5, "a9 8-7 6 5 4")).isEqualTo(6)
+        assertThat(otpConfig.fieldValue.value).isEqualTo("987654")
+    }
 }

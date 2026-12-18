@@ -46,7 +46,7 @@ class OTPController(val otpLength: Int = 6) : Controller {
         // If the user is pasting a value that matches the length of the OTP, assume they want to
         // use this value as the full input, regardless of which TextField currently has focus.
         val offset = if (filtered.length == otpLength) 0 else index
-        val inputLength = minOf(otpLength, filtered.length)
+        val inputLength = minOf(otpLength - offset, filtered.length)
 
         (0 until inputLength).forEach {
             fieldValues[offset + it].value = filtered[it].toString()
