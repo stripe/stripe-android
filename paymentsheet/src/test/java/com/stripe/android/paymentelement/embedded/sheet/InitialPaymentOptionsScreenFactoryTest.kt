@@ -221,6 +221,47 @@ internal class InitialPaymentOptionsScreenFactoryTest {
     }
 
     @Test
+    fun `vertical Confirm saved tap reports selection without continuing`() = testScenario(
+        sheetAction = SheetAction.Confirm,
+        customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
+        ),
+    ) {
+        val screen = factory.createInitialScreen().single() as EmbeddedNavigator.Screen.VerticalPaymentOptions
+        screen.interactor.handleViewAction(
+            PaymentMethodVerticalLayoutInteractor.ViewAction.SavedPaymentMethodSelected(
+                PaymentMethodFixtures.CARD_PAYMENT_METHOD,
+            )
+        )
+
+        val selection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+        assertThat(selectionHolder.selection.value).isEqualTo(selection)
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem()).isEqualTo(selection)
+        continueCoordinator.onContinueCalls.expectNoEvents()
+    }
+
+    @Test
+    fun `horizontal Continue saved tap delegates to the Continue coordinator`() = testScenario(
+        sheetAction = SheetAction.Continue,
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(
+            paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
+        ),
+        customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
+        ),
+    ) {
+        val screen = factory.createInitialScreen().single() as EmbeddedNavigator.Screen.HorizontalSavedPaymentOptions
+        val selection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+        screen.interactor.handleViewAction(
+            SelectSavedPaymentMethodsInteractor.ViewAction.SelectPaymentMethod(selection)
+        )
+
+        assertThat(selectionHolder.selection.value).isEqualTo(selection)
+        eventReporter.selectPaymentOptionCalls.expectNoEvents()
+        assertThat(continueCoordinator.onContinueCalls.awaitItem()).isEqualTo(Unit)
+    }
+
+    @Test
     fun `creates initial screen successfully without wallets`() = testScenario(
         isGooglePayReady = false,
     ) {
@@ -873,7 +914,12 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             linkAccountHolder = linkAccountHolder,
             addPaymentMethodInteractorFactory = addPaymentMethodInteractorFactory,
             sheetSubmitter = sheetSubmitter,
-            savedRowTapHandler = SavedRowTapHandler(SheetAction.Continue, selectionHolder, continueCoordinator),
+            savedRowTapHandler = SavedRowTapHandler(
+                sheetAction = sheetAction,
+                selectionHolder = selectionHolder,
+                continueCoordinator = continueCoordinator,
+                eventReporter = eventReporter,
+            ),
             savedPaymentMethodMutator = savedPaymentMethodMutator,
             walletsInteractor = walletsInteractor,
         )

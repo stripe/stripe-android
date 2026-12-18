@@ -26,6 +26,7 @@ import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
 import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
@@ -71,12 +72,90 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
     ) {
         continueCoordinator.onContinue()
 
-        assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
-        selectionCalls.expectNoEvents()
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem())
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        eventReporter.selectPaymentOptionCalls.expectNoEvents()
         assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
             completeResult(checkoutSessionResponse = null)
         )
         stateHolder.updateProcessingTurbine.expectNoEvents()
+    }
+
+    @Test
+    fun `flow controller saved row tap reports selection once and returns it`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        selection = null,
+    ) {
+        val savedSelection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+
+        savedRowTapHandler.select(savedSelection, isUserInput = true)
+
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem()).isEqualTo(savedSelection)
+        assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
+            completeResult(selection = savedSelection, checkoutSessionResponse = null)
+        )
+    }
+
+    @Test
+    fun `flow controller horizontal wallet tap reports selection once and returns it`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        selection = null,
+    ) {
+        savedRowTapHandler.select(PaymentSelection.GooglePay, isUserInput = true)
+
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem()).isEqualTo(PaymentSelection.GooglePay)
+        assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
+            completeResult(selection = PaymentSelection.GooglePay, checkoutSessionResponse = null)
+        )
+    }
+
+    @Test
+    fun `flow controller vertical saved selection reports only on Continue`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        selection = null,
+    ) {
+        val savedSelection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+        savedRowTapHandler.updateSelection(savedSelection, isUserInput = true)
+        eventReporter.selectPaymentOptionCalls.expectNoEvents()
+        stateHolder.resultTurbine.expectNoEvents()
+
+        continueCoordinator.onContinue()
+
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem()).isEqualTo(savedSelection)
+        assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
+            completeResult(selection = savedSelection, checkoutSessionResponse = null)
+        )
+    }
+
+    @Test
+    fun `flow controller saved method requiring confirmation reports only on Continue`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        selection = null,
+    ) {
+        val savedSelection = PaymentSelection.Saved(PaymentMethodFixtures.US_BANK_ACCOUNT)
+        savedRowTapHandler.select(savedSelection, isUserInput = true)
+        eventReporter.selectPaymentOptionCalls.expectNoEvents()
+        stateHolder.resultTurbine.expectNoEvents()
+
+        continueCoordinator.onContinue()
+
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem()).isEqualTo(savedSelection)
+        assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
+            completeResult(selection = savedSelection, checkoutSessionResponse = null)
+        )
+    }
+
+    @Test
+    fun `flow controller Continue reports a restored saved selection once`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        selection = PaymentSelection.Saved(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
+    ) {
+        continueCoordinator.onContinue()
+
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem()).isEqualTo(selectionHolder.selection.value)
+        assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
+            completeResult(selection = selectionHolder.selection.value, checkoutSessionResponse = null)
+        )
     }
 
     @Test
@@ -100,7 +179,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         runScenario(paymentMethodMetadata = CHECKOUT_SESSION_METADATA) {
             continueCoordinator.onContinue()
 
-            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+            assertThat(eventReporter.selectPaymentOptionCalls.awaitItem())
+                .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             assertThat(stateHolder.state.value.isProcessing).isTrue()
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
 
@@ -125,7 +205,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
 
         runScenario(paymentMethodMetadata = CHECKOUT_SESSION_METADATA) {
             continueCoordinator.onContinue()
-            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+            assertThat(eventReporter.selectPaymentOptionCalls.awaitItem())
+                .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             selectionHolder.setSelection(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
             testScope.runCurrent()
 
@@ -150,7 +231,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
 
         runScenario(paymentMethodMetadata = CHECKOUT_SESSION_METADATA) {
             continueCoordinator.onContinue()
-            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+            assertThat(eventReporter.selectPaymentOptionCalls.awaitItem())
+                .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
@@ -164,7 +246,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
                 response.testBodyFromFile("checkout-session-init.json")
             }
             continueCoordinator.onContinue()
-            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+            assertThat(eventReporter.selectPaymentOptionCalls.awaitItem())
+                .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
@@ -206,7 +289,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             manageInteractor.validate()
 
             continueCoordinator.onContinue()
-            assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+            assertThat(eventReporter.selectPaymentOptionCalls.awaitItem())
+                .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
             testScope.runCurrent()
 
             assertThat(stateHolder.updateProcessingTurbine.awaitItem()).isTrue()
@@ -226,7 +310,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
     ) {
         continueCoordinator.onContinue()
 
-        selectionCalls.expectNoEvents()
+        eventReporter.selectPaymentOptionCalls.expectNoEvents()
         assertThat(stateHolder.resultTurbine.awaitItem()).isEqualTo(
             completeResult(checkoutSessionResponse = null)
         )
@@ -240,7 +324,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         continueCoordinator.onContinue()
 
         assertThat(stateHolder.resultTurbine.awaitItem().launchMode).isEqualTo(EmbeddedLaunchMode.Form("card"))
-        selectionCalls.expectNoEvents()
+        eventReporter.selectPaymentOptionCalls.expectNoEvents()
     }
 
     @Test
@@ -252,7 +336,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
 
         val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.SelectionReturned
         assertThat(result.selection).isNull()
-        selectionCalls.expectNoEvents()
+        eventReporter.selectPaymentOptionCalls.expectNoEvents()
     }
 
     @Test
@@ -282,7 +366,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
 
         continueCoordinator.onContinue()
 
-        assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        assertThat(eventReporter.selectPaymentOptionCalls.awaitItem())
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
         val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.SelectionReturned
         assertThat(result.autocompleteFilledAddress).isEqualTo(
             Address(
@@ -303,14 +388,6 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             .isEqualTo(EventReporter.Mode.Embedded)
         assertThat(SheetBehaviorModule.provideEventReporterMode(SheetBehaviorTestFactory.paymentSheet()))
             .isEqualTo(EventReporter.Mode.Complete)
-    }
-
-    private class FakeContinueEventReporter(delegate: EventReporter) : EventReporter by delegate {
-        val selectionCalls = Turbine<PaymentSelection>()
-
-        override fun onSelectPaymentOption(paymentSelection: PaymentSelection) {
-            selectionCalls.add(paymentSelection)
-        }
     }
 
     @Suppress("LongMethod")
@@ -341,7 +418,6 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             eventReporter = eventReporter,
         )
         assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
-        val continueEventReporter = FakeContinueEventReporter(eventReporter)
         val autocompleteRepository = FakeStripeAutocompleteRepository()
         val addressEventReporter = FakeAddressLauncherEventReporter()
         val autocompleteFactory = PaymentElementAutocompleteAddressInteractor.Factory(
@@ -359,7 +435,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             customerStateHolder = customerStateHolder,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
             launchMode = launchMode,
-            eventReporter = continueEventReporter,
+            eventReporter = eventReporter,
             sheetBehavior = sheetBehavior,
             autocompleteAddressInteractorFactory = autocompleteFactory,
             embeddedNavigatorProvider = Provider { navigator },
@@ -374,7 +450,12 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             testScope = this,
             navigator = navigator,
             eventReporter = eventReporter,
-            selectionCalls = continueEventReporter.selectionCalls,
+            savedRowTapHandler = SavedRowTapHandler(
+                sheetAction = SheetAction.Continue,
+                selectionHolder = selectionHolder,
+                continueCoordinator = continueCoordinator,
+                eventReporter = eventReporter,
+            ),
             autocompleteRepository = autocompleteRepository,
             addressEventReporter = addressEventReporter,
             autocompleteFactory = autocompleteFactory,
@@ -384,7 +465,6 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         assertThat(interactor.closeCalls.awaitItem()).isEqualTo(Unit)
         interactor.validate()
         eventReporter.validate()
-        continueEventReporter.selectionCalls.ensureAllEventsConsumed()
         stateHolder.validate()
         customerStateHolder.validate()
         autocompleteRepository.ensureAllEventsConsumed()
@@ -422,7 +502,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         val testScope: TestScope,
         val navigator: EmbeddedNavigator,
         val eventReporter: FakeEventReporter,
-        val selectionCalls: Turbine<PaymentSelection>,
+        val savedRowTapHandler: SavedRowTapHandler,
         val autocompleteRepository: FakeStripeAutocompleteRepository,
         val addressEventReporter: FakeAddressLauncherEventReporter,
         val autocompleteFactory: PaymentElementAutocompleteAddressInteractor.Factory,

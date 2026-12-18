@@ -75,6 +75,9 @@ internal class FakeEventReporter : EventReporter {
     private val _walletButtonTappedCalls = Turbine<String>()
     val walletButtonTappedCalls: ReceiveTurbine<String> = _walletButtonTappedCalls
 
+    private val _selectPaymentOptionCalls = Turbine<PaymentSelection>()
+    val selectPaymentOptionCalls: ReceiveTurbine<PaymentSelection> = _selectPaymentOptionCalls
+
     private val _pressConfirmButtonCalls = Turbine<PaymentSelection>()
     val pressConfirmButtonCalls: ReceiveTurbine<PaymentSelection> = _pressConfirmButtonCalls
 
@@ -144,6 +147,7 @@ internal class FakeEventReporter : EventReporter {
         _removePaymentMethodCalls.ensureAllEventsConsumed()
         _formCompletedCalls.ensureAllEventsConsumed()
         _walletButtonTappedCalls.ensureAllEventsConsumed()
+        _selectPaymentOptionCalls.ensureAllEventsConsumed()
         _pressConfirmButtonCalls.ensureAllEventsConsumed()
         _usBankAccountFormEventCalls.ensureAllEventsConsumed()
         _tapToAddButtonShownCalls.ensureAllEventsConsumed()
@@ -201,6 +205,7 @@ internal class FakeEventReporter : EventReporter {
     }
 
     override fun onSelectPaymentOption(paymentSelection: PaymentSelection) {
+        _selectPaymentOptionCalls.add(paymentSelection)
     }
 
     override fun onWalletButtonTapped(walletType: String) {

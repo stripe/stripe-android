@@ -256,7 +256,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
                 selectionHolder.setSelection(updatedSelection)
             },
             verticalPaymentSelectionHandler = ImmediateVerticalPaymentSelectionHandler(
-                updateSelection = { selection, _ -> selectionHolder.setSelection(selection) },
+                updateSelection = savedRowTapHandler::updateSelection,
                 completionAction = null,
             ),
             isCurrentScreen = isCurrentScreen<EmbeddedNavigator.Screen.VerticalPaymentOptions>(),
