@@ -636,6 +636,7 @@ internal class DefaultFlowController @Inject internal constructor(
         when (result) {
             is EmbeddedActivityResult.SelectionReturned -> {
                 viewModel.state = viewModel.state?.copyPaymentSheetState(customer = result.synced.customerState)
+                viewModel.autocompleteFilledAddress = result.autocompleteFilledAddress
                 viewModel.paymentSelection = result.selection?.also { it.hasAcknowledgedSepaMandate = true }
                 onPaymentSelection(canceled = false)
             }

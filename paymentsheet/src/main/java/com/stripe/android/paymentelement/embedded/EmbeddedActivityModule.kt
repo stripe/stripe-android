@@ -137,6 +137,11 @@ internal interface EmbeddedActivityModule {
         eventReporter: DefaultAddressLauncherEventReporter
     ): AddressLauncherEventReporter
 
+    @Binds
+    fun bindsAutocompleteAddressInteractorFactory(
+        factory: PaymentElementAutocompleteAddressInteractor.Factory
+    ): AutocompleteAddressInteractor.Factory
+
     @Suppress("TooManyFunctions")
     companion object {
         @Provides
@@ -228,7 +233,7 @@ internal interface EmbeddedActivityModule {
             @ViewModelScope coroutineScope: CoroutineScope,
             paymentMethodMetadata: PaymentMethodMetadata,
             eventReporter: AddressLauncherEventReporter,
-        ): AutocompleteAddressInteractor.Factory {
+        ): PaymentElementAutocompleteAddressInteractor.Factory {
             return PaymentElementAutocompleteAddressInteractor.Factory(
                 autocompleteConfig = AutocompleteAddressInteractor.Config(
                     autocompleteCountries = AUTOCOMPLETE_DEFAULT_COUNTRIES,

@@ -12,6 +12,7 @@ import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
 import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.CustomerStateHolder
+import com.stripe.android.paymentsheet.addresselement.PaymentElementAutocompleteAddressInteractor
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
@@ -34,6 +35,7 @@ internal class DefaultSheetActivityContinueCoordinator @Inject constructor(
     private val launchMode: EmbeddedLaunchMode,
     private val eventReporter: EventReporter,
     private val sheetBehavior: SheetBehavior,
+    private val autocompleteAddressInteractorFactory: PaymentElementAutocompleteAddressInteractor.Factory,
     private val embeddedNavigatorProvider: Provider<EmbeddedNavigator>,
     @ViewModelScope private val coroutineScope: CoroutineScope,
 ) : SheetActivityContinueCoordinator {
@@ -86,6 +88,7 @@ internal class DefaultSheetActivityContinueCoordinator @Inject constructor(
             ),
             checkoutSessionResponse = checkoutSessionResponse,
             launchMode = launchMode,
+            autocompleteFilledAddress = autocompleteAddressInteractorFactory.autocompleteFilledAddress,
         )
     }
 }

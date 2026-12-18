@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import com.stripe.android.core.utils.getParcelableResultExtra
 import com.stripe.android.link.LinkAccountUpdate
+import com.stripe.android.model.Address
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.state.CustomerState
@@ -21,6 +22,7 @@ internal sealed interface EmbeddedActivityResult : Parcelable {
         val synced: SheetSyncedState,
         val checkoutSessionResponse: CheckoutSessionResponse?,
         override val launchMode: EmbeddedLaunchMode,
+        val autocompleteFilledAddress: Address? = null,
     ) : EmbeddedActivityResult
 
     @Parcelize

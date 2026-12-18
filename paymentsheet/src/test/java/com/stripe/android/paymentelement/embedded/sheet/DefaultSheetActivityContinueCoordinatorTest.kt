@@ -18,6 +18,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
+import com.stripe.android.model.Address
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.testBodyFromFile
@@ -28,6 +29,11 @@ import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
+import com.stripe.android.paymentsheet.addresselement.FakeStripeAutocompleteRepository
+import com.stripe.android.paymentsheet.addresselement.PaymentElementAutocompleteAddressInteractor
+import com.stripe.android.paymentsheet.addresselement.PlaceDetailsResult
+import com.stripe.android.paymentsheet.addresselement.StripeProxyAddress
+import com.stripe.android.paymentsheet.addresselement.analytics.FakeAddressLauncherEventReporter
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -37,6 +43,7 @@ import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFacto
 import com.stripe.android.paymentsheet.repositories.CheckoutStripeRepositoryFactory
 import com.stripe.android.paymentsheet.verticalmode.FakeManageScreenInteractor
 import com.stripe.android.paymentsheet.verticalmode.FakePaymentMethodVerticalLayoutInteractor
+import com.stripe.android.uicore.elements.AutocompleteAddressInteractor
 import com.stripe.android.utils.FakeFraudDetectionDataRepository
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
@@ -249,6 +256,46 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
     }
 
     @Test
+    fun `continue returns the address filled by autocomplete`() = runScenario(
+        paymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+    ) {
+        autocompleteRepository.detailsResult = Result.success(
+            PlaceDetailsResult(
+                StripeProxyAddress(
+                    line1 = "123 Main St",
+                    line2 = null,
+                    city = "San Francisco",
+                    state = "CA",
+                    postalCode = "94107",
+                    country = "US",
+                )
+            )
+        )
+        autocompleteFactory.create().onPredictionSelected("place_1")
+        testScope.runCurrent()
+        val detailsCall = autocompleteRepository.fetchPlaceDetailsCalls.awaitItem()
+        assertThat(detailsCall.placeId).isEqualTo("place_1")
+        assertThat(addressEventReporter.autocompleteDetailsFetchStartedCalls.awaitItem()).isEqualTo(Unit)
+        val selectedCall = addressEventReporter.autocompleteSelectedCalls.awaitItem()
+        assertThat(selectedCall.placeId).isEqualTo("place_1")
+        assertThat(selectedCall.sessionToken).isEqualTo(detailsCall.sessionToken)
+
+        continueCoordinator.onContinue()
+
+        assertThat(selectionCalls.awaitItem()).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val result = stateHolder.resultTurbine.awaitItem() as EmbeddedActivityResult.SelectionReturned
+        assertThat(result.autocompleteFilledAddress).isEqualTo(
+            Address(
+                line1 = "123 Main St",
+                city = "San Francisco",
+                state = "CA",
+                postalCode = "94107",
+                country = "US",
+            )
+        )
+    }
+
+    @Test
     fun `analytics mode follows the sheet host`() {
         assertThat(SheetBehaviorModule.provideEventReporterMode(SheetBehaviorTestFactory.flowController()))
             .isEqualTo(EventReporter.Mode.Custom)
@@ -266,6 +313,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         }
     }
 
+    @Suppress("LongMethod")
     private fun runScenario(
         paymentMethodMetadata: PaymentMethodMetadata,
         selection: PaymentSelection? = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
@@ -294,6 +342,15 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         )
         assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
         val continueEventReporter = FakeContinueEventReporter(eventReporter)
+        val autocompleteRepository = FakeStripeAutocompleteRepository()
+        val addressEventReporter = FakeAddressLauncherEventReporter()
+        val autocompleteFactory = PaymentElementAutocompleteAddressInteractor.Factory(
+            autocompleteConfig = AutocompleteAddressInteractor.Config(setOf("US")),
+            stripeAutocompleteRepository = autocompleteRepository,
+            coroutineScope = backgroundScope,
+            shouldUseAutocompleteProxyEndpointsProvider = { true },
+            eventReporter = addressEventReporter,
+        )
         val continueCoordinator = DefaultSheetActivityContinueCoordinator(
             taxRegionUpdater = taxRegionUpdater,
             paymentMethodMetadata = paymentMethodMetadata,
@@ -304,6 +361,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             launchMode = launchMode,
             eventReporter = continueEventReporter,
             sheetBehavior = sheetBehavior,
+            autocompleteAddressInteractorFactory = autocompleteFactory,
             embeddedNavigatorProvider = Provider { navigator },
             coroutineScope = this,
         )
@@ -317,6 +375,9 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             navigator = navigator,
             eventReporter = eventReporter,
             selectionCalls = continueEventReporter.selectionCalls,
+            autocompleteRepository = autocompleteRepository,
+            addressEventReporter = addressEventReporter,
+            autocompleteFactory = autocompleteFactory,
         ).block()
 
         backgroundScope.cancel()
@@ -326,6 +387,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         continueEventReporter.selectionCalls.ensureAllEventsConsumed()
         stateHolder.validate()
         customerStateHolder.validate()
+        autocompleteRepository.ensureAllEventsConsumed()
+        addressEventReporter.validate()
     }
 
     private fun checkoutSessionTaxRegionUpdater(): CheckoutSessionTaxRegionUpdater {
@@ -360,6 +423,9 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
         val navigator: EmbeddedNavigator,
         val eventReporter: FakeEventReporter,
         val selectionCalls: Turbine<PaymentSelection>,
+        val autocompleteRepository: FakeStripeAutocompleteRepository,
+        val addressEventReporter: FakeAddressLauncherEventReporter,
+        val autocompleteFactory: PaymentElementAutocompleteAddressInteractor.Factory,
     ) {
         fun completeResult(
             selection: PaymentSelection? = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,

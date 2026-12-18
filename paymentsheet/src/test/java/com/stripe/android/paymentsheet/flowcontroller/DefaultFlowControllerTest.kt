@@ -43,6 +43,7 @@ import com.stripe.android.link.ui.inline.LinkSignupMode
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
+import com.stripe.android.model.Address
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.CardParams
 import com.stripe.android.model.ClientAttributionMetadata
@@ -96,6 +97,7 @@ import com.stripe.android.paymentsheet.addresselement.AddressDetails
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.analytics.PaymentSheetConfirmationError
+import com.stripe.android.paymentsheet.analytics.reportBillingAddressCompleted
 import com.stripe.android.paymentsheet.featuredinstitutions.FakeFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.model.DefaultPaymentOptionFactory
 import com.stripe.android.paymentsheet.model.ErrorPaymentOptionResource
@@ -722,6 +724,53 @@ internal class DefaultFlowControllerTest {
         verify(paymentOptionResultCallback).onPaymentOptionResult(
             argWhere { !it.didCancel && it.paymentOption == null }
         )
+    }
+
+    @Test
+    fun `sheet autocomplete address is retained for billing analytics on confirm`() = runSheetActivityScenario {
+        val autocompleteAddress = Address(line1 = "123 Main St", postalCode = "94107", country = "US")
+        val selection = NEW_CARD_PAYMENT_SELECTION.copy(
+            paymentMethodCreateParams = PaymentMethodCreateParamsFixtures.DEFAULT_CARD.copy(
+                billingDetails = PaymentMethod.BillingDetails(
+                    address = autocompleteAddress.copy(postalCode = "94108"),
+                ),
+            ),
+        )
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = selection,
+                synced = SheetSyncedState(null, LinkAccountUpdate.Value(null), Bundle()),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+                autocompleteFilledAddress = autocompleteAddress,
+            )
+        )
+        assertThat(viewModel.autocompleteFilledAddress).isEqualTo(autocompleteAddress)
+
+        flowController.confirm()
+        viewModel.handle.reportBillingAddressCompleted(selection, eventReporter)
+
+        verify(eventReporter).onBillingAddressCompleted(
+            addressCountryCode = "US",
+            autocompleteResultSelected = true,
+            editDistance = 1,
+        )
+    }
+
+    @Test
+    fun `sheet selection without autocomplete clears previous attribution`() = runSheetActivityScenario {
+        viewModel.autocompleteFilledAddress = Address(line1 = "123 Main St", country = "US")
+
+        callback.onActivityResult(
+            EmbeddedActivityResult.SelectionReturned(
+                selection = NEW_CARD_PAYMENT_SELECTION,
+                synced = SheetSyncedState(null, LinkAccountUpdate.Value(null), Bundle()),
+                checkoutSessionResponse = null,
+                launchMode = EmbeddedLaunchMode.PaymentOptions,
+            )
+        )
+
+        assertThat(viewModel.autocompleteFilledAddress).isNull()
     }
 
     private fun runSheetActivityScenario(block: suspend SheetActivityScenario.() -> Unit) = runTest {
