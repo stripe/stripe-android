@@ -29,6 +29,7 @@ import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStateHolder
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
 import com.stripe.android.paymentelement.embedded.sheet.FakeSheetSubmitter
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
 import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
@@ -273,6 +274,7 @@ internal class FormActivityScreenShotTest {
             sheetActivityStateHolder = stateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
             autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory(),
         ).create(
             paymentMethodCode = "card",

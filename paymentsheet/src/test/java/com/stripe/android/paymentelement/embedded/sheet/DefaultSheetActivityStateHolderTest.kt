@@ -941,6 +941,8 @@ internal class DefaultSheetActivityStateHolderTest {
             coroutineScope = viewModelScope,
             initialBackStack = initialBackStack,
             eventReporter = FakeEventReporter(),
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), FakeEventReporter()),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         lateinit var screenFactory: SavedPaymentMethodConfirmScreenFactory
         val stateHolder = DefaultSheetActivityStateHolder(

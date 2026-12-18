@@ -157,6 +157,8 @@ internal class EmbeddedSheetViewModelTest {
             coroutineScope = navigatorScope,
             initialScreen = EmbeddedNavigator.Screen.ManageAll(interactor),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         eventReporter.showManageSavedPaymentMethods.awaitItem()
         val stateHolder = FakeSheetActivityStateHolder().apply {

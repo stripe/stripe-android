@@ -38,6 +38,7 @@ import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStat
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedFormScreenFactory
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedInitialScreenFactory
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityConfirmationHelper
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityContinueCoordinator
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityRegistrar
@@ -153,6 +154,8 @@ internal interface EmbeddedActivityModule {
         @Singleton
         fun provideEmbeddedNavigator(
             initialScreenFactory: EmbeddedInitialScreenFactory,
+            sheetAnalytics: EmbeddedSheetAnalytics,
+            launchMode: EmbeddedLaunchMode,
             @ViewModelScope viewModelScope: CoroutineScope,
             eventReporter: EventReporter,
         ): EmbeddedNavigator {
@@ -160,6 +163,8 @@ internal interface EmbeddedActivityModule {
                 coroutineScope = viewModelScope,
                 eventReporter = eventReporter,
                 initialBackStack = initialScreenFactory.create(),
+                sheetAnalytics = sheetAnalytics,
+                launchMode = launchMode,
             )
         }
 

@@ -144,7 +144,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         assertThat(navigator.canGoBack).isFalse()
         assertThat(customerStateHolder.paymentMethods.value).containsExactly(selection.paymentMethod)
         assertThat(selectionHolder.selection.value).isEqualTo(selection)
-        eventReporter.showNewPaymentOptionsCalls.awaitItem()
+        eventReporter.showNewPaymentOptionsCalls.expectNoEvents()
     }
 
     @Test
@@ -492,7 +492,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
     ) {
         val screen = factory.createInitialScreen().single() as EmbeddedNavigator.Screen.HorizontalSavedPaymentOptions
         screen.interactor.handleViewAction(SelectSavedPaymentMethodsInteractor.ViewAction.AddCardPressed)
-        assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
+        eventReporter.showNewPaymentOptionsCalls.expectNoEvents()
 
         testScope.testScheduler.advanceUntilIdle()
         val addScreen = navigator.screen.value as EmbeddedNavigator.Screen.HorizontalPaymentOptions
@@ -529,7 +529,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         assertThat(eventReporter.initiallyDisplayedPaymentMethodsCalls.awaitItem().walletsState).isNull()
 
         navigator.performAction(EmbeddedNavigator.Action.ReplaceCurrentScreen(screens.last()))
-        assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
+        eventReporter.showNewPaymentOptionsCalls.expectNoEvents()
         testScope.runCurrent()
 
         assertThat(navigator.screen.value).isSameInstanceAs(screens.last())
@@ -582,7 +582,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         assertThat(screens[1]).isInstanceOf<EmbeddedNavigator.Screen.HorizontalPaymentOptions>()
 
         navigator.performAction(EmbeddedNavigator.Action.ReplaceCurrentScreen(screens.last()))
-        assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
+        eventReporter.showNewPaymentOptionsCalls.expectNoEvents()
         testScope.runCurrent()
 
         assertThat(navigator.screen.value).isSameInstanceAs(screens.last())
@@ -613,7 +613,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         assertThat(screens[1]).isInstanceOf<EmbeddedNavigator.Screen.HorizontalPaymentOptions>()
 
         navigator.performAction(EmbeddedNavigator.Action.ReplaceCurrentScreen(screens.last()))
-        assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
+        eventReporter.showNewPaymentOptionsCalls.expectNoEvents()
         testScope.runCurrent()
 
         assertThat(navigator.screen.value).isSameInstanceAs(screens.last())
@@ -842,6 +842,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
                     sheetActivityStateHolder = sheetActivityStateHolder,
                     tapToAddHelper = FakeTapToAddHelper.noOp(),
                     eventReporter = FakeEventReporter(),
+                    sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), FakeEventReporter()),
                     autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
                 ),
                 sheetActivityStateHolder = sheetActivityStateHolder,
@@ -864,6 +865,8 @@ internal class InitialPaymentOptionsScreenFactoryTest {
         val navigator = EmbeddedNavigator(
             coroutineScope = testScope,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialScreen = initialScreen,
         )
         assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
@@ -876,6 +879,7 @@ internal class InitialPaymentOptionsScreenFactoryTest {
             sheetActivityStateHolder = sheetActivityStateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             walletsInteractor = walletsInteractor,

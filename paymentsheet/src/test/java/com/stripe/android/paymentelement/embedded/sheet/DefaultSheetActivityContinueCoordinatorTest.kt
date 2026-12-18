@@ -270,7 +270,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             val manageInteractor = FakeManageScreenInteractor()
             val manageScreen = EmbeddedNavigator.Screen.ManageAll(manageInteractor)
             navigator.performAction(EmbeddedNavigator.Action.GoToScreen(manageScreen))
-            assertThat(eventReporter.showManageSavedPaymentMethods.awaitItem()).isEqualTo(Unit)
+            eventReporter.showManageSavedPaymentMethods.expectNoEvents()
             assertThat(navigator.screen.value).isInstanceOf(EmbeddedNavigator.Screen.VerticalPaymentOptions::class.java)
 
             continueCoordinator.onContinue()
@@ -284,6 +284,7 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
             testScope.advanceTimeBy(250)
             testScope.runCurrent()
             assertThat(navigator.screen.value).isSameInstanceAs(manageScreen)
+            assertThat(eventReporter.showManageSavedPaymentMethods.awaitItem()).isEqualTo(Unit)
             navigator.performAction(EmbeddedNavigator.Action.Back)
             assertThat(manageInteractor.closeCalls.awaitItem()).isEqualTo(Unit)
             manageInteractor.validate()
@@ -416,6 +417,8 @@ internal class DefaultSheetActivityContinueCoordinatorTest {
                 onProcessingCompleted = {},
             ),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
         val autocompleteRepository = FakeStripeAutocompleteRepository()

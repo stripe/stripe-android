@@ -34,6 +34,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val tapToAddHelper: TapToAddHelper,
     private val eventReporter: EventReporter,
+    private val sheetAnalytics: EmbeddedSheetAnalytics,
     private val walletsInteractor: PaymentOptionsWalletsInteractor,
     private val customerStateHolder: CustomerStateHolder,
     private val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory,
@@ -82,7 +83,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
             createFormArguments = formHelper::createFormArguments,
             formElementsForCode = formHelper::formElementsForCode,
             clearErrorMessages = { sheetActivityStateHolder.updateError(null) },
-            reportFieldInteraction = eventReporter::onPaymentMethodFormInteraction,
+            reportFieldInteraction = sheetAnalytics::reportFieldInteraction,
             onFormFieldValuesChanged = formHelper::onFormFieldValuesChanged,
             reportPaymentMethodTypeSelected = eventReporter::onSelectPaymentMethod,
             createUSBankAccountFormArguments = { code ->

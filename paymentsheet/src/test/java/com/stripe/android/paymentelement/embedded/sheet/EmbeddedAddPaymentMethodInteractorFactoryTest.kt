@@ -100,12 +100,13 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
     }
 
     @Test
-    fun `OnPaymentMethodSelected updates the selected code`() = runScenario {
+    fun `OnPaymentMethodSelected updates the selected code without reporting form shown`() = runScenario {
         interactor.handleViewAction(
             AddPaymentMethodInteractor.ViewAction.OnPaymentMethodSelected("cashapp")
         )
 
         assertThat(interactor.state.value.selectedPaymentMethodCode).isEqualTo("cashapp")
+        analyticsReporter.events.expectNoEvents()
     }
 
     @Test
@@ -214,6 +215,28 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
         }
     }
 
+    @Test
+    fun `field edits deduplicate across forms and reset on saved options`() = runScenario {
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.ReportFieldInteraction("card"))
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.ReportFieldInteraction("card"))
+        assertThat(analyticsReporter.events.awaitItem()).isEqualTo("form_interacted:card")
+
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.OnPaymentMethodSelected("cashapp"))
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.ReportFieldInteraction("cashapp"))
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.ReportFieldInteraction("cashapp"))
+        assertThat(analyticsReporter.events.awaitItem()).isEqualTo("form_interacted:cashapp")
+
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.OnPaymentMethodSelected("card"))
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.ReportFieldInteraction("card"))
+        assertThat(analyticsReporter.events.awaitItem()).isEqualTo("form_interacted:card")
+
+        sheetAnalytics.reportPaymentOptions(isSaved = true)
+        assertThat(analyticsReporter.events.awaitItem()).isEqualTo("presented_sheet:saved")
+        interactor.handleViewAction(AddPaymentMethodInteractor.ViewAction.ReportFieldInteraction("card"))
+        assertThat(analyticsReporter.events.awaitItem()).isEqualTo("form_interacted:card")
+    }
+
+    @Suppress("LongMethod")
     private fun runScenario(
         paymentMethodMetadata: PaymentMethodMetadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
@@ -249,6 +272,8 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
             updateState { it.copy(primaryButtonIcon = primaryButtonIcon) }
         }
         val eventReporter = FakeEventReporter()
+        val analyticsReporter = FakeEmbeddedSheetAnalyticsEventReporter()
+        val sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), analyticsReporter)
         val walletsInteractor = PaymentOptionsWalletsInteractor(
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
@@ -267,6 +292,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
             sheetActivityStateHolder = sheetActivityStateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
+            sheetAnalytics = sheetAnalytics,
             walletsInteractor = walletsInteractor,
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
@@ -275,6 +301,8 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
 
         Scenario(
             interactor = interactor,
+            sheetAnalytics = sheetAnalytics,
+            analyticsReporter = analyticsReporter,
             eventReporter = eventReporter,
             selectionHolder = selectionHolder,
             sheetActivityStateHolder = sheetActivityStateHolder,
@@ -282,6 +310,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         ).apply { block() }
 
+        analyticsReporter.events.ensureAllEventsConsumed()
         eventReporter.validate()
         sheetActivityStateHolder.validate()
         interactor.close()
@@ -291,6 +320,8 @@ internal class EmbeddedAddPaymentMethodInteractorFactoryTest {
     private data class Scenario(
         val interactor: AddPaymentMethodInteractor,
         val eventReporter: FakeEventReporter,
+        val sheetAnalytics: EmbeddedSheetAnalytics,
+        val analyticsReporter: FakeEmbeddedSheetAnalyticsEventReporter,
         val selectionHolder: DefaultEmbeddedSelectionHolder,
         val sheetActivityStateHolder: FakeSheetActivityStateHolder,
         val paymentMethodMetadata: PaymentMethodMetadata,

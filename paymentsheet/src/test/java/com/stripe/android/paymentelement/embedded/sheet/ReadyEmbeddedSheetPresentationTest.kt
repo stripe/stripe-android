@@ -282,6 +282,8 @@ internal class ReadyEmbeddedSheetPresentationTest {
             coroutineScope = backgroundScope,
             initialScreen = EmbeddedNavigator.Screen.ManageAll(interactor),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         assertThat(eventReporter.showManageSavedPaymentMethods.awaitItem()).isEqualTo(Unit)
         val submitter = FakeSheetSubmitter()

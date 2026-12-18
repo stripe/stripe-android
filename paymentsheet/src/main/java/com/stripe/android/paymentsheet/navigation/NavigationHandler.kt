@@ -82,10 +82,11 @@ internal class NavigationHandler<T : Any>(
         }
     }
 
-    fun transitionToWithDelay(target: T) {
+    fun transitionToWithDelay(target: T, onTransition: () -> Unit = {}) {
         val scheduled = navigateWithDelay {
             transitionToInternal(target)
             pendingTransitionScreen = null
+            onTransition()
         }
         if (scheduled) {
             pendingTransitionScreen = target

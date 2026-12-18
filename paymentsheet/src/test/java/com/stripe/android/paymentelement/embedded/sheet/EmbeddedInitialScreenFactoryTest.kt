@@ -183,6 +183,7 @@ internal class EmbeddedInitialScreenFactoryTest {
                 sheetActivityStateHolder = sheetActivityStateHolder,
                 tapToAddHelper = FakeTapToAddHelper.noOp(),
                 eventReporter = eventReporter,
+                sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
                 autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             ),
             sheetActivityStateHolder = sheetActivityStateHolder,
@@ -207,6 +208,7 @@ internal class EmbeddedInitialScreenFactoryTest {
             sheetActivityStateHolder = sheetActivityStateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             walletsInteractor = walletsInteractor,
@@ -233,6 +235,8 @@ internal class EmbeddedInitialScreenFactoryTest {
             coroutineScope = viewModelScope,
             initialScreen = EmbeddedNavigator.Screen.ManageAll(FakeManageScreenInteractor()),
             eventReporter = navigatorEventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), navigatorEventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         navigatorEventReporter.showManageSavedPaymentMethods.awaitItem()
         val initialPaymentOptionsScreenFactory = InitialPaymentOptionsScreenFactory(

@@ -264,6 +264,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityStateHolder = stateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
             autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory(),
         ).create(
             paymentMethodCode = "card",
@@ -364,6 +365,8 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             coroutineScope = TestScope(UnconfinedTestDispatcher()),
             initialBackStack = listOfNotNull(previousScreen, screen),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
 
         paparazziRule.snapshot {
