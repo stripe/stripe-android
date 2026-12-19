@@ -1,5 +1,6 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -62,24 +63,34 @@ import javax.inject.Inject
 
 internal class EmbeddedNavigator private constructor(
     private val eventReporter: EventReporter,
+    private val sheetAnalytics: EmbeddedSheetAnalytics,
+    private val launchMode: EmbeddedLaunchMode,
     private val navigationHandler: NavigationHandler<Screen>
 ) {
     constructor(
         coroutineScope: CoroutineScope,
         initialScreen: Screen,
         eventReporter: EventReporter,
+        sheetAnalytics: EmbeddedSheetAnalytics,
+        launchMode: EmbeddedLaunchMode,
     ) : this(
         coroutineScope = coroutineScope,
         initialBackStack = listOf(initialScreen),
         eventReporter = eventReporter,
+        sheetAnalytics = sheetAnalytics,
+        launchMode = launchMode,
     )
 
     constructor(
         coroutineScope: CoroutineScope,
         initialBackStack: List<Screen>,
         eventReporter: EventReporter,
+        sheetAnalytics: EmbeddedSheetAnalytics,
+        launchMode: EmbeddedLaunchMode,
     ) : this(
         eventReporter = eventReporter,
+        sheetAnalytics = sheetAnalytics,
+        launchMode = launchMode,
         navigationHandler = NavigationHandler(
             coroutineScope = coroutineScope,
             initialBackStack = initialBackStack,
@@ -100,7 +111,7 @@ internal class EmbeddedNavigator private constructor(
     val result: SharedFlow<Boolean?> = _result.asSharedFlow()
 
     init {
-        onScreenShown(screen.value)
+        onScreenShown(screen.value, isInitial = true)
     }
 
     fun performAction(action: Action) {
@@ -108,7 +119,15 @@ internal class EmbeddedNavigator private constructor(
             is Action.Back -> {
                 onScreenHidden(screen.value)
                 if (navigationHandler.canGoBack) {
+                    val previousScreen = screen.value
                     navigationHandler.pop()
+                    if (screen.value !== previousScreen) {
+                        when (val currentScreen = screen.value) {
+                            is Screen.HorizontalSavedPaymentOptions,
+                            is Screen.HorizontalPaymentOptions -> onScreenShown(currentScreen, isInitial = false)
+                            else -> Unit
+                        }
+                    }
                 } else {
                     _result.tryEmit(null)
                 }
@@ -118,28 +137,51 @@ internal class EmbeddedNavigator private constructor(
                 _result.tryEmit(action.shouldInvokeRowSelectionCallback)
             }
             is Action.GoToScreen -> {
-                navigationHandler.transitionToWithDelay(action.screen)
-                onScreenShown(action.screen)
+                navigationHandler.transitionToWithDelay(action.screen) {
+                    if (_result.replayCache.isEmpty()) {
+                        onScreenShown(action.screen, isInitial = false)
+                    }
+                }
             }
             is Action.ReplaceCurrentScreen -> {
                 val replacedScreen = screen.value
                 if (navigationHandler.replaceCurrentScreen(action.screen)) {
                     onScreenHidden(replacedScreen)
-                    onScreenShown(action.screen)
+                    onScreenShown(action.screen, isInitial = false)
                 }
             }
         }
     }
 
-    private fun onScreenShown(screen: Screen) {
+    fun resetTo(screens: List<Screen>) {
+        require(screens.isNotEmpty())
+        if (isTransitioning) {
+            screens.forEach { (it as? Closeable)?.close() }
+            return
+        }
+        val previousScreen = screen.value
+        navigationHandler.resetTo(screens)
+        onScreenHidden(previousScreen)
+        onScreenShown(screen.value, isInitial = false)
+    }
+
+    private fun onScreenShown(screen: Screen, isInitial: Boolean) {
         when (screen) {
             is Screen.ManageAll -> eventReporter.onShowManageSavedPaymentMethods()
             is Screen.ManageUpdate -> eventReporter.onShowEditablePaymentOption()
-            is Screen.Form -> Unit
+            is Screen.Form -> {
+                if (isInitial && launchMode == EmbeddedLaunchMode.PaymentOptions && !sheetAnalytics.hasPresentedSheet) {
+                    sheetAnalytics.reportFormShown(screen.paymentMethodCode)
+                    sheetAnalytics.reportPaymentOptions(isSaved = false)
+                }
+            }
             is Screen.SavedPaymentMethodConfirm -> Unit
-            is Screen.VerticalPaymentOptions -> eventReporter.onShowNewPaymentOptions()
-            is Screen.HorizontalPaymentOptions -> eventReporter.onShowNewPaymentOptions()
-            is Screen.HorizontalSavedPaymentOptions -> eventReporter.onShowExistingPaymentOptions()
+            is Screen.VerticalPaymentOptions -> sheetAnalytics.reportPaymentOptions(isSaved = false)
+            is Screen.HorizontalPaymentOptions -> {
+                sheetAnalytics.reportFormShown(screen.paymentMethodCode)
+                sheetAnalytics.reportPaymentOptions(isSaved = false)
+            }
+            is Screen.HorizontalSavedPaymentOptions -> sheetAnalytics.reportPaymentOptions(isSaved = true)
         }
     }
 
@@ -156,6 +198,9 @@ internal class EmbeddedNavigator private constructor(
     }
 
     sealed class Screen {
+        val isFormScreen: Boolean
+            get() = this is Form || this is HorizontalPaymentOptions
+
         @Composable
         abstract fun Content(showsWalletsHeader: Boolean)
 
@@ -222,12 +267,15 @@ internal class EmbeddedNavigator private constructor(
         class Form(
             val formInteractor: VerticalModeFormInteractor,
             private val sheetActivityStateHolder: SheetActivityStateHolder,
-            private val confirmationHelper: SheetActivityConfirmationHelper,
+            private val sheetSubmitter: SheetSubmitter,
             private val embeddedSelectionHolder: EmbeddedSelectionHolder,
             private val customerStateHolder: CustomerStateHolder,
             private val linkAccountHolder: LinkAccountHolder,
             private val launchMode: EmbeddedLaunchMode.Form,
         ) : Screen(), Closeable {
+            val paymentMethodCode: String
+                get() = launchMode.selectedPaymentMethodCode
+
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> = stateFlowOf(
                 PaymentSheetTopBarStateFactory.create(
                     editable = PaymentSheetTopBarState.Editable.Never,
@@ -251,7 +299,7 @@ internal class EmbeddedNavigator private constructor(
                     interactor = formInteractor,
                     showsWalletsHeader = showsWalletsHeader,
                     onClick = {
-                        confirmationHelper.confirm()
+                        sheetSubmitter.onPrimaryButtonClick()
                     },
                     onProcessingCompleted = {
                         sheetActivityStateHolder.setResult(
@@ -275,7 +323,7 @@ internal class EmbeddedNavigator private constructor(
             class Factory @Inject constructor(
                 private val interactorFactory: EmbeddedFormInteractorFactory,
                 private val sheetActivityStateHolder: SheetActivityStateHolder,
-                private val confirmationHelper: SheetActivityConfirmationHelper,
+                private val sheetSubmitter: SheetSubmitter,
                 private val embeddedSelectionHolder: EmbeddedSelectionHolder,
                 private val customerStateHolder: CustomerStateHolder,
                 private val linkAccountHolder: LinkAccountHolder,
@@ -290,7 +338,7 @@ internal class EmbeddedNavigator private constructor(
                             hasSavedPaymentMethods = hasSavedPaymentMethods,
                         ),
                         sheetActivityStateHolder = sheetActivityStateHolder,
-                        confirmationHelper = confirmationHelper,
+                        sheetSubmitter = sheetSubmitter,
                         embeddedSelectionHolder = embeddedSelectionHolder,
                         customerStateHolder = customerStateHolder,
                         linkAccountHolder = linkAccountHolder,
@@ -303,7 +351,7 @@ internal class EmbeddedNavigator private constructor(
         class SavedPaymentMethodConfirm(
             private val interactor: SavedPaymentMethodConfirmInteractor,
             private val sheetActivityStateHolder: SheetActivityStateHolder,
-            private val confirmationHelper: SheetActivityConfirmationHelper,
+            private val sheetSubmitter: SheetSubmitter,
             private val embeddedSelectionHolder: EmbeddedSelectionHolder,
             private val customerStateHolder: CustomerStateHolder,
             private val linkAccountHolder: LinkAccountHolder,
@@ -332,6 +380,7 @@ internal class EmbeddedNavigator private constructor(
                     FormActivityError(state)
                     Spacer(Modifier.height(40.dp))
                     FormActivityPrimaryButton(
+                        isFormScreen = isFormScreen,
                         state = state,
                         onProcessingCompleted = {
                             sheetActivityStateHolder.setResult(
@@ -343,7 +392,7 @@ internal class EmbeddedNavigator private constructor(
                                 )
                             )
                         },
-                        onClick = confirmationHelper::confirm,
+                        onClick = sheetSubmitter::onPrimaryButtonClick,
                         onDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
                     )
                     PaymentSheetContentPadding()
@@ -354,10 +403,12 @@ internal class EmbeddedNavigator private constructor(
         }
 
         class VerticalPaymentOptions(
-            private val interactor: PaymentMethodVerticalLayoutInteractor,
+            @get:VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+            val interactor: PaymentMethodVerticalLayoutInteractor,
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
+            private val onProcessingCompleted: () -> Unit,
         ) : Screen(), Closeable {
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> = stateFlowOf(
                 PaymentSheetTopBarStateFactory.create(
@@ -385,9 +436,11 @@ internal class EmbeddedNavigator private constructor(
                 FormActivityError(state)
                 Spacer(Modifier.height(40.dp))
                 FormActivityPrimaryButton(
+                    isFormScreen = isFormScreen,
                     state = state,
                     onClick = onContinueClick,
                     onDisabledClick = onPrimaryButtonDisabledClick,
+                    onProcessingCompleted = onProcessingCompleted,
                 )
                 PaymentSheetContentPadding()
             }
@@ -398,11 +451,16 @@ internal class EmbeddedNavigator private constructor(
         }
 
         class HorizontalPaymentOptions(
-            private val interactor: AddPaymentMethodInteractor,
+            @get:VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+            val interactor: AddPaymentMethodInteractor,
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
+            private val onProcessingCompleted: () -> Unit,
         ) : Screen(), Closeable {
+            val paymentMethodCode: String
+                get() = interactor.state.value.selectedPaymentMethodCode
+
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> = stateFlowOf(
                 PaymentSheetTopBarStateFactory.create(
                     editable = PaymentSheetTopBarState.Editable.Never,
@@ -429,9 +487,11 @@ internal class EmbeddedNavigator private constructor(
                 FormActivityError(state)
                 Spacer(Modifier.height(40.dp))
                 FormActivityPrimaryButton(
+                    isFormScreen = isFormScreen,
                     state = state,
                     onClick = onContinueClick,
                     onDisabledClick = onPrimaryButtonDisabledClick,
+                    onProcessingCompleted = onProcessingCompleted,
                 )
                 PaymentSheetContentPadding()
             }
@@ -442,12 +502,14 @@ internal class EmbeddedNavigator private constructor(
         }
 
         class HorizontalSavedPaymentOptions(
-            private val interactor: SelectSavedPaymentMethodsInteractor,
+            @get:VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+            val interactor: SelectSavedPaymentMethodsInteractor,
             private val sheetActivityState: StateFlow<SheetActivityStateHolder.State>,
             private val mandateText: StateFlow<MandateText?>,
             private val isContinueButtonVisible: StateFlow<Boolean>,
             private val onContinueClick: () -> Unit,
             private val onPrimaryButtonDisabledClick: () -> Unit,
+            private val onProcessingCompleted: () -> Unit,
         ) : Screen(), Closeable {
             override fun topBarState(): StateFlow<PaymentSheetTopBarState?> {
                 return interactor.state.mapAsStateFlow { state ->
@@ -490,9 +552,11 @@ internal class EmbeddedNavigator private constructor(
                 if (showContinueButton) {
                     Spacer(Modifier.height(40.dp))
                     FormActivityPrimaryButton(
+                        isFormScreen = isFormScreen,
                         state = state,
                         onClick = onContinueClick,
                         onDisabledClick = onPrimaryButtonDisabledClick,
+                        onProcessingCompleted = onProcessingCompleted,
                     )
                 }
                 if (mandate?.showAbovePrimaryButton == false) {
@@ -518,7 +582,7 @@ internal class EmbeddedNavigator private constructor(
     }
 }
 
-private fun successfulConfirmationResult(
+internal fun successfulConfirmationResult(
     embeddedSelectionHolder: EmbeddedSelectionHolder,
     customerStateHolder: CustomerStateHolder,
     linkAccountHolder: LinkAccountHolder,

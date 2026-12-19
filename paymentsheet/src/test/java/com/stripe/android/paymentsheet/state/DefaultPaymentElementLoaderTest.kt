@@ -8,11 +8,9 @@ import com.stripe.android.GooglePayConfig
 import com.stripe.android.LinkDisallowFundingSourceCreationPreview
 import com.stripe.android.SharedPaymentTokenSessionPreview
 import com.stripe.android.checkouttesting.DEFAULT_CHECKOUT_SESSION_ID
-import com.stripe.android.common.analytics.experiment.DefaultPaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.common.analytics.experiment.FakePreselectLinkExperiment
 import com.stripe.android.common.analytics.experiment.LogFcLiteExperiment
 import com.stripe.android.common.analytics.experiment.LogLinkHoldbackExperiment
-import com.stripe.android.common.analytics.experiment.PaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.common.analytics.experiment.PreselectLinkExperiment
 import com.stripe.android.common.configuration.ConfigurationDefaults
 import com.stripe.android.common.model.PaymentMethodRemovePermission
@@ -21,6 +19,7 @@ import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.model.CountryCode
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.FeatureFlags.serverPaymentMethodAvailabilityEnabled
@@ -55,7 +54,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.Address
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
-import com.stripe.android.model.ElementsSession.ExperimentAssignment
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.LinkDisabledReason
 import com.stripe.android.model.LinkMode
@@ -82,18 +80,16 @@ import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.PaymentSheetFixtures.MERCHANT_DISPLAY_NAME
 import com.stripe.android.paymentsheet.addresselement.AddressDetails
-import com.stripe.android.paymentsheet.analytics.EventReporter
-import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.analytics.FakeLoadingEventReporter
 import com.stripe.android.paymentsheet.analytics.FakeLogFcLiteExperiment
 import com.stripe.android.paymentsheet.analytics.FakeLogLinkHoldbackExperiment
-import com.stripe.android.paymentsheet.analytics.FakePaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.paymentsheet.featuredinstitutions.FakeFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.featuredinstitutions.NoOpFeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.injection.FakeApiConfigurationResolver
 import com.stripe.android.paymentsheet.model.CheckoutSessionClientSecret
 import com.stripe.android.paymentsheet.model.MobileSession
+import com.stripe.android.paymentsheet.model.MobileSessionFixtures
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.SavedSelection
 import com.stripe.android.paymentsheet.model.toSavedSelection
@@ -102,7 +98,6 @@ import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFacto
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseJsonParser
 import com.stripe.android.paymentsheet.repositories.CustomerRepository
 import com.stripe.android.paymentsheet.repositories.ElementsSessionRepository
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.PaymentSheetLoadingException.PaymentIntentInTerminalState
 import com.stripe.android.paymentsheet.stripebalance.FakeLoadStripeBalanceFinancialAccounts
 import com.stripe.android.paymentsheet.stripebalance.LoadStripeBalanceFinancialAccounts
@@ -121,7 +116,6 @@ import com.stripe.android.utils.FakeElementsSessionRepository
 import com.stripe.android.utils.FakeElementsSessionRepository.Companion.DEFAULT_ELEMENTS_SESSION_CONFIG_ID
 import com.stripe.android.utils.FakeLinkStore
 import com.stripe.android.utils.FakePaymentMethodFilter
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.attestation.IntegrityRequestManager
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestDispatcher
@@ -139,6 +133,44 @@ internal class DefaultPaymentElementLoaderTest {
     @AfterTest
     fun tearDown() {
         PaymentElementCallbackReferences.clear()
+        LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = false
+    }
+
+    @Test
+    fun `load sends legacy analytics to r when flag is enabled`() = runScenario(expectSuccessfulLoad = true) {
+        loadWithAnalyticsToRFlag(flagValue = true)
+
+        assertThat(LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe).isTrue()
+    }
+
+    @Test
+    fun `load sends legacy analytics to q when flag is disabled`() = runScenario(expectSuccessfulLoad = true) {
+        LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = true
+
+        loadWithAnalyticsToRFlag(flagValue = false)
+
+        assertThat(LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe).isFalse()
+    }
+
+    private suspend fun Scenario.loadWithAnalyticsToRFlag(flagValue: Boolean) {
+        val stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD
+        val loader = createPaymentElementLoader(
+            stripeIntent = stripeIntent,
+            elementsSessionRepository = FakeElementsSessionRepository(
+                stripeIntent = stripeIntent,
+                error = null,
+                linkSettings = null,
+                flags = mapOf(ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to flagValue),
+            ),
+        )
+
+        loader.load(
+            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
+                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
+            ),
+            paymentSheetConfiguration = PaymentSheetFixtures.CONFIG_MINIMUM,
+            metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+        ).getOrThrow()
     }
 
     @Test
@@ -2021,12 +2053,74 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
+    fun `load logs the server's log messages in order`() = runScenario(expectSuccessfulLoad = true) {
+        loadWithServerLogMessages(listOf("First message", "Second message")).getOrThrow()
+
+        assertThat(userFacingLogger.getLoggedMessages())
+            .containsAtLeast("First message", "Second message")
+            .inOrder()
+    }
+
+    @Test
+    fun `load warns about unactivated payment method types when the SDK decides what to offer`() =
+        runScenario(expectSuccessfulLoad = true) {
+            createPaymentElementLoader(
+                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK.copy(
+                    unactivatedPaymentMethods = listOf("klarna"),
+                ),
+            ).load(
+                initializationMode = DEFAULT_INITIALIZATION_MODE,
+                paymentSheetConfiguration = PaymentSheet.Configuration("Merchant"),
+                metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+            ).getOrThrow()
+
+            val warnings = userFacingLogger.getLoggedMessages()
+                .filter { it.contains("not activated for live mode: [klarna]") }
+            assertThat(warnings).hasSize(1)
+        }
+
+    @Test
+    fun `load logs no server messages when the server sends none`() = runScenario(expectSuccessfulLoad = true) {
+        loadWithServerLogMessages(logMessages = null).getOrThrow()
+
+        assertThat(userFacingLogger.getLoggedMessages()).containsExactly(
+            "GooglePayConfiguration is not set.",
+            "Payment Element could not offer Link:\n  * Link is not supported by this Elements Session.",
+        )
+    }
+
+    private suspend fun Scenario.loadWithServerLogMessages(
+        logMessages: List<String>?,
+    ): Result<PaymentElementLoader.State> {
+        val session = MobileSessionFixtures.session(
+            MobileSessionFixtures.paymentMethodEntry("card"),
+            logMessages = logMessages,
+        )
+        val elementsSession = ElementsSession.createFromFallback(
+            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
+            sessionsError = null,
+        ).copy(mobileSession = session)
+        serverPaymentMethodAvailabilityEnabled.setEnabled(true)
+        return try {
+            createPaymentElementLoader(
+                elementsSessionLoader = FakeElementsSessionLoader(elementsSession),
+            ).load(
+                initializationMode = DEFAULT_INITIALIZATION_MODE,
+                paymentSheetConfiguration = PaymentSheet.Configuration("Merchant"),
+                metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
+            )
+        } finally {
+            serverPaymentMethodAvailabilityEnabled.reset()
+        }
+    }
+
+    @Test
     fun `load reports an unusable PayPal server description`() =
         runScenario(expectSuccessfulLoad = true) {
             val errorReporter = FakeErrorReporter()
             loadWithEmptyLightIcons("paypal", errorReporter).getOrThrow()
 
-            errorReporter.assertDroppedDescription("paypal", usedFallback = true)
+            errorReporter.assertDroppedDescription("paypal", unsupportedValue = "icon:no_files", usedFallback = true)
         }
 
     @Test
@@ -2036,27 +2130,47 @@ internal class DefaultPaymentElementLoaderTest {
 
         assertThat(result.exceptionOrNull())
             .isInstanceOf(PaymentSheetLoadingException.NoPaymentMethodTypesAvailable::class.java)
-        errorReporter.assertDroppedDescription("demo_pay", usedFallback = false)
+        errorReporter.assertDroppedDescription("demo_pay", unsupportedValue = "icon:no_files", usedFallback = false)
         eventReporter.loadStartedTurbine.awaitItem()
         eventReporter.loadFailedTurbine.awaitItem()
     }
+
+    @Test
+    fun `load reports an undescribed method the SDK can't show`() = runScenario {
+        val errorReporter = FakeErrorReporter()
+        val entry = MobileSessionFixtures.paymentMethodEntry("demo_pay")
+        val result = loadWithMobileSessionEntry(entry, errorReporter)
+
+        assertThat(result.exceptionOrNull())
+            .isInstanceOf(PaymentSheetLoadingException.NoPaymentMethodTypesAvailable::class.java)
+        errorReporter.assertDroppedDescription("demo_pay", unsupportedValue = null, usedFallback = false)
+        eventReporter.loadStartedTurbine.awaitItem()
+        eventReporter.loadFailedTurbine.awaitItem()
+    }
+
+    @Test
+    fun `load doesn't report an undescribed method the SDK shows itself`() =
+        runScenario(expectSuccessfulLoad = true) {
+            val errorReporter = FakeErrorReporter()
+            val entry = MobileSessionFixtures.paymentMethodEntry("card")
+            loadWithMobileSessionEntry(entry, errorReporter).getOrThrow()
+
+            errorReporter.ensureAllEventsConsumed()
+        }
 
     private suspend fun Scenario.loadWithEmptyLightIcons(
         code: String,
         errorReporter: FakeErrorReporter,
     ): Result<PaymentElementLoader.State> {
-        val display = MobileSession.PaymentMethodDisplay(
-            label = "Server label",
-            subtitle = null,
-            icon = MobileSession.PaymentMethodIcon(emptyList(), null, MobileSession.IconRendering.ORIGINAL),
-        )
-        val session = MobileSession.Session(
-            paymentMethodAvailability = MobileSession.PaymentMethodAvailability(
-                paymentMethods = listOf(MobileSession.PaymentMethodEntry(code, display)),
-                linkEnabled = false,
-            ),
-            logMessages = null,
-        )
+        val entry = MobileSessionFixtures.describedPaymentMethodEntry(code, label = "Server label", light = emptyList())
+        return loadWithMobileSessionEntry(entry, errorReporter)
+    }
+
+    private suspend fun Scenario.loadWithMobileSessionEntry(
+        entry: MobileSession.PaymentMethodEntry,
+        errorReporter: FakeErrorReporter,
+    ): Result<PaymentElementLoader.State> {
+        val session = MobileSessionFixtures.session(entry)
         val elementsSession = ElementsSession.createFromFallback(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD_WITHOUT_LINK,
             sessionsError = null,
@@ -2076,14 +2190,21 @@ internal class DefaultPaymentElementLoaderTest {
         }
     }
 
-    private suspend fun FakeErrorReporter.assertDroppedDescription(code: String, usedFallback: Boolean) {
+    private suspend fun FakeErrorReporter.assertDroppedDescription(
+        code: String,
+        unsupportedValue: String?,
+        usedFallback: Boolean,
+    ) {
         val event = awaitCall()
+        val expectedParams = buildMap {
+            put("payment_method_type", code)
+            if (unsupportedValue != null) {
+                put("unsupported_value", unsupportedValue)
+            }
+            put("fell_back_to_native", usedFallback.toString())
+        }
         assertThat(event.errorEvent.eventName).isEqualTo("mc_mobile_session_payment_method_dropped")
-        assertThat(event.additionalNonPiiParams).containsExactly(
-            "payment_method_type", code,
-            "unsupported_value", "icon:no_files",
-            "fell_back_to_native", usedFallback.toString(),
-        )
+        assertThat(event.additionalNonPiiParams).isEqualTo(expectedParams)
         ensureAllEventsConsumed()
     }
 
@@ -4588,26 +4709,6 @@ internal class DefaultPaymentElementLoaderTest {
     }
 
     @Test
-    fun `checkout payment element does not log pmm exposure or fetch messaging`() = runScenario {
-        assertCheckoutDoesNotLoadPaymentMethodMessaging(
-            integrationConfiguration = PaymentElementLoader.Configuration.Embedded(
-                isRowSelectionImmediateAction = false,
-                configuration = EmbeddedPaymentElement.Configuration.Builder("Merchant").build(),
-                paymentMethodLayout = PaymentSheet.PaymentMethodLayout.Horizontal,
-            ),
-        )
-    }
-
-    @Test
-    fun `express checkout element does not log pmm exposure or fetch messaging`() = runScenario {
-        assertCheckoutDoesNotLoadPaymentMethodMessaging(
-            integrationConfiguration = PaymentElementLoader.Configuration.ExpressCheckoutElement(
-                commonConfiguration = PaymentSheet.Configuration("Merchant").asCommonConfiguration(),
-            ),
-        )
-    }
-
-    @Test
     fun `checkout Payment Element metadata uses the Payment Element subtype`() = runScenario {
         val clientAttributionMetadata = loadCheckoutSessionClientAttributionMetadata(
             integrationConfiguration = PaymentElementLoader.Configuration.Embedded(
@@ -4663,84 +4764,6 @@ internal class DefaultPaymentElementLoaderTest {
         return result.paymentMethodMetadata.clientAttributionMetadata
     }
 
-    private suspend fun Scenario.assertCheckoutDoesNotLoadPaymentMethodMessaging(
-        integrationConfiguration: PaymentElementLoader.Configuration,
-    ) {
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val handler = FakePaymentMethodMessagePromotionsExperimentHandler()
-        val response = createCheckoutSessionResponse(canDetachPaymentMethod = true)
-        val experimentsData = ElementsSession.ExperimentsData(
-            arbId = "arb123",
-            experimentAssignments = mapOf(
-                ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS to "treatment"
-            ),
-        )
-        val loader = createPaymentElementLoader(
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler,
-        )
-
-        val state = loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.CheckoutSession(
-                instancesKey = "DefaultPaymentElementLoaderTest",
-                checkoutSessionResponse = response.copy(
-                    elementsSession = requireNotNull(response.elementsSession).copy(experimentsData = experimentsData),
-                ),
-                collectedEmail = null,
-                configuredElements = emptyList(),
-            ),
-            integrationConfiguration = integrationConfiguration,
-            metadata = PaymentElementLoader.Metadata(initializedViaCompose = false),
-        ).getOrThrow()
-
-        assertThat(state.paymentMethodMetadata.experimentsData).isEqualTo(experimentsData)
-        helper.calls.ensureAllEventsConsumed()
-        handler.logExposureCalls.ensureAllEventsConsumed()
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
-    @Test
-    fun `logs exposure and fetches messaging for pmm experiment treatment group`() = runScenario {
-        val reporter = FakeEventReporter()
-        val handler = DefaultPaymentMethodMessagePromotionsExperimentHandler(
-            eventReporter = reporter,
-            mode = EventReporter.Mode.Complete
-        )
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val loader = createPaymentElementLoader(
-            elementsSessionRepository = FakeElementsSessionRepository(
-                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
-                error = null,
-                linkSettings = null,
-                experimentsData = ElementsSession.ExperimentsData(
-                    arbId = "arb123",
-                    experimentAssignments = mapOf(
-                        ElementsSession.ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS to
-                            "treatment"
-                    )
-                )
-            ),
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler
-        )
-        loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
-                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
-            ),
-            paymentSheetConfiguration = PaymentSheet.Configuration("Some Name"),
-            metadata = PaymentElementLoader.Metadata(
-                initializedViaCompose = false,
-            )
-        )
-
-        assertThat(helper.calls.awaitItem()).isNotNull()
-        val exposure = reporter.experimentExposureCalls.awaitItem()
-        assertThat(exposure.experiment.group).isEqualTo("treatment")
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
     @Test
     fun `starts fetching featured institutions with the loaded payment method metadata`() = runScenario {
         val featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper()
@@ -4759,82 +4782,6 @@ internal class DefaultPaymentElementLoaderTest {
         ).getOrThrow()
 
         assertThat(featuredInstitutionsHelper.fetchCalls.awaitItem()).isEqualTo(state.paymentMethodMetadata)
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
-    @Test
-    fun `logs exposure does not fetch messaging for pmm experiment control group`() = runScenario {
-        val reporter = FakeEventReporter()
-        val handler = DefaultPaymentMethodMessagePromotionsExperimentHandler(
-            eventReporter = reporter,
-            mode = EventReporter.Mode.Complete
-        )
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val loader = createPaymentElementLoader(
-            elementsSessionRepository = FakeElementsSessionRepository(
-                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
-                error = null,
-                linkSettings = null,
-                experimentsData = ElementsSession.ExperimentsData(
-                    arbId = "arb123",
-                    experimentAssignments = mapOf(
-                        ElementsSession.ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS to
-                            "control"
-                    )
-                )
-            ),
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler
-        )
-        loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
-                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
-            ),
-            paymentSheetConfiguration = PaymentSheet.Configuration("Some Name"),
-            metadata = PaymentElementLoader.Metadata(
-                initializedViaCompose = false,
-            )
-        )
-        helper.calls.expectNoEvents()
-        val exposure = reporter.experimentExposureCalls.awaitItem()
-        assertThat(exposure.experiment.group).isEqualTo("control")
-        assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
-        assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
-    }
-
-    @Test
-    fun `does not log exposure or fetch messaging if not assigned to pmm experiment`() = runScenario {
-        val reporter = FakeEventReporter()
-        val handler = DefaultPaymentMethodMessagePromotionsExperimentHandler(
-            eventReporter = reporter,
-            mode = EventReporter.Mode.Complete
-        )
-        val helper = FakePaymentMethodMessagePromotionsHelper()
-        val loader = createPaymentElementLoader(
-            elementsSessionRepository = FakeElementsSessionRepository(
-                stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD,
-                error = null,
-                linkSettings = null,
-                experimentsData = ElementsSession.ExperimentsData(
-                    arbId = "arb123",
-                    experimentAssignments = mapOf()
-                )
-            ),
-            paymentMethodMessagePromotionsHelper = helper,
-            paymentMethodMessageExperimentHandler = handler
-        )
-        loader.load(
-            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
-                clientSecret = PaymentSheetFixtures.PAYMENT_INTENT_CLIENT_SECRET.value,
-            ),
-            paymentSheetConfiguration = PaymentSheet.Configuration("Some Name"),
-            metadata = PaymentElementLoader.Metadata(
-                initializedViaCompose = false,
-            )
-        )
-        helper.calls.expectNoEvents()
-        reporter.experimentExposureCalls.expectNoEvents()
         assertThat(eventReporter.loadStartedTurbine.awaitItem()).isNotNull()
         assertThat(eventReporter.loadSucceededTurbine.awaitItem()).isNotNull()
     }
@@ -5562,6 +5509,7 @@ internal class DefaultPaymentElementLoaderTest {
             prefsRepository = prefsRepository,
             customerRepository = customerRepo,
             preselectLinkExperiment = FakePreselectLinkExperiment(),
+            userFacingLogger = FakeUserFacingLogger(),
         ).apply {
             runTest {
                 block()
@@ -5587,6 +5535,7 @@ internal class DefaultPaymentElementLoaderTest {
         val prefsRepository: FakePrefsRepository,
         val customerRepository: FakeCustomerRepository,
         val preselectLinkExperiment: FakePreselectLinkExperiment,
+        val userFacingLogger: FakeUserFacingLogger,
     )
 
     private suspend fun Scenario.consumeLoadingEvents() {
@@ -5623,7 +5572,7 @@ internal class DefaultPaymentElementLoaderTest {
             customPaymentMethods = customPaymentMethods,
             externalPaymentMethodData = externalPaymentMethodData,
         ),
-        userFacingLogger: UserFacingLogger = FakeUserFacingLogger(),
+        userFacingLogger: UserFacingLogger = this.userFacingLogger,
         integrityRequestManager: IntegrityRequestManager = FakeIntegrityRequestManager(),
         tapToAddConnectionStarter: TapToAddConnectionStarter =
             FakeTapToAddConnectionStarter.create(isSupported = false),
@@ -5635,12 +5584,8 @@ internal class DefaultPaymentElementLoaderTest {
                 AnalyticsMetadata(emptyMap())
             },
         paymentMethodFilter: PaymentMethodFilter = FakePaymentMethodFilter.noOp(),
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper =
-            FakePaymentMethodMessagePromotionsHelper(),
         featuredInstitutionsHelper: FeaturedInstitutionsHelper = NoOpFeaturedInstitutionsHelper(),
         durationProvider: FakeDurationProvider = FakeDurationProvider(),
-        paymentMethodMessageExperimentHandler: PaymentMethodMessagePromotionsExperimentHandler =
-            FakePaymentMethodMessagePromotionsExperimentHandler(),
         preselectLinkExperiment: PreselectLinkExperiment = this.preselectLinkExperiment,
         createLinkState: CreateLinkState? = null,
         loadStripeBalanceFinancialAccounts: LoadStripeBalanceFinancialAccounts =
@@ -5702,11 +5647,9 @@ internal class DefaultPaymentElementLoaderTest {
             checkoutSessionLoader = CheckoutSessionLoader(),
             elementsSessionLoader = elementsSessionLoader,
             createCustomerMetadata = CreateCustomerMetadata(errorReporter),
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutionsHelper = featuredInstitutionsHelper,
             tapToAddAvailabilityFactory = tapToAddAvailabilityFactory,
             durationProvider = durationProvider,
-            paymentMethodMessagePromotionsExperimentHandler = paymentMethodMessageExperimentHandler,
             preselectLinkExperiment = preselectLinkExperiment,
             loadStripeBalanceFinancialAccounts = loadStripeBalanceFinancialAccounts,
         )

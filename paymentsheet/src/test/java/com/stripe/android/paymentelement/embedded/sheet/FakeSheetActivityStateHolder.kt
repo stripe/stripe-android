@@ -4,6 +4,8 @@ import app.cash.turbine.Turbine
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.ui.PrimaryButton
 import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
 import com.stripe.android.paymentsheet.ui.PrimaryButtonProcessingState
@@ -22,6 +24,7 @@ internal class FakeSheetActivityStateHolder(
         isProcessing = false,
         primaryButtonIcon = PrimaryButtonIcon.Lock,
     ),
+    private val sheetAction: SheetAction = SheetAction.Continue,
 ) : SheetActivityStateHolder {
     private val _state = MutableStateFlow(initialState)
     override val state: StateFlow<SheetActivityStateHolder.State> = _state.asStateFlow()
@@ -52,6 +55,10 @@ internal class FakeSheetActivityStateHolder(
     override fun updateProcessing(isProcessing: Boolean) {
         _state.update { it.copy(isProcessing = isProcessing) }
         updateProcessingTurbine.add(isProcessing)
+    }
+
+    override fun isPrimaryButtonVisible(selection: PaymentSelection?): Boolean {
+        return sheetAction == SheetAction.Confirm || selection?.requiresConfirmation == true
     }
 
     override fun onPrimaryButtonDisabledClick() = Unit

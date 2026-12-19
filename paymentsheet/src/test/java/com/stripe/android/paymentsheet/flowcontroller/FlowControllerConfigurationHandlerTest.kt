@@ -12,9 +12,9 @@ import com.stripe.android.link.account.CustomerResetGeneration
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
-import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentsheet.FLOW_CONTROLLER_DEFAULT_CALLBACK_IDENTIFIER
 import com.stripe.android.paymentsheet.LinkHandler
 import com.stripe.android.paymentsheet.PaymentSheet
@@ -427,36 +427,34 @@ class FlowControllerConfigurationHandlerTest {
     }
 
     @Test
-    fun `confirmation handler is bootstrapped after successful configuration`() = runTest {
-        FakeFlowControllerConfirmationHandler.test(
-            initialState = ConfirmationHandler.State.Idle,
-        ) {
-            val configureErrors = Turbine<Throwable?>()
-            val configurationHandler = FlowControllerConfigurationHandler(
-                paymentElementLoader = defaultPaymentSheetLoader(),
-                uiContext = testDispatcher,
-                viewModel = viewModel,
-                paymentSelectionUpdater = { _, _, newState, _, _ -> newState.paymentSelection },
-                confirmationHandler = handler,
-                linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
-                linkHandler = mock(LinkHandler::class.java),
-                customerResetGeneration = CustomerResetGeneration(ApplicationProvider.getApplicationContext()),
-            )
+    fun `bootstrappable is bootstrapped after successful configuration`() = runTest {
+        val bootstrappable = FakeBootstrappable()
+        val configureErrors = Turbine<Throwable?>()
+        val configurationHandler = FlowControllerConfigurationHandler(
+            paymentElementLoader = defaultPaymentSheetLoader(),
+            uiContext = testDispatcher,
+            viewModel = viewModel,
+            paymentSelectionUpdater = { _, _, newState, _, _ -> newState.paymentSelection },
+            bootstrappable = bootstrappable,
+            linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
+            linkHandler = mock(LinkHandler::class.java),
+            customerResetGeneration = CustomerResetGeneration(ApplicationProvider.getApplicationContext()),
+        )
 
-            configurationHandler.configure(
-                scope = this@runTest,
-                initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
-                    clientSecret = PaymentSheetFixtures.CLIENT_SECRET,
-                ),
-                configuration = PaymentSheetFixtures.CONFIG_CUSTOMER_WITH_GOOGLEPAY,
-                initializedViaCompose = false,
-            ) { _, exception ->
-                configureErrors.add(exception)
-            }
-
-            assertThat(configureErrors.awaitItem()).isNull()
-            assertThat(bootstrapTurbine.awaitItem().paymentMethodMetadata).isNotNull()
+        configurationHandler.configure(
+            scope = this@runTest,
+            initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(
+                clientSecret = PaymentSheetFixtures.CLIENT_SECRET,
+            ),
+            configuration = PaymentSheetFixtures.CONFIG_CUSTOMER_WITH_GOOGLEPAY,
+            initializedViaCompose = false,
+        ) { _, exception ->
+            configureErrors.add(exception)
         }
+
+        assertThat(configureErrors.awaitItem()).isNull()
+        assertThat(bootstrappable.bootstrapCalls.awaitItem()).isNotNull()
+        bootstrappable.ensureAllEventsConsumed()
     }
 
     private fun defaultPaymentSheetLoader(): PaymentElementLoader {
@@ -486,7 +484,7 @@ class FlowControllerConfigurationHandlerTest {
             uiContext = testDispatcher,
             viewModel = viewModel,
             paymentSelectionUpdater = { _, _, newState, _, _ -> newState.paymentSelection },
-            confirmationHandler = FakeFlowControllerConfirmationHandler(),
+            bootstrappable = FakeBootstrappable(),
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
             linkHandler = mock(LinkHandler::class.java),
             customerResetGeneration = CustomerResetGeneration(ApplicationProvider.getApplicationContext()),

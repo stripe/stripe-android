@@ -10,6 +10,7 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowPackageManager
+import com.google.android.material.R as MaterialR
 
 internal inline fun <reified T : Activity> createTestActivityRule(
     useMaterial: Boolean = false,
@@ -32,7 +33,12 @@ internal class TestActivityRule<T : Activity>(
         get() = ActivityInfo().apply {
             name = testActivityClass.name
             packageName = application.packageName
-            theme = R.style.StripePaymentSheetDefaultTheme
+            theme = if (useMaterial) {
+                // Views built on Material Components (e.g. CardFormView) only inflate under a Material theme.
+                MaterialR.style.Theme_MaterialComponents_DayNight_NoActionBar
+            } else {
+                R.style.StripePaymentSheetDefaultTheme
+            }
         }
 
     private val componentName: ComponentName

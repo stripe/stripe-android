@@ -33,13 +33,14 @@ class CheckoutSessionResponseJsonParserTest {
         val json = base()
         val item = item(json)
         listOf("subtotal", "total", "tax_amounts", "tax_inclusive", "tax_exclusive").forEach(item::remove)
-        item.getJSONObject("amount_details").put("subtotal", 4000).put("total", 4080)
-            .put("tax_exclusive", 80).put("tax_amounts", JSONArray().put(taxAmount()))
+        item.getJSONObject("amount_details").put("subtotal", 4000).put("total", 3580)
+            .put("discount", 500).put("tax_exclusive", 80).put("tax_amounts", JSONArray().put(taxAmount()))
 
         val result = requireNotNull(parse(json)).checkoutItems.single().oneTimePrice.items.single()
 
         assertThat(result.subtotal).isEqualTo(4000)
-        assertThat(result.total).isEqualTo(4080)
+        assertThat(result.total).isEqualTo(3580)
+        assertThat(result.discount).isEqualTo(500)
         assertThat(result.taxExclusive).isEqualTo(80)
         assertThat(result.taxAmounts.single().amount).isEqualTo(80)
     }

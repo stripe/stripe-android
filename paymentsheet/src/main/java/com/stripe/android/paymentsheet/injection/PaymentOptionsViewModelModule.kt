@@ -11,8 +11,6 @@ import com.stripe.android.paymentsheet.PaymentOptionContract
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.featuredinstitutions.PrefetchedFeaturedInstitutionsHelper
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
-import com.stripe.android.paymentsheet.repositories.PrefetchedPaymentMethodMessagePromotionsHelper
 import com.stripe.android.uicore.image.DefaultStripeImageLoader
 import dagger.Module
 import dagger.Provides
@@ -50,14 +48,6 @@ internal class PaymentOptionsViewModelModule {
     @ViewModelScope
     fun provideViewModelScope(): CoroutineScope {
         return CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    }
-
-    @Provides
-    fun providesPaymentMethodMessageHelper(
-        args: PaymentOptionContract.Args,
-        eventReporter: EventReporter
-    ): PaymentMethodMessagePromotionsHelper {
-        return PrefetchedPaymentMethodMessagePromotionsHelper(args.promotions, eventReporter)
     }
 
     @Provides

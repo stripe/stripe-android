@@ -34,12 +34,24 @@ open class LegacyAnalyticsRequestFactory(
         eventName: String,
         additionalParams: Map<String, Any?>,
         publishableKeyOverride: String?,
-    ): LegacyAnalyticsRequest {
-        return LegacyAnalyticsRequest(
-            eventName = eventName,
-            params = createParams(eventName, publishableKeyOverride) + additionalParams,
-            headers = RequestHeadersFactory.Analytics.create()
-        )
+    ): AnalyticsRequest {
+        val params = createParams(eventName, publishableKeyOverride) + additionalParams
+
+        return if (sendAnalyticsToRStripe) {
+            AnalyticsRequestV2.create(
+                eventName = eventName,
+                clientId = R_STRIPE_CLIENT_ID,
+                origin = R_STRIPE_ORIGIN,
+                params = params,
+                encoding = AnalyticsRequestV2.Encoding.Flattened,
+            )
+        } else {
+            LegacyAnalyticsRequest(
+                eventName = eventName,
+                params = params,
+                headers = RequestHeadersFactory.Analytics.create()
+            )
+        }
     }
 
     private fun createParams(
@@ -78,6 +90,12 @@ open class LegacyAnalyticsRequestFactory(
         @Volatile
         var sessionId: UUID = UUID.randomUUID()
             private set
+
+        @Volatile
+        var sendAnalyticsToRStripe: Boolean = false
+
+        private const val R_STRIPE_CLIENT_ID = "stripe-mobile-payments-sdk"
+        private const val R_STRIPE_ORIGIN = "stripe-mobile-payments-sdk-android"
 
         private const val ANALYTICS_PREFIX = "analytics"
         private const val ANALYTICS_NAME = "stripe_android"

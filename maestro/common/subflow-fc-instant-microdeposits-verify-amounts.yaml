@@ -1,0 +1,29 @@
+appId: com.stripe.android.financialconnections.example
+# Enters the two microdeposit amounts on the amounts verification pane and submits them.
+# After an incorrect attempt, focusing each amount clears it, so previous amounts don't need to be erased.
+# Don't use eraseText: backspace in an empty amount moves the focus to the previous one.
+# On small screens (e.g. the Nexus 5 emulators used on CI), the keyboard hides everything below the focused
+# amount, so it's closed before tapping each element.
+# Params: FIRST_AMOUNT, SECOND_AMOUNT
+---
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "instant_microdeposit_first_amount"
+    direction: UP
+- tapOn:
+    id: "instant_microdeposit_first_amount"
+- inputText: ${FIRST_AMOUNT}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "instant_microdeposit_second_amount"
+- tapOn:
+    id: "instant_microdeposit_second_amount"
+- inputText: ${SECOND_AMOUNT}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "instant_microdeposit_verify_button"
+- tapOn:
+    id: "instant_microdeposit_verify_button"

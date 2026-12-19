@@ -3,13 +3,26 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+## 24.3.0 - 2026-12-19
+
+### Mobile Checkout Elements (private preview)
+* [ADDED] `discount` to `CheckoutElementsController.Session.OrderSummaryItem.OneTimePrice.Item.AmountDetails`, the discount amount applied to each order summary item.
+
+### PaymentSheet
+* [Changed] When the last text field of a form is focused, the sheet now scrolls so the primary button isn't hidden behind the keyboard.
+* [FIXED] Fixed a crash when entering more digits than the remaining verification-code fields could hold.
+* [FIXED] Fixed an issue where default billing details weren't attached to Link payment methods when `attachDefaultsToPaymentMethod` is enabled.
+
+### Identity
+* [ADDED] Document capture in Stripe Identity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
+
+### Payments
+* [CHANGED] On Android 11 and later, PayPay redirects now open in the PayPay app when it is installed and the SDK's default return URL is used, falling back to the browser otherwise.
+
 ## 24.2.0 - 2026-12-14
 
 ### Connect
 * [CHANGED] The notification banner embedded component is now generally available. Removed the `@PrivatePreviewConnectSDK` annotations from `EmbeddedComponentManager.createNotificationBannerView`, `NotificationBannerProps`, and `NotificationBannerListener`.
-
-### Financial Connections
-* [FIXED] Fixed an issue where the institution picker did not offer manual bank account entry when a search returned no results or failed.
 
 ### PaymentSheet
 * [FIXED] Fixed a crash that could occur in `EmbeddedPaymentElement` when its parent measured its intrinsic height.
@@ -18,6 +31,7 @@ NEXT_VERSION_BUMP: PATCH
 
 ### Financial Connections
 * [ADDED] Support for instant micro-deposit verification of manually entered US bank accounts. When enabled for a session, customers can verify their bank account without leaving the flow by entering the amounts of two micro-deposits sent over instant rails.
+* [FIXED] Fixed an issue where the institution picker did not offer manual bank account entry when a search returned no results or failed.
 
 ### Payments
 * [FIXED] Fixed a crash when a result from a Stripe screen, such as `PaymentLauncher`, `PaymentSheet`, or `CustomerSheet`, is delivered after the host activity is restored from saved state. If a `PaymentLauncher` or `CustomerSheet` result still cannot be read, the callback now receives a failure.

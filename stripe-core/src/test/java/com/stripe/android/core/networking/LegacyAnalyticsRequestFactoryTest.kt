@@ -2,6 +2,7 @@ package com.stripe.android.core.networking
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
@@ -19,10 +20,12 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.util.Locale
 import javax.inject.Provider
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30])
 class LegacyAnalyticsRequestFactoryTest : TestCase() {
 
     private val packageManager = mock<PackageManager>()
@@ -50,7 +53,6 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
 
     @Test
     fun `when publishable key is a user key, it is redacted`() {
-        val exception = APIException(RuntimeException())
         val factory = LegacyAnalyticsRequestFactory(
             createContext(packageName),
             { "uk_123" },
@@ -90,6 +92,9 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
         val packageInfo = PackageInfo().also {
             it.versionCode = versionCode
             it.packageName = BuildConfig.LIBRARY_PACKAGE_NAME
+            it.applicationInfo = ApplicationInfo().apply {
+                minSdkVersion = 26
+            }
         }
 
         whenever(packageManager.getPackageInfo(packageName, 0)).thenReturn(packageInfo)
@@ -108,7 +113,9 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
         assertThat(StripeSdkVersion.VERSION_NAME).isEqualTo(params[AnalyticsFields.BINDINGS_VERSION])
         assertThat(mockEvent.eventName).isEqualTo(params[AnalyticsFields.EVENT])
         assertThat(expectedUaName).isEqualTo(params[AnalyticsFields.ANALYTICS_UA])
-        assertThat("unknown_Android_robolectric").isEqualTo(params[AnalyticsFields.DEVICE_TYPE])
+        assertThat(params[AnalyticsFields.DEVICE_TYPE])
+            .isEqualTo("${Build.MANUFACTURER}_${Build.BRAND}_${Build.MODEL}")
+        assertThat(params[AnalyticsFields.APP_MIN_OS_VERSION]).isEqualTo(26)
         assertNotNull(params[AnalyticsFields.OS_RELEASE])
         assertNotNull(params[AnalyticsFields.OS_NAME])
         assertNotNull(params[AnalyticsFields.SESSION_ID])
@@ -231,6 +238,54 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
         }
     }
 
+    @Test
+    fun `creates LegacyAnalyticsRequest for q when sendAnalyticsToRStripe is disabled`() {
+        val request = createFakeAnalyticsRequestFactory().createRequest(mockEvent, emptyMap())
+
+        assertThat(request).isInstanceOf(LegacyAnalyticsRequest::class.java)
+        assertThat(request.url).startsWith(LegacyAnalyticsRequest.HOST)
+    }
+
+    @Test
+    fun `creates AnalyticsRequestV2 for r when sendAnalyticsToRStripe is enabled`() = withSendAnalyticsToRStripe {
+        val request = createFakeAnalyticsRequestFactory().createRequest(
+            mockEvent,
+            mapOf(
+                "mpe_config" to mapOf("appearance" to mapOf("theme" to "dark")),
+                "product_usage" to listOf("PaymentSheet", "autopm"),
+            ),
+        )
+
+        assertThat(request).isInstanceOf(AnalyticsRequestV2::class.java)
+        assertThat(request.url).isEqualTo(AnalyticsRequestV2.ANALYTICS_HOST)
+        assertThat(request.eventName).isEqualTo(mockEvent.eventName)
+        assertThat(request.headers[AnalyticsRequestV2.HEADER_ORIGIN]).isEqualTo("stripe-mobile-payments-sdk-android")
+
+        val postParameters = (request as AnalyticsRequestV2).postParameters
+        assertThat(postParameters).contains("client_id=stripe-mobile-payments-sdk&")
+        assertThat(postParameters).contains("event_name=${mockEvent.eventName}&")
+        assertThat(postParameters).contains("mpe_config%5Bappearance%5D%5Btheme%5D=dark&")
+        assertThat(postParameters).contains("product_usage%5B0%5D=PaymentSheet&product_usage%5B1%5D=autopm&")
+    }
+
+    @Test
+    fun `keeps legacy params when sendAnalyticsToRStripe is enabled`() = withSendAnalyticsToRStripe {
+        val params = createFakeAnalyticsRequestFactory().createRequest(
+            event = mockEvent,
+            additionalParams = mapOf("extra" to "value"),
+            publishableKeyOverride = "pk_override",
+        ).params
+
+        assertThat(params[AnalyticsFields.EVENT]).isEqualTo(mockEvent.eventName)
+        assertThat(params[AnalyticsFields.PUBLISHABLE_KEY]).isEqualTo("pk_override")
+        assertThat(params[AnalyticsFields.ANALYTICS_UA]).isEqualTo(LegacyAnalyticsRequestFactory.ANALYTICS_UA)
+        assertThat(params[AnalyticsFields.BINDINGS_VERSION]).isEqualTo(StripeSdkVersion.VERSION_NAME)
+        assertThat(params[AnalyticsFields.SESSION_ID]).isEqualTo(LegacyAnalyticsRequestFactory.sessionId)
+        assertThat(params[AnalyticsFields.NETWORK_TYPE]).isEqualTo("5G")
+        assertThat(params["extra"]).isEqualTo("value")
+        assertThat(params).doesNotContainKey(AnalyticsRequestV2Factory.PARAM_SDK_PLATFORM)
+    }
+
     private companion object {
         const val ANDROID_ID = "test_android_id"
     }
@@ -247,6 +302,15 @@ class LegacyAnalyticsRequestFactoryTest : TestCase() {
         override fun getApplicationContext(): Context = this
         override fun getPackageManager(): PackageManager = packageManager
         override fun getPackageName(): String = packageName
+    }
+
+    private fun withSendAnalyticsToRStripe(block: () -> Unit) {
+        LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = true
+        try {
+            block()
+        } finally {
+            LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = false
+        }
     }
 
     private fun createFakeAnalyticsRequestFactory(

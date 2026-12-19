@@ -830,7 +830,7 @@ internal class FormViewModelTest {
         )
         val originalElements = listOf(
             AffirmHeaderElement(
-                identifier = FormFieldId.Generic("affirm_promotion")
+                identifier = FormFieldId.Generic("affirm_header")
             ),
         )
         val formViewModel = createViewModel(args, originalElements)
@@ -839,7 +839,7 @@ internal class FormViewModelTest {
 
         val newElements = listOf(
             StaticTextElement(
-                identifier = FormFieldId.Generic("affirm_promotion"),
+                identifier = FormFieldId.Generic("affirm_header"),
                 text = resolvableString("Static text"),
             ),
         )

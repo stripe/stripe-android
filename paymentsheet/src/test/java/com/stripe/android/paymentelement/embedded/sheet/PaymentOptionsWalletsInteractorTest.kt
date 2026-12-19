@@ -17,14 +17,19 @@ import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
+import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
+import com.stripe.android.paymentsheet.analytics.FakeEventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.CustomerState
 import com.stripe.android.paymentsheet.state.LinkState
 import com.stripe.android.paymentsheet.state.WalletLocation
 import com.stripe.android.uicore.utils.stateFlowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -47,6 +52,31 @@ internal class PaymentOptionsWalletsInteractorTest {
             assertThat(state.link(WalletLocation.HEADER)).isNotNull()
             assertThat(state.googlePay(WalletLocation.INLINE)).isNotNull()
         }
+    }
+
+    @Test
+    fun `confirming payment options list places both wallets in header`() = runScenario(
+        paymentMethodMetadata = createMetadata(paymentMethodTypes = listOf("card", "cashapp")),
+        sheetAction = SheetAction.Confirm,
+    ) {
+        interactor.walletsState.test {
+            val state = awaitItem()!!
+            assertThat(state.link(WalletLocation.HEADER)).isNotNull()
+            assertThat(state.googlePay(WalletLocation.HEADER)).isNotNull()
+            assertThat(state.googlePay(WalletLocation.INLINE)).isNull()
+        }
+    }
+
+    @Test
+    fun `confirming sheet keeps Google Pay in header with saved payment methods`() = runScenario(
+        initialCustomerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = PaymentMethodFixtures.createCards(1),
+        ),
+        sheetAction = SheetAction.Confirm,
+    ) {
+        assertThat(interactor.canShowDirectForm).isFalse()
+        assertThat(interactor.walletsState.value!!.googlePay(WalletLocation.HEADER)).isNotNull()
+        assertThat(interactor.walletsState.value!!.googlePay(WalletLocation.INLINE)).isNull()
     }
 
     @Test
@@ -235,10 +265,56 @@ internal class PaymentOptionsWalletsInteractorTest {
         assertThat(continueCoordinator.onContinueCalls.awaitItem()).isEqualTo(Unit)
     }
 
+    @Test
+    fun `header wallet buttons are disabled while editing and enabled afterwards`() = runScenario(
+        initialCustomerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+            paymentMethods = PaymentMethodFixtures.createCards(1),
+        ),
+    ) {
+        interactor.walletsState.test {
+            val wallets = awaitItem()!!
+            assertThat(wallets.link(WalletLocation.HEADER)).isNotNull()
+            assertThat(wallets.buttonsEnabled).isTrue()
+            editing.value = true
+            assertThat(awaitItem()!!.buttonsEnabled).isFalse()
+            editing.value = false
+            assertThat(awaitItem()!!.buttonsEnabled).isTrue()
+        }
+    }
+
+    @Test
+    fun `ending editing keeps wallets disabled during processing`() = runScenario {
+        interactor.walletsState.test {
+            assertThat(awaitItem()!!.buttonsEnabled).isTrue()
+            editing.value = true
+            assertThat(awaitItem()!!.buttonsEnabled).isFalse()
+            sheetActivityStateHolder.updateState { it.copy(isProcessing = true) }
+            editing.value = false
+            expectNoEvents()
+            assertThat(interactor.walletsState.value!!.buttonsEnabled).isFalse()
+            sheetActivityStateHolder.updateState { it.copy(isProcessing = false) }
+            assertThat(awaitItem()!!.buttonsEnabled).isTrue()
+        }
+    }
+
+    @Test
+    fun `wallet clicks cannot replace the selection during editing`() = runScenario {
+        selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val wallets = interactor.walletsState.value!!
+        editing.value = true
+
+        wallets.onGooglePayPressed()
+        wallets.onLinkPressed()
+
+        assertThat(selectionHolder.selection.value).isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        continueCoordinator.onContinueCalls.expectNoEvents()
+    }
+
     private fun runScenario(
         paymentMethodMetadata: PaymentMethodMetadata = createMetadata(paymentMethodTypes = listOf("card")),
         initialCustomerState: CustomerState? = null,
         initialSelection: PaymentSelection? = null,
+        sheetAction: SheetAction = SheetAction.Continue,
         block: suspend Scenario.() -> Unit,
     ) = runTest {
         val savedStateHandle = SavedStateHandle()
@@ -253,17 +329,30 @@ internal class PaymentOptionsWalletsInteractorTest {
         initialCustomerState?.let(customerStateHolder::setCustomerState)
         val linkAccountHolder = LinkAccountHolder(SavedStateHandle())
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
+        val sheetSubmitter = DefaultSheetSubmitter(
+            sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
+            sheetAction = sheetAction,
+            selectionHolder = selectionHolder,
+            continueCoordinator = continueCoordinator,
+            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            onClickDelegate = OnClickDelegateOverrideImpl(),
+            eventReporter = FakeEventReporter(),
+        )
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
+        val editing = MutableStateFlow(false)
         val interactor = PaymentOptionsWalletsInteractor(
+            editing = editing,
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
             linkAccountHolder = linkAccountHolder,
-            continueCoordinator = continueCoordinator,
+            sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
+            sheetAction = sheetAction,
         )
 
         Scenario(
+            editing = editing,
             interactor = interactor,
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
@@ -277,6 +366,7 @@ internal class PaymentOptionsWalletsInteractorTest {
     }
 
     private data class Scenario(
+        val editing: MutableStateFlow<Boolean>,
         val interactor: PaymentOptionsWalletsInteractor,
         val customerStateHolder: DefaultCustomerStateHolder,
         val selectionHolder: DefaultEmbeddedSelectionHolder,

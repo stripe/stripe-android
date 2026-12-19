@@ -54,7 +54,7 @@ internal class SavedPaymentMethodConfirmScreenTest {
         runScenario {
             composeRule.onNodeWithTag(PRIMARY_BUTTON_TEST_TAG).performClick()
 
-            assertThat(confirmationHelper.confirmCalls.awaitItem()).isEqualTo(Unit)
+            assertThat(sheetSubmitter.primaryButtonClickCalls.awaitItem()).isEqualTo(Unit)
         }
     }
 
@@ -135,14 +135,14 @@ internal class SavedPaymentMethodConfirmScreenTest {
     ) {
         val interactor = FakeSavedPaymentMethodConfirmInteractor(formEnabled = true)
         val stateHolder = FakeSheetActivityStateHolder(initialState)
-        val confirmationHelper = FakeSheetActivityConfirmationHelper()
+        val sheetSubmitter = FakeSheetSubmitter()
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
         val customerStateHolder = FakeCustomerStateHolder()
         val eventReporter = FakeEventReporter()
         val screen = EmbeddedNavigator.Screen.SavedPaymentMethodConfirm(
             interactor = interactor,
             sheetActivityStateHolder = stateHolder,
-            confirmationHelper = confirmationHelper,
+            sheetSubmitter = sheetSubmitter,
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -163,14 +163,14 @@ internal class SavedPaymentMethodConfirmScreenTest {
 
         Scenario(
             stateHolder = stateHolder,
-            confirmationHelper = confirmationHelper,
+            sheetSubmitter = sheetSubmitter,
             selectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             launchMode = launchMode,
         ).block()
 
         stateHolder.validate()
-        confirmationHelper.validate()
+        sheetSubmitter.validate()
         interactor.validate()
         eventReporter.validate()
     }
@@ -199,7 +199,7 @@ internal class SavedPaymentMethodConfirmScreenTest {
 
     private class Scenario(
         val stateHolder: FakeSheetActivityStateHolder,
-        val confirmationHelper: FakeSheetActivityConfirmationHelper,
+        val sheetSubmitter: FakeSheetSubmitter,
         val selectionHolder: DefaultEmbeddedSelectionHolder,
         val customerStateHolder: FakeCustomerStateHolder,
         val launchMode: EmbeddedLaunchMode,

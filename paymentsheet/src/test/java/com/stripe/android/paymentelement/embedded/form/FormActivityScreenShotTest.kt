@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
@@ -23,11 +24,15 @@ import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStateHolder
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
-import com.stripe.android.paymentelement.embedded.sheet.FakeSheetActivityConfirmationHelper
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
+import com.stripe.android.paymentelement.embedded.sheet.FakeSheetSubmitter
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
+import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.TestAutocompleteAddressInteractor
@@ -44,7 +49,6 @@ import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.testing.LocaleTestRule
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import com.stripe.android.utils.screenshots.PaymentSheetAppearance
 import kotlinx.coroutines.test.TestScope
@@ -143,9 +147,14 @@ internal class FormActivityScreenShotTest {
             selectedPaymentMethodCode = "card",
         )
         val stateHolder = DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
-            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration,
+            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),
+            sheetAction = SheetAction.Confirm,
+            sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
             coroutineScope = TestScope(UnconfinedTestDispatcher()),
             onClickDelegate = OnClickDelegateOverrideImpl(),
             eventReporter = FakeEventReporter(),
@@ -161,7 +170,7 @@ internal class FormActivityScreenShotTest {
         val screen = EmbeddedNavigator.Screen.SavedPaymentMethodConfirm(
             interactor = FakeSavedPaymentMethodConfirmInteractor(formEnabled = false),
             sheetActivityStateHolder = stateHolder,
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -225,9 +234,14 @@ internal class FormActivityScreenShotTest {
         val confirmationHandler = FakeConfirmationHandler()
         confirmationHandler.state.value = confirmationState
         val stateHolder = DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
-            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration,
+            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),
+            sheetAction = SheetAction.Confirm,
+            sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
             coroutineScope = TestScope(UnconfinedTestDispatcher()),
             onClickDelegate = OnClickDelegateOverrideImpl(),
             eventReporter = FakeEventReporter(),
@@ -252,6 +266,7 @@ internal class FormActivityScreenShotTest {
         )
         val eventReporter = FakeEventReporter()
         val interactor = EmbeddedFormInteractorFactory(
+            customerStateHolder = FakeCustomerStateHolder(),
             paymentMethodMetadata = paymentMethodMetadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = formHelperFactory,
@@ -259,7 +274,7 @@ internal class FormActivityScreenShotTest {
             sheetActivityStateHolder = stateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
             autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory(),
         ).create(
             paymentMethodCode = "card",

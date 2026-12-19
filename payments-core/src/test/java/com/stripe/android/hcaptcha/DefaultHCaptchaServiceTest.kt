@@ -1,5 +1,6 @@
 package com.stripe.android.hcaptcha
 
+import android.os.SystemClock
 import androidx.fragment.app.FragmentActivity
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.hcaptcha.analytics.CaptchaEventsReporter
@@ -14,6 +15,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -25,6 +27,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.shadows.ShadowSystemClock
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -773,6 +776,93 @@ internal class DefaultHCaptchaServiceTest {
         assertSuccessfulVerificationEvents()
     }
 
+    @Test
+    fun `mintUncached mints a fresh token even when a matching token is saved`() {
+        val saved = CachedResult.Success(
+            token = "saved-token",
+            createdAt = SystemClock.elapsedRealtime(),
+            siteKey = TEST_SITE_KEY,
+            rqData = TEST_RQ_DATA,
+        )
+        runMintUncachedScenario(saved) { storage ->
+            hCaptchaProvider.hCaptchaHandler = SetupSuccessfulHCaptcha("fresh-token")
+
+            val result = service.mintUncached(RuntimeEnvironment.getApplication(), TEST_SITE_KEY, TEST_RQ_DATA)
+
+            assertThat(result).isEqualTo(HCaptchaService.Result.Success("fresh-token"))
+            assertThat(storage.value).isEqualTo(saved)
+            webViewStarter.awaitCall()
+            hCaptchaProvider.awaitCall()
+            assertThat(captchaEventsReporter.awaitCall())
+                .isEqualTo(FakeCaptchaEventsReporter.Call.AttachStart)
+            assertSuccessfulVerificationEvents()
+            assertMintAttachEnd(timedOut = false)
+        }
+    }
+
+    @Test
+    fun `mintUncached reports ordinary failure without a timeout`() = runMintUncachedScenario(CachedResult.Idle) {
+        val exception = HCaptchaException(HCaptchaError.NETWORK_ERROR)
+        hCaptchaProvider.hCaptchaHandler = SetupFailedHCaptcha(exception)
+
+        val result = service.mintUncached(activity, TEST_SITE_KEY, null)
+
+        assertThat(result).isEqualTo(HCaptchaService.Result.Failure(exception))
+        webViewStarter.awaitCall()
+        hCaptchaProvider.awaitCall()
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.AttachStart)
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.Init(TEST_SITE_KEY))
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.Execute(TEST_SITE_KEY))
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(FakeCaptchaEventsReporter.Call.Error(exception, TEST_SITE_KEY))
+        assertMintAttachEnd(timedOut = false)
+    }
+
+    @Test
+    fun `mintUncached returns failure after the six-second limit`() =
+        runMintUncachedScenario(CachedResult.Idle) { storage ->
+            hCaptchaProvider.hCaptchaHandler = SetupHangingHCaptcha
+
+            val result = service.mintUncached(activity, TEST_SITE_KEY, null)
+
+            assertThat(result).isInstanceOf<HCaptchaService.Result.Failure>()
+            assertThat(testScope.currentTime).isEqualTo(DefaultHCaptchaService.TIMEOUT.inWholeMilliseconds)
+            webViewStarter.awaitCall()
+            hCaptchaProvider.awaitCall()
+            assertThat(captchaEventsReporter.awaitCall())
+                .isEqualTo(FakeCaptchaEventsReporter.Call.AttachStart)
+            assertThat(captchaEventsReporter.awaitCall())
+                .isEqualTo(FakeCaptchaEventsReporter.Call.Init(TEST_SITE_KEY))
+            assertThat(captchaEventsReporter.awaitCall())
+                .isEqualTo(FakeCaptchaEventsReporter.Call.Execute(TEST_SITE_KEY))
+            val timeoutCall = captchaEventsReporter.awaitCall() as FakeCaptchaEventsReporter.Call.Error
+            assertThat(timeoutCall.siteKey).isEqualTo(TEST_SITE_KEY)
+            assertThat(timeoutCall.error).isInstanceOf<TimeoutCancellationException>()
+            assertMintAttachEnd(timedOut = true)
+            assertThat(storage.value).isEqualTo(CachedResult.Idle)
+        }
+
+    private fun runMintUncachedScenario(
+        storedResult: CachedResult,
+        block: suspend Scenario.(storage: FakeHCaptchaCacheStorage) -> Unit,
+    ) {
+        val storage = FakeHCaptchaCacheStorage().apply { value = storedResult }
+        val serviceFactory = ServiceFactory { provider, reporter, starter ->
+            DefaultHCaptchaService(
+                hCaptchaProvider = provider,
+                captchaEventsReporter = reporter,
+                webViewStarter = starter,
+                storage = storage
+            )
+        }
+        runScenario(serviceFactory = serviceFactory) {
+            block(storage)
+        }
+    }
+
     private suspend fun Scenario.assertSuccessfulVerificationEvents() {
         assertThat(captchaEventsReporter.awaitCall())
             .isEqualTo(FakeCaptchaEventsReporter.Call.Init(TEST_SITE_KEY))
@@ -788,6 +878,18 @@ internal class DefaultHCaptchaServiceTest {
         assertSuccessfulVerificationEvents()
         assertThat(captchaEventsReporter.awaitCall())
             .isEqualTo(FakeCaptchaEventsReporter.Call.AttachEnd(isReady = false, TEST_SITE_KEY))
+    }
+
+    private suspend fun Scenario.assertMintAttachEnd(timedOut: Boolean) {
+        assertThat(captchaEventsReporter.awaitCall())
+            .isEqualTo(
+                FakeCaptchaEventsReporter.Call.AttachEnd(
+                    isReady = false,
+                    siteKey = TEST_SITE_KEY,
+                    cacheSkipped = true,
+                    timedOut = timedOut,
+                )
+            )
     }
 
     private suspend fun Scenario.assertCancellationErrorEvent() {

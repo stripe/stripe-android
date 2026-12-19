@@ -15,9 +15,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.app.ActivityOptionsCompat
 import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
+import com.google.testing.junit.testparameterinjector.TestParameter
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbacks
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.testing.createComposeCleanupRule
 import com.stripe.android.utils.PaymentElementCallbackTestRule
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,12 +28,17 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.RobolectricTestParameterInjector
 import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(RobolectricTestParameterInjector::class)
 @Config(sdk = [Build.VERSION_CODES.Q])
-internal class PaymentSheetComposeTest {
+internal class PaymentSheetComposeTest(
+    @TestParameter usesSheetActivity: Boolean,
+) {
+    @get:Rule
+    val sheetActivityFlagRule = FeatureFlagTestRule(FeatureFlags.paymentSheetUsesSheetActivity, usesSheetActivity)
+
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -140,7 +148,7 @@ internal class PaymentSheetComposeTest {
         lateinit var firstSheet: PaymentSheet
         lateinit var secondSheet: PaymentSheet
 
-        suspend fun present(sheet: PaymentSheet): PaymentSheetContract.Args {
+        suspend fun present(sheet: PaymentSheet): LaunchedPaymentSheet {
             composeRule.runOnIdle {
                 sheet.presentWithPaymentIntent("pi_secret")
             }
@@ -149,7 +157,7 @@ internal class PaymentSheetComposeTest {
     }
 
     internal class FakePaymentSheetActivityResultRegistry : ActivityResultRegistry() {
-        val launchCalls = Turbine<PaymentSheetContract.Args>()
+        val launchCalls = Turbine<LaunchedPaymentSheet>()
 
         override fun <I, O> onLaunch(
             requestCode: Int,
@@ -157,7 +165,7 @@ internal class PaymentSheetComposeTest {
             input: I,
             options: ActivityOptionsCompat?,
         ) {
-            launchCalls.add(input as PaymentSheetContract.Args)
+            launchCalls.add(LaunchedPaymentSheet.fromLaunchInput(input))
         }
 
         fun ensureAllEventsConsumed() {

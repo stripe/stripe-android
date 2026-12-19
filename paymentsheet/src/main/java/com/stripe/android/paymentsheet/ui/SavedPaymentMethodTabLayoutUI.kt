@@ -41,14 +41,10 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import com.stripe.android.core.strings.resolvableString
-import com.stripe.android.model.CardBrand
 import com.stripe.android.model.LinkBrand
-import com.stripe.android.model.LinkPaymentDetails
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
 import com.stripe.android.paymentsheet.PaymentOptionsItem
@@ -59,7 +55,6 @@ import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen.SelectSaved
 import com.stripe.android.paymentsheet.toPaymentSelection
 import com.stripe.android.ui.core.elements.CvcController
 import com.stripe.android.ui.core.elements.CvcElement
-import com.stripe.android.uicore.DefaultStripeTheme
 import com.stripe.android.uicore.elements.FormFieldId
 import com.stripe.android.uicore.elements.SectionCard
 import com.stripe.android.uicore.elements.SectionValidationMessage
@@ -178,223 +173,6 @@ internal fun SavedPaymentMethodTabLayoutUI(
                 )
             }
         }
-    }
-}
-
-private val PREVIEW_PAYMENT_OPTION_ITEMS = listOf(
-    PaymentOptionsItem.AddCard,
-    PaymentOptionsItem.Link(LinkBrand.Link),
-    PaymentOptionsItem.GooglePay,
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "4242".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "001",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.Card.code,
-                type = PaymentMethod.Type.Card,
-                card = PaymentMethod.Card(
-                    brand = CardBrand.Visa,
-                    last4 = "4242",
-                )
-            ),
-            shouldShowDefaultBadge = true,
-        ),
-    ),
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "4242".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "002",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.SepaDebit.code,
-                type = PaymentMethod.Type.SepaDebit,
-            ),
-        ),
-    ),
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "5555".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "003",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.Card.code,
-                type = PaymentMethod.Type.Card,
-                card = PaymentMethod.Card(
-                    brand = CardBrand.MasterCard,
-                    last4 = "4242",
-                )
-            ),
-        ),
-    ),
-)
-
-private val PREVIEW_PAYMENT_OPTION_ITEMS_2 = listOf(
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "4242".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "004",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.Link.code,
-                type = PaymentMethod.Type.Link,
-                linkPaymentDetails = LinkPaymentDetails.Card(
-                    nickname = null,
-                    expMonth = 1,
-                    expYear = 2030,
-                    last4 = "4242",
-                    brand = CardBrand.Visa,
-                    funding = "CREDIT",
-                ),
-            ),
-        ),
-    ),
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "6789".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "005",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.USBankAccount.code,
-                type = PaymentMethod.Type.USBankAccount,
-                usBankAccount = PaymentMethod.USBankAccount(
-                    accountHolderType = PaymentMethod.USBankAccount.USBankAccountHolderType.INDIVIDUAL,
-                    accountType = PaymentMethod.USBankAccount.USBankAccountType.CHECKING,
-                    bankName = "Chase",
-                    fingerprint = null,
-                    last4 = "6789",
-                    financialConnectionsAccount = null,
-                    networks = null,
-                    routingNumber = null,
-                ),
-            ),
-        ),
-    ),
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "3456".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "006",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.Card.code,
-                type = PaymentMethod.Type.Card,
-                card = PaymentMethod.Card(
-                    brand = CardBrand.Discover,
-                    last4 = "3456",
-                ),
-            ),
-        ),
-    ),
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "5678".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "007",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.Card.code,
-                type = PaymentMethod.Type.Card,
-                card = PaymentMethod.Card(
-                    brand = CardBrand.AmericanExpress,
-                    last4 = "5678",
-                ),
-            ),
-        ),
-    ),
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "9012".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "008",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.USBankAccount.code,
-                type = PaymentMethod.Type.USBankAccount,
-                usBankAccount = PaymentMethod.USBankAccount(
-                    accountHolderType = PaymentMethod.USBankAccount.USBankAccountHolderType.INDIVIDUAL,
-                    accountType = PaymentMethod.USBankAccount.USBankAccountType.SAVINGS,
-                    bankName = "Bank of America",
-                    fingerprint = null,
-                    last4 = "9012",
-                    financialConnectionsAccount = null,
-                    networks = null,
-                    routingNumber = null,
-                ),
-            ),
-        ),
-    ),
-    PaymentOptionsItem.SavedPaymentMethod(
-        DisplayableSavedPaymentMethod.create(
-            displayName = "7890".resolvableString,
-            paymentMethod = PaymentMethod(
-                id = "009",
-                created = null,
-                liveMode = false,
-                code = PaymentMethod.Type.Card.code,
-                type = PaymentMethod.Type.Card,
-                card = PaymentMethod.Card(
-                    brand = CardBrand.UnionPay,
-                    last4 = "7890",
-                ),
-            ),
-        ),
-    ),
-)
-
-@Preview(widthDp = 700)
-@Composable
-private fun SavedPaymentMethodsTabLayoutPreview() {
-    DefaultStripeTheme {
-        SavedPaymentMethodTabLayoutUI(
-            paymentOptionsItems = PREVIEW_PAYMENT_OPTION_ITEMS,
-            selectedPaymentOptionsItem = PaymentOptionsItem.AddCard,
-            linkBrand = LinkBrand.Link,
-            isEditing = false,
-            isProcessing = false,
-            onAddCardPressed = { },
-            onItemSelected = { },
-            onModifyItem = { },
-        )
-    }
-}
-
-@Preview(widthDp = 700)
-@Composable
-private fun SavedPaymentMethodsTabLayout2Preview() {
-    DefaultStripeTheme {
-        SavedPaymentMethodTabLayoutUI(
-            paymentOptionsItems = PREVIEW_PAYMENT_OPTION_ITEMS_2,
-            selectedPaymentOptionsItem = PREVIEW_PAYMENT_OPTION_ITEMS_2.first(),
-            linkBrand = LinkBrand.Onelink,
-            isEditing = false,
-            isProcessing = false,
-            onAddCardPressed = { },
-            onItemSelected = { },
-            onModifyItem = { },
-        )
-    }
-}
-
-@Preview(widthDp = 700)
-@Composable
-private fun SavedPaymentMethodsTabLayoutWithDefaultPreview() {
-    DefaultStripeTheme {
-        SavedPaymentMethodTabLayoutUI(
-            paymentOptionsItems = PREVIEW_PAYMENT_OPTION_ITEMS,
-            selectedPaymentOptionsItem = PaymentOptionsItem.AddCard,
-            linkBrand = LinkBrand.Link,
-            isEditing = true,
-            isProcessing = false,
-            onAddCardPressed = { },
-            onItemSelected = { },
-            onModifyItem = { },
-        )
     }
 }
 

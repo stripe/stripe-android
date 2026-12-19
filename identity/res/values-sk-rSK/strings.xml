@@ -27,6 +27,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">Povolenie fotoaparátu</string>
   <string name="stripe_camera_permission_rationale">Táto aplikácia používa fotoaparát na skenovanie vašich dokladov totožnosti a fotografovanie za účelom overenia vašej identity.</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">Zaznamenať ID automaticky</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">Zaznamenať ID manuálne</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">Zachytená predná strana</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -146,6 +150,8 @@
   <string name="stripe_government_id">Doklad totožnosti s fotografiou vydaný štátom</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">Potrebujeme povolenie na použitie vášho fotoaparátu. Povoľte prístup k fotoaparátu v nastaveniach aplikácie.</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">Máte problémy?</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">Držte pokojne, skenuje sa</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->

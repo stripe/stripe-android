@@ -32,6 +32,18 @@ internal class CheckoutCommonConfigurationFactoryTest {
     val featureFlag = FeatureFlagTestRule(FeatureFlags.serverPaymentMethodAvailabilityEnabled, isEnabled = true)
 
     @Test
+    fun `Checkout common configuration has no primary button label`() {
+        val result = factory().create(
+            configuration = CheckoutElementsController.Configuration().build(),
+            paymentElementConfiguration = PaymentElement.Configuration().build(),
+            checkoutSessionResponse = CheckoutSessionResponseFactory.create(),
+            collectedDetails = collectedDetails(),
+        )
+
+        assertThat(result.primaryButtonLabel).isNull()
+    }
+
+    @Test
     fun `create disables MobileSession when the flag is off`() {
         featureFlag.setEnabled(false)
 

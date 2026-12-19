@@ -3,7 +3,6 @@
 package com.stripe.android.paymentsheet.ui
 
 import android.provider.Settings
-import android.widget.Toast
 import androidx.annotation.RestrictTo
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -16,9 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +26,6 @@ import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalContentAlpha
-import androidx.compose.material.RadioButton
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
@@ -52,12 +48,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.common.ui.LoadingIndicator
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.paymentsheet.R
-import com.stripe.android.uicore.StripeTheme
 import kotlinx.coroutines.delay
 
 const val PRIMARY_BUTTON_TEST_TAG = "PRIMARY_BUTTON_TEST_TAG"
@@ -372,57 +366,4 @@ private fun SuccessIcon(
         tint = PrimaryButtonTheme.colors.onSuccessBackground,
         contentDescription = null
     )
-}
-
-@Composable
-@Preview(showBackground = true)
-private fun PrimaryButtonPreview() {
-    var processingState by remember {
-        mutableStateOf<PrimaryButtonProcessingState>(PrimaryButtonProcessingState.Idle(null))
-    }
-
-    StripeTheme {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(
-                    selected = processingState is PrimaryButtonProcessingState.Idle,
-                    onClick = {
-                        processingState = PrimaryButtonProcessingState.Idle(null)
-                    }
-                )
-                Text(text = "Idle")
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(
-                    selected = processingState is PrimaryButtonProcessingState.Processing,
-                    onClick = {
-                        processingState = PrimaryButtonProcessingState.Processing
-                    }
-                )
-                Text(text = "Processing")
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(
-                    selected = processingState is PrimaryButtonProcessingState.Completed,
-                    onClick = {
-                        processingState = PrimaryButtonProcessingState.Completed
-                    }
-                )
-                Text(text = "Completed")
-            }
-
-            val context = LocalContext.current
-
-            PrimaryButton(
-                label = "Pay $50.99",
-                processingState = processingState,
-                icon = PrimaryButtonIcon.None,
-                enabled = true,
-                onClick = {},
-                onProcessingCompleted = {
-                    Toast.makeText(context, "Completed", Toast.LENGTH_LONG).show()
-                }
-            )
-        }
-    }
 }

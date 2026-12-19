@@ -8,12 +8,13 @@ import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
 import com.stripe.android.payments.bankaccount.CollectBankAccountLauncher.Companion.HOSTED_SURFACE_PAYMENT_ELEMENT
+import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.FormHelper
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.USBankAccountFormArguments
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.ui.transformToPaymentSelection
 import com.stripe.android.paymentsheet.utils.childScope
 import com.stripe.android.paymentsheet.verticalmode.BankFormInteractor
@@ -28,12 +29,13 @@ import javax.inject.Inject
 internal class EmbeddedFormInteractorFactory @Inject constructor(
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val embeddedSelectionHolder: EmbeddedSelectionHolder,
+    private val customerStateHolder: CustomerStateHolder,
     private val embeddedFormHelperFactory: EmbeddedFormHelperFactory,
     @ViewModelScope private val viewModelScope: CoroutineScope,
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val tapToAddHelper: TapToAddHelper,
     private val eventReporter: EventReporter,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
+    private val sheetAnalytics: EmbeddedSheetAnalytics,
     private val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory,
 ) {
     private val uiResolver = PaymentMethodUIResolver(paymentMethodMetadata)
@@ -42,6 +44,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
         paymentMethodCode: PaymentMethodCode,
         hasSavedPaymentMethods: Boolean
     ): DefaultVerticalModeFormInteractor {
+        val doesNotHaveSavedPaymentMethods = customerStateHolder.paymentMethods.value.isEmpty()
         val coroutineScope = viewModelScope.childScope(Dispatchers.Default)
         val formHelperScope = coroutineScope.childScope(Dispatchers.Main)
         val formHelper = embeddedFormHelperFactory.create(
@@ -56,11 +59,11 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
             selectionUpdater = { embeddedSelectionHolder.setSelection(it) },
             tapToAddHelper = tapToAddHelper,
             // If no saved payment methods, then first saved payment method is automatically set as default
-            setAsDefaultMatchesSaveForFutureUse = !hasSavedPaymentMethods,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
+            setAsDefaultMatchesSaveForFutureUse = doesNotHaveSavedPaymentMethods,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
         val bankFormInteractor = BankFormInteractor(
+            onBankAccountReset = embeddedSelectionHolder::clearPreviousNewSelection,
             updateSelection = embeddedSelectionHolder::setSelection,
             paymentMethodIncentiveInteractor = PaymentMethodIncentiveInteractor(
                 paymentMethodMetadata.paymentMethodIncentive
@@ -69,7 +72,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
 
         val usBankAccountFormArguments = createUsBankAccountFormArguments(
             paymentMethodCode = paymentMethodCode,
-            hasSavedPaymentMethods = hasSavedPaymentMethods,
+            hasSavedPaymentMethods = !doesNotHaveSavedPaymentMethods,
             bankFormInteractor = bankFormInteractor,
         )
 
@@ -90,7 +93,7 @@ internal class EmbeddedFormInteractorFactory @Inject constructor(
             formElements = formElements,
             onFormFieldValuesChanged = formHelper::onFormFieldValuesChanged,
             usBankAccountArguments = usBankAccountFormArguments,
-            reportFieldInteraction = eventReporter::onPaymentMethodFormInteraction,
+            reportFieldInteraction = sheetAnalytics::reportFieldInteraction,
             headerInformation = uiResolver.formHeaderInformationForCode(
                 code = paymentMethodCode,
                 customerHasSavedPaymentMethods = hasSavedPaymentMethods

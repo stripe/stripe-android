@@ -1,5 +1,6 @@
 package com.stripe.android.payments.core.authentication
 
+import android.net.Uri
 import com.stripe.android.PaymentBrowserAuthStarter
 import com.stripe.android.StripePaymentController
 import com.stripe.android.auth.PaymentBrowserAuthContract
@@ -75,6 +76,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
             shouldCancelIntentOnUserNavigation = webAuthParams.shouldCancelIntentOnUserNavigation,
             referrer = webAuthParams.referrer,
             forceInAppWebView = webAuthParams.forceInAppWebView,
+            preferNativeApp = webAuthParams.preferNativeApp,
         )
     }
 
@@ -90,6 +92,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
         shouldCancelIntentOnUserNavigation: Boolean = true,
         referrer: String?,
         forceInAppWebView: Boolean,
+        preferNativeApp: Boolean,
     ) = withContext(uiContext) {
         val paymentBrowserWebStarter = paymentBrowserAuthStarterFactory(host)
         paymentBrowserWebStarter.start(
@@ -107,6 +110,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
                 isInstantApp = isInstantApp,
                 referrer = referrer,
                 forceInAppWebView = forceInAppWebView,
+                preferNativeApp = preferNativeApp,
             )
         )
     }
@@ -123,6 +127,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
                 returnUrl = returnUrl,
                 shouldCancelIntentOnUserNavigation = false,
                 referrer = url.toString(),
+                preferNativeApp = false,
                 // This is crucial so that we can set the "Referer" field in the web view activity.
                 // WeChat will otherwise fail with an error indicating an incorrect configuration.
                 forceInAppWebView = true
@@ -135,8 +140,18 @@ internal class WebIntentNextActionHandler @Inject constructor(
             WebAuthParams(
                 authUrl = urlString,
                 returnUrl = returnUrl,
+                preferNativeApp = shouldPreferNativeApp(actionable, urlString),
             )
         }
+    }
+
+    private fun shouldPreferNativeApp(actionable: StripeIntent, url: String): Boolean {
+        if (actionable.paymentMethod?.code != PaymentMethod.Type.PayPay.code) return false
+        val uri = Uri.parse(url)
+        if (!"https".equals(uri.scheme, ignoreCase = true)) return false
+        val host = uri.host?.lowercase() ?: return false
+        // Stripe-hosted redirect pages are never handled by a third-party app.
+        return host != "stripe.com" && !host.endsWith(".stripe.com")
     }
 
     private fun StripeIntent.NextActionData.AlipayRedirect.webAuthParams(): WebAuthParams {
@@ -145,6 +160,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
         )
 
         return WebAuthParams(
+            preferNativeApp = false,
             authUrl = webViewUrl.toString(),
             returnUrl = defaultReturnUrl.value,
             shouldCancelIntentOnUserNavigation = false,
@@ -155,6 +171,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
         actionable: StripeIntent
     ): WebAuthParams {
         return WebAuthParams(
+            preferNativeApp = false,
             // hostedVoucherUrl will never be null as NextActionHandlerRegistry won't direct it here
             authUrl = hostedVoucherUrl.takeIf { it!!.isNotEmpty() }
                 ?: throw IllegalArgumentException(
@@ -167,6 +184,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
 
     private fun StripeIntent.NextActionData.CashAppRedirect.webAuthParams(): WebAuthParams {
         return WebAuthParams(
+            preferNativeApp = false,
             authUrl = mobileAuthUrl,
             returnUrl = defaultReturnUrl.value,
             shouldCancelIntentOnUserNavigation = false
@@ -175,6 +193,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
 
     private fun StripeIntent.NextActionData.SwishRedirect.webAuthParams(): WebAuthParams {
         return WebAuthParams(
+            preferNativeApp = false,
             authUrl = mobileAuthUrl,
             returnUrl = defaultReturnUrl.value,
             shouldCancelIntentOnUserNavigation = false
@@ -183,6 +202,7 @@ internal class WebIntentNextActionHandler @Inject constructor(
 }
 
 private data class WebAuthParams(
+    val preferNativeApp: Boolean,
     val authUrl: String,
     val returnUrl: String?,
     val shouldCancelSource: Boolean = false,

@@ -2,7 +2,6 @@ package com.stripe.android.paymentsheet.flowcontroller
 
 import androidx.activity.result.ActivityResultCaller
 import androidx.lifecycle.LifecycleOwner
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler.Args
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler.State
@@ -20,11 +19,6 @@ internal interface FlowControllerConfirmationHandler {
      * one observer.
      */
     val state: Flow<State>
-
-    /**
-     * Performs internal confirmation prerequisites that help speed up overall confirmation time
-     */
-    fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata)
 
     /**
      * Registers all internal confirmation sub-handlers onto the given lifecycle owner.
@@ -55,10 +49,6 @@ internal class DefaultFlowControllerConfirmationHandler @Inject constructor(
                 _state.send(it)
             }
         }
-    }
-
-    override fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata) {
-        confirmationHandler.bootstrap(paymentMethodMetadata)
     }
 
     override fun register(activityResultCaller: ActivityResultCaller, lifecycleOwner: LifecycleOwner) {

@@ -8,12 +8,9 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFact
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodUIResolver
 import com.stripe.android.lpmfoundations.paymentmethod.formElements
 import com.stripe.android.model.PaymentIntentFixtures
-import com.stripe.android.model.PaymentMethodMessageLearnMore
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.testing.PaymentIntentFactory
 import com.stripe.android.ui.core.R
-import com.stripe.android.ui.core.elements.PaymentMethodMessageHeaderElement
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
+import com.stripe.android.ui.core.elements.AfterpayClearpayHeaderElement
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -53,41 +50,20 @@ class AfterpayClearpayDefinitionTest {
     }
 
     @Test
-    fun `createFormElements includes promotion if available`() {
+    fun `createFormElements includes static header`() {
         val formElements = AfterpayClearpayDefinition.formElements(
             metadata = PaymentMethodMetadataFactory.create(
                 stripeIntent = PaymentIntentFactory.create(
-                    paymentMethodTypes = listOf("afterpay_clearpay")
+                    paymentMethodTypes = listOf("afterpay_clearpay"),
+                    currency = "usd",
                 ),
             ),
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(
-                promotions = listOf(
-                    PaymentMethodMessagePromotion(
-                        paymentMethodType = "Afterpay_Clearpay",
-                        message = "This is a promotion",
-                        learnMore = PaymentMethodMessageLearnMore(
-                            url = "https://test.com",
-                            message = "Click me."
-                        )
-                    )
-                )
-            )
         )
 
         assertThat(formElements).hasSize(2)
-
-        val element = formElements[0]
-        assertThat(element.identifier.v1).isEqualTo("afterpay_promotion")
-        assertThat(element).isInstanceOf<PaymentMethodMessageHeaderElement>()
-        val headerElement = element as PaymentMethodMessageHeaderElement
-        assertThat(headerElement.promotion.message).isEqualTo("This is a promotion")
-        assertThat(headerElement.promotion.paymentMethodType).isEqualTo("Afterpay_Clearpay")
-        assertThat(headerElement.promotion.learnMore).isEqualTo(
-            PaymentMethodMessageLearnMore(
-                url = "https://test.com",
-                message = "Click me."
-            )
-        )
+        assertThat(formElements[0].identifier.v1).isEqualTo("afterpay_header")
+        assertThat(formElements[0]).isInstanceOf<AfterpayClearpayHeaderElement>()
+        assertThat((formElements[0] as AfterpayClearpayHeaderElement).currency).isEqualTo("usd")
     }
 
     private fun testDisplayNameReflectsLocale(currency: String, titleResourceId: Int, subtitleResourceId: Int) {

@@ -37,8 +37,6 @@ internal interface ConfirmationHandler {
      */
     fun register(activityResultCaller: ActivityResultCaller, lifecycleOwner: LifecycleOwner)
 
-    fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata)
-
     /**
      * Starts the confirmation process. Results can be received through [state] or through [awaitResult].
      *

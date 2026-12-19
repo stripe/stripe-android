@@ -8,7 +8,6 @@ import com.stripe.android.paymentsheet.FormHelper
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionsHelper
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.viewmodels.BaseSheetViewModel
 
 internal object VerticalModeInitialScreenFactory {
@@ -16,17 +15,12 @@ internal object VerticalModeInitialScreenFactory {
         viewModel: BaseSheetViewModel,
         paymentMethodMetadata: PaymentMethodMetadata,
         customerStateHolder: CustomerStateHolder,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
         featuredInstitutionsHelper: FeaturedInstitutionsHelper?,
     ): List<PaymentSheetScreen> {
         val supportedPaymentMethodTypes = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes
         val bankFormInteractor = BankFormInteractor.create(viewModel)
 
         if (supportedPaymentMethodTypes.size == 1 && customerStateHolder.paymentMethods.value.isEmpty()) {
-            paymentMethodMessagePromotionsHelper?.reportPromotionDisplayed(
-                supportedPaymentMethodTypes.first(),
-                paymentMethodMetadata
-            )
             return listOf(
                 PaymentSheetScreen.VerticalModeForm(
                     interactor = DefaultVerticalModeFormInteractor.create(
@@ -35,7 +29,6 @@ internal object VerticalModeInitialScreenFactory {
                         paymentMethodMetadata = paymentMethodMetadata,
                         customerStateHolder = customerStateHolder,
                         bankFormInteractor = bankFormInteractor,
-                        paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
                     ),
                     showsWalletHeader = viewModel.walletsState.value?.walletsInHeader == true,
                 )
@@ -48,7 +41,6 @@ internal object VerticalModeInitialScreenFactory {
                 paymentMethodMetadata = paymentMethodMetadata,
                 customerStateHolder = customerStateHolder,
                 bankFormInteractor = bankFormInteractor,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutions = featuredInstitutionsHelper?.featuredInstitutions,
             )
             val verticalModeScreen = PaymentSheetScreen.VerticalMode(interactor = interactor)
@@ -71,7 +63,6 @@ internal object VerticalModeInitialScreenFactory {
                                 paymentMethodMetadata = paymentMethodMetadata,
                                 customerStateHolder = customerStateHolder,
                                 bankFormInteractor = bankFormInteractor,
-                                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
                             ),
                         )
                     )

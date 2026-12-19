@@ -97,6 +97,7 @@ internal fun NewPaymentMethodTabLayoutUI(
                     isSelected = index == selectedIndex,
                     isEnabled = isEnabled,
                     iconRequiresTinting = item.iconRequiresTinting,
+                    placeholderRequiresTinting = item.placeholderRequiresTinting,
                     promoBadge = incentive?.takeIfMatches(item.code)?.displayText,
                     onItemSelectedListener = {
                         onItemSelectedListener(paymentMethods[index])

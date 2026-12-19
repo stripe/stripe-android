@@ -51,8 +51,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -150,42 +148,6 @@ private const val ONELINK_ICON_ASPECT_RATIO = 125f / 24f
 internal const val LinkButtonTestTag = "LinkButtonTestTag"
 internal const val LinkButtonCompactContentTestTag = "LinkButtonCompactContentTestTag"
 internal const val LinkButtonFullContentTestTag = "LinkButtonFullContentTestTag"
-
-@Preview(name = "LinkButton States and Themes")
-@Composable
-private fun LinkButtonPreview(
-    @PreviewParameter(LinkButtonPreviewParameterProvider::class)
-    previewData: LinkButtonPreviewData
-) {
-    DefaultLinkTheme {
-        LinkButton(
-            state = previewData.state,
-            enabled = previewData.enabled,
-            theme = previewData.theme,
-            linkBrand = LinkBrand.Link,
-            containerWidth = null,
-            onClick = {}
-        )
-    }
-}
-
-@Preview(name = "LinkButton - Localized (Russian)", locale = "ru", fontScale = 1.5f)
-@Composable
-private fun LinkButtonLocalizedPreview(
-    @PreviewParameter(LinkButtonPreviewParameterProvider::class)
-    previewData: LinkButtonPreviewData
-) {
-    DefaultLinkTheme {
-        LinkButton(
-            state = previewData.state,
-            enabled = previewData.enabled,
-            theme = previewData.theme,
-            linkBrand = LinkBrand.Link,
-            containerWidth = null,
-            onClick = {}
-        )
-    }
-}
 
 @Composable
 internal fun LinkButton(

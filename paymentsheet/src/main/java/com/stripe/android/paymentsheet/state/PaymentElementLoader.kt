@@ -8,7 +8,6 @@ import com.stripe.android.GooglePayConfig
 import com.stripe.android.SharedPaymentTokenSessionPreview
 import com.stripe.android.common.analytics.experiment.LogFcLiteExperiment
 import com.stripe.android.common.analytics.experiment.LogLinkHoldbackExperiment
-import com.stripe.android.common.analytics.experiment.PaymentMethodMessagePromotionsExperimentHandler
 import com.stripe.android.common.analytics.experiment.PreselectLinkExperiment
 import com.stripe.android.common.coroutines.runCatching
 import com.stripe.android.common.model.CommonConfiguration
@@ -17,6 +16,7 @@ import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.model.CountryUtils
+import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.FeatureFlag
 import com.stripe.android.core.utils.FeatureFlags
@@ -29,13 +29,11 @@ import com.stripe.android.lpmfoundations.paymentmethod.CustomerMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
-import com.stripe.android.lpmfoundations.paymentmethod.ServerPaymentMethodSpecFactory.Result.Invalid.Reason
 import com.stripe.android.lpmfoundations.paymentmethod.create
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailableLink
 import com.stripe.android.lpmfoundations.paymentmethod.logUnavailablePaymentMethods
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ElementsSession
-import com.stripe.android.model.ElementsSession.ExperimentAssignment
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
@@ -57,7 +55,6 @@ import com.stripe.android.paymentsheet.model.SetupIntentClientSecret
 import com.stripe.android.paymentsheet.model.validate
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CustomerRepository
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.stripebalance.LoadStripeBalanceFinancialAccounts
 import com.stripe.android.paymentsheet.stripebalance.StripeBalanceFinancialAccounts
 import com.stripe.android.ui.core.elements.ExternalPaymentMethodSpec
@@ -297,11 +294,9 @@ internal class DefaultPaymentElementLoader @Inject constructor(
     private val checkoutSessionLoader: CheckoutSessionLoader,
     private val elementsSessionLoader: ElementsSessionLoader,
     private val createCustomerMetadata: CreateCustomerMetadata,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val featuredInstitutionsHelper: FeaturedInstitutionsHelper,
     private val tapToAddAvailabilityFactory: TapToAddAvailabilityFactory,
     private val durationProvider: DurationProvider,
-    private val paymentMethodMessagePromotionsExperimentHandler: PaymentMethodMessagePromotionsExperimentHandler,
     private val preselectLinkExperiment: PreselectLinkExperiment,
     private val loadStripeBalanceFinancialAccounts: LoadStripeBalanceFinancialAccounts,
 ) : PaymentElementLoader {
@@ -377,16 +372,12 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             apiConfiguration = apiConfiguration,
         )
 
+        LegacyAnalyticsRequestFactory.sendAnalyticsToRStripe = elementsSession.isAnalyticsToRStripeEnabled
+
         // Preemptively prepare Integrity asynchronously if needed, as warm up can take
         // a few seconds.
         if (elementsSession.shouldWarmUpIntegrity()) {
             launch { integrityRequestManager.prepare() }
-        }
-
-        val isPaymentMethodMessagingEnabled =
-            initializationMode !is PaymentElementLoader.InitializationMode.CheckoutSession
-        if (isPaymentMethodMessagingEnabled) {
-            fetchPaymentMethodMessaging(elementsSession, apiConfiguration)
         }
 
         val isGooglePayReady = isGooglePayReady(
@@ -508,14 +499,14 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         // Never awaited: the Bank row renders without featured institution icons until they're ready.
         featuredInstitutionsHelper.fetchAsync(elementsSession, pmMetadata, apiConfiguration)
 
-        warnUnactivatedIfNeeded(stripeIntent)
+        val paymentMethods = PaymentMethodsResolver.create(pmMetadata)
+        paymentMethods.logMessages.forEach(userFacingLogger::logWarningWithoutPii)
 
         logUnavailablePaymentMethodsIfNeeded(
             integrationConfiguration = integrationConfiguration,
             metadata = pmMetadata,
         )
 
-        val paymentMethods = PaymentMethodsResolver.create(pmMetadata)
         reportUnrenderableDescriptions(paymentMethods.unrenderableDescriptions, apiConfiguration.publishableKey)
         if (paymentMethods.supportedTypes.isEmpty()) {
             val requested = stripeIntent.paymentMethodTypes.joinToString(separator = ", ")
@@ -534,10 +525,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
             elementsSession = elementsSession,
             state = state
         )
-
-        if (isPaymentMethodMessagingEnabled) {
-            logPaymentMethodMessagingExposure(pmMetadata)
-        }
 
         reportSuccessfulLoad(
             elementsSession = elementsSession,
@@ -890,21 +877,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         }
     }
 
-    private fun warnUnactivatedIfNeeded(stripeIntent: StripeIntent) {
-        if (stripeIntent.unactivatedPaymentMethods.isEmpty()) {
-            return
-        }
-
-        val message = "[Stripe SDK] Warning: Your Intent contains the following payment method " +
-            "types which are activated for test mode but not activated for " +
-            "live mode: ${stripeIntent.unactivatedPaymentMethods}. These payment method types " +
-            "will not be displayed in live mode until they are activated. To activate these " +
-            "payment method types visit your Stripe dashboard." +
-            "More information: https://support.stripe.com/questions/activate-a-new-payment-method"
-
-        logger.warning(message)
-    }
-
     private fun logUnavailablePaymentMethodsIfNeeded(
         integrationConfiguration: PaymentElementLoader.Configuration,
         metadata: PaymentMethodMetadata,
@@ -930,17 +902,17 @@ internal class DefaultPaymentElementLoader @Inject constructor(
         publishableKey: String,
     ) {
         for (description in descriptions) {
-            val unsupportedValue = when (description.reason) {
-                Reason.NoLightIcon -> "icon:no_files"
-                Reason.NoDisplayObject -> continue
+            val unsupportedValue = description.reason.unsupportedValue
+            val params = buildMap {
+                put("payment_method_type", description.code)
+                if (unsupportedValue != null) {
+                    put("unsupported_value", unsupportedValue)
+                }
+                put("fell_back_to_native", description.usedFallback.toString())
             }
             errorReporter.report(
                 errorEvent = ErrorReporter.ExpectedErrorEvent.MOBILE_SESSION_PAYMENT_METHOD_DROPPED,
-                additionalNonPiiParams = mapOf(
-                    "payment_method_type" to description.code,
-                    "unsupported_value" to unsupportedValue,
-                    "fell_back_to_native" to description.usedFallback.toString(),
-                ),
+                additionalNonPiiParams = params,
                 publishableKeyOverride = publishableKey,
             )
         }
@@ -1016,23 +988,6 @@ internal class DefaultPaymentElementLoader @Inject constructor(
                     "error \"${unavailableCustomPaymentMethod.error}\"!"
             )
         }
-    }
-
-    private fun fetchPaymentMethodMessaging(
-        elementsSession: ElementsSession,
-        apiConfiguration: ApiConfiguration.State,
-    ) {
-        val variant = elementsSession.experimentsData?.experimentAssignments[
-            ExperimentAssignment.OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS
-        ] ?: return
-
-        if (variant == "treatment") {
-            paymentMethodMessagePromotionsHelper.fetchPromotionsAsync(elementsSession.stripeIntent, apiConfiguration)
-        }
-    }
-
-    private fun logPaymentMethodMessagingExposure(metadata: PaymentMethodMetadata) {
-        paymentMethodMessagePromotionsExperimentHandler.logExposure(metadata)
     }
 }
 

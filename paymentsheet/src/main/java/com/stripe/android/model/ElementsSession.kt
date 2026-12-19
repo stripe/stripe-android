@@ -103,6 +103,9 @@ internal data class ElementsSession(
     val isStripeCardScanAllowed: Boolean
         get() = flags[Flag.ELEMENTS_MOBILE_ALLOW_STRIPECARDSCAN] == true
 
+    val isGoogleCardScanAllowed: Boolean
+        get() = flags[Flag.ELEMENTS_MOBILE_ALLOW_GOOGLECARDSCAN] ?: true
+
     val enableMlKitCardScan: Boolean
         get() = flags[Flag.ELEMENTS_MOBILE_CARDSCAN_USE_MLKIT] == true
 
@@ -117,6 +120,9 @@ internal data class ElementsSession(
 
     val shouldUseAutocompleteProxyEndpoints: Boolean
         get() = flags[Flag.OCS_MOBILE_SHOULD_USE_AUTOCOMPLETE_PROXY_ENDPOINTS] == true
+
+    val isAnalyticsToRStripeEnabled: Boolean
+        get() = flags[Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R] == true
 
     // Killswitch: a missing flag means the feature is enabled.
     val isFeaturedInstitutionsEnabled: Boolean
@@ -264,6 +270,7 @@ internal data class ElementsSession(
             "elements_mobile_link_inline_signup_with_saved_pm_enabled"
         ),
         ELEMENTS_MOBILE_ALLOW_STRIPECARDSCAN("elements_mobile_allow_stripecardscan"),
+        ELEMENTS_MOBILE_ALLOW_GOOGLECARDSCAN("elements_mobile_allow_googlecardscan"),
         ELEMENTS_MOBILE_CARDSCAN_USE_MLKIT("elements_mobile_cardscan_use_mlkit"),
         ELEMENTS_MOBILE_CARDSCAN_DISABLE_SSDOCR("elements_mobile_cardscan_disable_ssdocr"),
         ELEMENTS_MOBILE_FORCE_VERTICAL_PAYMENT_METHOD_LAYOUT(
@@ -275,6 +282,7 @@ internal data class ElementsSession(
         ELEMENTS_MOBILE_FEATURED_INSTITUTIONS_KILLSWITCH(
             "elements_mobile_featured_institutions_killswitch"
         ),
+        OCS_MOBILE_ENABLE_ANALYTICS_TO_R("ocs_mobile_enable_analytics_to_r"),
     }
 
     /**
@@ -285,7 +293,6 @@ internal data class ElementsSession(
         LINK_GLOBAL_HOLD_BACK_AA("link_global_holdback_aa"),
         LINK_AB_TEST("link_ab_test"),
         OCS_MOBILE_NFC_SCANNING_FEATURE_HOLDBACK("ocs_mobile_nfc_scanning_feature_holdback"),
-        OCS_MOBILE_PAYMENT_METHOD_MESSAGING_PROMOTIONS("ocs_mobile_payment_method_messaging_promotions"),
         OCS_MOBILE_REMOVE_PRIMARY_BUTTON_PADLOCK("ocs_mobile_remove_primary_button_padlock"),
         OCS_MOBILE_PRESELECT_LINK("ocs_mobile_preselect_link"),
         OCS_MOBILE_EMBEDDED_LINK_INLINE_OTP("ocs_mobile_embedded_link_inline_otp"),

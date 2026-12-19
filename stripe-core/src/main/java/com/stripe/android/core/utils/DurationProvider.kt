@@ -50,7 +50,6 @@ interface DurationProvider {
         Attest,
         IntentConfirmationChallenge,
         IntentConfirmationChallengeWebViewLoaded,
-        PaymentMethodMessaging,
         ExpressCheckoutElement,
         AddressAutocompleteSession,
         AddressAutocompleteFetch,

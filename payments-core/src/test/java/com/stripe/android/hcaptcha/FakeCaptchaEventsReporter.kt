@@ -26,8 +26,13 @@ internal class FakeCaptchaEventsReporter : CaptchaEventsReporter {
         calls.add(Call.AttachStart)
     }
 
-    override fun attachEnd(siteKey: String, isReady: Boolean) {
-        calls.add(Call.AttachEnd(isReady, siteKey))
+    override fun attachEnd(
+        siteKey: String,
+        isReady: Boolean,
+        cacheSkipped: Boolean,
+        timedOut: Boolean,
+    ) {
+        calls.add(Call.AttachEnd(isReady, siteKey, cacheSkipped, timedOut))
     }
 
     suspend fun awaitCall(): Call = calls.awaitItem()
@@ -52,6 +57,11 @@ internal class FakeCaptchaEventsReporter : CaptchaEventsReporter {
                 get() = ""
         }
 
-        data class AttachEnd(val isReady: Boolean, override val siteKey: String) : Call
+        data class AttachEnd(
+            val isReady: Boolean,
+            override val siteKey: String,
+            val cacheSkipped: Boolean = false,
+            val timedOut: Boolean = false,
+        ) : Call
     }
 }

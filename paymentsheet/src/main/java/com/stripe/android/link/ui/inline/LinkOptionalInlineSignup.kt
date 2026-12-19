@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,16 +29,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.ui.LinkTerms
 import com.stripe.android.link.ui.LinkTermsType
 import com.stripe.android.link.ui.signup.SignUpState
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.ui.core.CircularProgressIndicator
-import com.stripe.android.uicore.elements.EmailConfig
-import com.stripe.android.uicore.elements.NameConfig
 import com.stripe.android.uicore.elements.PhoneNumberController
 import com.stripe.android.uicore.elements.SectionController
 import com.stripe.android.uicore.elements.TextField
@@ -207,72 +202,6 @@ internal fun EmailCollection(
             coroutineContext.job.invokeOnCompletion {
                 focusRequester.requestFocus()
             }
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun PreviewInitial() {
-    DefaultLinkTheme {
-        Surface {
-            LinkOptionalInlineSignup(
-                sectionController = SectionController(null, emptyList()),
-                emailController = EmailConfig.createController(""),
-                phoneNumberController = PhoneNumberController.createPhoneNumberController(""),
-                nameController = NameConfig.createController(""),
-                signUpState = SignUpState.InputtingPrimaryField,
-                enabled = true,
-                isShowingPhoneFirst = false,
-                requiresNameCollection = true,
-                linkBrand = LinkBrand.Link,
-                errorMessage = null,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun PreviewInitialWithPhoneFirst() {
-    DefaultLinkTheme {
-        Surface {
-            LinkOptionalInlineSignup(
-                sectionController = SectionController(null, emptyList()),
-                emailController = EmailConfig.createController(""),
-                phoneNumberController = PhoneNumberController.createPhoneNumberController(""),
-                nameController = NameConfig.createController(""),
-                signUpState = SignUpState.InputtingPrimaryField,
-                enabled = true,
-                isShowingPhoneFirst = true,
-                requiresNameCollection = true,
-                linkBrand = LinkBrand.Link,
-                errorMessage = null,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun PreviewFilledOut() {
-    DefaultLinkTheme {
-        Surface {
-            LinkOptionalInlineSignup(
-                sectionController = SectionController(null, emptyList()),
-                emailController = EmailConfig.createController("email@me.co"),
-                phoneNumberController = PhoneNumberController.createPhoneNumberController("5555555555"),
-                nameController = NameConfig.createController("My Name"),
-                signUpState = SignUpState.InputtingRemainingFields,
-                enabled = true,
-                isShowingPhoneFirst = false,
-                requiresNameCollection = true,
-                linkBrand = LinkBrand.Link,
-                errorMessage = null,
-                modifier = Modifier.padding(16.dp),
-            )
         }
     }
 }

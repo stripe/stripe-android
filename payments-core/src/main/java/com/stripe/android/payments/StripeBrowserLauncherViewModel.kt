@@ -37,6 +37,15 @@ internal class StripeBrowserLauncherViewModel(
             savedStateHandle[KEY_HAS_LAUNCHED] = value
         }
 
+    fun logNativeAppLaunch(launched: Boolean) {
+        val event = if (launched) {
+            PaymentAnalyticsEvent.AuthWithNativeApp
+        } else {
+            PaymentAnalyticsEvent.AuthNativeAppUnavailable
+        }
+        analyticsRequestExecutor.executeAsync(paymentAnalyticsRequestFactory.createRequest(event))
+    }
+
     fun createLaunchIntent(
         args: PaymentBrowserAuthContract.Args
     ): Intent {

@@ -90,6 +90,7 @@ internal object CheckoutSessionResponseFactory {
         unitAmount: Long = total,
         key: String = "group_1",
         innerItemKey: String = "item_1",
+        discount: Long = 0,
     ) = CheckoutSessionResponse.CheckoutItem(
         key = key,
         oneTimePrice = CheckoutSessionResponse.OneTimePrice(
@@ -105,6 +106,7 @@ internal object CheckoutSessionResponseFactory {
                     quantity = quantity,
                     subtotal = subtotal,
                     total = total,
+                    discount = discount,
                     unitAmount = unitAmount,
                     unitAmountDecimal = null,
                     unitLabel = null,

@@ -277,6 +277,9 @@ interface ErrorReporter : FraudDetectionErrorReporter {
         LINK_WEB_FAILED_TO_PARSE_RESULT_URI(
             partialEventName = "link.web.result.parsing_failed"
         ),
+        PAYMENT_SHEET_UNEXPECTED_SHEET_ACTIVITY_RESULT(
+            partialEventName = "paymentsheet.sheet_activity.unexpected_result"
+        ),
         PAYMENT_SHEET_AUTHENTICATORS_NOT_FOUND(
             partialEventName = "paymentsheet.authenticators.not_found"
         ),
@@ -384,9 +387,6 @@ interface ErrorReporter : FraudDetectionErrorReporter {
         ),
         TAP_TO_ADD_NO_GENERATED_CARD_AFTER_SUCCESSFUL_INTENT_CONFIRMATION(
             partialEventName = "elements.tap_to_add.no_generated_card_after_successful_intent_confirmation"
-        ),
-        CARD_ART_PREFETCH_INVOKED_FOR_CONFIRMATION(
-            partialEventName = "card_art_prefetch.invoked_for_confirmation"
         ),
         PREFETCHED_PMS_NULL_FOR_EPHEMERAL_KEY(
             partialEventName = "payment_methods_prefetch.null_for_ephemeral_key"

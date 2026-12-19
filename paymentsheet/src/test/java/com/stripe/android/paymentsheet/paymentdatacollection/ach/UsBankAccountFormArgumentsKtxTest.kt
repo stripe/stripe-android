@@ -39,6 +39,7 @@ internal class UsBankAccountFormArgumentsKtxTest {
                 termsDisplay = PaymentSheet.TermsDisplay.AUTOMATIC,
                 onAnalyticsEvent = {},
                 onMandateTextChanged = { _, _ -> },
+                onBankAccountReset = {},
                 onLinkedBankAccountChanged = {},
                 onUpdatePrimaryButtonUIState = updates::add,
                 onUpdatePrimaryButtonState = {},

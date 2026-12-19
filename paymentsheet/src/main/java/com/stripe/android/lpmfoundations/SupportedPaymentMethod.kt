@@ -10,7 +10,6 @@ import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodDefinition
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCode
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutions
 import com.stripe.android.paymentsheet.model.PaymentMethodIcons
@@ -88,9 +87,7 @@ internal data class SupportedPaymentMethod(
     fun asDisplayablePaymentMethod(
         customerSavedPaymentMethods: List<PaymentMethod>,
         incentive: PaymentMethodIncentive?,
-        promotionProvider: (() -> PaymentMethodMessagePromotion?)? = null,
         featuredInstitutions: FeaturedInstitutions? = null,
-        isExpanded: Boolean,
         onClick: () -> Unit,
     ): DisplayablePaymentMethod {
         fun isTypeAndHasCustomerSavedPaymentMethodsOfType(type: PaymentMethod.Type): Boolean {
@@ -111,16 +108,17 @@ internal data class SupportedPaymentMethod(
             outlinedIcon = outlinedIcon,
             subtitle = subtitle,
             promoBadge = incentive?.displayText,
-            promotionProvider = promotionProvider,
             featuredInstitutions = featuredInstitutions,
             onClick = onClick,
-            isExpanded = isExpanded
         )
     }
 
     /** Indicates if the lpm icon in the selector requires tinting. */
     val iconRequiresTinting: Boolean
         get() = icons.requiresTinting
+
+    val placeholderRequiresTinting: Boolean
+        get() = icons.placeholderRequiresTinting
 
     @Composable
     fun icon() = IconHelper.icon(icons, outlinedIcon)

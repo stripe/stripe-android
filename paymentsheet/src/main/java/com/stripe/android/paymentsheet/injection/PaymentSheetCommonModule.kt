@@ -30,6 +30,8 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardFundingFi
 import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import com.stripe.android.paymentelement.AnalyticEventCallback
 import com.stripe.android.paymentelement.ExperimentalAnalyticEventCallbackApi
+import com.stripe.android.paymentelement.bootstrap.BootstrapModule
+import com.stripe.android.paymentelement.bootstrap.ServerPaymentMethodIconPrefetchModule
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
 import com.stripe.android.paymentelement.embedded.linkinline.NoEmbeddedLinkInlineVerificationGateModule
@@ -89,6 +91,8 @@ import javax.inject.Singleton
         PaymentsIntegrityModule::class,
         StripeNetworkClientModule::class,
         PaymentOptionCardArtModule::class,
+        BootstrapModule::class,
+        ServerPaymentMethodIconPrefetchModule::class,
         NfcScanningAvailabilityModule::class,
         ApiConfigurationResolverModule::class,
         PreselectLinkExperimentModule::class,

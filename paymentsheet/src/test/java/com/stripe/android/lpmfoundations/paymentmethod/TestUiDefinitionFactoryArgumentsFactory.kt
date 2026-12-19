@@ -14,7 +14,6 @@ import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodExtraParams
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.paymentsheet.LinkInlineHandler
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
 import com.stripe.android.uicore.elements.AutocompleteAddressInteractor
 import com.stripe.android.uicore.elements.FormFieldId
@@ -40,7 +39,6 @@ internal object TestUiDefinitionFactoryArgumentsFactory {
         setAsDefaultMatchesSaveForFutureUse: Boolean = false,
         automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper? = null,
         tapToAddHelper: TapToAddHelper? = null,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper? = null,
         isNfcScanningAvailable: IsNfcScanningAvailable? = null,
     ): UiDefinitionFactory.Arguments.Factory = create(
         coroutineScope = cancelledCoroutineScope,
@@ -55,7 +53,6 @@ internal object TestUiDefinitionFactoryArgumentsFactory {
         setAsDefaultMatchesSaveForFutureUse = setAsDefaultMatchesSaveForFutureUse,
         automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
         tapToAddHelper = tapToAddHelper,
-        paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
         isNfcScanningAvailable = isNfcScanningAvailable,
     )
 
@@ -72,7 +69,6 @@ internal object TestUiDefinitionFactoryArgumentsFactory {
         setAsDefaultMatchesSaveForFutureUse: Boolean = false,
         automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper? = null,
         tapToAddHelper: TapToAddHelper? = null,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper? = null,
         isNfcScanningAvailable: IsNfcScanningAvailable? = null,
     ): UiDefinitionFactory.Arguments.Factory {
         val context: Context? = try {
@@ -94,7 +90,6 @@ internal object TestUiDefinitionFactoryArgumentsFactory {
             linkInlineHandler = linkInlineHandler,
             automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
             tapToAddHelper = tapToAddHelper,
-            paymentMethodMessagingPromotionsHelper = paymentMethodMessagePromotionsHelper,
             isNfcScanningAvailable = isNfcScanningAvailable,
         )
         return if (initialValues == null) {

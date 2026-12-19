@@ -27,6 +27,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">Kaamera luba</string>
   <string name="stripe_camera_permission_rationale">See rakendus kasutab teie isikut tõendavate dokumentide skannimiseks kaamerat ja pildistab teie isiku kinnitamiseks.</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">Jäädvusta ID automaatselt</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">Jäädvusta ID käsitsi</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">Jäädvustatud esiosa</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -146,6 +150,8 @@
   <string name="stripe_government_id">Riigi poolt väljastatud fotoga isikut tõendav dokument</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">Vajame teie kaamera kasutamiseks luba. Andke rakenduse sätete kaudu juurdepääs kaamerale.</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">Teil on probleeme?</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">Hoidke paigal, skannimine</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->

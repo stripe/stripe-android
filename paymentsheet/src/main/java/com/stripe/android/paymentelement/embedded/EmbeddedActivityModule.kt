@@ -19,10 +19,7 @@ import com.stripe.android.core.utils.RealUserFacingLogger
 import com.stripe.android.core.utils.UserFacingLogger
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.lpmfoundations.paymentmethod.checkoutSessionResponse
 import com.stripe.android.model.PaymentMethod
-import com.stripe.android.model.PaymentMethodMessagePromotion
-import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
@@ -41,6 +38,7 @@ import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStat
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedFormScreenFactory
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedInitialScreenFactory
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityConfirmationHelper
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityContinueCoordinator
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityRegistrar
@@ -58,9 +56,6 @@ import com.stripe.android.paymentsheet.addresselement.analytics.DefaultAddressLa
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
-import com.stripe.android.paymentsheet.repositories.NoOpPromotionsHelper
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
-import com.stripe.android.paymentsheet.repositories.PrefetchedPaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
 import com.stripe.android.paymentsheet.verticalmode.DefaultSavedPaymentMethodConfirmInteractor
 import com.stripe.android.paymentsheet.verticalmode.SavedPaymentMethodConfirmInteractor
@@ -143,6 +138,11 @@ internal interface EmbeddedActivityModule {
         eventReporter: DefaultAddressLauncherEventReporter
     ): AddressLauncherEventReporter
 
+    @Binds
+    fun bindsAutocompleteAddressInteractorFactory(
+        factory: PaymentElementAutocompleteAddressInteractor.Factory
+    ): AutocompleteAddressInteractor.Factory
+
     @Suppress("TooManyFunctions")
     companion object {
         @Provides
@@ -154,6 +154,8 @@ internal interface EmbeddedActivityModule {
         @Singleton
         fun provideEmbeddedNavigator(
             initialScreenFactory: EmbeddedInitialScreenFactory,
+            sheetAnalytics: EmbeddedSheetAnalytics,
+            launchMode: EmbeddedLaunchMode,
             @ViewModelScope viewModelScope: CoroutineScope,
             eventReporter: EventReporter,
         ): EmbeddedNavigator {
@@ -161,6 +163,8 @@ internal interface EmbeddedActivityModule {
                 coroutineScope = viewModelScope,
                 eventReporter = eventReporter,
                 initialBackStack = initialScreenFactory.create(),
+                sheetAnalytics = sheetAnalytics,
+                launchMode = launchMode,
             )
         }
 
@@ -203,7 +207,7 @@ internal interface EmbeddedActivityModule {
         @Singleton
         fun providesTapToAddHelper(
             @ViewModelScope coroutineScope: CoroutineScope,
-            configuration: EmbeddedPaymentElement.Configuration,
+            sheetAction: SheetAction,
             tapToAddHelperFactory: TapToAddHelper.Factory,
             embeddedSelectionHolder: EmbeddedSelectionHolder,
             customerStateHolder: CustomerStateHolder,
@@ -212,9 +216,9 @@ internal interface EmbeddedActivityModule {
         ): TapToAddHelper {
             return tapToAddHelperFactory.create(
                 coroutineScope = coroutineScope,
-                tapToAddMode = when (configuration.formSheetAction) {
-                    EmbeddedPaymentElement.FormSheetAction.Continue -> TapToAddMode.Continue
-                    EmbeddedPaymentElement.FormSheetAction.Confirm -> TapToAddMode.Complete
+                tapToAddMode = when (sheetAction) {
+                    SheetAction.Continue -> TapToAddMode.Continue
+                    SheetAction.Confirm -> TapToAddMode.Complete
                 },
                 updateSelection = embeddedSelectionHolder::setSelection,
                 customerStateHolder = customerStateHolder,
@@ -234,7 +238,7 @@ internal interface EmbeddedActivityModule {
             @ViewModelScope coroutineScope: CoroutineScope,
             paymentMethodMetadata: PaymentMethodMetadata,
             eventReporter: AddressLauncherEventReporter,
-        ): AutocompleteAddressInteractor.Factory {
+        ): PaymentElementAutocompleteAddressInteractor.Factory {
             return PaymentElementAutocompleteAddressInteractor.Factory(
                 autocompleteConfig = AutocompleteAddressInteractor.Config(
                     autocompleteCountries = AUTOCOMPLETE_DEFAULT_COUNTRIES,
@@ -283,19 +287,6 @@ internal interface EmbeddedActivityModule {
                 linkAccountHolder = linkAccountHolder,
                 coroutineScope = coroutineScope,
             )
-        }
-
-        @Provides
-        fun providesPaymentMethodMessagePromotionHelper(
-            promotions: List<PaymentMethodMessagePromotion>,
-            eventReporter: EventReporter,
-            paymentMethodMetadata: PaymentMethodMetadata,
-        ): PaymentMethodMessagePromotionsHelper {
-            return if (paymentMethodMetadata.checkoutSessionResponse != null) {
-                NoOpPromotionsHelper()
-            } else {
-                PrefetchedPaymentMethodMessagePromotionsHelper(promotions, eventReporter)
-            }
         }
     }
 }

@@ -8,22 +8,30 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.Turbine
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.wallet.CreditCardExpirationDate
 import com.google.android.gms.wallet.PaymentCardRecognitionResult
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.ApiConfiguration
+import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.testing.CoroutineTestRule
+import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.testing.createComposeCleanupRule
 import com.stripe.android.ui.core.cardscan.CardScanLoadingState
 import com.stripe.android.ui.core.cardscan.FakeCardScanEventsReporter
@@ -47,11 +55,95 @@ internal class CardScanActionTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    private val stateRestorer = StateRestorationTester(composeTestRule)
+
     @get:Rule
     val composeCleanupRule = createComposeCleanupRule()
 
     @get:Rule
     val coroutineTestRule = CoroutineTestRule(UnconfinedTestDispatcher())
+
+    @get:Rule
+    val inlineCardScanFlag = FeatureFlagTestRule(FeatureFlags.inlineCardScan, isEnabled = false)
+
+    @Test
+    fun `can switch from Scan card to manual entry and back`() {
+        inlineCardScanFlag.setEnabled(true)
+        runAvailableStripeScanScenario {
+            val preview = composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG)
+            val scanCard = composeTestRule.onNodeWithText("Scan card")
+            val enterManually = composeTestRule.onNodeWithText("Enter card details manually")
+            preview.assertDoesNotExist()
+            enterManually.assertDoesNotExist()
+            scanCard.performClick()
+
+            preview.assertIsDisplayed()
+            stateRestorer.emulateSavedInstanceStateRestore()
+            preview.assertIsDisplayed()
+            scanCard.assertDoesNotExist()
+            enterManually.performClick()
+
+            preview.assertDoesNotExist()
+            enterManually.assertDoesNotExist()
+            scanCard.performClick()
+            preview.assertIsDisplayed()
+            activityLaunches.expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `automatically requested inline scanner stays visible when the form is restored`() {
+        inlineCardScanFlag.setEnabled(true)
+        val helper = AutomaticallyLaunchedCardScanFormDataHelper(
+            hasAutomaticallyLaunchedCardScanInitialValue = false,
+            openCardScanAutomaticallyConfig = true,
+            savedStateHandle = SavedStateHandle(),
+        )
+        runAvailableStripeScanScenario(helper) {
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertIsDisplayed()
+            assertThat(helper.hasAutomaticallyLaunchedCardScan).isTrue()
+            stateRestorer.emulateSavedInstanceStateRestore()
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertIsDisplayed()
+            composeTestRule.onNodeWithText("Enter card details manually").performClick()
+            composeTestRule.onNodeWithText("Scan card").assertIsDisplayed()
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
+            activityLaunches.expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `does not restore an inline request when the feature is disabled`() {
+        inlineCardScanFlag.setEnabled(true)
+        runAvailableStripeScanScenario {
+            composeTestRule.onNodeWithText("Scan card").performClick()
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertIsDisplayed()
+
+            inlineCardScanFlag.setEnabled(false)
+            stateRestorer.emulateSavedInstanceStateRestore()
+
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
+            activityLaunches.expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `launches the Stripe scanner sheet when inline scanning is disabled`() = runAvailableStripeScanScenario {
+        composeTestRule.onNodeWithText("Scan card").performClick()
+
+        activityLaunches.awaitItem()
+        composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `does not display inline card scan when stripe card scan is unavailable`() {
+        inlineCardScanFlag.setEnabled(true)
+        runScenario(helper = null, cardScanLoadingState = CardScanLoadingState.Available, backupAction = null) {
+            composeTestRule.onNodeWithText("Scan card").performClick()
+
+            onScannedCardCalls.awaitItem()
+            composeTestRule.onNodeWithTag(INLINE_CARD_SCAN_TEST_TAG).assertDoesNotExist()
+        }
+    }
 
     @Test
     fun `automatically launches card scan and gets result`() {
@@ -165,6 +257,18 @@ internal class CardScanActionTest {
     }
 
     @Test
+    fun `shows backup action without checking Google card scan when it is not allowed`() = runScenario(
+        helper = null,
+        cardScanLoadingState = CardScanLoadingState.Available,
+        backupAction = FakeCardDetailsAction(contentText = "NFC scan"),
+        isGoogleCardScanAllowed = false,
+    ) {
+        composeTestRule.onNodeWithText("NFC scan").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Scan card").assertDoesNotExist()
+        fakeEventsReporter.validate()
+    }
+
+    @Test
     fun `does not fire button shown event when Google card scan is unavailable`() = runScenario(
         helper = null,
         cardScanLoadingState = CardScanLoadingState.Unavailable,
@@ -230,6 +334,7 @@ internal class CardScanActionTest {
     private class Scenario(
         val onScannedCardCalls: ReceiveTurbine<OnScannedCardCall>,
         val fakeEventsReporter: FakeCardScanEventsReporter,
+        val activityLaunches: ReceiveTurbine<Unit>,
     )
 
     private data class OnScannedCardCall(
@@ -269,13 +374,33 @@ internal class CardScanActionTest {
         )
     }
 
+    private fun runAvailableStripeScanScenario(
+        helper: AutomaticallyLaunchedCardScanFormDataHelper? = null,
+        block: suspend Scenario.() -> Unit,
+    ) {
+        val availability = mock<GoogleApiAvailability>()
+        whenever(availability.isGooglePlayServicesAvailable(any())).thenReturn(ConnectionResult.SUCCESS)
+        mockStatic(GoogleApiAvailability::class.java).use { googleApi ->
+            googleApi.`when`<GoogleApiAvailability> { GoogleApiAvailability.getInstance() }.thenReturn(availability)
+            runScenario(
+                helper = helper,
+                cardScanLoadingState = CardScanLoadingState.Unavailable,
+                backupAction = null,
+                isStripeCardScanAllowed = true,
+                block = block,
+            )
+        }
+    }
+
     private fun runScenario(
         helper: AutomaticallyLaunchedCardScanFormDataHelper?,
         cardScanLoadingState: CardScanLoadingState,
         backupAction: CardDetailsAction?,
+        isGoogleCardScanAllowed: Boolean = true,
         resultCodes: List<Int> = listOf(Activity.RESULT_OK),
         paymentCardRecognitionClient: PaymentCardRecognitionClient =
             FakePaymentCardRecognitionClient(cardScanLoadingState),
+        isStripeCardScanAllowed: Boolean = false,
         block: suspend Scenario.() -> Unit
     ) = runTest {
         val mockResult = mock<PaymentCardRecognitionResult>()
@@ -289,6 +414,7 @@ internal class CardScanActionTest {
             mockResult
         )
         val pendingResults = resultCodes.iterator()
+        val activityLaunches = Turbine<Unit>()
         val registryOwner = object : ActivityResultRegistryOwner {
             override val activityResultRegistry: ActivityResultRegistry =
                 object : ActivityResultRegistry() {
@@ -298,6 +424,7 @@ internal class CardScanActionTest {
                         input: I,
                         options: ActivityOptionsCompat?
                     ) {
+                        activityLaunches.add(Unit)
                         this.dispatchResult(requestCode, pendingResults.next(), intent)
                     }
                 }
@@ -308,9 +435,10 @@ internal class CardScanActionTest {
             onScannedCardCalls.add(OnScannedCardCall(scannedCardDetails))
         }
 
-        val action = CardScanAction(
+        fun createAction() = CardScanAction(
             apiConfiguration = API_CONFIGURATION,
-            isStripeCardScanAllowed = false,
+            isStripeCardScanAllowed = isStripeCardScanAllowed,
+            isGoogleCardScanAllowed = isGoogleCardScanAllowed,
             enableMlKitCardScan = false,
             disableSsdOcrCardScan = false,
             automaticallyLaunchedCardScanFormDataHelper = helper,
@@ -320,19 +448,24 @@ internal class CardScanActionTest {
         val scenario = Scenario(
             onScannedCardCalls = onScannedCardCalls,
             fakeEventsReporter = fakeEventsReporter,
+            activityLaunches = activityLaunches,
         )
 
         mockStatic(PaymentCardRecognitionResult::class.java).use { mockedStatic ->
             mockedStatic.`when`<PaymentCardRecognitionResult> {
                 PaymentCardRecognitionResult.getFromIntent(any())
             }.thenReturn(mockResult)
-            composeTestRule.setContent {
+            stateRestorer.setContent {
+                val action = remember { createAction() }
                 CompositionLocalProvider(
                     LocalActivityResultRegistryOwner provides registryOwner,
                     LocalCardScanEventsReporter provides fakeEventsReporter,
                     LocalPaymentCardRecognitionClient provides paymentCardRecognitionClient
                 ) {
-                    action.Content(enabled = true, onScannedCard = onScannedCard)
+                    Column {
+                        action.Content(enabled = true, onScannedCard = onScannedCard)
+                        action.InlineContent(enabled = true)
+                    }
                 }
             }
             scenario.block()

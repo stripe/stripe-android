@@ -20,8 +20,10 @@ import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
-import com.stripe.android.paymentelement.embedded.sheet.FakeSheetActivityConfirmationHelper
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
+import com.stripe.android.paymentelement.embedded.sheet.FakeEmbeddedSheetAnalyticsEventReporter
 import com.stripe.android.paymentelement.embedded.sheet.FakeSheetActivityStateHolder
+import com.stripe.android.paymentelement.embedded.sheet.FakeSheetSubmitter
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
@@ -49,7 +51,6 @@ import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,64 @@ internal class EmbeddedNavigatorTest {
     @get:Rule
     val ruleChain: RuleChain = RuleChain.outerRule(CoroutineTestRule())
         .around(coroutineScopeCleanupRule)
+
+    @Test
+    fun `reset closes displaced screens once and back returns to the fresh root`() = runTest {
+        val rootInteractor = FakeManageScreenInteractor()
+        val freshInteractor = FakeManageScreenInteractor()
+        val confirmInteractor = FakeUpdatePaymentMethodInteractor()
+        val scope = coroutineScopeCleanupRule.track(CoroutineScope(Job() + UnconfinedTestDispatcher(testScheduler)))
+        val reporter = FakeEventReporter()
+        val navigator = EmbeddedNavigator(
+            coroutineScope = scope,
+            initialScreen = EmbeddedNavigator.Screen.ManageAll(rootInteractor),
+            eventReporter = reporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), reporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+        )
+        reporter.showManageSavedPaymentMethods.awaitItem()
+        val freshRoot = EmbeddedNavigator.Screen.ManageAll(freshInteractor)
+
+        navigator.resetTo(listOf(freshRoot, EmbeddedNavigator.Screen.ManageUpdate(confirmInteractor)))
+        rootInteractor.closeCalls.awaitItem()
+        reporter.showEditablePaymentOptionCalls.awaitItem()
+        navigator.performAction(EmbeddedNavigator.Action.Back)
+        confirmInteractor.closeCalls.awaitItem()
+        reporter.hideEditablePaymentOptionCalls.awaitItem()
+        assertThat(navigator.screen.value).isSameInstanceAs(freshRoot)
+        scope.cancel()
+        freshInteractor.closeCalls.awaitItem()
+        rootInteractor.validate()
+        freshInteractor.validate()
+        confirmInteractor.closeCalls.ensureAllEventsConsumed()
+        reporter.validate()
+    }
+
+    @Test
+    fun `reset during a delayed transition closes unused screens without reporting them`() = runTest {
+        val reporter = FakeEventReporter()
+        val unusedInteractor = FakeUpdatePaymentMethodInteractor()
+        val navigator = EmbeddedNavigator(
+            coroutineScope = this,
+            initialScreen = EmbeddedNavigator.Screen.ManageAll(FakeManageScreenInteractor()),
+            eventReporter = reporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), reporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+        )
+        reporter.showManageSavedPaymentMethods.awaitItem()
+        val pending = EmbeddedNavigator.Screen.ManageAll(FakeManageScreenInteractor())
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(pending))
+        reporter.showManageSavedPaymentMethods.expectNoEvents()
+
+        navigator.resetTo(listOf(EmbeddedNavigator.Screen.ManageUpdate(unusedInteractor)))
+
+        unusedInteractor.closeCalls.awaitItem()
+        assertThat(navigator.isTransitioning).isTrue()
+        unusedInteractor.closeCalls.ensureAllEventsConsumed()
+        testScheduler.advanceUntilIdle()
+        reporter.showManageSavedPaymentMethods.awaitItem()
+        reporter.validate()
+    }
 
     @Test
     fun `initial state is correct`() = testScenario {
@@ -143,6 +202,8 @@ internal class EmbeddedNavigatorTest {
         EmbeddedNavigator(
             coroutineScope = scope,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialScreen = EmbeddedNavigator.Screen.ManageAll(manageInteractor),
         )
         assertThat(eventReporter.showManageSavedPaymentMethods.awaitItem()).isEqualTo(Unit)
@@ -164,6 +225,8 @@ internal class EmbeddedNavigatorTest {
         val navigator = EmbeddedNavigator(
             coroutineScope = scope,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialScreen = initialScreen,
         )
         assertThat(eventReporter.showManageSavedPaymentMethods.awaitItem()).isEqualTo(Unit)
@@ -303,6 +366,8 @@ internal class EmbeddedNavigatorTest {
         EmbeddedNavigator(
             coroutineScope = this,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialScreen = EmbeddedNavigator.Screen.ManageUpdate(
                 FakeUpdatePaymentMethodInteractor()
             ),
@@ -412,19 +477,9 @@ internal class EmbeddedNavigatorTest {
         EmbeddedNavigator(
             coroutineScope = this,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialScreen = createPaymentOptionsScreen(),
-        )
-        assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
-        eventReporter.validate()
-    }
-
-    @Test
-    fun `initial screen HorizontalPaymentOptions calls onShowNewPaymentOptions`() = runTest {
-        val eventReporter = FakeEventReporter()
-        EmbeddedNavigator(
-            coroutineScope = this,
-            eventReporter = eventReporter,
-            initialScreen = createHorizontalPaymentOptionsScreen(),
         )
         assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
         eventReporter.validate()
@@ -436,6 +491,8 @@ internal class EmbeddedNavigatorTest {
         EmbeddedNavigator(
             coroutineScope = this,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialScreen = createHorizontalSavedPaymentOptionsScreen(),
         )
 
@@ -569,15 +626,19 @@ internal class EmbeddedNavigatorTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
         val (formScreen, formInteractor) = createFormScreen()
 
         val navigator = EmbeddedNavigator(
             coroutineScope = scope,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialBackStack = listOf(paymentOptionsScreen, formScreen),
         )
 
+        assertThat(eventReporter.showNewPaymentOptionsCalls.awaitItem()).isEqualTo(Unit)
         // Only the visible top screen is considered shown during initialization.
         assertThat(navigator.canGoBack).isTrue()
         assertThat(navigator.screen.value).isEqualTo(formScreen)
@@ -814,28 +875,25 @@ internal class EmbeddedNavigatorTest {
     }
 
     @Test
-    fun `Form Factory derives hasSavedPaymentMethods per code, ignoring saved methods of other types`() {
-        // A saved card is present, but the selected code is cashapp. A card-only check would resolve to
-        // true here; keying off the selected code correctly resolves to false.
+    fun `Bank form with a saved card keeps its header and does not automatically become default`() {
         val factory = createFormFactory(
             savedPaymentMethods = listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD),
             paymentMethodMetadata = PaymentMethodMetadataFactory.create(
                 stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                    paymentMethodTypes = listOf("card", "cashapp"),
+                    paymentMethodTypes = listOf("card", "us_bank_account"),
+                    paymentMethodOptionsJsonString = """{"us_bank_account":{"verification_method":"automatic"}}""",
                 ),
             ),
         )
 
         val screen = factory.create(
-            EmbeddedLaunchMode.Form(
-                selectedPaymentMethodCode = "cashapp",
-            )
+            EmbeddedLaunchMode.Form(selectedPaymentMethodCode = "us_bank_account")
         )
 
-        // setAsDefaultMatchesSaveForFutureUse is !hasSavedPaymentMethods, so true confirms the per-code
-        // derivation resolved to false for cashapp despite the saved card.
+        assertThat(screen.formInteractor.state.value.headerInformation?.displayName)
+            .isEqualTo(PaymentsUiCoreR.string.stripe_paymentsheet_add_us_bank_account.resolvableString)
         assertThat(screen.formInteractor.state.value.usBankAccountFormArguments.setAsDefaultMatchesSaveForFutureUse)
-            .isTrue()
+            .isFalse()
     }
 
     @Test
@@ -850,18 +908,231 @@ internal class EmbeddedNavigatorTest {
             )
         )
 
-        // With no saved payment methods the derivation resolves to false, so the interactor uses the
-        // "Add a card" header rather than "Add new card".
         assertThat(screen.formInteractor.state.value.headerInformation?.displayName)
             .isEqualTo(PaymentsUiCoreR.string.stripe_paymentsheet_add_a_card.resolvableString)
+        assertThat(screen.formInteractor.state.value.usBankAccountFormArguments.setAsDefaultMatchesSaveForFutureUse)
+            .isTrue()
+    }
+
+    @Test
+    fun `initial horizontal form is shown before sheet presentation`() = runAnalyticsScenario(
+        consumeInitialEvents = false,
+    ) {
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("presented_sheet:new")
+    }
+
+    @Test
+    fun `back during the delay does not report an abandoned form shown`() = runAnalyticsScenario(
+        initialScreen = createHorizontalSavedPaymentOptionsScreen(),
+    ) {
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(createHorizontalPaymentOptionsScreen()))
+        reporter.events.expectNoEvents()
+
+        navigator.performAction(EmbeddedNavigator.Action.Back)
+        navigator.result.test {
+            assertThat(awaitItem()).isNull()
+        }
+        testScope.testScheduler.advanceUntilIdle()
+
+        reporter.events.expectNoEvents()
+        analytics.reportFormShown("card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+    }
+
+    @Test
+    fun `target rejected during a transition does not report form shown`() = runAnalyticsScenario(
+        initialScreen = createHorizontalSavedPaymentOptionsScreen(),
+    ) {
+        val acceptedScreen = createPaymentOptionsScreen()
+        val rejectedScreen = createHorizontalPaymentOptionsScreen()
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(acceptedScreen))
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(rejectedScreen))
+        reporter.events.expectNoEvents()
+
+        testScope.testScheduler.advanceUntilIdle()
+
+        assertThat(navigator.screen.value).isSameInstanceAs(acceptedScreen)
+        reporter.events.expectNoEvents()
+        analytics.reportFormShown("card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+    }
+
+    @Test
+    fun `completed transition reports form shown exactly once after the delay`() = runAnalyticsScenario(
+        initialScreen = createHorizontalSavedPaymentOptionsScreen(),
+    ) {
+        val savedScreen = navigator.screen.value
+        val formScreen = createHorizontalPaymentOptionsScreen()
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(formScreen))
+        testScope.testScheduler.advanceTimeBy(249)
+        assertThat(navigator.screen.value).isSameInstanceAs(savedScreen)
+        reporter.events.expectNoEvents()
+
+        testScope.testScheduler.advanceUntilIdle()
+
+        assertThat(navigator.screen.value).isSameInstanceAs(formScreen)
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+        reporter.events.expectNoEvents()
+    }
+
+    @Test
+    fun `initial direct form in payment options is shown before sheet presentation`() = runAnalyticsScenario(
+        initialScreen = createFormScreen().first,
+        consumeInitialEvents = false,
+    ) {
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("presented_sheet:new")
+    }
+
+    @Test
+    fun `standalone form does not report form shown or sheet presentation`() = runAnalyticsScenario(
+        initialScreen = createFormScreen().first,
+        launchMode = EmbeddedLaunchMode.Form(selectedPaymentMethodCode = "card"),
+        consumeInitialEvents = false,
+    ) {
+        reporter.events.expectNoEvents()
+    }
+
+    @Test
+    fun `form opened from vertical options does not duplicate interactor analytics`() = runAnalyticsScenario(
+        initialScreen = createPaymentOptionsScreen(),
+    ) {
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(createFormScreen().first))
+        testScope.testScheduler.advanceUntilIdle()
+        reporter.events.expectNoEvents()
+    }
+
+    @Test
+    fun `recreated vertical form does not repeat interactor form shown`() = runAnalyticsScenario(
+        initialScreen = createPaymentOptionsScreen(),
+    ) {
+        EmbeddedNavigator(
+            coroutineScope = testScope.backgroundScope,
+            initialScreen = createFormScreen().first,
+            eventReporter = reporter,
+            sheetAnalytics = analytics,
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+        )
+        reporter.events.expectNoEvents()
+    }
+
+    @Test
+    fun `back to saved options resets form analytics without presenting sheet again`() = runAnalyticsScenario(
+        initialScreen = createHorizontalSavedPaymentOptionsScreen(),
+    ) {
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(createHorizontalPaymentOptionsScreen()))
+        testScope.testScheduler.advanceUntilIdle()
+        analytics.reportFieldInteraction("card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_interacted:card")
+
+        navigator.performAction(EmbeddedNavigator.Action.Back)
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(createHorizontalPaymentOptionsScreen()))
+        testScope.testScheduler.advanceUntilIdle()
+        analytics.reportFieldInteraction("card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_interacted:card")
+    }
+
+    @Test
+    fun `reset to saved options resets shown and interacted form`() = runAnalyticsScenario {
+        analytics.reportFieldInteraction("card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_interacted:card")
+
+        navigator.resetTo(listOf(createHorizontalSavedPaymentOptionsScreen()))
+        navigator.performAction(EmbeddedNavigator.Action.GoToScreen(createHorizontalPaymentOptionsScreen()))
+        testScope.testScheduler.advanceUntilIdle()
+        analytics.reportFieldInteraction("card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_interacted:card")
+    }
+
+    @Test
+    fun `recreated navigator retains form and sheet analytics state`() = runAnalyticsScenario {
+        analytics.reportFieldInteraction("card")
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_interacted:card")
+        val restoredState = SavedStateHandle(savedStateHandle.keys().associateWith { savedStateHandle.get<Any?>(it) })
+        val recreatedAnalytics = EmbeddedSheetAnalytics(restoredState, reporter)
+        EmbeddedNavigator(
+            coroutineScope = testScope.backgroundScope,
+            initialScreen = createHorizontalPaymentOptionsScreen(),
+            eventReporter = reporter,
+            sheetAnalytics = recreatedAnalytics,
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
+        )
+        recreatedAnalytics.reportFieldInteraction("card")
+        reporter.events.expectNoEvents()
+    }
+
+    private fun runAnalyticsScenario(
+        initialScreen: EmbeddedNavigator.Screen = createHorizontalPaymentOptionsScreen(),
+        launchMode: EmbeddedLaunchMode = EmbeddedLaunchMode.PaymentOptions,
+        consumeInitialEvents: Boolean = true,
+        block: suspend AnalyticsScenario.() -> Unit,
+    ) = runTest {
+        val reporter = FakeEmbeddedSheetAnalyticsEventReporter()
+        val savedStateHandle = SavedStateHandle()
+        val analytics = EmbeddedSheetAnalytics(savedStateHandle, reporter)
+        val scope = coroutineScopeCleanupRule.track(CoroutineScope(Job() + UnconfinedTestDispatcher(testScheduler)))
+        val navigator = EmbeddedNavigator(
+            coroutineScope = scope,
+            initialScreen = initialScreen,
+            eventReporter = reporter,
+            sheetAnalytics = analytics,
+            launchMode = launchMode,
+        )
+        if (consumeInitialEvents) {
+            if (initialScreen is EmbeddedNavigator.Screen.HorizontalPaymentOptions) {
+                assertThat(reporter.events.awaitItem()).isEqualTo("form_shown:${initialScreen.paymentMethodCode}")
+            }
+            val paymentOptionsType =
+                if (initialScreen is EmbeddedNavigator.Screen.HorizontalSavedPaymentOptions) "saved" else "new"
+            assertThat(reporter.events.awaitItem()).isEqualTo("presented_sheet:$paymentOptionsType")
+        }
+        AnalyticsScenario(navigator, analytics, reporter, savedStateHandle, this).block()
+        reporter.events.ensureAllEventsConsumed()
+    }
+
+    private class AnalyticsScenario(
+        val navigator: EmbeddedNavigator,
+        val analytics: EmbeddedSheetAnalytics,
+        val reporter: FakeEmbeddedSheetAnalyticsEventReporter,
+        val savedStateHandle: SavedStateHandle,
+        val testScope: TestScope,
+    )
+
+    @Test
+    fun `form factory deduplicates field edits across recreated forms and saved options reset`() = runTest {
+        val reporter = FakeEmbeddedSheetAnalyticsEventReporter()
+        val analytics = EmbeddedSheetAnalytics(SavedStateHandle(), reporter)
+        val factory = createFormFactory(savedPaymentMethods = emptyList(), sheetAnalytics = analytics)
+        val form = factory.create(EmbeddedLaunchMode.Form(selectedPaymentMethodCode = "card"))
+        form.formInteractor.handleViewAction(VerticalModeFormInteractor.ViewAction.FieldInteraction)
+        form.formInteractor.handleViewAction(VerticalModeFormInteractor.ViewAction.FieldInteraction)
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_interacted:card")
+        form.close()
+
+        val recreated = factory.create(EmbeddedLaunchMode.Form(selectedPaymentMethodCode = "card"))
+        recreated.formInteractor.handleViewAction(VerticalModeFormInteractor.ViewAction.FieldInteraction)
+        reporter.events.expectNoEvents()
+        analytics.reportPaymentOptions(isSaved = true)
+        assertThat(reporter.events.awaitItem()).isEqualTo("presented_sheet:saved")
+        recreated.formInteractor.handleViewAction(VerticalModeFormInteractor.ViewAction.FieldInteraction)
+        assertThat(reporter.events.awaitItem()).isEqualTo("form_interacted:card")
+        recreated.close()
+        reporter.events.ensureAllEventsConsumed()
     }
 
     private fun createFormFactory(
         savedPaymentMethods: List<PaymentMethod>,
         paymentMethodMetadata: PaymentMethodMetadata = PaymentMethodMetadataFactory.create(),
+        sheetAnalytics: EmbeddedSheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), FakeEventReporter()),
     ): EmbeddedNavigator.Screen.Form.Factory {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
+        val customerStateHolder = FakeCustomerStateHolder(paymentMethods = savedPaymentMethods)
         val interactorFactory = EmbeddedFormInteractorFactory(
+            customerStateHolder = customerStateHolder,
             paymentMethodMetadata = paymentMethodMetadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = EmbeddedFormHelperFactory(
@@ -876,14 +1147,13 @@ internal class EmbeddedNavigatorTest {
             sheetActivityStateHolder = FakeSheetActivityStateHolder(),
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = FakeEventReporter(),
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
+            sheetAnalytics = sheetAnalytics,
             autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory(),
         )
-        val customerStateHolder = FakeCustomerStateHolder(paymentMethods = savedPaymentMethods)
         return EmbeddedNavigator.Screen.Form.Factory(
             interactorFactory = interactorFactory,
             sheetActivityStateHolder = FakeSheetActivityStateHolder(),
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -914,6 +1184,7 @@ internal class EmbeddedNavigatorTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -935,6 +1206,7 @@ internal class EmbeddedNavigatorTest {
             ),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -957,6 +1229,7 @@ internal class EmbeddedNavigatorTest {
             isContinueButtonVisible = stateFlowOf(false),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -966,7 +1239,7 @@ internal class EmbeddedNavigatorTest {
         val screen = EmbeddedNavigator.Screen.Form(
             formInteractor = formInteractor,
             sheetActivityStateHolder = FakeSheetActivityStateHolder(),
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()),
             customerStateHolder = FakeCustomerStateHolder(),
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -979,7 +1252,7 @@ internal class EmbeddedNavigatorTest {
 
     private fun createSavedPaymentMethodConfirmScreen(
         stateHolder: FakeSheetActivityStateHolder = FakeSheetActivityStateHolder(),
-        confirmationHelper: FakeSheetActivityConfirmationHelper = FakeSheetActivityConfirmationHelper(),
+        sheetSubmitter: FakeSheetSubmitter = FakeSheetSubmitter(),
         selectionHolder: DefaultEmbeddedSelectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()),
         customerStateHolder: FakeCustomerStateHolder = FakeCustomerStateHolder(),
         launchMode: EmbeddedLaunchMode = EmbeddedLaunchMode.Form(
@@ -993,7 +1266,7 @@ internal class EmbeddedNavigatorTest {
         val screen = EmbeddedNavigator.Screen.SavedPaymentMethodConfirm(
             interactor = interactor,
             sheetActivityStateHolder = stateHolder,
-            confirmationHelper = confirmationHelper,
+            sheetSubmitter = sheetSubmitter,
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -1034,6 +1307,8 @@ internal class EmbeddedNavigatorTest {
         navigator = EmbeddedNavigator(
             coroutineScope = this,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
             initialScreen = initialScreen,
         )
 

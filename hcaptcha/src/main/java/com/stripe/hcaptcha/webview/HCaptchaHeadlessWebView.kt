@@ -1,12 +1,12 @@
 package com.stripe.hcaptcha.webview
 
-import android.app.Activity
+import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.webkit.WebView
 import androidx.annotation.RestrictTo
-import androidx.fragment.app.FragmentActivity
 import com.stripe.hcaptcha.HCaptchaException
 import com.stripe.hcaptcha.HCaptchaStateListener
 import com.stripe.hcaptcha.IHCaptchaVerifier
@@ -15,7 +15,7 @@ import com.stripe.hcaptcha.config.HCaptchaInternalConfig
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class HCaptchaHeadlessWebView(
-    activity: Activity,
+    context: Context,
     config: HCaptchaConfig,
     internalConfig: HCaptchaInternalConfig,
     private val listener: HCaptchaStateListener
@@ -26,12 +26,18 @@ internal class HCaptchaHeadlessWebView(
     private var shouldExecuteOnLoad = false
 
     init {
-        val webView: WebView = HCaptchaWebView(activity)
+        val webViewContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !context.isUiContext) {
+            // Configuration contexts are allowed for ViewConfiguration on API 31+.
+            context.createConfigurationContext(context.resources.configuration)
+        } else {
+            context
+        }
+        val webView: WebView = HCaptchaWebView(webViewContext)
         webView.visibility = View.GONE
 
         webViewHelper = HCaptchaWebViewHelper(
             Handler(Looper.getMainLooper()),
-            activity,
+            webViewContext,
             config,
             internalConfig,
             this,
@@ -40,7 +46,7 @@ internal class HCaptchaHeadlessWebView(
         )
     }
 
-    override fun startVerification(activity: FragmentActivity) {
+    override fun startVerification(context: Context) {
         if (destroyed) {
             return
         }

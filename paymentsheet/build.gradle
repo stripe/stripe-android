@@ -38,23 +38,17 @@ dependencies {
 
     // Compose
     api libs.compose.ui
-    implementation libs.compose.uiViewBinding
     implementation libs.compose.foundation
     implementation libs.compose.material
     implementation libs.compose.activity
     implementation libs.compose.navigation
-    implementation libs.accompanist.systemUiController
 
     // Terminal
     compileOnly libs.terminal.core
 
     // Other
     implementation libs.playServicesWallet
-    implementation libs.material
 
-    // Tooling support (Previews, etc.)
-    implementation libs.compose.uiToolingPreview
-    debugImplementation libs.compose.uiTooling
     debugImplementation libs.compose.uiTestManifest
 
     testImplementation project(':checkout-testing')
@@ -138,7 +132,6 @@ android {
 
     buildFeatures {
         compose = true
-        viewBinding true
         buildConfig = true
     }
 

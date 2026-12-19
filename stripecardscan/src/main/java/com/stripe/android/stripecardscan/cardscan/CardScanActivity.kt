@@ -20,8 +20,11 @@ import com.stripe.android.camera.scanui.ViewFinderBackground
 import com.stripe.android.camera.scanui.util.asRect
 import com.stripe.android.camera.scanui.util.setDrawable
 import com.stripe.android.camera.scanui.util.startAnimation
+import com.stripe.android.mlcore.base.InterpreterInitializer
+import com.stripe.android.mlcore.impl.InterpreterInitializerImpl
 import com.stripe.android.stripecardscan.R
-import com.stripe.android.stripecardscan.camera.getScanCameraAdapter
+import com.stripe.android.stripecardscan.camera.CardScanCamera
+import com.stripe.android.stripecardscan.camera.DefaultCardScanCamera
 import com.stripe.android.stripecardscan.cardscan.exception.UnknownScanException
 import com.stripe.android.stripecardscan.cardscan.result.MainLoopAggregator
 import com.stripe.android.stripecardscan.cardscan.result.MainLoopState
@@ -67,7 +70,11 @@ sealed class CardScanState(isFinal: Boolean) : ScanState(isFinal) {
     data object Correct : CardScanState(isFinal = true)
 }
 
-internal class CardScanActivity : ScanActivity(), SimpleScanStateful<CardScanState> {
+internal class CardScanActivity(
+    cameraFactory: CardScanCamera.Factory = CardScanCamera.Factory(::DefaultCardScanCamera),
+    private val scanFlowFactory: CardScanFlow.Factory = CardScanFlow.Factory(::DefaultCardScanFlow),
+    interpreter: InterpreterInitializer = InterpreterInitializerImpl,
+) : ScanActivity(cameraFactory, interpreter), SimpleScanStateful<CardScanState> {
 
     @Inject
     lateinit var cardScanEventsReporter: CardScanEventsReporter
@@ -99,8 +106,6 @@ internal class CardScanActivity : ScanActivity(), SimpleScanStateful<CardScanSta
     override var scanStatePrevious: CardScanState? = null
 
     override val scanErrorListener: ScanErrorListener = ScanErrorListener()
-
-    override val cameraAdapterBuilder = ::getScanCameraAdapter
 
     /**
      * The listener which handles results from the scan.
@@ -144,11 +149,8 @@ internal class CardScanActivity : ScanActivity(), SimpleScanStateful<CardScanSta
      */
     private lateinit var scanFlow: CardScanFlow
 
-    private fun createScanFlow(
-        enableMlKitTextRecognition: Boolean,
-        disableSsdOcr: Boolean,
-    ): CardScanFlow {
-        return object : CardScanFlow(scanErrorListener, enableMlKitTextRecognition, disableSsdOcr) {
+    private fun createRecognitionListener(): CardScanFlow.Listener {
+        return object : CardScanFlow.Listener {
             /**
              * A final result was received from the aggregator. Set the result from this activity.
              */
@@ -223,10 +225,7 @@ internal class CardScanActivity : ScanActivity(), SimpleScanStateful<CardScanSta
         val cardScanConfiguration = cardScanSheetParams?.cardScanConfiguration
             ?: CardScanConfiguration(elementsSessionId = null)
 
-        scanFlow = createScanFlow(
-            enableMlKitTextRecognition = cardScanConfiguration.enableMlKitTextRecognition,
-            disableSsdOcr = cardScanConfiguration.disableSsdOcr,
-        )
+        scanFlow = scanFlowFactory.create(scanErrorListener, cardScanConfiguration, createRecognitionListener())
 
         DaggerCardScanComponent.factory()
             .build(

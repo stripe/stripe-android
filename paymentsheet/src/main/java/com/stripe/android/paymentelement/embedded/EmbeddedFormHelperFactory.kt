@@ -17,7 +17,6 @@ import com.stripe.android.paymentsheet.PaymentMethodFormFactory
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.paymentMethodType
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
 import com.stripe.android.ui.core.elements.FORM_ELEMENT_SET_DEFAULT_MATCHES_SAVE_FOR_FUTURE_DEFAULT_VALUE
 import com.stripe.android.uicore.elements.AutocompleteAddressInteractor
@@ -47,7 +46,6 @@ internal class EmbeddedFormHelperFactory @Inject constructor(
         eventReporter: EventReporter,
         automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper?,
         tapToAddHelper: TapToAddHelper?,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
         autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory?,
         selectionUpdater: (PaymentSelection?) -> Unit,
     ): FormHelper {
@@ -63,7 +61,6 @@ internal class EmbeddedFormHelperFactory @Inject constructor(
                 setAsDefaultMatchesSaveForFutureUse = setAsDefaultMatchesSaveForFutureUse,
                 automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
                 tapToAddHelper = tapToAddHelper,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             )
         )
@@ -75,7 +72,6 @@ internal class EmbeddedFormHelperFactory @Inject constructor(
         paymentMethodMetadata: PaymentMethodMetadata,
         automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper?,
         tapToAddHelper: TapToAddHelper?,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
         autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory?,
         linkInlineHandler: LinkInlineHandler,
     ): FormDefinitionFactory {
@@ -88,7 +84,6 @@ internal class EmbeddedFormHelperFactory @Inject constructor(
                 setAsDefaultMatchesSaveForFutureUse = setAsDefaultMatchesSaveForFutureUse,
                 automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
                 tapToAddHelper = tapToAddHelper,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             )
         )
@@ -116,7 +111,6 @@ internal class EmbeddedFormHelperFactory @Inject constructor(
         coroutineScope: CoroutineScope,
         paymentMethodMetadata: PaymentMethodMetadata,
         eventReporter: EventReporter,
-        paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
         selectionUpdater: (PaymentSelection?) -> Unit,
     ): FormHelper {
         return create(
@@ -127,7 +121,6 @@ internal class EmbeddedFormHelperFactory @Inject constructor(
             tapToAddHelper = null,
             selectionUpdater = selectionUpdater,
             setAsDefaultMatchesSaveForFutureUse = FORM_ELEMENT_SET_DEFAULT_MATCHES_SAVE_FOR_FUTURE_DEFAULT_VALUE,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             autocompleteAddressInteractorFactory = null,
         )
     }

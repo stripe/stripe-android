@@ -3,12 +3,11 @@ package com.stripe.android.paymentelement.embedded.sheet
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.common.di.ElementsSessionClientParamsModule
+import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.googlepaylauncher.injection.GooglePayLauncherModule
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.PaymentMethodMessagePromotion
-import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.confirmation.gpay.GooglePayPaymentDataUpdateNoOpModule
 import com.stripe.android.paymentelement.confirmation.injection.ExtendedPaymentElementConfirmationModule
@@ -17,11 +16,12 @@ import com.stripe.android.paymentelement.embedded.EmbeddedCommonModule
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedLinkExtrasModule
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.payments.core.injection.ApiRequestOptionsModule
 import com.stripe.android.payments.core.injection.PRODUCT_USAGE
 import com.stripe.android.payments.core.injection.STATUS_BAR_COLOR
 import com.stripe.android.paymentsheet.CustomerStateHolder
-import com.stripe.android.paymentsheet.injection.PaymentMethodMessagePromotionsExperimentHandlerModule
 import com.stripe.android.paymentsheet.injection.PaymentSheetAutocompleteModule
 import dagger.BindsInstance
 import dagger.Component
@@ -33,13 +33,13 @@ import javax.inject.Singleton
     modules = [
         ApiRequestOptionsModule::class,
         EmbeddedActivityModule::class,
+        SheetBehaviorModule::class,
         EmbeddedCommonModule::class,
         ElementsSessionClientParamsModule::class,
         ExtendedPaymentElementConfirmationModule::class,
         GooglePayPaymentDataUpdateNoOpModule::class,
         GooglePayLauncherModule::class,
         EmbeddedLinkExtrasModule::class,
-        PaymentMethodMessagePromotionsExperimentHandlerModule::class,
         PaymentSheetAutocompleteModule::class,
     ],
 )
@@ -57,7 +57,7 @@ internal interface EmbeddedSheetComponent {
             @BindsInstance
             @Named(STATUS_BAR_COLOR)
             statusBarColor: Int?,
-            @BindsInstance configuration: EmbeddedPaymentElement.Configuration,
+            @BindsInstance configuration: CommonConfiguration,
             @BindsInstance
             @Named(PRODUCT_USAGE)
             productUsage: Set<String>,
@@ -66,8 +66,9 @@ internal interface EmbeddedSheetComponent {
             paymentElementCallbackIdentifier: String,
             @BindsInstance application: Application,
             @BindsInstance savedStateHandle: SavedStateHandle,
-            @BindsInstance promotions: List<PaymentMethodMessagePromotion>,
             @BindsInstance launchMode: EmbeddedLaunchMode,
+            @BindsInstance sheetAction: SheetAction,
+            @BindsInstance sheetBehavior: SheetBehavior,
             @BindsInstance
             @ViewModelScope
             viewModelScope: CoroutineScope,

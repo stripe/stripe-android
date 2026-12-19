@@ -9,6 +9,7 @@ import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.common.analytics.experiment.LoggableExperiment
 import com.stripe.android.core.exception.LocalStripeException
 import com.stripe.android.core.networking.AnalyticsEvent
+import com.stripe.android.core.networking.AnalyticsRequestV2
 import com.stripe.android.core.networking.toMap
 import com.stripe.android.core.utils.DurationProvider
 import com.stripe.android.core.utils.UserFacingLogger
@@ -89,6 +90,7 @@ class DefaultEventReporterTest {
 
         val request = analyticsRequestExecutor.requestTurbine.awaitItem()
         assertThat(request.eventName).isEqualTo("elements.experiment_exposure")
+        assertThat((request as AnalyticsRequestV2).encoding).isEqualTo(AnalyticsRequestV2.Encoding.Flattened)
     }
 
     @Test
@@ -1634,42 +1636,6 @@ class DefaultEventReporterTest {
         assertThat(blob).containsEntry("address_country_code", "CA")
         assertThat(blob).containsEntry("auto_complete_result_selected", false)
         assertThat(blob).doesNotContainKey("edit_distance")
-    }
-
-    @Test
-    fun `onPaymentMethodMessagePromotionDisplayed fires event with duration`() = runScenario {
-        paymentMethodMetadataStack.push(paymentMethodMetadataWithTestAnalyticsMetadata)
-        durationProvider.elapsedCalls.push(
-            FakeDurationProvider.ElapsedCall(
-                key = DurationProvider.Key.PaymentMethodMessaging,
-                duration = 3.seconds,
-            )
-        )
-
-        eventReporter.onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully = true)
-
-        val request = analyticsRequestExecutor.requestTurbine.awaitItem()
-        assertThat(request.params).containsEntry("event", "payment_method_messaging_displayed")
-        assertThat(request.params).containsEntry("duration", 3.0f)
-        assertThat(request.params).containsEntry("displayed_successfully", true)
-    }
-
-    @Test
-    fun `onPaymentMethodMessagePromotionsFetchBegin uses provided publishable key`() = runScenario {
-        val publishableKey = "pk_test_payment_method_messaging"
-        paymentMethodMetadataStack.push(paymentMethodMetadataWithTestAnalyticsMetadata)
-        durationProvider.startCalls.push(
-            FakeDurationProvider.StartCall(
-                key = DurationProvider.Key.PaymentMethodMessaging,
-                reset = true,
-            )
-        )
-
-        eventReporter.onPaymentMethodMessagePromotionsFetchBegin(publishableKey)
-
-        val request = analyticsRequestExecutor.requestTurbine.awaitItem()
-        assertThat(request.params).containsEntry("event", "payment_method_messaging_fetch_begin")
-        assertThat(request.params).containsEntry("publishable_key", publishableKey)
     }
 
     private fun runScenario(

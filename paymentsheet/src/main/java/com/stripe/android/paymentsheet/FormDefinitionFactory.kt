@@ -15,7 +15,6 @@ import com.stripe.android.paymentsheet.forms.FormArgumentsFactory
 import com.stripe.android.paymentsheet.forms.FormFieldValues
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.paymentdatacollection.FormArguments
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.ui.transformToPaymentMethodCreateParams
 import com.stripe.android.paymentsheet.viewmodels.BaseSheetViewModel
 import com.stripe.android.ui.core.elements.AutomaticallyLaunchedCardScanFormDataHelper
@@ -48,7 +47,6 @@ internal class DefaultFormDefinitionFactory(
     private val isLinkUI: Boolean,
     private val automaticallyLaunchedCardScanFormDataHelper: AutomaticallyLaunchedCardScanFormDataHelper?,
     private val tapToAddHelper: TapToAddHelper?,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper?,
     private val isNfcScanningAvailable: IsNfcScanningAvailable?,
     private val errorReporter: ErrorReporter?,
 ) : FormDefinitionFactory {
@@ -122,7 +120,6 @@ internal class DefaultFormDefinitionFactory(
             isLinkUI = isLinkUI,
             automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
             tapToAddHelper = tapToAddHelper,
-            paymentMethodMessagingPromotionsHelper = paymentMethodMessagePromotionsHelper,
             isNfcScanningAvailable = isNfcScanningAvailable,
             errorReporter = errorReporter,
         )
@@ -149,7 +146,6 @@ internal class DefaultFormDefinitionFactory(
                     setAsDefaultMatchesSaveForFutureUse = viewModel.customerStateHolder.paymentMethods.value.isEmpty(),
                     automaticallyLaunchedCardScanFormDataHelper = null,
                     tapToAddHelper = viewModel.tapToAddHelper,
-                    paymentMethodMessagePromotionsHelper = null,
                     autocompleteAddressInteractorFactory = viewModel.autocompleteAddressInteractorFactory,
                 )
             )

@@ -6,6 +6,7 @@ import app.cash.turbine.Turbine
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
@@ -22,10 +23,14 @@ import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.sheet.DefaultSheetActivityStateHolder
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
+import com.stripe.android.paymentelement.embedded.sheet.SheetBehaviorTestFactory
 import com.stripe.android.paymentsheet.FakeCustomerStateHolder
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.addresselement.TestAutocompleteAddressInteractor
@@ -55,7 +60,6 @@ import com.stripe.android.uicore.elements.SimpleTextFieldController
 import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import com.stripe.android.utils.shouldAutomaticallyLaunchCardScan
 import kotlinx.coroutines.CoroutineScope
@@ -363,9 +367,17 @@ internal class DefaultVerticalModeFormInteractorTest {
         val selectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle())
         selectionHolder.setSelection(paymentSelection)
         val stateHolder = DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = paymentMethodMetadata,
             selectionHolder = selectionHolder,
-            configuration = configuration,
+            configuration = configuration.asCommonConfiguration(),
+            sheetAction = when (configuration.formSheetAction) {
+                EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
+                EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
+            },
+            sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
             coroutineScope = coroutineScopeCleanupRule.track(TestScope(UnconfinedTestDispatcher())),
             onClickDelegate = OnClickDelegateOverrideImpl(),
             eventReporter = FakeEventReporter(),
@@ -389,6 +401,13 @@ internal class DefaultVerticalModeFormInteractorTest {
             errorReporter = FakeErrorReporter(),
         )
         return EmbeddedFormInteractorFactory(
+            customerStateHolder = FakeCustomerStateHolder(
+                paymentMethods = if (hasSavedPaymentMethods) {
+                    listOf(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+                } else {
+                    emptyList()
+                },
+            ),
             paymentMethodMetadata = paymentMethodMetadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = formHelperFactory,
@@ -396,7 +415,7 @@ internal class DefaultVerticalModeFormInteractorTest {
             sheetActivityStateHolder = stateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = FakeEventReporter(),
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), FakeEventReporter()),
             autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory(),
         ).create(
             paymentMethodCode = paymentMethodCode,

@@ -9,6 +9,8 @@ import com.stripe.android.customersheet.CustomerSheetIntegration
 import com.stripe.android.customersheet.CustomerSheetViewModel
 import com.stripe.android.googlepaylauncher.injection.GooglePayLauncherModule
 import com.stripe.android.networking.PaymentElementRequestSurfaceModule
+import com.stripe.android.paymentelement.bootstrap.BootstrapModule
+import com.stripe.android.paymentelement.bootstrap.PaymentOptionCardArtPrefetchModule
 import com.stripe.android.paymentelement.confirmation.injection.CustomerSheetConfirmationModule
 import com.stripe.android.payments.core.injection.ApiConfigurationFromPaymentConfigurationModule
 import com.stripe.android.payments.core.injection.StripeRepositoryModule
@@ -29,6 +31,8 @@ import javax.inject.Singleton
         PaymentElementRequestSurfaceModule::class,
         GooglePayLauncherModule::class,
         PaymentOptionCardArtModule::class,
+        BootstrapModule::class,
+        PaymentOptionCardArtPrefetchModule::class,
     ],
 )
 internal interface CustomerSheetViewModelComponent {

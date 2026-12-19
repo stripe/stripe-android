@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.stripe.android.link.theme.DefaultLinkTheme
 
 /**
  * Displays a loading spinner in the center of the screen.
@@ -32,21 +30,5 @@ internal fun LinkLoadingScreen(
         contentAlignment = Alignment.Center
     ) {
         LinkSpinner(modifier = Modifier.size(48.dp))
-    }
-}
-
-@Preview
-@Composable
-private fun LinkLoadingScreenPreview() {
-    DefaultLinkTheme {
-        LinkLoadingScreen()
-    }
-}
-
-@Preview
-@Composable
-private fun LinkLoadingScreenWithScreenSizePreview() {
-    DefaultLinkTheme {
-        LinkLoadingScreen(minHeight = 500.dp)
     }
 }

@@ -154,6 +154,7 @@ internal object PaymentMethodMetadataFactory {
             preferNfcOverCameraScan = preferNfcOverCameraScan,
             experimentsData = experimentsData,
             isStripeCardScanAllowed = isStripeCardScanAllowed,
+            isGoogleCardScanAllowed = true,
             enableMlKitCardScan = enableMlKitCardScan,
             elementsSessionId = elementsSessionId,
             disableSsdOcrCardScan = disableSsdOcrCardScan,

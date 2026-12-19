@@ -32,7 +32,15 @@ internal class DefaultEmbeddedSelectionHolder @Inject constructor(
     }
 
     override fun setPreviousNewSelections(bundle: Bundle) {
-        this.previousNewSelections.putAll(bundle)
+        if (bundle !== previousNewSelections) {
+            previousNewSelections.clear()
+            previousNewSelections.putAll(bundle)
+        }
+        savedStateHandle[EMBEDDED_PREVIOUS_SELECTIONS_KEY] = previousNewSelections
+    }
+
+    override fun clearPreviousNewSelection(code: PaymentMethodCode) {
+        previousNewSelections.remove(code)
         savedStateHandle[EMBEDDED_PREVIOUS_SELECTIONS_KEY] = previousNewSelections
     }
 

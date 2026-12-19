@@ -1,8 +1,8 @@
 package com.stripe.hcaptcha
 
+import android.content.Context
 import android.util.AndroidRuntimeException
 import androidx.annotation.RestrictTo
-import androidx.fragment.app.FragmentActivity
 import com.stripe.hcaptcha.config.HCaptchaConfig
 import com.stripe.hcaptcha.config.HCaptchaInternalConfig
 import com.stripe.hcaptcha.config.HCaptchaSize
@@ -48,22 +48,24 @@ interface IHCaptcha {
     /**
      * Constructs a new client which runs the challenge in a headless WebView
      *
-     * @param activity The FragmentActivity context required for starting the challenge
+     * The WebView is never attached to a window, so [context] does not need to be an activity.
+     *
+     * @param context The Context used to create the WebView
      * @param config Config to customize: size, theme, locale, endpoint, rqdata, etc.
      * @return new [HCaptcha] object
      */
     fun setup(
-        activity: FragmentActivity,
+        context: Context,
         config: HCaptchaConfig
     ): HCaptcha?
 
     /**
      * Starts a passive captcha challenge using the configuration passed in setup.
      *
-     * @param activity The FragmentActivity context required for starting the challenge
+     * @param context Any Context; the headless WebView is never attached to a window
      * @return [HCaptcha]
      */
-    fun verifyWithHCaptcha(activity: FragmentActivity): HCaptcha?
+    fun verifyWithHCaptcha(context: Context): HCaptcha?
 
     /**
      * Force stop verification and release resources.
@@ -77,7 +79,7 @@ class HCaptcha private constructor(
 ) : Task<HCaptchaTokenResponse>(), IHCaptcha {
     private var captchaVerifier: IHCaptchaVerifier? = null
 
-    override fun setup(activity: FragmentActivity, config: HCaptchaConfig): HCaptcha {
+    override fun setup(context: Context, config: HCaptchaConfig): HCaptcha {
         val listener = HCaptchaStateListener(
             onOpen = { captchaOpened() },
             onSuccess = { token ->
@@ -90,7 +92,7 @@ class HCaptcha private constructor(
         try {
             // The challenge always runs headless, so force the invisible size to avoid behavior collision
             captchaVerifier = HCaptchaHeadlessWebView(
-                activity = activity,
+                context = context,
                 config = config.copy(size = HCaptchaSize.INVISIBLE),
                 internalConfig = internalConfig,
                 listener = listener
@@ -101,12 +103,12 @@ class HCaptcha private constructor(
         return this
     }
 
-    override fun verifyWithHCaptcha(activity: FragmentActivity): HCaptcha? {
+    override fun verifyWithHCaptcha(context: Context): HCaptcha? {
         val captchaVerifier = captchaVerifier
             ?: // Cold start at verification time.
             throw IllegalStateException("verifyWithHCaptcha must not be called before setup.")
         handler.removeCallbacksAndMessages(null)
-        captchaVerifier.startVerification(activity)
+        captchaVerifier.startVerification(context)
         return this
     }
 

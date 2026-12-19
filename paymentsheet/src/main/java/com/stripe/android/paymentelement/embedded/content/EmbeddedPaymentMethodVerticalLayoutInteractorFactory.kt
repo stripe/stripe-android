@@ -1,6 +1,5 @@
 package com.stripe.android.paymentelement.embedded.content
 
-import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
@@ -13,7 +12,6 @@ import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.FormHelper.FormType
 import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.featuredinstitutions.FeaturedInstitutionsHelper
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
 import com.stripe.android.paymentsheet.state.WalletsState
 import com.stripe.android.paymentsheet.utils.childScope
@@ -39,13 +37,11 @@ internal fun interface EmbeddedPaymentMethodVerticalLayoutInteractorFactory {
 }
 
 internal class DefaultEmbeddedPaymentMethodVerticalLayoutInteractorFactory @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
     private val eventReporter: EventReporter,
     private val embeddedFormHelperFactory: EmbeddedFormHelperFactory,
     private val confirmationHandler: ConfirmationHandler,
     private val selectionHolder: EmbeddedSelectionHolder,
     private val customerStateHolder: CustomerStateHolder,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val featuredInstitutionsHelper: FeaturedInstitutionsHelper,
     private val verticalPaymentSelectionHandler: VerticalPaymentSelectionHandler,
     @ViewModelScope private val coroutineScope: CoroutineScope,
@@ -77,7 +73,6 @@ internal class DefaultEmbeddedPaymentMethodVerticalLayoutInteractorFactory @Inje
                 selectionHolder.setSelection(it)
                 verticalPaymentSelectionHandler.onSelectionComplete()
             },
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
         )
         val savedPaymentMethodMutator = savedPaymentMethodMutatorFactory.create(
             paymentMethodMetadata = paymentMethodMetadata,
@@ -85,7 +80,6 @@ internal class DefaultEmbeddedPaymentMethodVerticalLayoutInteractorFactory @Inje
         )
 
         return DefaultPaymentMethodVerticalLayoutInteractor(
-            savedStateHandle = savedStateHandle,
             paymentMethodMetadata = paymentMethodMetadata,
             processing = combineAsStateFlow(
                 hostProcessing,
@@ -115,10 +109,6 @@ internal class DefaultEmbeddedPaymentMethodVerticalLayoutInteractorFactory @Inje
                     paymentMethodMetadata = paymentMethodMetadata,
                     configuration = configuration,
                     customerState = customerStateHolder.customer.value,
-                    promotion = paymentMethodMessagePromotionsHelper.getPromotionIfAvailableForCode(
-                        code = code,
-                        metadata = paymentMethodMetadata
-                    )
                 )
             },
             paymentMethods = customerStateHolder.paymentMethods,
@@ -160,7 +150,6 @@ internal class DefaultEmbeddedPaymentMethodVerticalLayoutInteractorFactory @Inje
             linkAccount = linkAccountHolder.linkAccountInfo,
             linkInlineList = EmbeddedLinkInlineList.Disabled,
             coroutineScope = interactorScope,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutions = featuredInstitutionsHelper.featuredInstitutions,
         )
     }

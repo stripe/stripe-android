@@ -15,6 +15,7 @@ import com.stripe.android.financialconnections.launcher.FinancialConnectionsShee
 import com.stripe.android.financialconnections.model.FinancialConnectionsSession
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.model.parsers.PaymentMethodJsonParser
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration
 import com.stripe.android.payments.bankaccount.CollectBankAccountConfiguration.InstantDebits
@@ -78,6 +79,7 @@ internal class CollectBankAccountViewModel @Inject constructor(
                     customerId = args.customerId,
                     onBehalfOf = args.onBehalfOf,
                     linkMode = elementsSessionContext?.linkMode,
+                    verificationMethod = args.configuration.retrieveDeferredVerificationMethod(),
                     amount = args.amount,
                     currency = args.currency,
                     product = args.product,
@@ -93,6 +95,7 @@ internal class CollectBankAccountViewModel @Inject constructor(
                     customerId = args.customerId,
                     onBehalfOf = args.onBehalfOf,
                     linkMode = elementsSessionContext?.linkMode,
+                    verificationMethod = args.configuration.retrieveDeferredVerificationMethod(),
                     amount = null,
                     currency = null,
                     product = args.product,
@@ -315,5 +318,18 @@ private fun CollectBankAccountConfiguration.retrieveElementsSessionContext(): El
         is InstantDebits -> elementsSessionContext
         is USBankAccountInternal -> elementsSessionContext
         is USBankAccount -> null
+    }
+}
+
+/**
+ * The verification method to send when creating a Financial Connections session for a deferred
+ * intent. The US bank account configuration's value is forwarded unchanged, including null, which
+ * leaves the choice to the server. The other configurations send automatic.
+ */
+private fun CollectBankAccountConfiguration.retrieveDeferredVerificationMethod(): VerificationMethodParam? {
+    return when (this) {
+        is USBankAccountInternal -> verificationMethod
+        is InstantDebits,
+        is USBankAccount -> VerificationMethodParam.Automatic
     }
 }

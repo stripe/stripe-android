@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.connect.example.data.Merchant
 
@@ -92,48 +91,4 @@ fun AccountSelector(
             }
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun LaunchEmbeddedComponentsScreenPreviewWithSelectedAccount() {
-    EmbeddedComponentsLauncherScreen(
-        embeddedComponentName = "Payouts",
-        selectedAccount = Merchant(merchantId = "1", displayName = "Selected Merchant"),
-        connectSDKAccounts = listOf(
-            Merchant(merchantId = "2", displayName = "Merchant 1"),
-            Merchant(merchantId = "3", displayName = "Merchant 2"),
-            Merchant(merchantId = "4", displayName = "Merchant 3")
-        ),
-        onConnectSDKAccountSelected = {},
-        onEmbeddedComponentLaunched = {}
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun LaunchEmbeddedComponentsScreenPreviewWithNoSelectedAccount() {
-    EmbeddedComponentsLauncherScreen(
-        embeddedComponentName = "Payouts",
-        selectedAccount = null,
-        connectSDKAccounts = listOf(
-            Merchant(merchantId = "2", displayName = "Merchant 1"),
-            Merchant(merchantId = "3", displayName = "Merchant 2"),
-            Merchant(merchantId = "4", displayName = "Merchant 3")
-        ),
-        onConnectSDKAccountSelected = {},
-        onEmbeddedComponentLaunched = {}
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun LaunchEmbeddedComponentsScreenPreviewWithEmptyAccounts() {
-    EmbeddedComponentsLauncherScreen(
-        embeddedComponentName = "Payouts",
-        selectedAccount = Merchant(merchantId = "1", displayName = "Selected Merchant"),
-        connectSDKAccounts = emptyList(),
-        onConnectSDKAccountSelected = {},
-        onEmbeddedComponentLaunched = {}
-    )
 }

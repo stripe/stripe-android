@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Staat je bank er niet bij?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Andere bank zoeken</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Zoek naar een andere bank of </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Probeer een andere bank of %1$s te zoeken.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">voer gegevens handmatig in</string>
   <string name="stripe_institutionpicker_pane_error_title">Geen resultaten</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Bank selecteren</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Rekeningnummer</string>
   <string name="stripe_manualentry_accountconfirm">Rekeningnummer bevestigen</string>
   <string name="stripe_manualentry_cta">Indienen</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Stortingsbedrag</string>
   <string name="stripe_manualentry_microdeposits_desc">Je bankgegevens worden gecontroleerd met microstortingen op je rekening. Dit duurt meestal 1-2 werkdagen. Alleen betaalrekeningen worden ondersteund.</string>
   <string name="stripe_manualentry_routing">Routingnummer</string>
   <string name="stripe_manualentry_test_banner">Testaccount gebruiken</string>

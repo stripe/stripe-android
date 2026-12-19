@@ -66,7 +66,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         paparazziRule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = true,
-                isExpanded = false,
                 isSelected = false,
                 icon = R.drawable.stripe_ic_paymentsheet_pm_klarna.image,
                 placeholder = null,
@@ -75,6 +74,7 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 subtitle = "Buy now or pay later with Klarna.",
                 promoText = null,
                 iconRequiresTinting = false,
+                placeholderRequiresTinting = false,
                 onClick = {},
                 modifier = Modifier,
             )
@@ -86,7 +86,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         paparazziRule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = true,
-                isExpanded = false,
                 isSelected = false,
                 icon = R.drawable.stripe_ic_paymentsheet_pm_klarna.image,
                 placeholder = null,
@@ -95,6 +94,7 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 subtitle = "A very long subtitle, that you should read all of and you should Buy now or pay later" +
                     " with Klarna.",
                 iconRequiresTinting = false,
+                placeholderRequiresTinting = false,
                 promoText = null,
                 onClick = {},
                 modifier = Modifier,
@@ -107,7 +107,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         paparazziRule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = true,
-                isExpanded = false,
                 isSelected = true,
                 icon = R.drawable.stripe_ic_paymentsheet_pm_card.image,
                 placeholder = null,
@@ -115,6 +114,7 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 title = "Card",
                 subtitle = "Mastercard **** 4444",
                 iconRequiresTinting = false,
+                placeholderRequiresTinting = false,
                 promoText = null,
                 onClick = {},
                 modifier = Modifier,
@@ -132,7 +132,6 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
         rule.snapshot {
             NewPaymentMethodRowButton(
                 isEnabled = state.isEnabled,
-                isExpanded = false,
                 isSelected = state.isSelected,
                 icon = state.iconRes.image,
                 placeholder = null,
@@ -141,6 +140,7 @@ internal class NewPaymentMethodRowButtonScreenshotTest {
                 subtitle = null,
                 promoText = null,
                 iconRequiresTinting = true,
+                placeholderRequiresTinting = false,
                 onClick = {},
                 modifier = Modifier,
             )

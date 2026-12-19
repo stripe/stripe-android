@@ -8,7 +8,6 @@ import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_CLI
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_CREATED
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVENT_ID
 import com.stripe.android.core.networking.AnalyticsRequestV2.Companion.PARAM_EVENT_NAME
-import com.stripe.android.core.version.StripeSdkVersion.VERSION_NAME
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -53,6 +52,7 @@ data class AnalyticsRequestV2 private constructor(
     override val createdAt: Double,
     @Serializable(with = ParamsMapSerializer::class)
     override val params: Map<String, *>,
+    val encoding: Encoding = Encoding.Json,
 ) : AnalyticsRequest() {
 
     // Note: nested params are calculated as a json string, which is different from other requests
@@ -65,6 +65,7 @@ data class AnalyticsRequestV2 private constructor(
     // }"
     // As opposed to
     // key[nestedKey1]="value1"&key[nestedKey2]="value2"
+    // Flattened encoding instead uses bracketed maps and indexed lists.
     @VisibleForTesting
     internal val postParameters: String = createPostParams()
 
@@ -94,6 +95,11 @@ data class AnalyticsRequestV2 private constructor(
 
     private fun createPostParams(): String {
         val postParams = params + analyticParams()
+        if (encoding == Encoding.Flattened) {
+            return QueryStringFactory.compactParams(postParams).toSortedMap().flatMap { (key, value) ->
+                flattenParam(key, value)
+            }.joinToString("&")
+        }
         val paramList = mutableListOf<Parameter>()
         QueryStringFactory.compactParams(postParams).forEach { (key, value) ->
             when (value) {
@@ -140,6 +146,17 @@ data class AnalyticsRequestV2 private constructor(
         return stringBuilder.toString()
     }
 
+    private fun flattenParam(key: String, value: Any?): List<Parameter> = when (value) {
+        is Map<*, *> -> value.entries.sortedBy { it.key.toString() }.flatMap { (nestedKey, nestedValue) ->
+            flattenParam("$key[$nestedKey]", nestedValue)
+        }
+        is List<*> -> value.flatMapIndexed { index, element ->
+            flattenParam("$key[$index]", element)
+        }
+        null -> emptyList()
+        else -> listOf(Parameter(key, value.toString()))
+    }
+
     /**
      * Parameters required by r.stripe.com
      */
@@ -160,7 +177,7 @@ data class AnalyticsRequestV2 private constructor(
     override val headers: Map<String, String> = mapOf(
         HEADER_CONTENT_TYPE to "${MimeType.Form.code}; charset=${Charsets.UTF_8.name()}",
         HEADER_ORIGIN to origin, // required by r.stripe.com
-        HEADER_USER_AGENT to "Stripe/v1 android/$VERSION_NAME" // required by r.stripe.com
+        HEADER_USER_AGENT to RequestHeadersFactory.getUserAgent() // required by r.stripe.com
     )
 
     override val method: Method = Method.POST
@@ -173,6 +190,12 @@ data class AnalyticsRequestV2 private constructor(
 
     override fun withAddedParams(params: Map<String, *>): AnalyticsRequestV2 {
         return copy(params = this.params + params)
+    }
+
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    enum class Encoding {
+        Json,
+        Flattened,
     }
 
     @RestrictTo(Scope.LIBRARY_GROUP)
@@ -196,6 +219,7 @@ data class AnalyticsRequestV2 private constructor(
             clientId: String,
             origin: String,
             params: Map<String, *>,
+            encoding: Encoding = Encoding.Json,
         ): AnalyticsRequestV2 {
             val initialParams = params + mapOf(PARAM_USES_WORK_MANAGER to false)
             return AnalyticsRequestV2(
@@ -204,6 +228,7 @@ data class AnalyticsRequestV2 private constructor(
                 origin = origin,
                 createdAt = currentTimeInSeconds(),
                 params = initialParams,
+                encoding = encoding,
             )
         }
     }

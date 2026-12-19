@@ -111,6 +111,7 @@ internal class CheckoutCommonConfigurationFactory @Inject constructor(
         customPaymentMethods = ConfigurationDefaults.customPaymentMethods,
         termsDisplay = paymentElementConfiguration?.termsDisplay?.asPaymentSheet() ?: emptyMap(),
         walletButtons = null,
+        primaryButtonLabel = null,
         opensCardScannerAutomatically = paymentElementConfiguration?.opensCardScannerAutomatically
             ?: ConfigurationDefaults.opensCardScannerAutomatically,
         userOverrideCountry = ConfigurationDefaults.userOverrideCountry,

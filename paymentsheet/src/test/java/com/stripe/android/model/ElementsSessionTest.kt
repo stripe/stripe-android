@@ -402,6 +402,44 @@ class ElementsSessionTest {
         assertThat(session.shouldUseAutocompleteProxyEndpoints).isFalse()
     }
 
+    @Test
+    fun `OCS_MOBILE_ENABLE_ANALYTICS_TO_R flag has correct value`() {
+        assertThat(
+            ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R.flagValue
+        ).isEqualTo("ocs_mobile_enable_analytics_to_r")
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns true when flag is enabled`() {
+        val session = createElementsSession(
+            flags = mapOf(
+                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to true
+            )
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isTrue()
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns false when flag is disabled`() {
+        val session = createElementsSession(
+            flags = mapOf(
+                ElementsSession.Flag.OCS_MOBILE_ENABLE_ANALYTICS_TO_R to false
+            )
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
+    }
+
+    @Test
+    fun `isAnalyticsToRStripeEnabled returns false when flag is missing`() {
+        val session = createElementsSession(
+            flags = emptyMap()
+        )
+
+        assertThat(session.isAnalyticsToRStripeEnabled).isFalse()
+    }
+
     private fun createElementsSession(
         passiveCaptcha: PassiveCaptchaParams? = null,
         flags: Map<ElementsSession.Flag, Boolean> = emptyMap(),

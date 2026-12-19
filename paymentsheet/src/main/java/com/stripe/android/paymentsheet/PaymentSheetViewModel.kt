@@ -38,6 +38,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.SetupIntent
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.gpay.GooglePayConfirmationOption
 import com.stripe.android.paymentelement.confirmation.intent.DeferredIntentConfirmationType
@@ -61,7 +62,6 @@ import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen
 import com.stripe.android.paymentsheet.paymentdatacollection.cvcrecollection.Args
 import com.stripe.android.paymentsheet.paymentdatacollection.cvcrecollection.CvcCompletionState
 import com.stripe.android.paymentsheet.paymentdatacollection.cvcrecollection.CvcRecollectionInteractor
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.repositories.SavedPaymentMethodRepository
 import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.paymentsheet.state.PaymentSheetState
@@ -102,7 +102,7 @@ internal class PaymentSheetViewModel @Inject internal constructor(
     @IOContext workContext: CoroutineContext,
     savedStateHandle: SavedStateHandle,
     linkHandler: LinkHandler,
-    confirmationHandlerFactory: ConfirmationHandler.Factory,
+    private val confirmationHandler: ConfirmationHandler,
     cardAccountRangeRepositoryFactory: CardAccountRangeRepository.Factory,
     errorReporter: ErrorReporter,
     internal val cvcRecollectionHandler: CvcRecollectionHandler,
@@ -113,11 +113,11 @@ internal class PaymentSheetViewModel @Inject internal constructor(
     primaryButtonExperiment: PrimaryButtonExperiment,
     customerStateHolderFactory: CustomerStateHolder.Factory,
     @ViewModelScope customViewModelScope: CoroutineScope,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val featuredInstitutionsHelper: FeaturedInstitutionsHelper,
     linkAccountHolder: LinkAccountHolder,
     stripeAutocompleteRepository: StripeAutocompleteRepository,
     addressLauncherEventReporter: AddressLauncherEventReporter,
+    private val bootstrappable: Bootstrappable,
 ) : BaseSheetViewModel(
     config = args.config,
     eventReporter = eventReporter,
@@ -262,8 +262,6 @@ internal class PaymentSheetViewModel @Inject internal constructor(
         }
     }
 
-    private val confirmationHandler = confirmationHandlerFactory.create(viewModelScope)
-
     internal val contentVisible: StateFlow<Boolean> = confirmationHandler.state.mapAsStateFlow { it.contentVisible }
 
     init {
@@ -344,7 +342,7 @@ internal class PaymentSheetViewModel @Inject internal constructor(
             handlePaymentSheetStateLoadFailure(state.validationError)
         } else {
             initializeWithState(state)
-            confirmationHandler.bootstrap(state.paymentMethodMetadata)
+            bootstrappable.bootstrap(state.paymentMethodMetadata)
         }
     }
 
@@ -734,7 +732,6 @@ internal class PaymentSheetViewModel @Inject internal constructor(
                 viewModel = this,
                 paymentMethodMetadata = paymentMethodMetadata,
                 customerStateHolder = customerStateHolder,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutionsHelper = featuredInstitutionsHelper,
             )
         }
@@ -745,7 +742,6 @@ internal class PaymentSheetViewModel @Inject internal constructor(
                 paymentMethodMetadata = paymentMethodMetadata,
                 customerStateHolder = customerStateHolder,
                 savedPaymentMethodMutator = savedPaymentMethodMutator,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
             )
             PaymentSheetScreen.SelectSavedPaymentMethods(
                 interactor = interactor,
@@ -755,7 +751,6 @@ internal class PaymentSheetViewModel @Inject internal constructor(
             val interactor = DefaultAddPaymentMethodInteractor.create(
                 viewModel = this,
                 paymentMethodMetadata = paymentMethodMetadata,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
             )
             PaymentSheetScreen.AddFirstPaymentMethod(interactor = interactor)
         }

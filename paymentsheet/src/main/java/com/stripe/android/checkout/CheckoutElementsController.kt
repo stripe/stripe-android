@@ -30,6 +30,7 @@ import com.stripe.android.elements.ExpressCheckoutElement
 import com.stripe.android.elements.PaymentElement
 import com.stripe.android.elements.ShippingAddressElement
 import com.stripe.android.elements.ece.ExpressButtonType
+import com.stripe.android.hcaptcha.HCaptchaService
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.link.account.DefaultLinkStore
 import com.stripe.android.link.account.LinkAccountHolder
@@ -84,6 +85,8 @@ class CheckoutElementsController @Inject internal constructor(
     private val errorReporter: ErrorReporter,
     private val checkoutStateLoader: CheckoutStateLoader,
     private val linkAccountHolder: LinkAccountHolder,
+    private val hCaptchaService: HCaptchaService,
+    private val application: Application,
     private val stateHolder: CheckoutElementsControllerStateHolder,
     private val sheetStateHolder: SheetStateHolder,
     private val operationCoordinator: CheckoutOperationCoordinator,
@@ -196,6 +199,8 @@ class CheckoutElementsController @Inject internal constructor(
     /**
      * Applies a promotion code to the checkout session.
      *
+     * When the session requires it, a passive fraud-prevention check runs first, with no UI.
+     *
      * @param promotionCode The promotion code to apply. Leading/trailing whitespace is trimmed.
      */
     // applyPromotionCode won't live on this class long term, and is not ready to be exposed.
@@ -203,9 +208,17 @@ class CheckoutElementsController @Inject internal constructor(
     suspend fun applyPromotionCode(
         promotionCode: String,
     ): OperationResult = withCheckoutState {
+        val passiveCaptchaParams = checkoutSessionResponse.elementsSession?.passiveCaptchaParams
         checkoutSessionRepository.applyPromotionCode(
             checkoutSessionResponse = checkoutSessionResponse,
             promotionCode = promotionCode.trim(),
+            // Minted under the mutation lock so the params come from the latest committed state and
+            // the token does not sit waiting behind queued mutations.
+            passiveCaptchaToken = passiveCaptchaParams?.let {
+                val result = hCaptchaService.mintUncached(application, it.siteKey, it.rqData)
+                // A failed or timed-out challenge still applies without a token; the backend decides.
+                (result as? HCaptchaService.Result.Success)?.token
+            },
         )
     }.toOperationResult()
 
@@ -1032,13 +1045,17 @@ class CheckoutElementsController @Inject internal constructor(
                          */
                         val total: Amount,
                         /**
-                         * The subtotal amount for the Price before exclusive tax.
+                         * The subtotal amount for the Price before discounts and exclusive tax.
                          */
                         val subtotal: Amount,
                         /**
                          * The tax amounts applied to the Price, or `null` when no tax was applied.
                          */
                         val taxAmounts: List<TaxAmount>?,
+                        /**
+                         * The discount amount applied to the Price.
+                         */
+                        val discount: Amount,
                         /**
                          * The tax amount included in the Price.
                          */

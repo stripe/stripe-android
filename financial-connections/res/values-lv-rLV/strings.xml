@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Neredzat savu banku?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Mēģiniet sameklēt citu banku</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Mēģiniet sameklēt citu banku vai</string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Mēģiniet meklēt citu banku vai %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">manuāli ievadīt datus</string>
   <string name="stripe_institutionpicker_pane_error_title">Nav rezultātu</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Atlasīt banku</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Konta numurs</string>
   <string name="stripe_manualentry_accountconfirm">Apstipriniet konta numuru</string>
   <string name="stripe_manualentry_cta">Iesniegt</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Depozīta summa</string>
   <string name="stripe_manualentry_microdeposits_desc">Jūsu bankas rekvizīti tiks verificēti ar mikrodepozītiem jūsu kontā, parasti 1–2 darba dienu laikā. Tiek atbalstīti tikai norēķinu konti.</string>
   <string name="stripe_manualentry_routing">Bankas kods</string>
   <string name="stripe_manualentry_test_banner">Izmantojiet testa kontu</string>

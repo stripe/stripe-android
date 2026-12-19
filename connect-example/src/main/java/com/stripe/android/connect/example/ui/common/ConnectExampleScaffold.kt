@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -56,38 +55,3 @@ fun ConnectExampleScaffold(
 }
 
 // Previews
-
-@Preview(showBackground = true)
-@Composable
-private fun ConnectExampleScaffoldPreview() {
-    ConnectExampleScaffold(
-        title = "Title",
-        content = {
-            Text("Content")
-        }
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ConnectExampleScaffoldWithNavigationIconPreview() {
-    ConnectExampleScaffold(
-        title = "Title",
-        navigationIcon = { BackIconButton(onClick = { }) },
-        content = {
-            Text("Content")
-        }
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ConnectExampleScaffoldWithActionsPreview() {
-    ConnectExampleScaffold(
-        title = "Title",
-        actions = { CustomizeAppearanceIconButton(onClick = { }) },
-        content = {
-            Text("Content")
-        }
-    )
-}

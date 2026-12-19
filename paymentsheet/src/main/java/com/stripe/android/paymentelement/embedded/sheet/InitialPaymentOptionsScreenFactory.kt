@@ -1,7 +1,6 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import androidx.annotation.VisibleForTesting
-import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
@@ -12,7 +11,6 @@ import com.stripe.android.lpmfoundations.paymentmethod.paymentMethodOrientation
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
-import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentelement.embedded.linkinline.EmbeddedLinkInlineList
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedManageScreenInteractorFactory
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedUpdateScreenInteractorFactory
@@ -27,7 +25,6 @@ import com.stripe.android.paymentsheet.model.MandateText
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.mandateTextFromPaymentMethodMetadata
 import com.stripe.android.paymentsheet.model.paymentMethodType
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.state.SavedPaymentMethodSelectionState
 import com.stripe.android.paymentsheet.state.WalletLocation
 import com.stripe.android.paymentsheet.ui.DefaultSelectSavedPaymentMethodsInteractor
@@ -47,12 +44,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Provider
 
 internal class InitialPaymentOptionsScreenFactory @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
     private val launchMode: EmbeddedLaunchMode,
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val customerStateHolder: CustomerStateHolder,
@@ -63,27 +60,26 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     @ViewModelScope private val viewModelScope: CoroutineScope,
     private val manageInteractorFactory: EmbeddedManageScreenInteractorFactory,
     private val updateScreenInteractorFactory: EmbeddedUpdateScreenInteractorFactory,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val formScreenFactory: EmbeddedFormScreenFactory,
     private val addPaymentMethodInteractorFactory: EmbeddedAddPaymentMethodInteractorFactory,
-    private val continueCoordinator: SheetActivityContinueCoordinator,
-    private val onClickOverrideDelegate: OnClickOverrideDelegate,
+    private val sheetSubmitter: SheetSubmitter,
+    private val savedRowTapHandler: SavedRowTapHandler,
     private val savedPaymentMethodMutator: SavedPaymentMethodMutator,
     private val walletsInteractor: PaymentOptionsWalletsInteractor,
     private val linkAccountHolder: LinkAccountHolder,
 ) {
-    fun createInitialScreen(): List<EmbeddedNavigator.Screen> {
+    fun createInitialScreen(allowDirectForm: Boolean = true): List<EmbeddedNavigator.Screen> {
         return when (paymentMethodMetadata.paymentMethodOrientation()) {
-            PaymentMethodOrientation.Vertical -> createVerticalInitialScreens()
+            PaymentMethodOrientation.Vertical -> createVerticalInitialScreens(allowDirectForm)
             PaymentMethodOrientation.Horizontal -> createHorizontalInitialScreens()
         }
     }
 
-    private fun createVerticalInitialScreens(): List<EmbeddedNavigator.Screen> {
+    private fun createVerticalInitialScreens(allowDirectForm: Boolean): List<EmbeddedNavigator.Screen> {
         val canOpenDirectForm = launchMode is EmbeddedLaunchMode.PaymentOptions ||
             selectionHolder.selection.value == null
-        if (walletsInteractor.canShowDirectForm && canOpenDirectForm) {
+        if (allowDirectForm && walletsInteractor.canShowDirectForm && canOpenDirectForm) {
             val paymentMethodCode = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes.single()
             return listOf(formScreenFactory.createFormScreen(paymentMethodCode))
         }
@@ -96,6 +92,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             sheetActivityState = sheetActivityStateHolder.state,
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
+            onProcessingCompleted = ::onProcessingCompleted,
         )
         return buildList {
             add(paymentOptionsScreen)
@@ -113,9 +110,9 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     private fun createHorizontalInitialScreens(): List<EmbeddedNavigator.Screen> {
         val hasSavedPaymentMethods = customerStateHolder.paymentMethods.value.isNotEmpty()
         if (!hasSavedPaymentMethods &&
-            (!paymentMethodMetadata.isGooglePayReady || walletsInteractor.canShowDirectForm)
+            (!paymentMethodMetadata.isGooglePayReady || walletsInteractor.showsGooglePayInHeader)
         ) {
-            return listOf(createHorizontalScreen())
+            return listOf(createHorizontalScreen(showsWalletsHeader = true))
         }
 
         return buildList {
@@ -123,18 +120,19 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             when (selectionHolder.selection.value) {
                 is PaymentSelection.New,
                 is PaymentSelection.CustomPaymentMethod,
-                is PaymentSelection.ExternalPaymentMethod -> add(createHorizontalScreen())
+                is PaymentSelection.ExternalPaymentMethod -> add(createHorizontalScreen(showsWalletsHeader = false))
                 else -> Unit
             }
         }
     }
 
-    private fun createHorizontalScreen(): EmbeddedNavigator.Screen {
+    private fun createHorizontalScreen(showsWalletsHeader: Boolean): EmbeddedNavigator.Screen {
         return EmbeddedNavigator.Screen.HorizontalPaymentOptions(
-            interactor = addPaymentMethodInteractorFactory.create(),
+            interactor = addPaymentMethodInteractorFactory.create(showsWalletsHeader = showsWalletsHeader),
             sheetActivityState = sheetActivityStateHolder.state,
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
+            onProcessingCompleted = ::onProcessingCompleted,
         )
     }
 
@@ -144,10 +142,11 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             sheetActivityState = sheetActivityStateHolder.state,
             mandateText = selectionHolder.selection.mapAsStateFlow(::savedPaymentMethodsMandateText),
             isContinueButtonVisible = selectionHolder.selection.mapAsStateFlow { selection ->
-                selection?.requiresConfirmation == true
+                sheetActivityStateHolder.isPrimaryButtonVisible(selection)
             },
             onContinueClick = ::onContinueClick,
             onPrimaryButtonDisabledClick = sheetActivityStateHolder::onPrimaryButtonDisabledClick,
+            onProcessingCompleted = ::onProcessingCompleted,
         )
     }
 
@@ -186,7 +185,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             onAddCardPressed = {
                 embeddedNavigatorProvider.get().performAction(
                     EmbeddedNavigator.Action.GoToScreen(
-                        createHorizontalScreen()
+                        createHorizontalScreen(showsWalletsHeader = false)
                     )
                 )
             },
@@ -197,21 +196,24 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     }
 
     private fun onSavedPaymentMethodsSelectionUpdated(selection: PaymentSelection?, isUserInput: Boolean) {
-        selectionHolder.setSelection(selection)
-        // Continue is hidden unless the selection requires confirmation, so other selections return immediately.
-        if (isUserInput && selection?.requiresConfirmation != true) {
-            onContinueClick()
-        }
+        savedRowTapHandler.select(selection, isUserInput)
     }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun onContinueClick() {
-        val onClickOverride = onClickOverrideDelegate.onClickOverride
-        if (onClickOverride != null) {
-            onClickOverride()
-            return
-        }
-        continueCoordinator.onContinue()
+        sheetSubmitter.onPrimaryButtonClick()
+    }
+
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal fun onProcessingCompleted() {
+        sheetActivityStateHolder.setResult(
+            successfulConfirmationResult(
+                embeddedSelectionHolder = selectionHolder,
+                customerStateHolder = customerStateHolder,
+                linkAccountHolder = linkAccountHolder,
+                launchMode = launchMode,
+            )
+        )
     }
 
     private fun createFormHelper(coroutineScope: CoroutineScope): FormHelper {
@@ -220,7 +222,6 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
             paymentMethodMetadata = paymentMethodMetadata,
             eventReporter = eventReporter,
             selectionUpdater = { selectionHolder.setSelection(it) },
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
         )
     }
 
@@ -230,7 +231,6 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
         coroutineScope: CoroutineScope,
     ): PaymentMethodVerticalLayoutInteractor {
         return DefaultPaymentMethodVerticalLayoutInteractor(
-            savedStateHandle = savedStateHandle,
             paymentMethodMetadata = paymentMethodMetadata,
             processing = sheetActivityStateHolder.state.mapAsStateFlow { it.isProcessing },
             savedPaymentMethodSelectionState = stateFlowOf(SavedPaymentMethodSelectionState.Idle),
@@ -256,7 +256,7 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
                 selectionHolder.setSelection(updatedSelection)
             },
             verticalPaymentSelectionHandler = ImmediateVerticalPaymentSelectionHandler(
-                updateSelection = { selection, _ -> selectionHolder.setSelection(selection) },
+                updateSelection = savedRowTapHandler::updateSelection,
                 completionAction = null,
             ),
             isCurrentScreen = isCurrentScreen<EmbeddedNavigator.Screen.VerticalPaymentOptions>(),
@@ -273,14 +273,13 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
                 eventReporter.onInitiallyDisplayedPaymentMethodVisibilitySnapshot(
                     visiblePaymentMethods = visiblePaymentMethods,
                     hiddenPaymentMethods = hiddenPaymentMethods,
-                    walletsState = null,
+                    walletsState = walletsInteractor.walletsState.value,
                     isVerticalLayout = true,
                 )
             },
             // Embedded renders mandate text through its own path, not the mandate-above-button handler.
             updateMandateText = null,
             coroutineScope = coroutineScope,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             featuredInstitutions = null,
             linkAccount = linkAccountHolder.linkAccountInfo,
             linkInlineList = EmbeddedLinkInlineList.Disabled,
@@ -293,6 +292,10 @@ internal class InitialPaymentOptionsScreenFactory @Inject constructor(
     // Keep the screen inactive until then so its interactor doesn't overwrite the restored selection.
     private inline fun <reified T : EmbeddedNavigator.Screen> isCurrentScreen(): StateFlow<Boolean> = flow {
         emitAll(embeddedNavigatorProvider.get().screen)
+    }.onEach { screen ->
+        if (screen is EmbeddedNavigator.Screen.VerticalPaymentOptions && savedPaymentMethodMutator.editing.value) {
+            savedPaymentMethodMutator.toggleEditing()
+        }
     }.map { screen ->
         screen is T
     }.stateIn(

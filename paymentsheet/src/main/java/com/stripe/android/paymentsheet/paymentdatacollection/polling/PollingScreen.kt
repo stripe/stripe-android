@@ -13,7 +13,6 @@ import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.TopAppBar
@@ -28,14 +27,12 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.stripe.android.common.ui.LoadingIndicator
 import com.stripe.android.paymentsheet.R
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.getOuterFormInsets
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.stripeFormInsets
@@ -228,41 +225,5 @@ private class PollingLifecycleObserver(
     override fun onStop(owner: LifecycleOwner) {
         viewModel.pausePolling()
         super.onStop(owner)
-    }
-}
-
-@Preview(heightDp = 400)
-@Composable
-private fun ActivePollingScreenPreview() {
-    StripeTheme {
-        Surface {
-            PollingScreen(
-                uiState = PollingUiState(
-                    durationRemaining = 83.seconds,
-                    ctaText = R.string.stripe_blik_confirm_payment,
-                    pollingState = PollingState.Active,
-                    shouldShowQrCode = false,
-                ),
-                onCancel = {},
-            )
-        }
-    }
-}
-
-@Preview(heightDp = 400)
-@Composable
-private fun FailedPollingScreenPreview() {
-    StripeTheme {
-        Surface {
-            PollingScreen(
-                uiState = PollingUiState(
-                    durationRemaining = 83.seconds,
-                    ctaText = R.string.stripe_blik_confirm_payment,
-                    pollingState = PollingState.Failed,
-                    shouldShowQrCode = false,
-                ),
-                onCancel = {},
-            )
-        }
     }
 }

@@ -1,25 +1,32 @@
 package com.stripe.android.paymentelement.embedded.sheet
 
 import com.stripe.android.common.analytics.experiment.PrimaryButtonExperiment
+import com.stripe.android.common.model.CommonConfiguration
 import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.core.strings.ResolvableString
+import com.stripe.android.link.LinkConfigurationCoordinator
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.StripeIntent
-import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttempt
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
+import com.stripe.android.paymentelement.embedded.SheetBehavior
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.form.OnClickOverrideDelegate
 import com.stripe.android.paymentsheet.CustomerStateHolder
 import com.stripe.android.paymentsheet.analytics.EventReporter
+import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.amount
 import com.stripe.android.paymentsheet.model.currency
+import com.stripe.android.paymentsheet.model.isLink
 import com.stripe.android.paymentsheet.ui.PrimaryButton
 import com.stripe.android.paymentsheet.ui.PrimaryButtonIcon
 import com.stripe.android.paymentsheet.ui.PrimaryButtonProcessingState
@@ -28,6 +35,8 @@ import com.stripe.android.paymentsheet.utils.continueButtonLabel
 import com.stripe.android.paymentsheet.utils.reportPaymentResult
 import com.stripe.android.ui.core.Amount
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -47,6 +56,7 @@ internal interface SheetActivityStateHolder {
     fun updatePrimaryButton(callback: (PrimaryButton.UIState?) -> PrimaryButton.UIState?)
     fun updateError(error: ResolvableString?)
     fun updateProcessing(isProcessing: Boolean)
+    fun isPrimaryButtonVisible(selection: PaymentSelection?): Boolean
     fun onPrimaryButtonDisabledClick()
 
     fun setResult(result: EmbeddedActivityResult)
@@ -54,6 +64,7 @@ internal interface SheetActivityStateHolder {
     data class State(
         val primaryButtonLabel: ResolvableString,
         val isEnabled: Boolean,
+        val canClickWhileDisabled: Boolean = true,
         val processingState: PrimaryButtonProcessingState,
         val isProcessing: Boolean,
         val primaryButtonIcon: PrimaryButtonIcon,
@@ -66,7 +77,11 @@ internal interface SheetActivityStateHolder {
 internal class DefaultSheetActivityStateHolder @Inject constructor(
     private val paymentMethodMetadata: PaymentMethodMetadata,
     private val selectionHolder: EmbeddedSelectionHolder,
-    private val configuration: EmbeddedPaymentElement.Configuration,
+    private val configuration: CommonConfiguration,
+    private val sheetAction: SheetAction,
+    private val sheetBehavior: SheetBehavior,
+    private val linkConfigurationCoordinator: LinkConfigurationCoordinator,
+    private val sheetAttemptHolder: SheetAttemptHolder,
     private val onClickDelegate: OnClickOverrideDelegate,
     private val eventReporter: EventReporter,
     private val primaryButtonExperiment: PrimaryButtonExperiment,
@@ -77,6 +92,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     private val linkAccountHolder: LinkAccountHolder,
     private val launchMode: EmbeddedLaunchMode,
     private val embeddedNavigatorProvider: Provider<EmbeddedNavigator>,
+    private val initialPaymentOptionsScreenFactoryProvider: Provider<InitialPaymentOptionsScreenFactory>,
     private val savedPaymentMethodConfirmScreenFactoryProvider: Provider<SavedPaymentMethodConfirmScreenFactory>,
 ) : SheetActivityStateHolder {
     private val _state = MutableStateFlow(
@@ -85,9 +101,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
             isEnabled = false,
             processingState = PrimaryButtonProcessingState.Idle(null),
             isProcessing = false,
-            primaryButtonIcon = if (launchMode !is EmbeddedLaunchMode.PaymentOptions &&
-                configuration.formSheetAction == EmbeddedPaymentElement.FormSheetAction.Confirm
-            ) {
+            primaryButtonIcon = if (sheetAction == SheetAction.Confirm) {
                 primaryButtonExperiment.getIcon(
                     metadata = paymentMethodMetadata,
                 )
@@ -114,21 +128,32 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                         val screen = savedPaymentMethodConfirmScreenFactoryProvider.get().create(
                             selection = result.paymentSelection,
                         )
-                        embeddedNavigatorProvider.get().performAction(
-                            EmbeddedNavigator.Action.ReplaceCurrentScreen(screen)
-                        )
+                        if (resetsPaymentOptionsAfterTapToAdd) {
+                            resetPaymentOptions(listOf(screen))
+                        } else {
+                            embeddedNavigatorProvider.get().performAction(
+                                EmbeddedNavigator.Action.ReplaceCurrentScreen(screen)
+                            )
+                        }
                         null
                     }
-                    is TapToAddNextStep.ShowSavedPaymentMethods -> EmbeddedActivityResult.SelectionReturned(
-                        selection = result.paymentSelection,
-                        synced = SheetSyncedState(
-                            customerState = customerStateHolder.customer.value,
-                            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-                            previousNewSelections = selectionHolder.previousNewSelections,
-                        ),
-                        checkoutSessionResponse = null,
-                        launchMode = launchMode,
-                    )
+                    is TapToAddNextStep.ShowSavedPaymentMethods -> {
+                        if (resetsPaymentOptionsAfterTapToAdd) {
+                            resetPaymentOptions(emptyList())
+                            null
+                        } else {
+                            EmbeddedActivityResult.SelectionReturned(
+                                selection = result.paymentSelection,
+                                synced = SheetSyncedState(
+                                    customerState = customerStateHolder.customer.value,
+                                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                                    previousNewSelections = selectionHolder.previousNewSelections,
+                                ),
+                                checkoutSessionResponse = null,
+                                launchMode = launchMode,
+                            )
+                        }
+                    }
                     TapToAddNextStep.Complete -> EmbeddedActivityResult.Confirmed(
                         synced = SheetSyncedState(
                             customerState = customerStateHolder.customer.value,
@@ -157,8 +182,12 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
 
         coroutineScope.launch {
             confirmationHandler.state.collectLatest { confirmationState ->
+                val attempt = sheetAttemptHolder.attempt
                 _state.update {
                     it.updateWithConfirmationState(confirmationState)
+                }
+                if (confirmationState is ConfirmationHandler.State.Complete) {
+                    onConfirmationComplete(confirmationState, attempt)
                 }
             }
         }
@@ -177,6 +206,14 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                 }
             }
         }
+    }
+
+    private val resetsPaymentOptionsAfterTapToAdd: Boolean
+        get() = launchMode == EmbeddedLaunchMode.PaymentOptions && sheetAction == SheetAction.Confirm
+
+    private fun resetPaymentOptions(additionalScreens: List<EmbeddedNavigator.Screen>) {
+        val screens = initialPaymentOptionsScreenFactoryProvider.get().createInitialScreen(allowDirectForm = false)
+        embeddedNavigatorProvider.get().resetTo(screens + additionalScreens)
     }
 
     override fun setResult(result: EmbeddedActivityResult) {
@@ -220,13 +257,18 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
         }
     }
 
+    override fun isPrimaryButtonVisible(selection: PaymentSelection?): Boolean {
+        return sheetAction == SheetAction.Confirm || selection?.requiresConfirmation == true
+    }
+
     override fun onPrimaryButtonDisabledClick() {
+        if (_state.value.isProcessing) return
         val primaryButtonUiState = usBankAccountFormPrimaryButtonUiState
         if (primaryButtonUiState != null) {
             if (primaryButtonUiState.canClickWhileDisabled) {
                 primaryButtonUiState.onDisabledClick()
             }
-        } else if (!_state.value.isProcessing) {
+        } else {
             coroutineScope.launch {
                 _validationRequested.emit(Unit)
             }
@@ -241,6 +283,7 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
             _state.update {
                 it.copy(
                     isEnabled = newUiState.enabled,
+                    canClickWhileDisabled = newUiState.canClickWhileDisabled,
                     primaryButtonLabel = newUiState.label,
                 )
             }
@@ -250,7 +293,23 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
                 it.copy(
                     isEnabled = selectionHolder.selection.value != null,
                     primaryButtonLabel = primaryButtonLabel(paymentMethodMetadata.stripeIntent, configuration),
+                    canClickWhileDisabled = true,
                 )
+            }
+        }
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun onConfirmationComplete(state: ConfirmationHandler.State.Complete, attempt: SheetAttempt?) {
+        val selection = attempt?.selection ?: selectionHolder.selection.value
+        eventReporter.reportPaymentResult(state.result, selection)
+        if (state.result is ConfirmationHandler.Result.Succeeded &&
+            sheetBehavior.confirmation.logOutLinkOnSuccess && selection?.isLink == true
+        ) {
+            val configuration = paymentMethodMetadata.linkState?.configuration ?: return
+            // Logout must survive activity completion and ViewModel cancellation.
+            GlobalScope.launch {
+                runCatching { linkConfigurationCoordinator.logOut(configuration) }
             }
         }
     }
@@ -260,7 +319,6 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
     ): SheetActivityStateHolder.State {
         return when (state) {
             is ConfirmationHandler.State.Complete -> {
-                eventReporter.reportPaymentResult(state.result, selectionHolder.selection.value)
                 when (state.result) {
                     is ConfirmationHandler.Result.Succeeded -> copy(
                         processingState = PrimaryButtonProcessingState.Completed,
@@ -296,17 +354,14 @@ internal class DefaultSheetActivityStateHolder @Inject constructor(
 
     private fun primaryButtonLabel(
         stripeIntent: StripeIntent,
-        configuration: EmbeddedPaymentElement.Configuration
+        configuration: CommonConfiguration
     ): ResolvableString {
         val amount = amount(stripeIntent.amount, stripeIntent.currency)
         val label = configuration.primaryButtonLabel
         val isForPaymentIntent = stripeIntent is PaymentIntent
-        if (launchMode is EmbeddedLaunchMode.PaymentOptions) {
-            return continueButtonLabel(label)
-        }
-        return when (configuration.formSheetAction) {
-            EmbeddedPaymentElement.FormSheetAction.Continue -> continueButtonLabel(label)
-            EmbeddedPaymentElement.FormSheetAction.Confirm -> buyButtonLabel(amount, label, isForPaymentIntent)
+        return when (sheetAction) {
+            SheetAction.Continue -> continueButtonLabel(label)
+            SheetAction.Confirm -> buyButtonLabel(amount, label, isForPaymentIntent)
         }
     }
 

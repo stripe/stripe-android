@@ -16,7 +16,6 @@ dependencies {
     implementation libs.androidx.coreKtx
     implementation libs.androidx.annotation
     implementation libs.androidx.appCompat
-    implementation libs.material
     implementation libs.dagger
     ksp libs.daggerCompiler
 
@@ -24,18 +23,15 @@ dependencies {
     implementation libs.compose.foundation
     implementation libs.compose.material
     implementation libs.compose.activity
-    implementation libs.compose.uiToolingPreview
 
     implementation libs.kotlin.coroutines
     implementation libs.kotlin.coroutinesAndroid
     implementation libs.kotlin.serialization
 
-    // Tooling support (Previews, etc.)
-    debugImplementation libs.compose.uiTooling
-
     implementation libs.playServicesWallet
 
     testImplementation project(':stripecardscan')
+    testImplementation project(':payment-element-test-pages')
     testImplementation project(':payments-core-testing')
     testImplementation project(':screenshot-testing')
     testImplementation testLibs.androidx.archCore

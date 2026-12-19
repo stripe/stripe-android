@@ -2,12 +2,15 @@ package com.stripe.android.link.confirmation
 
 import com.stripe.android.common.exception.stripeErrorMessage
 import com.stripe.android.core.Logger
+import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.link.LinkConfiguration
 import com.stripe.android.link.LinkPaymentDetails
 import com.stripe.android.link.LinkTotalUpdater
+import com.stripe.android.link.account.LinkAccountManager
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.toAddress
+import com.stripe.android.link.utils.LinkAttachedBillingDetails
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.model.Address
@@ -21,14 +24,20 @@ import com.stripe.android.model.PaymentMethod.Type.USBankAccount
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.model.SetupIntent
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.confirmation.intent.CheckoutSessionResponseKey
 import com.stripe.android.paymentelement.confirmation.link.LinkPassthroughConfirmationOption
 import com.stripe.android.payments.core.injection.STATUS_BAR_COLOR
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.paymentdatacollection.ach.asAddressModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Named
+import kotlin.coroutines.CoroutineContext
 
 internal class DefaultLinkConfirmationHandler @Inject constructor(
     private val configuration: LinkConfiguration,
@@ -37,10 +46,13 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
     private val logger: Logger,
     private val confirmationHandler: ConfirmationHandler,
     private val linkTotalUpdater: LinkTotalUpdater,
+    private val bootstrappable: Bootstrappable,
+    private val linkAccountManager: LinkAccountManager,
+    private val logoutScope: CoroutineScope,
 ) : LinkConfirmationHandler {
 
     init {
-        confirmationHandler.bootstrap(paymentMethodMetadata)
+        bootstrappable.bootstrap(paymentMethodMetadata)
     }
 
     override suspend fun confirm(
@@ -49,7 +61,10 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
         cvc: String?,
         billingPhone: String?,
     ): Result {
-        return confirm(billingAddress = paymentDetails.billingAddress?.toAddress()) { paymentMethodMetadata ->
+        return confirm(
+            linkAccount = linkAccount,
+            billingAddress = paymentDetails.billingAddress?.toAddress(),
+        ) { paymentMethodMetadata ->
             newConfirmationArgs(
                 paymentDetails = paymentDetails,
                 linkAccount = linkAccount,
@@ -66,7 +81,10 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
         cvc: String?,
         billingPhone: String?
     ): Result {
-        return confirm(billingAddress = paymentDetails.billingAddress) { paymentMethodMetadata ->
+        return confirm(
+            linkAccount = linkAccount,
+            billingAddress = paymentDetails.billingAddress,
+        ) { paymentMethodMetadata ->
             confirmationArgs(
                 paymentDetails = paymentDetails,
                 linkAccount = linkAccount,
@@ -78,6 +96,7 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
     }
 
     private suspend fun confirm(
+        linkAccount: LinkAccount,
         billingAddress: Address?,
         createArgs: (PaymentMethodMetadata) -> ConfirmationHandler.Args
     ): Result {
@@ -95,7 +114,7 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
             return Result.Failed(R.string.stripe_link_total_updated_for_billing_address.resolvableString)
         }
 
-        return runCatching {
+        val result = runCatching {
             val args = createArgs(linkTotalUpdater.applyTo(paymentMethodMetadata))
             confirmationHandler.start(args)
             val result = confirmationHandler.awaitResult()
@@ -107,6 +126,14 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
             )
             Result.Failed(R.string.stripe_something_went_wrong.resolvableString)
         }
+
+        if (result is Result.Succeeded && !configuration.useAttestationEndpointsForLink) {
+            logoutScope.launch {
+                // The account manager reports logout failures; they must not affect payment completion.
+                runCatching { linkAccountManager.logOut(linkAccount) }
+            }
+        }
+        return result
     }
 
     private fun transformResult(result: ConfirmationHandler.Result?): Result {
@@ -180,13 +207,16 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
         }
 
         val allowRedisplay = allowRedisplay(paymentMethodType = paymentMethodType)
+        val attachedBillingDetails = LinkAttachedBillingDetails.create(paymentDetails, configuration)
 
         val confirmationOption = if (configuration.passthroughModeEnabled) {
             LinkPassthroughConfirmationOption(
                 paymentDetailsId = paymentDetails.id,
                 expectedPaymentMethodType = paymentMethodType,
                 cvc = cvc,
-                billingPhone = billingPhone,
+                billingPhone = billingPhone ?: attachedBillingDetails?.phone,
+                billingName = attachedBillingDetails?.name,
+                billingAddress = attachedBillingDetails?.address?.asAddressModel(),
                 allowRedisplay = allowRedisplay,
             )
         } else {
@@ -196,6 +226,7 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
                     consumerSessionClientSecret = linkAccount.clientSecret,
                     cvc = cvc,
                     billingPhone = billingPhone,
+                    attachedBillingDetails = attachedBillingDetails,
                     allowRedisplay = allowRedisplay,
                     clientAttributionMetadata = configuration.clientAttributionMetadata,
                 ),
@@ -254,6 +285,9 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
         @Named(STATUS_BAR_COLOR) private val statusBarColor: Int?,
         private val logger: Logger,
         private val linkTotalUpdater: LinkTotalUpdater,
+        private val bootstrappable: Bootstrappable,
+        private val linkAccountManager: LinkAccountManager,
+        @IOContext private val workContext: CoroutineContext,
     ) : LinkConfirmationHandler.Factory {
         override fun create(confirmationHandler: ConfirmationHandler): LinkConfirmationHandler {
             return DefaultLinkConfirmationHandler(
@@ -263,6 +297,9 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
                 configuration = configuration,
                 paymentMethodMetadata = paymentMethodMetadata,
                 statusBarColor = statusBarColor,
+                bootstrappable = bootstrappable,
+                linkAccountManager = linkAccountManager,
+                logoutScope = CoroutineScope(workContext + SupervisorJob()),
             )
         }
     }
@@ -273,14 +310,16 @@ internal fun createPaymentMethodCreateParams(
     consumerSessionClientSecret: String,
     cvc: String?,
     billingPhone: String?,
+    attachedBillingDetails: LinkAttachedBillingDetails?,
     clientAttributionMetadata: ClientAttributionMetadata,
     allowRedisplay: PaymentMethod.AllowRedisplay? = null,
 ): PaymentMethodCreateParams {
     val billingDetails = PaymentMethod.BillingDetails(
-        address = selectedPaymentDetails.billingAddress?.toAddress(),
+        address = attachedBillingDetails?.address?.asAddressModel()
+            ?: selectedPaymentDetails.billingAddress?.toAddress(),
         email = selectedPaymentDetails.billingEmailAddress,
-        name = selectedPaymentDetails.billingAddress?.name,
-        phone = billingPhone,
+        name = attachedBillingDetails?.name ?: selectedPaymentDetails.billingAddress?.name,
+        phone = billingPhone ?: attachedBillingDetails?.phone,
     )
 
     return PaymentMethodCreateParams.createLink(

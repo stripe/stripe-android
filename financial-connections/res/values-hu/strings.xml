@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Nem látja a bankját?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Másik bank keresése</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Próbáljon meg másik bankot keresni, vagy </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Próbáljon meg másik bankot keresni, vagy %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">adja meg manuálisan az adatokat</string>
   <string name="stripe_institutionpicker_pane_error_title">Nincs találat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Bank kiválasztása</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Számlaszám</string>
   <string name="stripe_manualentry_accountconfirm">Számlaszám megerősítése</string>
   <string name="stripe_manualentry_cta">Elküldés</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Betét összege</string>
   <string name="stripe_manualentry_microdeposits_desc">A banki adatait mikroösszegek bankszámlájára való utalásával ellenőrizzük, jellemzően 1–2 munkanapon belül. Csak folyószámlák támogatottak.</string>
   <string name="stripe_manualentry_routing">Bankazonosító</string>
   <string name="stripe_manualentry_test_banner">Tesztszámla használata</string>

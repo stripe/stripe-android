@@ -555,7 +555,7 @@ internal class VerticalModePaymentSheetActivityTest {
         networkSetup()
 
         ActivityScenario.launch<PaymentSheetActivity>(
-            PaymentSheetContract().createIntent(
+            PaymentSheetContract(applicationContext).createIntent(
                 ApplicationProvider.getApplicationContext(),
                 PaymentSheetContract.Args(
                     initializationMode = PaymentElementLoader.InitializationMode.PaymentIntent(

@@ -13,10 +13,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onIdle
-import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
@@ -220,7 +217,7 @@ internal class PollingActivityTest {
             assertQrCodeWebViewIsDisplayed()
 
             // Close the QR code web view.
-            onView(withContentDescription("Close")).perform(click())
+            composeTestRule.onNodeWithContentDescription("Close").performClick()
 
             assertQrCodeWebViewIsNotDisplayed()
 

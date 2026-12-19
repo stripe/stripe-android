@@ -24,16 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.strings.ResolvableString
-import com.stripe.android.core.strings.resolvableString
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.link.ui.PrimaryButton
 import com.stripe.android.link.ui.PrimaryButtonState
 import com.stripe.android.link.ui.ScrollableTopLevelColumn
-import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.uicore.strings.resolve
 
@@ -155,36 +151,6 @@ private fun OutlinedSecondaryButton(
         Text(
             text = label,
             style = LinkTheme.typography.bodyEmphasized,
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-internal fun NoFundingSourcesScreenPreview() {
-    DefaultLinkTheme {
-        NoFundingSourcesScreen(
-            state = NoFundingSourcesViewState(
-                linkBrand = LinkBrand.Link,
-                payAnotherWayLabel = R.string.stripe_wallet_pay_another_way.resolvableString,
-            ),
-            onPayAnotherWayClicked = {},
-            onLogInToAnotherAccountClicked = {},
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-internal fun NoFundingSourcesScreenCannotContinueWithoutLinkPreview() {
-    DefaultLinkTheme {
-        NoFundingSourcesScreen(
-            state = NoFundingSourcesViewState(
-                linkBrand = LinkBrand.Link,
-                payAnotherWayLabel = null,
-            ),
-            onPayAnotherWayClicked = {},
-            onLogInToAnotherAccountClicked = {},
         )
     }
 }

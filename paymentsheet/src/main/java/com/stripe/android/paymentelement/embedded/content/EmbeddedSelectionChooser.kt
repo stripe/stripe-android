@@ -139,7 +139,6 @@ internal class DefaultEmbeddedSelectionChooser @Inject constructor(
             tapToAddHelper = null,
             // Not important for determining formType so use default value
             setAsDefaultMatchesSaveForFutureUse = FORM_ELEMENT_SET_DEFAULT_MATCHES_SAVE_FOR_FUTURE_DEFAULT_VALUE,
-            paymentMethodMessagePromotionsHelper = null,
             autocompleteAddressInteractorFactory = null,
             linkInlineHandler = LinkInlineHandler.create(),
         )
@@ -157,7 +156,6 @@ internal class DefaultEmbeddedSelectionChooser @Inject constructor(
                 tapToAddHelper = null,
                 // Not important for determining formType so use default value
                 setAsDefaultMatchesSaveForFutureUse = FORM_ELEMENT_SET_DEFAULT_MATCHES_SAVE_FOR_FUTURE_DEFAULT_VALUE,
-                paymentMethodMessagePromotionsHelper = null,
                 autocompleteAddressInteractorFactory = null,
                 linkInlineHandler = LinkInlineHandler.create(),
             )

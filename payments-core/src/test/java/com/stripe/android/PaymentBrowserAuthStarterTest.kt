@@ -76,7 +76,7 @@ class PaymentBrowserAuthStarterTest {
     }
 
     @Test
-    fun `start with isInstantApp false and defaultReturnUrl will start PaymentAuthWebViewActivity`() {
+    fun `native preference with custom return URL keeps WebView routing`() {
         val legacyStarter = PaymentBrowserAuthStarter.Legacy(
             ActivityHost(
                 activity,
@@ -85,9 +85,7 @@ class PaymentBrowserAuthStarterTest {
             defaultReturnUrl
         )
         legacyStarter.start(
-            DATA.copy(
-                isInstantApp = false
-            )
+            DATA.copy(preferNativeApp = true)
         )
         verify(activity).startActivityForResult(
             argWhere { intent ->
@@ -149,7 +147,8 @@ class PaymentBrowserAuthStarterTest {
             returnUrl = "stripe://payment-auth",
             statusBarColor = Color.RED,
             apiConfiguration = ApiConfiguration.State(ApiKeyFixtures.FAKE_PUBLISHABLE_KEY, "acct_123"),
-            isInstantApp = false
+            isInstantApp = false,
+            preferNativeApp = false,
         )
     }
 }

@@ -50,6 +50,7 @@ internal fun FormScreenContent(
     FormActivityError(state)
     Spacer(Modifier.height(40.dp))
     FormActivityPrimaryButton(
+        isFormScreen = true,
         state = state,
         onClick = onClick,
         onDisabledClick = onPrimaryButtonDisabledClick,
@@ -97,10 +98,11 @@ internal fun FormActivityError(
 
 @Composable
 internal fun FormActivityPrimaryButton(
+    isFormScreen: Boolean,
     state: SheetActivityStateHolder.State,
     onDisabledClick: () -> Unit,
     onClick: () -> Unit,
-    onProcessingCompleted: () -> Unit = {},
+    onProcessingCompleted: () -> Unit,
 ) {
     Box(
         modifier = Modifier.padding(MaterialTheme.stripeFormInsets.getOuterFormInsets())
@@ -120,7 +122,7 @@ internal fun FormActivityPrimaryButton(
             onProcessingCompleted = onProcessingCompleted,
             processingState = state.processingState
         )
-        if (!state.isEnabled && !state.isProcessing) {
+        if (isFormScreen && state.canClickWhileDisabled && !state.isEnabled && !state.isProcessing) {
             Box(
                 modifier = Modifier
                     .testTag(SHEET_PRIMARY_BUTTON_DISABLED_OVERLAY_TEST_TAG)

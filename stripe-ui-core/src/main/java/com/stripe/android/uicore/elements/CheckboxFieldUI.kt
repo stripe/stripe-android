@@ -14,8 +14,6 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,10 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.uicore.R
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.strings.resolve
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.utils.collectAsState
@@ -152,30 +148,6 @@ private fun Error(
         Text(
             text = error,
             color = color
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun CheckboxFieldUIViewPreview() {
-    val (value, updateValue) = remember {
-        mutableStateOf(false)
-    }
-
-    StripeTheme {
-        CheckboxFieldUIView(
-            modifier = Modifier.padding(vertical = 8.dp),
-            enabled = true,
-            isChecked = value,
-            debugTag = "",
-            onValueChange = updateValue,
-            label = @ReadOnlyComposable {
-                "I understand that Stripe will be collecting Direct Debits on behalf of " +
-                    "Test Business Name and confirm that I am the account holder and the only " +
-                    "person required to authorise debits from this account."
-            },
-            error = null
         )
     }
 }

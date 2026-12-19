@@ -752,6 +752,8 @@ internal class LinkControllerInteractor @Inject constructor(
                 expectedPaymentMethodType = computeExpectedPaymentMethodType(configuration, paymentMethod.details),
                 cvc = paymentMethod.collectedCvc,
                 billingPhone = null,
+                billingName = null,
+                billingAddress = null,
                 apiKey = apiKey,
             ).map { shareDetails ->
                 val json = JSONObject(shareDetails.encodedPaymentMethod)

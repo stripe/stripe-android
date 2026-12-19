@@ -31,6 +31,7 @@ import com.stripe.android.model.PaymentMethodFixtures.toDisplayableSavedPaymentM
 import com.stripe.android.model.SetupIntentFixtures
 import com.stripe.android.networking.PaymentAnalyticsEvent
 import com.stripe.android.paymentelement.AppearanceAPIAdditionsPreview
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.payments.core.analytics.ErrorReporter
@@ -3551,23 +3552,24 @@ class CustomerSheetViewModelTest : CustomerSheetTestHelper {
     }
 
     @Test
-    fun `confirmation handler is bootstrapped after customer sheet is loaded`() =
+    fun `bootstrappable is bootstrapped after customer sheet is loaded`() =
         runTest(testDispatcher) {
-            val fakeConfirmationHandler = FakeConfirmationHandler()
+            val bootstrappable = FakeBootstrappable()
             val customerSheetLoader = FakeCustomerSheetLoader()
 
             createViewModel(
                 workContext = testDispatcher,
-                confirmationHandler = fakeConfirmationHandler,
+                bootstrappable = bootstrappable,
                 customerSheetLoader = customerSheetLoader,
             )
 
-            val bootstrapCall = fakeConfirmationHandler.bootstrapTurbine.awaitItem()
+            val bootstrappedMetadata = bootstrappable.bootstrapCalls.awaitItem()
 
             val expectedPaymentMethodMetadata = customerSheetLoader.load(
                 CustomerSheet.Configuration(merchantDisplayName = "Test")
             ).getOrThrow().paymentMethodMetadata
-            assertThat(bootstrapCall.paymentMethodMetadata).isEqualTo(expectedPaymentMethodMetadata)
+            assertThat(bootstrappedMetadata).isEqualTo(expectedPaymentMethodMetadata)
+            bootstrappable.ensureAllEventsConsumed()
         }
 
     private fun getAddPaymentMethodCardDetailsSectionController(
@@ -3604,7 +3606,6 @@ class CustomerSheetViewModelTest : CustomerSheetTestHelper {
             block = {
                 block()
 
-                assertThat(bootstrapTurbine.awaitItem()).isNotNull()
                 assertThat(registerTurbine.awaitItem()).isNotNull()
             },
         )

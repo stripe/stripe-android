@@ -13,6 +13,7 @@ import com.stripe.android.link.model.AccountStatus
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.ui.inline.SignUpConsentAction
 import com.stripe.android.link.ui.inline.UserInput
+import com.stripe.android.model.Address
 import com.stripe.android.model.ConsumerPaymentDetails
 import com.stripe.android.model.ConsumerPaymentDetailsUpdateParams
 import com.stripe.android.model.ConsumerSession
@@ -271,6 +272,8 @@ internal open class FakeLinkAccountManager(
         paymentDetailsId: String,
         expectedPaymentMethodType: String?,
         billingPhone: String?,
+        billingName: String?,
+        billingAddress: Address?,
         cvc: String?,
         allowRedisplay: String?,
         apiKey: String?

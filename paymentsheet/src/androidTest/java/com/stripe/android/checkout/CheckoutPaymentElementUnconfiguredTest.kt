@@ -16,6 +16,7 @@ import com.stripe.android.networktesting.AdvancedFraudSignalsTestRule
 import com.stripe.android.networktesting.NetworkRule
 import com.stripe.android.networktesting.withAnalyticHosts
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetActivity
 import com.stripe.android.paymentsheet.MainActivity
 import com.stripe.android.paymentsheet.utils.GooglePayRepositoryTestRule
@@ -55,8 +56,8 @@ internal class CheckoutPaymentElementUnconfiguredTest {
         val sheetIntentMatcher = hasComponent(EmbeddedSheetActivity::class.java.name)
         intended(sheetIntentMatcher)
         val sheetIntent = Intents.getIntents().single { sheetIntentMatcher.matches(it) }
-        assertThat(EmbeddedActivityArgs.fromIntent(sheetIntent)?.presentationState)
-            .isEqualTo(EmbeddedActivityArgs.PresentationState.Failed)
+        assertThat(EmbeddedActivityArgs.fromIntent(sheetIntent)?.source)
+            .isEqualTo(SheetSource.Failed)
         testRules.compose.waitUntilWithIdle("host to resume after the failed sheet closes") {
             testRules.compose.runOnIdle {
                 ActivityLifecycleMonitorRegistry.getInstance()

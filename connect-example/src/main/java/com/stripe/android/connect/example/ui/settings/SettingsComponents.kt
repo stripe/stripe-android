@@ -2,7 +2,6 @@ package com.stripe.android.connect.example.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,11 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stripe.android.connect.example.R
-import com.stripe.android.connect.example.ui.common.ConnectSdkExampleTheme
 
 @Composable
 fun SettingsSectionHeader(
@@ -40,12 +37,6 @@ fun SettingsSectionHeader(
         text = text,
         style = MaterialTheme.typography.h6,
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun SettingsSectionHeaderPreview() {
-    SettingsSectionHeader("Settings")
 }
 
 @Composable
@@ -64,27 +55,6 @@ fun SettingsTextField(
         value = value,
         onValueChange = onValueChange,
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun SettingsTextFieldPreview() {
-    ConnectSdkExampleTheme {
-        Column {
-            SettingsTextField(
-                label = "Name",
-                placeholder = "Jane Doe",
-                value = "",
-                onValueChange = {}
-            )
-            SettingsTextField(
-                label = "Name",
-                placeholder = "Jane Doe",
-                value = "John",
-                onValueChange = {}
-            )
-        }
-    }
 }
 
 @Composable
@@ -110,12 +80,6 @@ fun SettingsNavigationItem(
             painter = painterResource(R.drawable.ic_material_keyboard_arrow_right),
         )
     }
-}
-
-@Composable
-@Preview(showBackground = true)
-private fun SettingsNavigationItemPreview() {
-    SettingsNavigationItem(text = "Settings", onClick = {})
 }
 
 @Suppress("LongMethod")
@@ -282,19 +246,5 @@ fun <T> SettingsMultiSelectField(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun SettingsDropdownFieldPreview() {
-    ConnectSdkExampleTheme {
-        SettingsDropdownField(
-            label = "Label",
-            options = listOf("Option 1", "Option 2"),
-            selectedOption = "Option 1",
-            onSelectOption = {},
-            optionToString = { it },
-        )
     }
 }

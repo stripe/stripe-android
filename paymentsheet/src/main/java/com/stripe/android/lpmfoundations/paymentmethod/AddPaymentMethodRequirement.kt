@@ -61,7 +61,8 @@ internal enum class AddPaymentMethodRequirement {
             "US bank accounts require an automatic, instant, or instant_or_skip verification method."
 
         override fun isMetBy(metadata: PaymentMethodMetadata, code: String): Boolean {
-            // Verification method is always 'automatic' for deferred intents
+            // True deferred intents always use 'automatic'. A Checkout Session's deferred intent uses
+            // the verification method its server response provides, sent when the bank is collected.
             val isDeferred = metadata.stripeIntent.clientSecret == null
             return isDeferred || supportedVerificationMethodForNonDeferredIntent(metadata)
         }

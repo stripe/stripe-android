@@ -5,6 +5,7 @@ import androidx.activity.result.ActivityResultCaller
 import androidx.compose.runtime.Composable
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
+import com.stripe.android.paymentelement.embedded.SheetSource
 
 internal interface EmbeddedSheetPresentation {
     fun register()
@@ -32,15 +33,22 @@ internal interface EmbeddedSheetPresentation {
             args: EmbeddedActivityArgs,
             activityResultCaller: ActivityResultCaller,
         ): EmbeddedSheetPresentation {
-            return when (val presentationState = args.presentationState) {
-                is EmbeddedActivityArgs.PresentationState.Loading -> LoadingEmbeddedSheetPresentation.Factory.create(
+            return when (val source = args.source) {
+                is SheetSource.HostLoading -> LoadingEmbeddedSheetPresentation(
+                    activity = activity,
+                    initialState = source.initialState,
+                )
+                is SheetSource.SelfLoading -> SelfLoadingEmbeddedSheetPresentation.create(
                     activity = activity,
                     args = args,
-                    activityResultCaller = activityResultCaller,
+                    source = source,
                 )
-                EmbeddedActivityArgs.PresentationState.Failed -> FailedEmbeddedSheetPresentation(activity)
-                is EmbeddedActivityArgs.PresentationState.Ready ->
-                    EmbeddedSheetViewModel.Factory(presentationState) { args }.createReadyPresentation(
+                SheetSource.Failed -> FailedEmbeddedSheetPresentation(
+                    activity = activity,
+                    error = IllegalStateException("Embedded sheet payment options are unavailable."),
+                )
+                is SheetSource.Loaded ->
+                    EmbeddedSheetViewModel.Factory(source) { args }.createReadyPresentation(
                         activity = activity,
                         args = args,
                         activityResultCaller = activityResultCaller,

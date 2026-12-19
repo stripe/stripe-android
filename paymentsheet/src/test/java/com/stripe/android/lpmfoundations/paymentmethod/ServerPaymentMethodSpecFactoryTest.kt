@@ -5,7 +5,9 @@ import com.stripe.android.core.images.ScaledImage
 import com.stripe.android.core.images.image
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.ServerPaymentMethodSpecFactory.Result
+import com.stripe.android.lpmfoundations.paymentmethod.ServerPaymentMethodSpecFactory.Result.Invalid.Reason
 import com.stripe.android.paymentsheet.model.MobileSession
+import com.stripe.android.paymentsheet.model.MobileSessionFixtures
 import org.junit.Test
 
 internal class ServerPaymentMethodSpecFactoryTest {
@@ -29,16 +31,16 @@ internal class ServerPaymentMethodSpecFactoryTest {
 
     @Test
     fun `an entry without a display has no server spec`() {
-        val result = factory.create(MobileSession.PaymentMethodEntry(type = "card", display = null))
+        val result = factory.create(MobileSessionFixtures.paymentMethodEntry("card"))
 
-        assertThat(result).isEqualTo(Result.Invalid(Result.Invalid.Reason.NoDisplayObject))
+        assertThat(result).isEqualTo(Result.Invalid(Reason.NoDisplayObject))
     }
 
     @Test
     fun `dark art alone cannot produce a valid spec`() {
         val result = factory.create(entry(light = emptyList()))
 
-        assertThat(result).isEqualTo(Result.Invalid(Result.Invalid.Reason.NoLightIcon))
+        assertThat(result).isEqualTo(Result.Invalid(Reason.NoLightIcon))
     }
 
     @Test
@@ -50,10 +52,51 @@ internal class ServerPaymentMethodSpecFactoryTest {
     }
 
     @Test
-    fun `empty dark icons leave the light image as the only variant`() {
-        val spec = (factory.create(entry(dark = emptyList())) as Result.Valid).spec
+    fun `empty dark icons cannot produce a valid spec`() {
+        val result = factory.create(entry(dark = emptyList()))
 
-        assertThat(spec.icons.dark).isNull()
+        assertThat(result).isEqualTo(Result.Invalid(Reason.NoDarkIcon))
+    }
+
+    @Test
+    fun `an icon url that isn't https cannot produce a valid spec`() {
+        val result = factory.create(entry(light = listOf(MobileSession.IconFile("http://example.com/light.png", 1))))
+
+        assertThat(result).isEqualTo(Result.Invalid(Reason.InvalidIconUrl))
+    }
+
+    @Test
+    fun `a dark icon url that isn't a url cannot produce a valid spec`() {
+        val result = factory.create(entry(dark = listOf(MobileSession.IconFile("", 1))))
+
+        assertThat(result).isEqualTo(Result.Invalid(Reason.InvalidIconUrl))
+    }
+
+    @Test
+    fun `an icon scale below one cannot produce a valid spec`() {
+        val result = factory.create(entry(light = listOf(MobileSession.IconFile("https://example.com/light.png", 0))))
+
+        assertThat(result).isEqualTo(Result.Invalid(Reason.InvalidIconScale))
+    }
+
+    @Test
+    fun `an empty type cannot produce a valid spec`() {
+        val result = factory.create(entry(type = ""))
+
+        assertThat(result).isEqualTo(Result.Invalid(Reason.EmptyType))
+    }
+
+    @Test
+    fun `reasons are reported with the values iOS reports`() {
+        assertThat(Reason.entries.associateWith { it.unsupportedValue }).containsExactly(
+            Reason.NoLightIcon, "icon:no_files",
+            Reason.NoDarkIcon, "icon:no_files",
+            Reason.InvalidIconUrl, "icon:invalid_url",
+            Reason.InvalidIconScale, "icon:invalid_scale",
+            Reason.UnparsableIconRendering, "icon_rendering:unparsable",
+            Reason.EmptyType, "type:empty",
+            Reason.NoDisplayObject, null,
+        )
     }
 
     @Test
@@ -64,10 +107,10 @@ internal class ServerPaymentMethodSpecFactoryTest {
     }
 
     @Test
-    fun `unknown rendering keeps the original icon colors`() {
-        val spec = (factory.create(entry(rendering = MobileSession.IconRendering.UNPARSABLE)) as Result.Valid).spec
+    fun `unknown rendering cannot produce a valid spec`() {
+        val result = factory.create(entry(rendering = MobileSession.IconRendering.UNPARSABLE))
 
-        assertThat(spec.icons.requiresTinting).isFalse()
+        assertThat(result).isEqualTo(Result.Invalid(Reason.UnparsableIconRendering))
     }
 
     private fun entry(
@@ -75,13 +118,14 @@ internal class ServerPaymentMethodSpecFactoryTest {
         dark: List<MobileSession.IconFile>? = icons("dark"),
         subtitle: String? = "Pay with Demo Pay",
         rendering: MobileSession.IconRendering = MobileSession.IconRendering.ORIGINAL,
-    ) = MobileSession.PaymentMethodEntry(
-        type = "demo_pay",
-        display = MobileSession.PaymentMethodDisplay(
-            label = "Demo Pay",
-            subtitle = subtitle,
-            icon = MobileSession.PaymentMethodIcon(light = light, dark = dark, rendering = rendering),
-        ),
+        type: String = "demo_pay",
+    ) = MobileSessionFixtures.describedPaymentMethodEntry(
+        type = type,
+        label = "Demo Pay",
+        subtitle = subtitle,
+        light = light,
+        dark = dark,
+        rendering = rendering,
     )
 
     private fun icons(theme: String) = listOf(

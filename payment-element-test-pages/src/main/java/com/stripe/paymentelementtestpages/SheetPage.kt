@@ -64,6 +64,8 @@ class SheetPage(
     private val composeTestRule: ComposeTestRule,
 ) {
     val primaryButton: SemanticsNodeInteraction = composeTestRule.onNode(primaryButtonMatcher)
+    val disabledPrimaryButtonOverlay: SemanticsNodeInteraction =
+        composeTestRule.onNodeWithTag(SHEET_PRIMARY_BUTTON_DISABLED_OVERLAY_TEST_TAG)
     val error: SemanticsNodeInteraction = composeTestRule.onNodeWithTag(SHEET_ERROR_TEST_TAG)
     val mandate: SemanticsNodeInteraction = composeTestRule.onNodeWithTag(SHEET_MANDATE_TEST_TAG)
 
@@ -595,7 +597,7 @@ class SheetPage(
             ).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
 
-        composeTestRule.onNodeWithTag(SHEET_PRIMARY_BUTTON_DISABLED_OVERLAY_TEST_TAG)
+        disabledPrimaryButtonOverlay
             .performScrollTo()
             .performTouchInput { click() }
 

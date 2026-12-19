@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -58,7 +60,66 @@ internal class PaymentMethodIconTest {
         assertDisplaysImage(expected = placeholder, icon = UrlImage("missing"), placeholder = placeholder)
     }
 
-    private fun assertDisplaysImage(expected: Image, icon: Image, placeholder: Image?) {
+    @Test
+    fun `tints the icon when it requires tinting`(@TestParameter type: ImageType) {
+        val image = type.image()
+        assertDisplaysImage(
+            expected = image,
+            icon = image,
+            placeholder = null,
+            iconRequiresTinting = true,
+            placeholderRequiresTinting = false,
+            expectedIsTinted = true,
+        )
+    }
+
+    @Test
+    fun `tints a remote placeholder when the placeholder requires tinting`() {
+        val placeholder = ImageType.Url.image()
+        assertDisplaysImage(
+            expected = placeholder,
+            icon = UrlImage("missing"),
+            placeholder = placeholder,
+            iconRequiresTinting = false,
+            placeholderRequiresTinting = true,
+            expectedIsTinted = true,
+        )
+    }
+
+    @Test
+    fun `tints the placeholder when only the placeholder requires tinting`() {
+        val placeholder = ImageType.Identifier.image()
+        assertDisplaysImage(
+            expected = placeholder,
+            icon = UrlImage("missing"),
+            placeholder = placeholder,
+            iconRequiresTinting = false,
+            placeholderRequiresTinting = true,
+            expectedIsTinted = true,
+        )
+    }
+
+    @Test
+    fun `leaves the placeholder untinted when only the icon requires tinting`() {
+        val placeholder = ImageType.Identifier.image()
+        assertDisplaysImage(
+            expected = placeholder,
+            icon = UrlImage("missing"),
+            placeholder = placeholder,
+            iconRequiresTinting = true,
+            placeholderRequiresTinting = false,
+            expectedIsTinted = false,
+        )
+    }
+
+    private fun assertDisplaysImage(
+        expected: Image,
+        icon: Image,
+        placeholder: Image?,
+        iconRequiresTinting: Boolean = false,
+        placeholderRequiresTinting: Boolean = false,
+        expectedIsTinted: Boolean = false,
+    ) {
         val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply {
             eraseColor(android.graphics.Color.MAGENTA)
         }
@@ -70,7 +131,8 @@ internal class PaymentMethodIconTest {
                     icon = icon,
                     placeholder = placeholder,
                     imageLoader = loader,
-                    iconRequiresTinting = false,
+                    iconRequiresTinting = iconRequiresTinting,
+                    placeholderRequiresTinting = placeholderRequiresTinting,
                     modifier = size,
                     contentAlignment = Alignment.Center,
                 )
@@ -81,6 +143,7 @@ internal class PaymentMethodIconTest {
                         BitmapPainter(bitmap.asImageBitmap())
                     },
                     contentDescription = null,
+                    colorFilter = if (expectedIsTinted) ColorFilter.tint(Color.Black) else null,
                     modifier = size.testTag("expected"),
                 )
             }

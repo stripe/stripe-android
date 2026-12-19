@@ -14,9 +14,7 @@ import com.stripe.android.model.SetupIntent
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.ui.core.R
 import com.stripe.android.ui.core.elements.MandateTextElement
-import com.stripe.android.ui.core.elements.PaymentMethodMessageHeaderElement
 import com.stripe.android.ui.core.elements.StaticTextElement
-import com.stripe.android.uicore.elements.FormElement
 import com.stripe.android.uicore.elements.FormFieldId
 
 internal object KlarnaDefinition : PaymentMethodDefinition {
@@ -56,7 +54,12 @@ private object KlarnaUiDefinitionFactory : UiDefinitionFactory.Simple() {
         builder: FormElementsBuilder,
     ) {
         builder
-            .header(formElement = getKlarnaHeader(arguments, metadata))
+            .header(
+                formElement = StaticTextElement(
+                    identifier = FormFieldId.Generic("klarna_header_text"),
+                    stringResId = R.string.stripe_klarna_buy_now_pay_later
+                )
+            )
             .overrideContactInformationPosition(ContactInformationCollectionMode.Name)
             .requireContactInformationIfAllowed(ContactInformationCollectionMode.Email)
             .overrideContactInformationPosition(ContactInformationCollectionMode.Email)
@@ -71,27 +74,6 @@ private object KlarnaUiDefinitionFactory : UiDefinitionFactory.Simple() {
                     args = listOf(arguments.merchantName, arguments.merchantName)
                 ),
             )
-    }
-
-    private fun getKlarnaHeader(
-        arguments: UiDefinitionFactory.Arguments,
-        metadata: PaymentMethodMetadata
-    ): FormElement {
-        val message = arguments.paymentMethodMessagingPromotionsHelper?.getPromotionIfAvailableForCode(
-            PaymentMethod.Type.Klarna.code,
-            metadata
-        )
-        return if (message != null) {
-            PaymentMethodMessageHeaderElement(
-                identifier = FormFieldId.Generic("klarna_promotion"),
-                promotion = message
-            )
-        } else {
-            StaticTextElement(
-                identifier = FormFieldId.Generic("klarna_header_text"),
-                stringResId = R.string.stripe_klarna_buy_now_pay_later
-            )
-        }
     }
 }
 

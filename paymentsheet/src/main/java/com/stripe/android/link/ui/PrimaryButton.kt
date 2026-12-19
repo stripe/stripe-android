@@ -4,10 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.RestrictTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,13 +33,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
-import com.stripe.android.link.LinkAppearance
 import com.stripe.android.link.LinkLaunchMode
-import com.stripe.android.link.theme.DefaultLinkTheme
 import com.stripe.android.link.theme.LinkTheme
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.SetupIntent
@@ -286,44 +281,3 @@ private val PrimaryButtonEndSpinnerSize = 18.dp
 internal const val ProgressIndicatorTestTag = "CircularProgressIndicator"
 internal const val CompletedIconTestTag = "CompletedIcon"
 internal const val PrimaryButtonTag = "PrimaryButtonTag"
-private const val PreviewButtonHeight = 64f
-
-@Composable
-@PreviewLightDark
-private fun PrimaryButtonPreview() {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        listOf(
-            null,
-            LinkAppearance()
-                .darkColors(
-                    LinkAppearance.Colors()
-                        .primary(Color.Yellow)
-                        .contentOnPrimary(Color.DarkGray)
-                        .borderSelected(Color.Yellow)
-                )
-                .style(LinkAppearance.Style.ALWAYS_DARK)
-                .primaryButton(
-                    LinkAppearance.PrimaryButton()
-                        .cornerRadiusDp(0f)
-                        .heightDp(PreviewButtonHeight)
-                )
-        ).forEach { appearance ->
-            DefaultLinkTheme(appearance = appearance?.build()) {
-                PrimaryButton(
-                    label = "Testing",
-                    state = PrimaryButtonState.Enabled,
-                    onButtonClick = { },
-                    iconEnd = uiCoreR.drawable.stripe_ic_lock
-                )
-                PrimaryButton(
-                    label = "Testing",
-                    state = PrimaryButtonState.Processing,
-                    onButtonClick = { },
-                    iconEnd = uiCoreR.drawable.stripe_ic_lock
-                )
-            }
-        }
-    }
-}

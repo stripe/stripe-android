@@ -4,9 +4,9 @@ import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.ActivityResultLauncher
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.account.LinkAccountHolder
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
@@ -15,6 +15,13 @@ import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.EmbeddedResultCallbackHelper
 import com.stripe.android.paymentelement.embedded.EmbeddedRowSelectionImmediateActionHandler
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsPolicy
+import com.stripe.android.paymentelement.embedded.SheetAnalyticsSession
+import com.stripe.android.paymentelement.embedded.SheetBehavior
+import com.stripe.android.paymentelement.embedded.SheetConfirmationPolicy
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentelement.embedded.SheetSyncedState
 import com.stripe.android.paymentelement.embedded.linkAccountInfoOrNull
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetContract
@@ -34,7 +41,6 @@ internal interface EmbeddedSheetLauncher {
         paymentMethodMetadata: PaymentMethodMetadata,
         configuration: EmbeddedPaymentElement.Configuration?,
         customerState: CustomerState?,
-        promotion: PaymentMethodMessagePromotion?,
     )
 
     fun launchManage(
@@ -78,6 +84,16 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
             }
         )
     }
+
+    private val sheetBehavior = SheetBehavior(
+        analytics = SheetAnalyticsPolicy(
+            session = SheetAnalyticsSession.HostOwned,
+        ),
+        confirmation = SheetConfirmationPolicy(
+            allowsManualConfirmation = true,
+            logOutLinkOnSuccess = false,
+        ),
+    )
 
     private val activityLauncher: ActivityResultLauncher<EmbeddedActivityArgs> =
         activityResultCaller.registerForActivityResult(EmbeddedSheetContract) { result ->
@@ -152,7 +168,6 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         paymentMethodMetadata: PaymentMethodMetadata,
         configuration: EmbeddedPaymentElement.Configuration?,
         customerState: CustomerState?,
-        promotion: PaymentMethodMessagePromotion?,
     ) {
         if (configuration == null) {
             errorReporter.report(
@@ -167,20 +182,26 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
             .takeIf { it?.paymentMethodType == code }
             ?: selectionHolder.getPreviousNewSelection(code)
         val args = EmbeddedActivityArgs(
+            sheetAction = when (configuration.formSheetAction) {
+                EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
+                EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
+            },
+            sheetBehavior = sheetBehavior,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = currentSelection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = listOfNotNull(promotion),
             launchMode = EmbeddedLaunchMode.Form(
                 selectedPaymentMethodCode = code,
             ),
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = configuration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = configuration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = currentSelection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                ),
             ),
         )
         activityLauncher.launch(args)
@@ -201,18 +222,24 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         if (sheetStateHolder.sheetIsOpen) return
         sheetStateHolder.sheetIsOpen = true
         val args = EmbeddedActivityArgs(
+            sheetAction = when (configuration.formSheetAction) {
+                EmbeddedPaymentElement.FormSheetAction.Confirm -> SheetAction.Confirm
+                EmbeddedPaymentElement.FormSheetAction.Continue -> SheetAction.Continue
+            },
+            sheetBehavior = sheetBehavior,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.Manage,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = configuration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = configuration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                ),
             ),
         )
         activityLauncher.launch(args)
@@ -233,18 +260,21 @@ internal class DefaultEmbeddedSheetLauncher @Inject constructor(
         if (sheetStateHolder.sheetIsOpen) return
         sheetStateHolder.sheetIsOpen = true
         val args = EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
+            sheetBehavior = sheetBehavior,
             productUsage = productUsage,
             paymentElementCallbackIdentifier = paymentElementCallbackIdentifier,
             statusBarColor = statusBarColor,
-            selection = selection,
-            previousNewSelections = selectionHolder.previousNewSelections,
-            customerState = customerState,
-            linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = configuration,
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = configuration.asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = selectionHolder.previousNewSelections,
+                    customerState = customerState,
+                    linkAccountInfo = linkAccountHolder.linkAccountInfo.value,
+                ),
             ),
         )
         activityLauncher.launch(args)

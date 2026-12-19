@@ -18,6 +18,36 @@ internal class CommonConfigurationTest {
     private val configuration = CommonConfigurationFactory.create()
 
     @Test
+    fun `PaymentSheet adapter carries primary button label`() {
+        val commonConfiguration = PaymentSheet.Configuration.Builder("Merchant")
+            .primaryButtonLabel("Pay with this method")
+            .build()
+            .asCommonConfiguration()
+
+        assertThat(commonConfiguration.primaryButtonLabel).isEqualTo("Pay with this method")
+    }
+
+    @Test
+    fun `Embedded adapter carries primary button label`() {
+        val commonConfiguration = EmbeddedPaymentElement.Configuration.Builder("Merchant")
+            .primaryButtonLabel("Continue with this method")
+            .build()
+            .asCommonConfiguration()
+
+        assertThat(commonConfiguration.primaryButtonLabel).isEqualTo("Continue with this method")
+    }
+
+    @Test
+    fun `Link controller adapter has no primary button label`() {
+        val commonConfiguration = LinkController.Configuration(
+            merchantDisplayName = "Merchant",
+            publishableKey = DEFAULT_API_CONFIG.publishableKey,
+        ).build().asCommonConfiguration()
+
+        assertThat(commonConfiguration.primaryButtonLabel).isNull()
+    }
+
+    @Test
     fun `PaymentSheet common configuration opts into MobileSession`() {
         val commonConfiguration = PaymentSheet.Configuration("Merchant").asCommonConfiguration()
 

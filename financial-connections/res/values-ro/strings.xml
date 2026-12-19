@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Banca dvs. nu este afișată?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Încercați să căutați o altă bancă</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Încercați să căutați o altă bancă sau </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Încercați să căutați altă bancă sau %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">introduceți manual detaliile</string>
   <string name="stripe_institutionpicker_pane_error_title">Nu există rezultate</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Selectare bancă</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Număr cont</string>
   <string name="stripe_manualentry_accountconfirm">Confirmare număr cont</string>
   <string name="stripe_manualentry_cta">Trimitere</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Sumă depozit</string>
   <string name="stripe_manualentry_microdeposits_desc">Informațiile dvs. bancare vor fi verificate cu micro-depuneri în contul dvs. Acest lucru durează de obicei 1-2 zile lucrătoare. Sunt acceptate doar conturile curente.</string>
   <string name="stripe_manualentry_routing">Număr de rutare</string>
   <string name="stripe_manualentry_test_banner">Utilizați un cont de testare</string>

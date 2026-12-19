@@ -27,6 +27,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">カメラの使用許可</string>
   <string name="stripe_camera_permission_rationale">このアプリはカメラを使用して身分証明書をスキャンし、写真を撮影してお客様の身元を確認します。</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">ID を自動的にキャプチャー</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">ID を手動でキャプチャー</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">正面を撮影</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -146,6 +150,8 @@
   <string name="stripe_government_id">政府発行の写真付き身分証明書</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">カメラへのアクセス許可が必要です。アプリの設定でカメラへのアクセスを許可してください。</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">何かお困りですか？</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">動かさないでください、スキャンしています</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->

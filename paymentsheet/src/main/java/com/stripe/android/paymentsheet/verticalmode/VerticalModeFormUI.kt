@@ -101,6 +101,7 @@ internal fun VerticalModeFormHeaderUI(
                 placeholder = formHeaderInformation.placeholder(),
                 imageLoader = imageLoader,
                 iconRequiresTinting = formHeaderInformation.iconRequiresTinting,
+                placeholderRequiresTinting = formHeaderInformation.placeholderRequiresTinting,
                 modifier = Modifier
                     .padding(end = 12.dp)
                     .size(20.dp),

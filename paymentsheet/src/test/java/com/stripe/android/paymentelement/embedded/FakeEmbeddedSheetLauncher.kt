@@ -1,7 +1,6 @@
 package com.stripe.android.paymentelement.embedded
 
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
-import com.stripe.android.model.PaymentMethodMessagePromotion
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.content.EmbeddedSheetLauncher
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -13,7 +12,6 @@ internal class FakeEmbeddedSheetLauncher : EmbeddedSheetLauncher {
         paymentMethodMetadata: PaymentMethodMetadata,
         configuration: EmbeddedPaymentElement.Configuration?,
         customerState: CustomerState?,
-        promotion: PaymentMethodMessagePromotion?,
     ) {
         error("Not expected.")
     }

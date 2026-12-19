@@ -43,7 +43,6 @@ dependencies {
     implementation libs.compose.material
     implementation libs.compose.navigation
     implementation libs.compose.ui
-    implementation libs.compose.uiToolingPreview
     implementation libs.diskLruCache
     implementation libs.kotlin.coroutines
     implementation libs.kotlin.coroutinesAndroid
@@ -54,7 +53,6 @@ dependencies {
     ksp libs.daggerCompiler
 
     debugImplementation libs.compose.uiTestManifest
-    debugImplementation libs.compose.uiTooling
 
     testFixturesApi testLibs.junit
     // The module's Compose compiler also applies to test fixtures.

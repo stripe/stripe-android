@@ -146,6 +146,7 @@ class CheckoutSessionRepositoryAnalyticsTest {
         repository.applyPromotionCode(
             checkoutSessionResponse = checkoutSessionResponse,
             promotionCode = "10OFF",
+            passiveCaptchaToken = null,
         ).getOrThrow()
     }
 
@@ -183,6 +184,7 @@ class CheckoutSessionRepositoryAnalyticsTest {
         val result = repository.applyPromotionCode(
             checkoutSessionResponse = checkoutSessionResponse,
             promotionCode = "INVALID",
+            passiveCaptchaToken = null,
         )
 
         assertThat(result.isFailure).isTrue()

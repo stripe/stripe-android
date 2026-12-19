@@ -27,7 +27,6 @@ import javax.inject.Singleton
         ElementsSessionClientParamsModule::class,
         CoroutineContextModule::class,
         CoreCommonModule::class,
-        PaymentMethodMessagePromotionsExperimentHandlerModule::class,
     ]
 )
 internal interface PaymentOptionsViewModelFactoryComponent {

@@ -1,6 +1,7 @@
 package com.stripe.android.challenge.passive
 
 import android.app.Activity
+import android.content.Context
 import android.text.InputType
 import android.widget.EditText
 import androidx.fragment.app.FragmentActivity
@@ -123,6 +124,14 @@ internal class PassiveChallengeWarmerFocusTest {
             siteKey: String,
             rqData: String?,
             tokenTimeoutSeconds: Int?,
+        ): HCaptchaService.Result {
+            error("Not expected to be called")
+        }
+
+        override suspend fun mintUncached(
+            context: Context,
+            siteKey: String,
+            rqData: String?,
         ): HCaptchaService.Result {
             error("Not expected to be called")
         }

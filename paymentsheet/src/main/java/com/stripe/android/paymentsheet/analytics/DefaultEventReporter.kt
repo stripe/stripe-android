@@ -5,6 +5,7 @@ import com.stripe.android.common.analytics.experiment.LoggableExperiment
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
+import com.stripe.android.core.networking.AnalyticsRequestV2
 import com.stripe.android.core.networking.AnalyticsRequestV2Factory
 import com.stripe.android.core.networking.createRequest
 import com.stripe.android.core.utils.DurationProvider
@@ -52,6 +53,7 @@ internal class DefaultEventReporter @Inject internal constructor(
         context,
         clientId = CLIENT_ID,
         origin = ORIGIN,
+        encoding = AnalyticsRequestV2.Encoding.Flattened,
     )
 
     override fun onLoadStarted(initializedViaCompose: Boolean, publishableKey: String) {
@@ -140,7 +142,6 @@ internal class DefaultEventReporter @Inject internal constructor(
                     DurationProvider.Key.ExpressCheckoutElement,
                     DurationProvider.Key.IntentConfirmationChallenge,
                     DurationProvider.Key.IntentConfirmationChallengeWebViewLoaded,
-                    DurationProvider.Key.PaymentMethodMessaging,
                     DurationProvider.Key.AddressAutocompleteSession,
                     DurationProvider.Key.AddressAutocompleteFetch,
                     DurationProvider.Key.AddressAutocompleteDetailsFetch,
@@ -599,21 +600,6 @@ internal class DefaultEventReporter @Inject internal constructor(
                 autocompleteResultSelected = autocompleteResultSelected,
                 editDistance = editDistance,
             )
-        )
-    }
-
-    override fun onPaymentMethodMessagePromotionsFetchBegin(publishableKey: String) {
-        durationProvider.start(DurationProvider.Key.PaymentMethodMessaging)
-        fireEvent(
-            event = PaymentSheetEvent.PaymentMethodMessaging.Fetched(),
-            publishableKey = publishableKey,
-        )
-    }
-
-    override fun onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully: Boolean) {
-        val duration = durationProvider.elapsed(DurationProvider.Key.PaymentMethodMessaging)
-        fireEvent(
-            PaymentSheetEvent.PaymentMethodMessaging.Displayed(duration, displayedSuccessfully)
         )
     }
 

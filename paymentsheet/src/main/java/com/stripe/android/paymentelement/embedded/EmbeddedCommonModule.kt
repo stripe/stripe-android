@@ -17,9 +17,11 @@ import com.stripe.android.networking.PaymentAnalyticsRequestFactory
 import com.stripe.android.networking.PaymentElementRequestSurfaceModule
 import com.stripe.android.paymentelement.AnalyticEventCallback
 import com.stripe.android.paymentelement.ExperimentalAnalyticEventCallbackApi
+import com.stripe.android.paymentelement.bootstrap.BootstrapModule
+import com.stripe.android.paymentelement.bootstrap.PaymentOptionCardArtPrefetchModule
+import com.stripe.android.paymentelement.bootstrap.ServerPaymentMethodIconPrefetchModule
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackReferences
-import com.stripe.android.paymentelement.confirmation.ALLOWS_MANUAL_CONFIRMATION
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.payments.core.analytics.RealErrorReporter
 import com.stripe.android.payments.core.injection.StripeRepositoryModule
@@ -56,6 +58,9 @@ import kotlin.coroutines.CoroutineContext
         ApiConfigurationModule::class,
         StripeNetworkClientModule::class,
         PaymentOptionCardArtModule::class,
+        BootstrapModule::class,
+        PaymentOptionCardArtPrefetchModule::class,
+        ServerPaymentMethodIconPrefetchModule::class,
         NfcScanningAvailabilityModule::class,
         PrimaryButtonExperimentModule::class,
     ],
@@ -102,19 +107,9 @@ internal interface EmbeddedCommonModule {
         }
 
         @Provides
-        fun provideEventReporterMode(): EventReporter.Mode {
-            return EventReporter.Mode.Embedded
-        }
-
-        @Provides
         fun provideDurationProvider(): DurationProvider {
             return DefaultDurationProvider.instance
         }
-
-        @Provides
-        @Singleton
-        @Named(ALLOWS_MANUAL_CONFIRMATION)
-        fun provideAllowsManualConfirmation() = true
 
         @Provides
         @Singleton

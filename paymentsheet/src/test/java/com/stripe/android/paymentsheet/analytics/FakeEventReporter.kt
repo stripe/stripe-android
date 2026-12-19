@@ -47,6 +47,9 @@ internal class FakeEventReporter : EventReporter {
     val cannotProperlyReturnFromLinkAndOtherLPMsCalls: ReceiveTurbine<Unit> =
         _cannotProperlyReturnFromLinkAndOtherLPMsCalls
 
+    private val _dismissCalls = Turbine<Unit>()
+    val dismissCalls: ReceiveTurbine<Unit> = _dismissCalls
+
     private val _showNewPaymentOptionsCalls = Turbine<Unit>()
     val showNewPaymentOptionsCalls: ReceiveTurbine<Unit> = _showNewPaymentOptionsCalls
 
@@ -71,6 +74,9 @@ internal class FakeEventReporter : EventReporter {
 
     private val _walletButtonTappedCalls = Turbine<String>()
     val walletButtonTappedCalls: ReceiveTurbine<String> = _walletButtonTappedCalls
+
+    private val _selectPaymentOptionCalls = Turbine<PaymentSelection>()
+    val selectPaymentOptionCalls: ReceiveTurbine<PaymentSelection> = _selectPaymentOptionCalls
 
     private val _pressConfirmButtonCalls = Turbine<PaymentSelection>()
     val pressConfirmButtonCalls: ReceiveTurbine<PaymentSelection> = _pressConfirmButtonCalls
@@ -110,14 +116,6 @@ internal class FakeEventReporter : EventReporter {
     val billingAddressCompletedCalls: ReceiveTurbine<BillingAddressCompletedCall> =
         _billingAddressCompletedCalls
 
-    private val _pmmPromotionsFetched = Turbine<String>()
-    val pmmPromotionsFetched: ReceiveTurbine<String> =
-        _pmmPromotionsFetched
-
-    private val _pmmPromotionsDisplayed = Turbine<Boolean>()
-    val pmmPromotionsDisplayed: ReceiveTurbine<Boolean> =
-        _pmmPromotionsDisplayed
-
     private val _featuredInstitutionsShownCalls = Turbine<Unit>()
     val featuredInstitutionsShownCalls: ReceiveTurbine<Unit> = _featuredInstitutionsShownCalls
 
@@ -127,7 +125,10 @@ internal class FakeEventReporter : EventReporter {
     private val _featuredInstitutionsLoadFailedCalls = Turbine<Throwable>()
     val featuredInstitutionsLoadFailedCalls: ReceiveTurbine<Throwable> = _featuredInstitutionsLoadFailedCalls
 
+    val initiallyDisplayedPaymentMethodsCalls = Turbine<InitiallyDisplayedPaymentMethodsCall>()
+
     fun validate() {
+        initiallyDisplayedPaymentMethodsCalls.ensureAllEventsConsumed()
         _paymentFailureCalls.ensureAllEventsConsumed()
         _paymentSuccessCalls.ensureAllEventsConsumed()
         _updatePaymentMethodSucceededCalls.ensureAllEventsConsumed()
@@ -139,12 +140,14 @@ internal class FakeEventReporter : EventReporter {
         _showExistingPaymentOptionsCalls.ensureAllEventsConsumed()
         _cannotProperlyReturnFromLinkAndOtherLPMsCalls.ensureAllEventsConsumed()
         _showNewPaymentOptionsCalls.ensureAllEventsConsumed()
+        _dismissCalls.ensureAllEventsConsumed()
         _showManageSavedPaymentMethods.ensureAllEventsConsumed()
         _experimentExposureCalls.ensureAllEventsConsumed()
         _embeddedLinkInlineAuthEventCalls.ensureAllEventsConsumed()
         _removePaymentMethodCalls.ensureAllEventsConsumed()
         _formCompletedCalls.ensureAllEventsConsumed()
         _walletButtonTappedCalls.ensureAllEventsConsumed()
+        _selectPaymentOptionCalls.ensureAllEventsConsumed()
         _pressConfirmButtonCalls.ensureAllEventsConsumed()
         _usBankAccountFormEventCalls.ensureAllEventsConsumed()
         _tapToAddButtonShownCalls.ensureAllEventsConsumed()
@@ -156,14 +159,13 @@ internal class FakeEventReporter : EventReporter {
         _failedToAddCardWithTapToAddCalls.ensureAllEventsConsumed()
         _tapToAddAttemptWithUnsupportedDeviceCalls.ensureAllEventsConsumed()
         _billingAddressCompletedCalls.ensureAllEventsConsumed()
-        _pmmPromotionsFetched.ensureAllEventsConsumed()
-        _pmmPromotionsDisplayed.ensureAllEventsConsumed()
         _featuredInstitutionsShownCalls.ensureAllEventsConsumed()
         _featuredInstitutionsInsufficientCalls.ensureAllEventsConsumed()
         _featuredInstitutionsLoadFailedCalls.ensureAllEventsConsumed()
     }
 
     override fun onDismiss() {
+        _dismissCalls.add(Unit)
     }
 
     override fun onShowExistingPaymentOptions() {
@@ -203,6 +205,7 @@ internal class FakeEventReporter : EventReporter {
     }
 
     override fun onSelectPaymentOption(paymentSelection: PaymentSelection) {
+        _selectPaymentOptionCalls.add(paymentSelection)
     }
 
     override fun onWalletButtonTapped(walletType: String) {
@@ -327,14 +330,6 @@ internal class FakeEventReporter : EventReporter {
         )
     }
 
-    override fun onPaymentMethodMessagePromotionsFetchBegin(publishableKey: String) {
-        _pmmPromotionsFetched.add(publishableKey)
-    }
-
-    override fun onPaymentMethodMessagePromotionDisplayed(displayedSuccessfully: Boolean) {
-        _pmmPromotionsDisplayed.add(displayedSuccessfully)
-    }
-
     override fun onFeaturedInstitutionsShown() {
         _featuredInstitutionsShownCalls.add(Unit)
     }
@@ -377,7 +372,19 @@ internal class FakeEventReporter : EventReporter {
         walletsState: WalletsState?,
         isVerticalLayout: Boolean
     ) {
+        initiallyDisplayedPaymentMethodsCalls.add(
+            InitiallyDisplayedPaymentMethodsCall(
+                visiblePaymentMethods, hiddenPaymentMethods, walletsState, isVerticalLayout,
+            )
+        )
     }
+
+    data class InitiallyDisplayedPaymentMethodsCall(
+        val visiblePaymentMethods: List<String>,
+        val hiddenPaymentMethods: List<String>,
+        val walletsState: WalletsState?,
+        val isVerticalLayout: Boolean,
+    )
 
     override fun onTapToAddButtonShown() {
         _tapToAddButtonShownCalls.add(Unit)

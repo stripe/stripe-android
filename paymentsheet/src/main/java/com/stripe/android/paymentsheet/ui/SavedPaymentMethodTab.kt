@@ -2,7 +2,6 @@
 
 package com.stripe.android.paymentsheet.ui
 
-import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
@@ -38,13 +37,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.uicore.IconStyle
 import com.stripe.android.uicore.LocalIconStyle
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.elements.SectionCard
 import com.stripe.android.uicore.shouldUseDarkDynamicColor
 
@@ -244,62 +241,4 @@ private fun ModifyBadge(
             .clickable(onClick = onPressed)
             .testTag(TEST_TAG_MODIFY_BADGE),
     )
-}
-
-@Preview(name = "Selected payment option")
-@Preview(name = "Selected payment option", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun SavedPaymentMethodTabUISelected() {
-    StripeTheme {
-        SavedPaymentMethodTab(
-            viewWidth = 100.dp,
-            isSelected = true,
-            shouldShowModifyBadge = false,
-            shouldShowDefaultBadge = false,
-            isEnabled = true,
-            iconRes = R.drawable.stripe_ic_paymentsheet_card_visa_ref,
-            labelText = "MasterCard",
-            description = "MasterCard",
-            cardArtUrl = null,
-            onItemSelectedListener = {},
-        )
-    }
-}
-
-@Preview(name = "Payment option in modifiable mode")
-@Composable
-private fun SavedPaymentMethodTabUIModifiable() {
-    StripeTheme {
-        SavedPaymentMethodTab(
-            viewWidth = 100.dp,
-            isSelected = false,
-            shouldShowModifyBadge = true,
-            shouldShowDefaultBadge = false,
-            isEnabled = true,
-            iconRes = R.drawable.stripe_ic_paymentsheet_card_visa_ref,
-            labelText = "MasterCard",
-            description = "MasterCard",
-            cardArtUrl = null,
-            onItemSelectedListener = {},
-        )
-    }
-}
-
-@Preview(name = "Default Payment option in modifiable mode")
-@Composable
-private fun DefaultSavedPaymentMethodTabUIModifiable() {
-    StripeTheme {
-        SavedPaymentMethodTab(
-            viewWidth = 100.dp,
-            isSelected = false,
-            shouldShowModifyBadge = true,
-            shouldShowDefaultBadge = true,
-            isEnabled = true,
-            iconRes = R.drawable.stripe_ic_paymentsheet_card_visa_ref,
-            labelText = "MasterCard",
-            description = "MasterCard",
-            cardArtUrl = null,
-            onItemSelectedListener = {},
-        )
-    }
 }

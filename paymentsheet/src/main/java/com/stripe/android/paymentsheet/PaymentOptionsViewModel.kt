@@ -48,7 +48,6 @@ import com.stripe.android.paymentsheet.model.PaymentSelection.Link
 import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen
 import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen.AddFirstPaymentMethod
 import com.stripe.android.paymentsheet.navigation.PaymentSheetScreen.SelectSavedPaymentMethods
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.repositories.SavedPaymentMethodRepository
 import com.stripe.android.paymentsheet.state.WalletsProcessingState
 import com.stripe.android.paymentsheet.state.WalletsState
@@ -89,7 +88,6 @@ internal class PaymentOptionsViewModel @Inject constructor(
     primaryButtonExperiment: PrimaryButtonExperiment,
     customerStateHolderFactory: CustomerStateHolder.Factory,
     @ViewModelScope customViewModelScope: CoroutineScope,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
     private val featuredInstitutionsHelper: FeaturedInstitutionsHelper,
     stripeAutocompleteRepository: StripeAutocompleteRepository,
     addressLauncherEventReporter: AddressLauncherEventReporter,
@@ -444,7 +442,6 @@ internal class PaymentOptionsViewModel @Inject constructor(
                 viewModel = this,
                 paymentMethodMetadata = paymentMethodMetadata,
                 customerStateHolder = customerStateHolder,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutionsHelper = featuredInstitutionsHelper,
             )
         }
@@ -454,14 +451,12 @@ internal class PaymentOptionsViewModel @Inject constructor(
                 paymentMethodMetadata = paymentMethodMetadata,
                 customerStateHolder = customerStateHolder,
                 savedPaymentMethodMutator = savedPaymentMethodMutator,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
             )
             SelectSavedPaymentMethods(interactor = interactor)
         } else {
             val interactor = DefaultAddPaymentMethodInteractor.create(
                 viewModel = this,
                 paymentMethodMetadata = paymentMethodMetadata,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
             )
             AddFirstPaymentMethod(interactor = interactor)
         }
@@ -476,7 +471,6 @@ internal class PaymentOptionsViewModel @Inject constructor(
                 val interactor = DefaultAddPaymentMethodInteractor.create(
                     viewModel = this@PaymentOptionsViewModel,
                     paymentMethodMetadata = paymentMethodMetadata,
-                    paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper
                 )
                 add(
                     PaymentSheetScreen.AddAnotherPaymentMethod(interactor = interactor)

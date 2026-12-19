@@ -1,5 +1,6 @@
 package com.stripe.android.hcaptcha
 
+import android.content.Context
 import android.os.SystemClock
 import androidx.fragment.app.FragmentActivity
 import com.stripe.android.hcaptcha.analytics.CaptchaEventsReporter
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.TimeoutException
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.seconds
 
@@ -72,8 +75,26 @@ internal class DefaultHCaptchaService(
         return result
     }
 
+    override suspend fun mintUncached(
+        context: Context,
+        siteKey: String,
+        rqData: String?
+    ): HCaptchaService.Result {
+        captchaEventsReporter.attachStart()
+        val result = withTimeoutOrNull(TIMEOUT) {
+            performPassiveHCaptchaHelper(context, siteKey, rqData)
+        }
+        captchaEventsReporter.attachEnd(
+            siteKey = siteKey,
+            isReady = false,
+            cacheSkipped = true,
+            timedOut = result == null,
+        )
+        return result ?: HCaptchaService.Result.Failure(TimeoutException("Passive captcha timed out after $TIMEOUT"))
+    }
+
     private suspend fun startVerification(
-        activity: FragmentActivity,
+        context: Context,
         siteKey: String,
         rqData: String?,
         hCaptcha: HCaptcha
@@ -102,22 +123,22 @@ internal class DefaultHCaptchaService(
                 retryPredicate = { _, exception -> exception.hCaptchaError == HCaptchaError.SESSION_TIMEOUT }
             )
 
-            hCaptcha.setup(activity, config).verifyWithHCaptcha(activity)
+            hCaptcha.setup(context, config).verifyWithHCaptcha(context)
             captchaEventsReporter.execute(siteKey)
         }
     }
 
     private suspend fun performPassiveHCaptchaHelper(
-        activity: FragmentActivity,
+        context: Context,
         siteKey: String,
         rqData: String?,
     ): HCaptchaService.Result {
         val hCaptcha = hCaptchaProvider.get()
         captchaEventsReporter.init(siteKey)
         val result = runCatching {
-            webViewStarter.awaitStartUp(activity)
+            webViewStarter.awaitStartUp(context)
             startVerification(
-                activity = activity,
+                context = context,
                 siteKey = siteKey,
                 rqData = rqData,
                 hCaptcha = hCaptcha,

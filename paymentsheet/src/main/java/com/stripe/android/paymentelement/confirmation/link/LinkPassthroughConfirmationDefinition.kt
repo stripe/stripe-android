@@ -86,6 +86,8 @@ internal class LinkPassthroughConfirmationDefinition @Inject constructor(
             paymentDetailsId = confirmationOption.paymentDetailsId,
             expectedPaymentMethodType = confirmationOption.expectedPaymentMethodType,
             billingPhone = confirmationOption.billingPhone,
+            billingName = confirmationOption.billingName,
+            billingAddress = confirmationOption.billingAddress,
             cvc = confirmationOption.cvc,
             allowRedisplay = confirmationOption.allowRedisplay?.value,
         ).mapCatching {

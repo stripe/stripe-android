@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.stripe.android.identity.R
@@ -39,8 +38,6 @@ import com.stripe.android.identity.navigation.navigateToErrorScreenWithDefaultVa
 import com.stripe.android.identity.networking.Resource
 import com.stripe.android.identity.networking.models.CollectedDataParam
 import com.stripe.android.identity.networking.models.VerificationPage.Companion.requireSelfie
-import com.stripe.android.identity.networking.models.VerificationPageIconType
-import com.stripe.android.identity.networking.models.VerificationPageStaticConsentLineContent
 import com.stripe.android.identity.networking.models.VerificationPageStaticContentBottomSheetContent
 import com.stripe.android.identity.networking.models.VerificationPageStaticContentConsentPage
 import com.stripe.android.identity.viewmodel.IdentityViewModel
@@ -247,53 +244,6 @@ private fun ConsentPrivacyPolicy(
                 textDecoration = TextDecoration.Underline,
                 color = colorResource(id = R.color.stripe_html_line)
             )
-        )
-    }
-}
-
-@Preview
-@Composable
-@ExperimentalMaterialApi
-internal fun ConsentPreview() {
-    IdentityPreview {
-        SuccessUI(
-            merchantLogoUri = Uri.EMPTY,
-            consentPage = VerificationPageStaticContentConsentPage(
-                acceptButtonText = "Accept",
-                declineButtonText = "Decline",
-                scrollToContinueButtonText = "scroll to button",
-                title = "Tora's cat food works with Stripe to verify your identity",
-                subtitle = null,
-                privacyPolicy = "<a href='https://stripe.com/privacy'>Stripe Privacy Policy</a> • " +
-                    "<a href='https://tora.me'>Tora's cat food Privacy Policy</a>",
-                lines = listOf(
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.PHONE,
-                        content = "This is the line content with phone icon"
-                    ),
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.CAMERA,
-                        content = "This is the line content with camera icon"
-                    ),
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.CLOUD,
-                        content = "This is the line content with cloud icon and a " +
-                            "<a href='https://stripe.com'>web link</a>"
-                    ),
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.WALLET,
-                        content = "This is the line content with wallet icon and a <a " +
-                            "href='stripe_bottomsheet://open/consent_verification_data'>" +
-                            "bottomsheet link</a>"
-                    )
-                )
-            ),
-            visitedIndividualWelcomePage = false,
-            hideBrandingHeader = false,
-            hideDeclineButton = false,
-            bottomSheets = mapOf(),
-            onConsentAgreed = {},
-            onConsentDeclined = {}
         )
     }
 }

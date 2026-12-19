@@ -47,7 +47,6 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
     private val paymentMethods: List<DisplayablePaymentMethod> by lazy {
         MockPaymentMethodsFactory.create().map {
             it.asDisplayablePaymentMethod(
-                isExpanded = false,
                 customerSavedPaymentMethods = emptyList(),
                 incentive = null,
                 onClick = {},
@@ -359,7 +358,6 @@ internal class PaymentMethodEmbeddedLayoutUIScreenshotTest {
         displayName = "Link".resolvableString,
         icons = PaymentMethodIcons(R.drawable.stripe_ic_paymentsheet_link_arrow),
         subtitle = "jenny.rosen@example.com".resolvableString,
-        isExpanded = false,
         onClick = {},
     )
 

@@ -68,6 +68,8 @@ enum class PaymentAnalyticsEvent(val code: String) : AnalyticsEvent {
     AuthWithWebView("auth_with_webview"),
     AuthWithCustomTabs("auth_with_customtabs"),
     AuthWithDefaultBrowser("auth_with_defaultbrowser"),
+    AuthWithNativeApp("auth_with_nativeapp"),
+    AuthNativeAppUnavailable("auth_nativeapp_unavailable"),
 
     // Return URL in confirmation request
     ConfirmReturnUrlNull("confirm_returnurl_null"),

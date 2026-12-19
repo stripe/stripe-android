@@ -63,6 +63,7 @@ import com.stripe.android.model.PaymentMethodCreateParamsFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.networktesting.NetworkRule
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.createTestConfirmationHandlerFactory
@@ -110,7 +111,6 @@ import com.stripe.android.utils.FakeIntentConfirmationInterceptor
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentElementLoader
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.InjectableActivityScenario
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
@@ -119,6 +119,7 @@ import com.stripe.android.utils.TestUtils.viewModelFactoryFor
 import com.stripe.android.utils.injectableActivityScenario
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
@@ -190,7 +191,7 @@ internal class PaymentSheetActivityTest {
 
     private val cvcRecollectionHandler = FakeCvcRecollectionHandler()
 
-    private val contract = PaymentSheetContract()
+    private val contract = PaymentSheetContract(context)
 
     private val intent = contract.createIntent(
         context,
@@ -1217,35 +1218,6 @@ internal class PaymentSheetActivityTest {
         }
     }
 
-    @Test
-    fun `promotion message is displayed when selecting klarna from saved PMs screen`() {
-        val paymentIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-            paymentMethodTypes = listOf("card", "klarna"),
-        )
-        val viewModel = createViewModel(
-            paymentIntent = paymentIntent,
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(
-                promotions = FakePaymentMethodMessagePromotionsHelper.promotions
-            ),
-        )
-        val scenario = activityScenario(viewModel)
-
-        scenario.launch(intent).onActivity {
-            composeTestRule.onNodeWithTag(
-                PaymentOptionsItem.AddCard.viewType.name
-            ).performClick()
-
-            composeTestRule.onNodeWithTag(
-                "PaymentMethodsUITestTagklarna"
-            ).performClick()
-
-            composeTestRule.onNodeWithText(
-                "This is a message",
-                substring = true,
-            ).assertIsDisplayed()
-        }
-    }
-
     private fun activityScenario(
         viewModel: PaymentSheetViewModel = createViewModel(),
     ): InjectableActivityScenario<PaymentSheetActivity> {
@@ -1269,8 +1241,6 @@ internal class PaymentSheetActivityTest {
         cbcEligibility: CardBrandChoiceEligibility = CardBrandChoiceEligibility.Ineligible,
         confirmationHandlerFactory: ConfirmationHandler.Factory? = null,
         integrationMetadata: IntegrationMetadata? = null,
-        paymentMethodMessagePromotionsHelper: FakePaymentMethodMessagePromotionsHelper =
-            FakePaymentMethodMessagePromotionsHelper(),
     ): PaymentSheetViewModel = runBlocking {
         val coordinator = FakeLinkConfigurationCoordinator(
             accountStatus = AccountStatus.SignedOut,
@@ -1279,6 +1249,32 @@ internal class PaymentSheetActivityTest {
         TestViewModelFactory.create(
             linkConfigurationCoordinator = coordinator,
         ) { linkHandler, savedStateHandle ->
+            val resolvedConfirmationHandlerFactory = confirmationHandlerFactory ?: createTestConfirmationHandlerFactory(
+                paymentElementCallbackIdentifier = PAYMENT_SHEET_CALLBACK_TEST_IDENTIFIER,
+                intentConfirmationInterceptorFactory = object : IntentConfirmationInterceptor.Factory {
+                    override suspend fun create(
+                        integrationMetadata: IntegrationMetadata,
+                        customerMetadata: CustomerMetadata?,
+                        clientAttributionMetadata: ClientAttributionMetadata,
+                        isLiveMode: Boolean,
+                    ): IntentConfirmationInterceptor {
+                        return fakeIntentConfirmationInterceptor
+                    }
+                },
+                savedStateHandle = savedStateHandle,
+                stripePaymentLauncherAssistedFactory = stripePaymentLauncherAssistedFactory,
+                bacsMandateConfirmationLauncherFactory = { FakeBacsMandateConfirmationLauncher() },
+                googlePayPaymentMethodLauncherFactory = googlePayPaymentMethodLauncherFactory,
+                statusBarColor = args.statusBarColor,
+                linkLauncher = linkPaymentLauncher,
+                errorReporter = FakeErrorReporter(),
+                linkConfigurationCoordinator = coordinator,
+                cvcRecollectionLauncherFactory = RecordingCvcRecollectionLauncherFactory.noOp()
+            )
+            val confirmationHandlerScope = coroutineScopeCleanupRule.track(
+                CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            )
+            val confirmationHandler = resolvedConfirmationHandlerFactory.create(confirmationHandlerScope)
             PaymentSheetViewModel(
                 args = args,
                 customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
@@ -1303,28 +1299,7 @@ internal class PaymentSheetActivityTest {
                 workContext = testDispatcher,
                 savedStateHandle = savedStateHandle,
                 linkHandler = linkHandler,
-                confirmationHandlerFactory = confirmationHandlerFactory ?: createTestConfirmationHandlerFactory(
-                    paymentElementCallbackIdentifier = PAYMENT_SHEET_CALLBACK_TEST_IDENTIFIER,
-                    intentConfirmationInterceptorFactory = object : IntentConfirmationInterceptor.Factory {
-                        override suspend fun create(
-                            integrationMetadata: IntegrationMetadata,
-                            customerMetadata: CustomerMetadata?,
-                            clientAttributionMetadata: ClientAttributionMetadata,
-                            isLiveMode: Boolean,
-                        ): IntentConfirmationInterceptor {
-                            return fakeIntentConfirmationInterceptor
-                        }
-                    },
-                    savedStateHandle = savedStateHandle,
-                    stripePaymentLauncherAssistedFactory = stripePaymentLauncherAssistedFactory,
-                    bacsMandateConfirmationLauncherFactory = { FakeBacsMandateConfirmationLauncher() },
-                    googlePayPaymentMethodLauncherFactory = googlePayPaymentMethodLauncherFactory,
-                    statusBarColor = args.statusBarColor,
-                    linkLauncher = linkPaymentLauncher,
-                    errorReporter = FakeErrorReporter(),
-                    linkConfigurationCoordinator = coordinator,
-                    cvcRecollectionLauncherFactory = RecordingCvcRecollectionLauncherFactory.noOp()
-                ),
+                confirmationHandler = confirmationHandler,
                 cardAccountRangeRepositoryFactory = NullCardAccountRangeRepositoryFactory,
                 errorReporter = FakeErrorReporter(),
                 cvcRecollectionHandler = cvcRecollectionHandler,
@@ -1340,11 +1315,11 @@ internal class PaymentSheetActivityTest {
                 mode = EventReporter.Mode.Complete,
                 primaryButtonExperiment = FakePrimaryButtonExperiment(),
                 customerStateHolderFactory = DefaultCustomerStateHolder.Factory,
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
                 linkAccountHolder = LinkAccountHolder(savedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
+                bootstrappable = FakeBootstrappable(),
             )
         }.also { viewModelStoreRule.track(it) }
     }

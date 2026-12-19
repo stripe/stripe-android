@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">หากไม่เห็นธนาคารของคุณ</string>
   <string name="stripe_institutionpicker_pane_error_desc">ลองค้นหาธนาคารอื่น</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">ลองค้นหาธนาคารอื่นหรือ </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">ลองค้นหาธนาคารอื่นหรือ %1$s</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">ป้อนรายละเอียดด้วยตนเอง</string>
   <string name="stripe_institutionpicker_pane_error_title">ไม่มีผลลัพธ์</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">เลือกธนาคาร</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">หมายเลขบัญชี</string>
   <string name="stripe_manualentry_accountconfirm">ยืนยันหมายเลขบัญชี</string>
   <string name="stripe_manualentry_cta">ส่ง</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">จำนวนเงินฝาก</string>
   <string name="stripe_manualentry_microdeposits_desc">ข้อมูลธนาคารของคุณจะได้รับการยืนยันด้วยเงินฝากจำนวนเล็กน้อยในบัญชี โดยปกติแล้วขั้นตอนนี้ใช้เวลา 1-2 วันทำการ ระบบรองรับเฉพาะบัญชีกระแสรายวันเท่านั้น</string>
   <string name="stripe_manualentry_routing">Routing number</string>
   <string name="stripe_manualentry_test_banner">ใช้บัญชีทดสอบ</string>

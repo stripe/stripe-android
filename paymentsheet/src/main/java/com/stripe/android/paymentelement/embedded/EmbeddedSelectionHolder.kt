@@ -16,5 +16,7 @@ internal interface EmbeddedSelectionHolder {
 
     fun setPreviousNewSelections(bundle: Bundle)
 
+    fun clearPreviousNewSelection(code: PaymentMethodCode)
+
     fun getPreviousNewSelection(code: PaymentMethodCode): PaymentSelection.New?
 }

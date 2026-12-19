@@ -9,7 +9,6 @@ import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.strings.resolvableString
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.R
 import kotlinx.coroutines.CoroutineScope
@@ -98,12 +97,6 @@ internal class DefaultConfirmationHandler(
                 }
             }
         )
-    }
-
-    override fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata) {
-        mediators.forEach { mediator ->
-            mediator.bootstrap(paymentMethodMetadata)
-        }
     }
 
     override suspend fun start(

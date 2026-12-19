@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">은행이 보이지 않으십니까?</string>
   <string name="stripe_institutionpicker_pane_error_desc">다른 은행 검색 시도</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">다른 은행 검색 시도 또는 </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">다른 은행이나 %1$s을(를) 검색해 보십시오.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">직접 세부 정보 입력</string>
   <string name="stripe_institutionpicker_pane_error_title">결과 없음</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">은행 선택</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">계좌 번호</string>
   <string name="stripe_manualentry_accountconfirm">계좌 번호 확인</string>
   <string name="stripe_manualentry_cta">제출</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">예금 금액</string>
   <string name="stripe_manualentry_microdeposits_desc">귀하의 은행 정보는 일반적으로 영업일 기준 1-2일 내에 귀하의 계좌에 소액 입금하여 확인합니다. 당좌 계좌만 지원됩니다.</string>
   <string name="stripe_manualentry_routing">라우팅 번호</string>
   <string name="stripe_manualentry_test_banner">테스트 계정 사용</string>

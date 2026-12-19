@@ -2480,6 +2480,27 @@ class ElementsSessionJsonParserTest {
             .isEqualTo("https://example.com/regular.png")
     }
 
+    @Test
+    fun `allows Google card scan when the session enables it`() {
+        assertThat(parseWithGoogleCardScanFlag(true).isGoogleCardScanAllowed).isTrue()
+    }
+
+    @Test
+    fun `disallows Google card scan when the session disables it`() {
+        assertThat(parseWithGoogleCardScanFlag(false).isGoogleCardScanAllowed).isFalse()
+    }
+
+    @Test
+    fun `allows Google card scan when the flag is missing`() {
+        assertThat(parseWithGoogleCardScanFlag(null).isGoogleCardScanAllowed).isTrue()
+    }
+
+    private fun parseWithGoogleCardScanFlag(enabled: Boolean?): ElementsSession {
+        val json = JSONObject(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON.toString())
+        json.put("flags", JSONObject().put("elements_mobile_allow_googlecardscan", enabled))
+        return requireNotNull(parseElementsSession(json))
+    }
+
     private fun parseElementsSession(json: JSONObject): ElementsSession? {
         return ElementsSessionJsonParser(
             ElementsSessionParams.PaymentIntentType(

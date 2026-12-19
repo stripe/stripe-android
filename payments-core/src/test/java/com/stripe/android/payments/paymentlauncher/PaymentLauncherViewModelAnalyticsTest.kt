@@ -189,7 +189,7 @@ class PaymentLauncherViewModelAnalyticsTest {
 
             viewModel.handleNextActionForStripeIntent(CLIENT_SECRET, authHost)
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
             assertThat(nextActionHandlerRegistry.getNextActionHandlerCalls.awaitItem()).isEqualTo(intent)
             assertThat(nextActionHandlerRegistry.handler.nextActionCalls.awaitItem()).isEqualTo(
@@ -220,7 +220,7 @@ class PaymentLauncherViewModelAnalyticsTest {
 
             viewModel.handleNextActionForStripeIntent(CLIENT_SECRET, authHost)
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
         }
 
@@ -430,7 +430,7 @@ class PaymentLauncherViewModelAnalyticsTest {
             expectEvent(PaymentAnalyticsEvent.PaymentLauncherNextActionStarted)
             viewModel.handleNextActionForStripeIntent(CLIENT_SECRET, authHost)
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
             assertThat(nextActionHandlerRegistry.getNextActionHandlerCalls.awaitItem()).isEqualTo(intent)
             assertThat(nextActionHandlerRegistry.handler.nextActionCalls.awaitItem()).isEqualTo(

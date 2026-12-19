@@ -543,22 +543,6 @@ class ConfirmationMediatorTest {
         countDownLatch.await(2, TimeUnit.SECONDS)
     }
 
-    @Test
-    fun `On bootstrap, should call definition bootstrap`() = test {
-        val mediator = ConfirmationMediator(
-            savedStateHandle = SavedStateHandle(),
-            definition = definition,
-        )
-
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create()
-
-        mediator.bootstrap(paymentMethodMetadata)
-
-        val bootstrapCall = bootstrapCalls.awaitItem()
-
-        assertThat(bootstrapCall.paymentMethodMetadata).isEqualTo(paymentMethodMetadata)
-    }
-
     private fun test(
         action: ConfirmationDefinition.Action<TestConfirmationDefinition.LauncherArgs> =
             ConfirmationDefinition.Action.Fail(

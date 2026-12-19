@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.stripe.android.DefaultCardBrandFilter
 import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.account.LinkAccountHolder
@@ -24,6 +25,8 @@ import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.content.EmbeddedConfirmationStateFixtures
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
@@ -49,7 +52,6 @@ import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -143,7 +145,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         val screen = EmbeddedNavigator.Screen.SavedPaymentMethodConfirm(
             interactor = FakeSavedPaymentMethodConfirmInteractor(formEnabled = true),
             sheetActivityStateHolder = createSheetActivityStateHolder(),
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()),
             customerStateHolder = FakeCustomerStateHolder(),
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -199,6 +201,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityState = createSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -232,6 +235,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityState = createSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
 
         snapshot(screen, walletsState = walletsState)
@@ -245,6 +249,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         val stateHolder = createSheetActivityStateHolder(metadata, selectionHolder, primaryButtonIcon)
         val eventReporter = FakeEventReporter()
         val interactor = EmbeddedFormInteractorFactory(
+            customerStateHolder = FakeCustomerStateHolder(),
             paymentMethodMetadata = metadata,
             embeddedSelectionHolder = selectionHolder,
             embeddedFormHelperFactory = EmbeddedFormHelperFactory(
@@ -259,7 +264,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityStateHolder = stateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
             autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory(),
         ).create(
             paymentMethodCode = "card",
@@ -269,7 +274,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         return EmbeddedNavigator.Screen.Form(
             formInteractor = interactor,
             sheetActivityStateHolder = stateHolder,
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = FakeCustomerStateHolder(),
             linkAccountHolder = LinkAccountHolder(SavedStateHandle()),
@@ -285,6 +290,7 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             sheetActivityState = createSheetActivityStateHolder().state,
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 
@@ -327,9 +333,14 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
         primaryButtonIcon: PrimaryButtonIcon = PrimaryButtonIcon.Lock,
     ): DefaultSheetActivityStateHolder {
         return DefaultSheetActivityStateHolder(
+            initialPaymentOptionsScreenFactoryProvider = Provider { error("Unexpected payment options reset") },
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
+            linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             paymentMethodMetadata = metadata,
             selectionHolder = selectionHolder,
-            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration,
+            configuration = EmbeddedConfirmationStateFixtures.defaultState().configuration.asCommonConfiguration(),
+            sheetAction = SheetAction.Confirm,
+            sheetAttemptHolder = SheetAttemptHolder(SavedStateHandle()),
             coroutineScope = TestScope(UnconfinedTestDispatcher()),
             onClickDelegate = OnClickDelegateOverrideImpl(),
             eventReporter = FakeEventReporter(),
@@ -354,6 +365,8 @@ internal class EmbeddedNavigatorScreenScreenshotTest {
             coroutineScope = TestScope(UnconfinedTestDispatcher()),
             initialBackStack = listOfNotNull(previousScreen, screen),
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
 
         paparazziRule.snapshot {

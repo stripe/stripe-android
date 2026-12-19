@@ -31,13 +31,13 @@ import com.stripe.android.core.model.StripeModel
 import com.stripe.android.core.model.parsers.ModelJsonParser
 import com.stripe.android.core.model.parsers.StripeErrorJsonParser
 import com.stripe.android.core.model.parsers.StripeFileJsonParser
+import com.stripe.android.core.networking.AnalyticsRequest
 import com.stripe.android.core.networking.AnalyticsRequestExecutor
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.networking.DefaultStripeNetworkClient
 import com.stripe.android.core.networking.FileUploadRequest
 import com.stripe.android.core.networking.HTTP_TOO_MANY_REQUESTS
-import com.stripe.android.core.networking.LegacyAnalyticsRequest
 import com.stripe.android.core.networking.RequestId
 import com.stripe.android.core.networking.StripeNetworkClient
 import com.stripe.android.core.networking.StripeResponse
@@ -66,7 +66,6 @@ import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodMessage
-import com.stripe.android.model.PaymentMethodMessagePromotionList
 import com.stripe.android.model.PaymentMethodUpdateParams
 import com.stripe.android.model.RadarSessionWithHCaptcha
 import com.stripe.android.model.SetupIntent
@@ -92,7 +91,6 @@ import com.stripe.android.model.parsers.MobileCardElementConfigParser
 import com.stripe.android.model.parsers.PaymentIntentJsonParser
 import com.stripe.android.model.parsers.PaymentMethodJsonParser
 import com.stripe.android.model.parsers.PaymentMethodMessageJsonParser
-import com.stripe.android.model.parsers.PaymentMethodMessagePromotionJsonParser
 import com.stripe.android.model.parsers.PaymentMethodsListJsonParser
 import com.stripe.android.model.parsers.RadarSessionWithHCaptchaJsonParser
 import com.stripe.android.model.parsers.SetupIntentJsonParser
@@ -1545,32 +1543,6 @@ class StripeApiRepository @JvmOverloads internal constructor(
         }
     }
 
-    override suspend fun retrievePaymentMethodMessagePromotionsForPaymentSheet(
-        amount: Int,
-        currency: String,
-        country: String?,
-        locale: String,
-        requestOptions: ApiRequest.Options
-    ): Result<PaymentMethodMessagePromotionList> {
-        return fetchStripeModelResult(
-            apiRequestFactory.createGet(
-                url = "https://ppm.stripe.com/config",
-                options = requestOptions,
-                params = mapOf<String, Any?>(
-                    "amount" to amount,
-                    "country" to country,
-                    "currency" to currency,
-                    "locale" to locale,
-                    "key" to requestOptions.apiKey,
-                    "_stripe_account" to requestOptions.stripeAccount
-                )
-            ),
-            PaymentMethodMessagePromotionJsonParser()
-        ) {
-            // no-op
-        }
-    }
-
     /**
      * @return `https://api.stripe.com/v1/payment_methods/:id/detach`
      */
@@ -1906,7 +1878,7 @@ class StripeApiRepository @JvmOverloads internal constructor(
 
     @VisibleForTesting
     internal fun fireAnalyticsRequest(
-        params: LegacyAnalyticsRequest
+        params: AnalyticsRequest
     ) {
         analyticsRequestExecutor.executeAsync(params)
     }

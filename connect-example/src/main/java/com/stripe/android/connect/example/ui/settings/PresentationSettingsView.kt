@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.connect.example.R
 import com.stripe.android.connect.example.data.PresentationSettings
@@ -88,24 +87,4 @@ fun SettingsSwitchItem(
             onCheckedChange = onCheckedChange,
         )
     }
-}
-
-@Preview
-@Composable
-private fun PresentationSettingsViewPreview() {
-    PresentationSettingsView(
-        presentationSettings = PresentationSettings(),
-        onBack = {},
-        onSave = {}
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun SettingsSwitchItemPreview() {
-    SettingsSwitchItem(
-        text = "Example",
-        isChecked = true,
-        onCheckedChange = { },
-    )
 }

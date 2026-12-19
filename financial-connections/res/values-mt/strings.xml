@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Ma tistax issib il-bank tiegħek?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Ipprova fittex bank ieħor</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Ipprova fittex bank ieħor jew </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Ipprova fittex bank ieħor jew %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">daħħal id-dettalji manwalment</string>
   <string name="stripe_institutionpicker_pane_error_title">L-ebda riżultat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Agħżel il-bank</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">In-numru tal-kont</string>
   <string name="stripe_manualentry_accountconfirm">Ikkonferma n-numru tal-kont</string>
   <string name="stripe_manualentry_cta">Ibgħat</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Ammont tad-depożitu</string>
   <string name="stripe_manualentry_microdeposits_desc">Se nivverifikaw l-informazzjoni tal-bank tiegħek bil-mikrodepożiti fil-kont tiegħek, ħafna drabi fi żmien jum sa jumejn tax-xogħol. Tista\' tuża biss il-kontijiet kurrenti.</string>
   <string name="stripe_manualentry_routing">In-numru tar-routing</string>
   <string name="stripe_manualentry_test_banner">Uża l-kont ta\' prova</string>

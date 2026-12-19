@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Etkö näe pankkiasi?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Yritä hakea toista pankkia</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Yritä hakea toista pankkia tai </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Kokeile hakea toista pankkia tai %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">syötä tiedot manuaalisesti</string>
   <string name="stripe_institutionpicker_pane_error_title">Ei tuloksia</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Valitse pankki</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Tilinumero</string>
   <string name="stripe_manualentry_accountconfirm">Vahvista tilinumero</string>
   <string name="stripe_manualentry_cta">Lähetä</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Talletussumma</string>
   <string name="stripe_manualentry_microdeposits_desc">Pankkitietosi vahvistetaan tilisi mikrotalletuksien avulla noin 1–2 arkipäivän kuluessa. Vain käyttötilejä tuetaan.</string>
   <string name="stripe_manualentry_routing">Reititysnumero</string>
   <string name="stripe_manualentry_test_banner">Käytä testitiliä</string>

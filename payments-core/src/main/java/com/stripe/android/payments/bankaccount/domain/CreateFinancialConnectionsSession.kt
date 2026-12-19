@@ -71,6 +71,9 @@ internal class CreateFinancialConnectionsSession @Inject constructor(
      * Creates a [FinancialConnectionsSession] for deferred intent.
      *
      * @param elementsSessionId the elements session id
+     * @param verificationMethod the verification method to send, exactly as the caller resolved it.
+     * The server applies the value sent here directly, so no default is substituted. When null, the
+     * param is omitted and the server applies its own default.
      *
      * The params below are only used for payment intents
      * @param amount the amount of the payment
@@ -83,6 +86,7 @@ internal class CreateFinancialConnectionsSession @Inject constructor(
         onBehalfOf: String?,
         hostedSurface: String?,
         linkMode: LinkMode?,
+        verificationMethod: VerificationMethodParam?,
         amount: Int?,
         currency: String?,
         product: String?,
@@ -94,7 +98,7 @@ internal class CreateFinancialConnectionsSession @Inject constructor(
                 searchSession = null,
                 hostedSurface = hostedSurface,
                 uniqueId = elementsSessionId,
-                verificationMethod = VerificationMethodParam.Automatic,
+                verificationMethod = verificationMethod,
                 customer = customerId,
                 onBehalfOf = onBehalfOf,
                 linkMode = linkMode,

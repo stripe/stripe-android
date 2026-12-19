@@ -47,18 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.stripe.android.link.LinkController
 import com.stripe.android.link.LinkControllerPreview
 import com.stripe.android.paymentsheet.example.R
-import com.stripe.android.paymentsheet.example.samples.ui.shared.PaymentSheetExampleTheme
 
 @Composable
 internal fun LinkControllerUi(
@@ -384,28 +379,6 @@ private fun LinkController.PresentResult.toStatusString(): String = when (this) 
 }
 
 @Composable
-@Preview(showBackground = true, heightDp = 1_200)
-private fun LinkControllerUiPreview() {
-    PaymentSheetExampleTheme {
-        LinkControllerUi(
-            modifier = Modifier,
-            controllerState = LinkController.State(),
-            playgroundState = LinkControllerPlaygroundState(),
-            onPaymentMethodButtonClick = { _, _ -> },
-            onCreatePaymentMethodClick = {},
-            onPresentClick = { _, _, _ -> },
-            onLookupClick = {},
-            onAuthenticationClick = { _, _ -> },
-            onAuthorizeClick = {},
-            onRegisterConsumerClick = { _, _, _, _ -> },
-            onUpdatePhoneNumberClick = {},
-            onLogOutClick = {},
-            onErrorMessage = {},
-        )
-    }
-}
-
-@Composable
 private fun ConfirmButton(
     onClick: () -> Unit,
     enabled: Boolean,
@@ -512,38 +485,6 @@ private fun PaymentMethodButton(
             contentDescription = null,
             tint = contentColor.copy(alpha = 0.6f),
         )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun PaymentMethodButtonPreview() {
-    val context = LocalContext.current
-
-    PaymentSheetExampleTheme {
-        Column {
-            PaymentMethodButton(
-                modifier = Modifier.padding(16.dp),
-                preview = null,
-                onClick = {},
-            )
-            PaymentMethodButton(
-                modifier = Modifier.padding(16.dp),
-                preview = LinkController.PaymentMethodPreview(
-                    imageLoader = {
-                        ContextCompat.getDrawable(
-                            context,
-                            R.drawable.ic_link_arrow,
-                        )!!
-                    },
-                    label = "Link",
-                    sublabel = "Visa (Personal) •••• 4242",
-                    type = LinkController.PaymentMethodType.Card,
-                    cardFunding = null,
-                ),
-                onClick = {},
-            )
-        }
     }
 }
 

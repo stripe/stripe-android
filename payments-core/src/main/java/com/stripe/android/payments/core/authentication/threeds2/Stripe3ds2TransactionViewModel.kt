@@ -239,6 +239,7 @@ internal class Stripe3ds2TransactionViewModel @Inject constructor(
                 shouldCancelSource = true,
                 statusBarColor = args.statusBarColor,
                 isInstantApp = isInstantApp,
+                preferNativeApp = false,
                 toolbarCustomization = StripeToolbarCustomization().apply {
                     setButtonText(context.getString(R.string.stripe_cancel))
                 },

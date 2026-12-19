@@ -4,7 +4,6 @@ import android.os.Parcelable
 import androidx.activity.result.ActivityResultCaller
 import androidx.lifecycle.LifecycleOwner
 import com.stripe.android.core.strings.ResolvableString
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.model.StripeIntent
 
 /**
@@ -116,8 +115,6 @@ internal interface ConfirmationDefinition<
         launcherArgs: TLauncherArgs,
         result: TLauncherResult,
     ): Result
-
-    fun bootstrap(paymentMethodMetadata: PaymentMethodMetadata) {}
 
     /**
      * The general result a [ConfirmationDefinition] may return after launching into a confirmation flow

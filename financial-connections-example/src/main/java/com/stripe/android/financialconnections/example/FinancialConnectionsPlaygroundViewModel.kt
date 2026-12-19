@@ -40,7 +40,10 @@ import com.stripe.android.financialconnections.example.settings.PlaygroundSettin
 import com.stripe.android.financialconnections.example.settings.PreCollectedConsentLocaleSetting
 import com.stripe.android.financialconnections.example.settings.PreCollectedConsentMode
 import com.stripe.android.financialconnections.example.settings.PreCollectedConsentModeSetting
+import com.stripe.android.financialconnections.example.settings.SimulateInstantMicrodepositsSetting
+import com.stripe.android.financialconnections.example.settings.SimulatedInstantMicrodeposits
 import com.stripe.android.financialconnections.example.settings.StripeAccountIdSetting
+import com.stripe.android.financialconnections.example.simulation.InstantMicrodepositsSimulator
 import com.stripe.android.model.ConfirmPaymentIntentParams
 import com.stripe.android.model.LinkMode
 import com.stripe.android.model.PaymentMethod
@@ -622,6 +625,14 @@ internal class FinancialConnectionsPlaygroundViewModel(
         )
         FeatureFlags.forceOnelinkConsumer.setEnabled(
             playgroundSettings.get<ForceOnelinkConsumerSetting>().selectedOption
+        )
+        val simulatedInstantMicrodeposits = playgroundSettings.get<SimulateInstantMicrodepositsSetting>()
+            .selectedOption
+            .takeIf { playgroundSettings.get<ExperienceSetting>().selectedOption == Experience.FinancialConnections }
+            ?: SimulatedInstantMicrodeposits.Off
+        InstantMicrodepositsSimulator.configure(
+            enabled = simulatedInstantMicrodeposits != SimulatedInstantMicrodeposits.Off,
+            forceDeliveryFailure = simulatedInstantMicrodeposits == SimulatedInstantMicrodeposits.DeliveryFails,
         )
     }
 

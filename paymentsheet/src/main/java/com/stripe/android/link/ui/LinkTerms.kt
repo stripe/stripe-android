@@ -1,22 +1,16 @@
 package com.stripe.android.link.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.model.LinkBrand
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.ui.core.elements.Mandate
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.stripeColors
 import com.stripe.android.uicore.text.EmbeddableImage
 
@@ -115,39 +109,3 @@ internal fun String.replaceHyperlinks(linkBrand: LinkBrand) = this.replace(
     "<link>",
     "<a href=\"${linkBrand.baseUrl()}\">"
 ).replace("</link>", "</a>")
-
-@Preview(name = "All types - Link")
-@Composable
-private fun LinkTermsAllTypesLinkPreview() {
-    StripeTheme {
-        Surface {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                LinkTermsType.entries.forEach { type ->
-                    LinkTerms(
-                        type = type,
-                        linkBrand = LinkBrand.Link,
-                        modifier = Modifier.padding(bottom = 12.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Preview(name = "All types - Onelink")
-@Composable
-private fun LinkTermsAllTypesOnelinkPreview() {
-    StripeTheme {
-        Surface {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                LinkTermsType.entries.forEach { type ->
-                    LinkTerms(
-                        type = type,
-                        linkBrand = LinkBrand.Onelink,
-                        modifier = Modifier.padding(bottom = 12.dp),
-                    )
-                }
-            }
-        }
-    }
-}

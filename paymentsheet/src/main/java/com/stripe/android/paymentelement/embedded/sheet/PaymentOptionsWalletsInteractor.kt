@@ -6,7 +6,10 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodsResolver
 import com.stripe.android.lpmfoundations.paymentmethod.WalletType
 import com.stripe.android.model.SetupIntent
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttempt
 import com.stripe.android.paymentsheet.CustomerStateHolder
+import com.stripe.android.paymentsheet.SavedPaymentMethodMutator
 import com.stripe.android.paymentsheet.model.GooglePayButtonType
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.state.WalletsState
@@ -16,25 +19,58 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-internal class PaymentOptionsWalletsInteractor @Inject constructor(
+internal class PaymentOptionsWalletsInteractor(
     private val paymentMethodMetadata: PaymentMethodMetadata,
     customerStateHolder: CustomerStateHolder,
     private val selectionHolder: EmbeddedSelectionHolder,
     linkAccountHolder: LinkAccountHolder,
-    private val continueCoordinator: SheetActivityContinueCoordinator,
-    private val sheetActivityStateHolder: SheetActivityStateHolder,
+    private val sheetSubmitter: SheetSubmitter,
+    sheetActivityStateHolder: SheetActivityStateHolder,
+    sheetAction: SheetAction,
+    editing: StateFlow<Boolean>,
 ) {
+    @Inject
+    constructor(
+        paymentMethodMetadata: PaymentMethodMetadata,
+        customerStateHolder: CustomerStateHolder,
+        selectionHolder: EmbeddedSelectionHolder,
+        linkAccountHolder: LinkAccountHolder,
+        sheetSubmitter: SheetSubmitter,
+        sheetActivityStateHolder: SheetActivityStateHolder,
+        sheetAction: SheetAction,
+        savedPaymentMethodMutator: SavedPaymentMethodMutator,
+    ) : this(
+        paymentMethodMetadata = paymentMethodMetadata,
+        customerStateHolder = customerStateHolder,
+        selectionHolder = selectionHolder,
+        linkAccountHolder = linkAccountHolder,
+        sheetSubmitter = sheetSubmitter,
+        sheetActivityStateHolder = sheetActivityStateHolder,
+        sheetAction = sheetAction,
+        editing = savedPaymentMethodMutator.editing,
+    )
+
     private val supportedTypes = PaymentMethodsResolver.create(paymentMethodMetadata).supportedTypes
 
     // Keep wallet placement stable while saved payment methods are added or removed.
     val canShowDirectForm: Boolean = supportedTypes.size == 1 &&
         customerStateHolder.paymentMethods.value.isEmpty()
 
-    val walletsState: StateFlow<WalletsState?> = combineAsStateFlow(
+    // A confirming sheet pays straight from the wallet button; a continuing sheet lists Google Pay as an option.
+    val showsGooglePayInHeader: Boolean = sheetAction == SheetAction.Confirm || canShowDirectForm
+
+    private val buttonsEnabled = combineAsStateFlow(
         sheetActivityStateHolder.state,
+        editing,
+    ) { state, editing ->
+        !state.isProcessing && !editing
+    }
+
+    val walletsState: StateFlow<WalletsState?> = combineAsStateFlow(
+        buttonsEnabled,
         linkAccountHolder.linkAccountInfo,
         selectionHolder.selection,
-    ) { sheetState, linkAccountInfo, currentSelection ->
+    ) { buttonsEnabled, linkAccountInfo, currentSelection ->
         val linkAccount = linkAccountInfo.account
         val hasLinkWithSelectedPayment = currentSelection is PaymentSelection.Link &&
             currentSelection.selectedPayment != null
@@ -43,7 +79,7 @@ internal class PaymentOptionsWalletsInteractor @Inject constructor(
             linkEmail = linkAccount?.email,
             isGooglePayReady = paymentMethodMetadata.isGooglePayReady,
             apiConfiguration = paymentMethodMetadata.apiConfiguration,
-            buttonsEnabled = !sheetState.isProcessing,
+            buttonsEnabled = buttonsEnabled,
             paymentMethodTypes = supportedTypes,
             googlePayLauncherConfig = null,
             googlePayButtonType = GooglePayButtonType.Pay,
@@ -55,7 +91,7 @@ internal class PaymentOptionsWalletsInteractor @Inject constructor(
                 onWalletPressed(PaymentSelection.Link(linkBrand))
             },
             isSetupIntent = paymentMethodMetadata.stripeIntent is SetupIntent,
-            walletsAllowedInHeader = if (canShowDirectForm) {
+            walletsAllowedInHeader = if (showsGooglePayInHeader) {
                 WalletType.entries
             } else {
                 listOf(WalletType.Link)
@@ -70,8 +106,7 @@ internal class PaymentOptionsWalletsInteractor @Inject constructor(
     }
 
     private fun onWalletPressed(selection: PaymentSelection) {
-        if (sheetActivityStateHolder.state.value.isProcessing) return
-        selectionHolder.setSelection(selection)
-        continueCoordinator.onContinue()
+        if (!buttonsEnabled.value) return
+        sheetSubmitter.submit(selection, SheetAttempt.Origin.WalletButton)
     }
 }

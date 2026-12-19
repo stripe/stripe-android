@@ -14,7 +14,7 @@
 
     <!-- Theme used by Activities that do not show any UI, so the activity underneath them is still fully visible -->
 
-    <style name="StripePaymentSheetBaseTheme" parent="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="StripePaymentSheetBaseTheme" parent="@style/Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowSoftInputMode">adjustResize</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -23,7 +23,6 @@
         <item name="android:backgroundDimEnabled">true</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowAnimationStyle">@null</item>
-        <item name="colorSurface">@color/stripe_paymentsheet_background</item>
         <item name="actionMenuTextColor">@color/stripe_paymentsheet_toolbar_items_color</item>
     </style>
 
@@ -37,7 +36,6 @@
     </style>
 
     <style name="StripePaymentSheetAddPaymentMethodTheme">
-        <item name="colorOnSurface">@color/stripe_paymentsheet_form</item>
         <item name="colorPrimary">@color/stripe_paymentsheet_form</item>
         <item name="colorAccent">@color/stripe_paymentsheet_form</item>
     </style>

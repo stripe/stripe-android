@@ -12,6 +12,7 @@ import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
 import com.stripe.android.paymentelement.embedded.sheet.EmbeddedNavigator
+import com.stripe.android.paymentelement.embedded.sheet.EmbeddedSheetAnalytics
 import com.stripe.android.paymentelement.embedded.sheet.SheetActivityStateHolder
 import com.stripe.android.paymentsheet.DefaultCustomerStateHolder
 import com.stripe.android.paymentsheet.FakeSelectSavedPaymentMethodsInteractor
@@ -138,6 +139,8 @@ internal class EmbeddedSavedPaymentMethodMutatorFactoryTest {
             coroutineScope = lifecycleScope,
             initialScreen = rootScreen,
             eventReporter = eventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         val repository = FakeSavedPaymentMethodRepository(paymentMethods = listOf(paymentMethod))
         val factory = EmbeddedSavedPaymentMethodMutatorFactory(
@@ -187,6 +190,7 @@ internal class EmbeddedSavedPaymentMethodMutatorFactoryTest {
             isContinueButtonVisible = stateFlowOf(false),
             onContinueClick = {},
             onPrimaryButtonDisabledClick = {},
+            onProcessingCompleted = {},
         )
     }
 

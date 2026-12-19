@@ -1368,8 +1368,13 @@ internal class PlaygroundTestDriver(
                 when (val authAction = testParameters.authorizationAction) {
                     is AuthorizeAction.DisplayQrCode -> {
                         if (!testParameters.isSetupMode) {
-                            closeButton.wait(DEFAULT_UI_TIMEOUT.inWholeMilliseconds)
-                            onView(withText("CLOSE")).perform(click())
+                            composeTestRule.waitUntil(DEFAULT_UI_TIMEOUT.inWholeMilliseconds) {
+                                composeTestRule
+                                    .onAllNodesWithText("CLOSE")
+                                    .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                                    .isNotEmpty()
+                            }
+                            composeTestRule.onNodeWithText("CLOSE").performClick()
                         }
                     }
 

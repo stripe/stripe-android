@@ -32,25 +32,32 @@ internal fun PaymentMethodIcon(
     placeholder: Image?,
     imageLoader: StripeImageLoader,
     iconRequiresTinting: Boolean,
+    placeholderRequiresTinting: Boolean,
     modifier: Modifier,
     contentAlignment: Alignment = Alignment.TopStart,
 ) {
     val isDark = isDark()
-    val colorFilter = remember(iconRequiresTinting, isDark) {
-        if (iconRequiresTinting) {
-            val tintColor = if (isDark) Color.White else Color.Black
-            ColorFilter.tint(tintColor)
-        } else {
-            null
-        }
-    }
+    val colorFilter = tintColorFilter(iconRequiresTinting, isDark)
+    val placeholderColorFilter = tintColorFilter(placeholderRequiresTinting, isDark)
     val iconModifier = Modifier.fillMaxSize()
 
     Box(modifier = modifier, contentAlignment = contentAlignment) {
         IconFromImage(icon, imageLoader, colorFilter, contentAlignment, iconModifier) {
             if (placeholder != null) {
-                IconFromImage(placeholder, imageLoader, colorFilter, contentAlignment, iconModifier)
+                IconFromImage(placeholder, imageLoader, placeholderColorFilter, contentAlignment, iconModifier)
             }
+        }
+    }
+}
+
+@Composable
+private fun tintColorFilter(requiresTinting: Boolean, isDark: Boolean): ColorFilter? {
+    return remember(requiresTinting, isDark) {
+        if (requiresTinting) {
+            val tintColor = if (isDark) Color.White else Color.Black
+            ColorFilter.tint(tintColor)
+        } else {
+            null
         }
     }
 }
@@ -79,6 +86,7 @@ private fun IconFromImage(
                 imageLoader = imageLoader,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
+                colorFilter = colorFilter,
                 alignment = alignment,
                 modifier = modifier,
                 disableAnimations = true,

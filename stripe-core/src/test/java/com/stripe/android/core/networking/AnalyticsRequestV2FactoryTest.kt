@@ -144,6 +144,19 @@ class AnalyticsRequestV2FactoryTest {
     }
 
     @Test
+    fun `factory can opt in to flattened encoding`() {
+        val request = AnalyticsRequestV2Factory(
+            context,
+            CLIENT_ID,
+            ORIGIN,
+            encoding = AnalyticsRequestV2.Encoding.Flattened,
+        ).createRequest("EVENT_NAME", mapOf("config" to mapOf("flag" to true)))
+
+        assertThat(request.postParameters.toMap()["config%5Bflag%5D"]).isEqualTo("true")
+        assertThat(request.postParameters.toMap()).doesNotContainKey("config")
+    }
+
+    @Test
     fun `react native fields are absent by default`() {
         val request = factory.createRequest(
             "EVENT_NAME",

@@ -54,7 +54,6 @@ import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.elements.bottomsheet.BottomSheetContentTestTag
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.InjectableActivityScenario
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
@@ -461,42 +460,8 @@ internal class PaymentOptionsActivityTest {
         }
     }
 
-    @Test
-    fun `promotion message is displayed when selecting klarna from saved PMs screen`() {
-        val args = PAYMENT_OPTIONS_CONTRACT_ARGS.updateState(
-            paymentMethods = PaymentMethodFixtures.createCards(1),
-            stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
-                paymentMethodTypes = listOf("card", "klarna"),
-            ),
-        )
-
-        runActivityScenario(
-            args = args,
-            paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(
-                promotions = FakePaymentMethodMessagePromotionsHelper.promotions
-            ),
-        ) {
-            it.onActivity {
-                composeTestRule.onNodeWithTag(
-                    PaymentOptionsItem.AddCard.viewType.name
-                ).performClick()
-
-                composeTestRule.onNodeWithTag(
-                    "PaymentMethodsUITestTagklarna"
-                ).performClick()
-
-                composeTestRule.onNodeWithText(
-                    "This is a message",
-                    substring = true,
-                ).assertIsDisplayed()
-            }
-        }
-    }
-
     private fun runActivityScenario(
         args: PaymentOptionContract.Args = PAYMENT_OPTIONS_CONTRACT_ARGS,
-        paymentMethodMessagePromotionsHelper: FakePaymentMethodMessagePromotionsHelper =
-            FakePaymentMethodMessagePromotionsHelper(),
         block: (InjectableActivityScenario<PaymentOptionsActivity>) -> Unit,
     ) {
         val intent = Intent(
@@ -527,7 +492,6 @@ internal class PaymentOptionsActivityTest {
                 errorReporter = FakeErrorReporter(),
                 customerStateHolderFactory = DefaultCustomerStateHolder.Factory,
                 customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
-                paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
                 featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),

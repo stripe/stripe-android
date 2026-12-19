@@ -14,6 +14,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.common.model.asCommonConfiguration
 import com.stripe.android.link.LinkAccountUpdate
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
@@ -25,6 +26,9 @@ import com.stripe.android.paymentelement.EmbeddedPaymentElement
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityArgs
 import com.stripe.android.paymentelement.embedded.EmbeddedActivityResult
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetInitialState
+import com.stripe.android.paymentelement.embedded.SheetSource
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetFixtures
 import com.stripe.android.paymentsheet.model.PaymentSelection
@@ -228,23 +232,28 @@ internal class PaymentOptionsEmbeddedSheetMandateTest {
         block: (ActivityScenario<EmbeddedSheetActivity>) -> Unit,
     ) {
         val args = EmbeddedActivityArgs(
+            sheetAction = SheetAction.Continue,
+            sheetBehavior = SheetBehaviorTestFactory.embedded(),
             productUsage = setOf("EmbeddedPaymentElement"),
             statusBarColor = null,
             paymentElementCallbackIdentifier = "PaymentOptionsMandateTestIdentifier",
-            selection = selection,
-            previousNewSelections = Bundle(),
-            customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
-                paymentMethods = paymentMethods,
-            ),
-            linkAccountInfo = LinkAccountUpdate.Value(
-                account = null,
-                lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
-            ),
-            promotions = emptyList(),
             launchMode = EmbeddedLaunchMode.PaymentOptions,
-            presentationState = EmbeddedActivityArgs.PresentationState.Ready(
-                paymentMethodMetadata = paymentMethodMetadata,
-                configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.").build(),
+            source = SheetSource.Loaded(
+                metadata = paymentMethodMetadata,
+                configuration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
+                    .build()
+                    .asCommonConfiguration(),
+                initialState = SheetInitialState(
+                    selection = selection,
+                    previousNewSelections = Bundle(),
+                    customerState = PaymentSheetFixtures.EMPTY_CUSTOMER_STATE.copy(
+                        paymentMethods = paymentMethods,
+                    ),
+                    linkAccountInfo = LinkAccountUpdate.Value(
+                        account = null,
+                        lastUpdateReason = LinkAccountUpdate.Value.UpdateReason.LoggedOut,
+                    ),
+                ),
             ),
         )
         ActivityScenario.launchActivityForResult<EmbeddedSheetActivity>(

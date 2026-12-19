@@ -216,6 +216,7 @@ internal class PaymentLauncherViewModel @Inject constructor(
             stripeApiRepository.retrieveStripeIntent(
                 clientSecret = clientSecret,
                 options = apiRequestOptionsProvider.get(),
+                expandFields = EXPAND_PAYMENT_METHOD,
             ).fold(
                 onSuccess = { intent ->
                     val unredactedPaymentIntent = if (intent is PaymentIntent && intent.isRedacted) {

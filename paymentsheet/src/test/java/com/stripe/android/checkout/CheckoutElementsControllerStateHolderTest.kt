@@ -50,6 +50,55 @@ internal class CheckoutElementsControllerStateHolderTest {
     }
 
     @Test
+    fun `clearing a draft persists removal without mutating the prior state`() = testScenario {
+        stateHolder.state = committedState(paymentSelection = null)
+        stateHolder.setSelection(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+        stateHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val previousState = requireNotNull(stateHolder.state)
+
+        stateHolder.clearPreviousNewSelection("us_bank_account")
+
+        assertThat(stateHolder.getPreviousNewSelection("us_bank_account")).isNull()
+        assertThat(stateHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        assertThat(previousState.previousNewSelections.previousNewSelection("us_bank_account"))
+            .isEqualTo(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+        val restoredHolder = CheckoutElementsControllerStateFactory.createStateHolder(
+            savedStateHandle = savedStateHandle.simulateProcessDeath(),
+        )
+        assertThat(restoredHolder.getPreviousNewSelection("us_bank_account")).isNull()
+        assertThat(restoredHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+    }
+
+    @Test
+    fun `returned drafts replace the host drafts and retain other methods`() = testScenario {
+        stateHolder.state = committedState(paymentSelection = null)
+        stateHolder.setSelection(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+        stateHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val originalDrafts = stateHolder.previousNewSelections
+        val sheetDrafts = Bundle(originalDrafts).apply {
+            remove("us_bank_account")
+            putParcelable("cashapp", PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
+        }
+
+        stateHolder.setPreviousNewSelections(sheetDrafts)
+
+        assertThat(stateHolder.previousNewSelections).isNotSameInstanceAs(originalDrafts)
+        assertThat(originalDrafts.previousNewSelection("cashapp")).isNull()
+        assertThat(originalDrafts.previousNewSelection("us_bank_account"))
+            .isEqualTo(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+        val restoredHolder = CheckoutElementsControllerStateFactory.createStateHolder(
+            savedStateHandle = savedStateHandle.simulateProcessDeath(),
+        )
+        assertThat(restoredHolder.getPreviousNewSelection("us_bank_account")).isNull()
+        assertThat(restoredHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        assertThat(restoredHolder.getPreviousNewSelection("cashapp"))
+            .isEqualTo(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
+    }
+
+    @Test
     fun `selection projects paymentSelection from the committed state`() = testScenario {
         stateHolder.state = committedState(paymentSelection = PaymentSelection.GooglePay)
 
@@ -273,29 +322,6 @@ internal class CheckoutElementsControllerStateHolderTest {
     }
 
     @Test
-    fun `setPreviousNewSelections merges into the existing previousNewSelections rather than replacing`() =
-        testScenario {
-            val originalPreviousNewSelections = Bundle().apply {
-                putParcelable("card", PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
-            }
-            stateHolder.state = committedState(
-                previousNewSelections = originalPreviousNewSelections,
-            )
-
-            val bundle = Bundle().apply {
-                putParcelable("cashapp", PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
-            }
-            stateHolder.setPreviousNewSelections(bundle)
-
-            assertThat(stateHolder.state?.previousNewSelections).isNotSameInstanceAs(originalPreviousNewSelections)
-            assertThat(stateHolder.getPreviousNewSelection("card"))
-                .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
-            assertThat(stateHolder.getPreviousNewSelection("cashapp"))
-                .isEqualTo(PaymentMethodFixtures.CASHAPP_PAYMENT_SELECTION)
-            assertThat(originalPreviousNewSelections.previousNewSelection("cashapp")).isNull()
-        }
-
-    @Test
     fun `selection setters no-op before the state is committed`() = testScenario {
         stateHolder.setSelection(PaymentSelection.GooglePay)
         assertSetBeforeLoadError(operation = "setSelection")
@@ -371,9 +397,11 @@ internal class CheckoutElementsControllerStateHolderTest {
         block: suspend Scenario.() -> Unit,
     ) = runTest {
         val errorReporter = FakeErrorReporter()
+        val savedStateHandle = SavedStateHandle()
         Scenario(
+            savedStateHandle = savedStateHandle,
             stateHolder = CheckoutElementsControllerStateHolder(
-                savedStateHandle = SavedStateHandle(),
+                savedStateHandle = savedStateHandle,
                 errorReporter = errorReporter,
                 paymentOptionFactory = paymentOptionFactory,
                 availableExpressButtonTypesFactory = availableExpressButtonTypesFactory,
@@ -391,6 +419,7 @@ internal class CheckoutElementsControllerStateHolderTest {
     }
 
     private class Scenario(
+        val savedStateHandle: SavedStateHandle,
         val stateHolder: CheckoutElementsControllerStateHolder,
         val errorReporter: FakeErrorReporter,
     )

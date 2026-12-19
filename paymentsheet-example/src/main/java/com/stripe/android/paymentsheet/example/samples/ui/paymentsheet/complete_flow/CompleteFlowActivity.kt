@@ -1,6 +1,5 @@
 package com.stripe.android.paymentsheet.example.samples.ui.paymentsheet.complete_flow
 
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -11,24 +10,22 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import com.google.android.material.snackbar.Snackbar
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.example.samples.ui.shared.BuyButton
 import com.stripe.android.paymentsheet.example.samples.ui.shared.CompletedPaymentAlertDialog
 import com.stripe.android.paymentsheet.example.samples.ui.shared.PaymentSheetExampleTheme
 import com.stripe.android.paymentsheet.example.samples.ui.shared.Receipt
+import com.stripe.android.paymentsheet.example.samples.ui.shared.StatusSnackbarHost
+import kotlinx.coroutines.launch
 
 internal class CompleteFlowActivity : AppCompatActivity() {
-
-    private val snackbar by lazy {
-        Snackbar.make(findViewById(android.R.id.content), "", Snackbar.LENGTH_SHORT)
-            .setBackgroundTint(Color.BLACK)
-            .setTextColor(Color.WHITE)
-    }
 
     private val viewModel by viewModels<CompleteFlowViewModel>()
 
@@ -42,6 +39,8 @@ internal class CompleteFlowActivity : AppCompatActivity() {
 
             PaymentSheetExampleTheme {
                 val uiState by viewModel.state.collectAsState()
+                val snackbarHostState = remember { SnackbarHostState() }
+                val coroutineScope = rememberCoroutineScope()
 
                 uiState.paymentInfo?.let { paymentInfo ->
                     LaunchedEffect(paymentInfo) {
@@ -56,7 +55,8 @@ internal class CompleteFlowActivity : AppCompatActivity() {
                         )
                     } else {
                         LaunchedEffect(status) {
-                            snackbar.setText(status).show()
+                            // Launched separately so the snackbar stays visible after the status is cleared.
+                            coroutineScope.launch { snackbarHostState.showSnackbar(status) }
                             viewModel.statusDisplayed()
                         }
                     }
@@ -77,6 +77,8 @@ internal class CompleteFlowActivity : AppCompatActivity() {
                         onClick = viewModel::checkout,
                     )
                 }
+
+                StatusSnackbarHost(hostState = snackbarHostState)
             }
         }
     }

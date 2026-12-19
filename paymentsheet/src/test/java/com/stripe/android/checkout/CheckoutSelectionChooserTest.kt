@@ -8,7 +8,6 @@ import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
-import com.stripe.android.paymentelement.embedded.InternalRowSelectionCallback
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import org.junit.Test
 
@@ -115,28 +114,11 @@ internal class CheckoutSelectionChooserTest {
         assertThat(selection).isEqualTo(PaymentSelection.GooglePay)
     }
 
-    @Test
-    fun `returns no selection when rows confirm immediately and the form sheet confirms`() = runScenario(
-        internalRowSelectionCallback = {},
-    ) {
-        val selection = choose(
-            paymentMethodMetadata = PaymentMethodMetadataFactory.create(isGooglePayReady = true),
-            previousSelection = PaymentMethodFixtures.CARD_PAYMENT_SELECTION,
-            newSelection = PaymentSelection.GooglePay,
-            formSheetAction = EmbeddedPaymentElement.FormSheetAction.Confirm,
-        )
-
-        assertThat(selection).isNull()
-    }
-
     private fun runScenario(
-        internalRowSelectionCallback: InternalRowSelectionCallback? = null,
         block: Scenario.() -> Unit,
     ) {
         Scenario(
-            chooser = CheckoutSelectionChooser(
-                internalRowSelectionCallback = { internalRowSelectionCallback },
-            ),
+            chooser = CheckoutSelectionChooser(),
         ).block()
     }
 
@@ -148,7 +130,6 @@ internal class CheckoutSelectionChooserTest {
             previousSelection: PaymentSelection?,
             newSelection: PaymentSelection?,
             paymentMethods: List<PaymentMethod>? = null,
-            formSheetAction: EmbeddedPaymentElement.FormSheetAction = EmbeddedPaymentElement.FormSheetAction.Continue,
         ): PaymentSelection? = chooser.choose(
             paymentMethodMetadata = paymentMethodMetadata,
             paymentMethods = paymentMethods,
@@ -157,7 +138,7 @@ internal class CheckoutSelectionChooserTest {
             newConfiguration = EmbeddedPaymentElement.Configuration.Builder("Example, Inc.")
                 .build()
                 .asCommonConfiguration(),
-            formSheetAction = formSheetAction,
+            formSheetAction = EmbeddedPaymentElement.FormSheetAction.Continue,
         )
     }
 }

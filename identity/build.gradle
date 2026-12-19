@@ -28,7 +28,6 @@ dependencies {
     implementation libs.compose.navigation
     implementation libs.compose.runtime
     implementation libs.compose.viewModels
-    implementation libs.compose.uiToolingPreview
     implementation libs.dagger
     implementation libs.kotlin.coroutines
     implementation libs.kotlin.serialization
@@ -53,6 +52,7 @@ dependencies {
     testImplementation testLibs.mockito.kotlin
     testImplementation testLibs.robolectric
     testImplementation testLibs.truth
+    testImplementation testLibs.turbine
 }
 
 android {

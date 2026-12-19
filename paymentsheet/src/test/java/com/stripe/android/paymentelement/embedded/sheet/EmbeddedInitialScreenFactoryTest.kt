@@ -13,6 +13,8 @@ import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedFormHelperFactory
 import com.stripe.android.paymentelement.embedded.EmbeddedLaunchMode
+import com.stripe.android.paymentelement.embedded.SheetAction
+import com.stripe.android.paymentelement.embedded.SheetAttemptHolder
 import com.stripe.android.paymentelement.embedded.form.EmbeddedFormInteractorFactory
 import com.stripe.android.paymentelement.embedded.form.OnClickDelegateOverrideImpl
 import com.stripe.android.paymentelement.embedded.manage.EmbeddedManageScreenInteractorFactory
@@ -37,7 +39,6 @@ import com.stripe.android.testing.FakeErrorReporter
 import com.stripe.android.uicore.utils.stateFlowOf
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import kotlinx.coroutines.CoroutineScope
@@ -142,16 +143,26 @@ internal class EmbeddedInitialScreenFactoryTest {
         val eventReporter = FakeEventReporter()
         val viewModelScope = TestScope(UnconfinedTestDispatcher()).also { coroutineScopeCleanupRule.track(it) }
         val sheetActivityStateHolder = FakeSheetActivityStateHolder()
-        val promotionsHelper = FakePaymentMethodMessagePromotionsHelper()
         val continueCoordinator = FakeSheetActivityContinueCoordinator()
+        val sheetSubmitter = DefaultSheetSubmitter(
+            sheetAttemptHolder = SheetAttemptHolder(savedStateHandle),
+            sheetAction = SheetAction.Continue,
+            selectionHolder = selectionHolder,
+            continueCoordinator = continueCoordinator,
+            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            onClickDelegate = OnClickDelegateOverrideImpl(),
+            eventReporter = FakeEventReporter(),
+        )
         val linkAccountHolder = LinkAccountHolder(savedStateHandle)
         val walletsInteractor = PaymentOptionsWalletsInteractor(
+            editing = stateFlowOf(false),
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
             linkAccountHolder = linkAccountHolder,
-            continueCoordinator = continueCoordinator,
+            sheetSubmitter = sheetSubmitter,
             sheetActivityStateHolder = sheetActivityStateHolder,
+            sheetAction = SheetAction.Continue,
         )
         val autocompleteAddressInteractorFactory = TestAutocompleteAddressInteractor.noOpFactory()
         val formHelperFactory = EmbeddedFormHelperFactory(
@@ -164,6 +175,7 @@ internal class EmbeddedInitialScreenFactoryTest {
         )
         val formFactory = EmbeddedNavigator.Screen.Form.Factory(
             interactorFactory = EmbeddedFormInteractorFactory(
+                customerStateHolder = customerStateHolder,
                 paymentMethodMetadata = paymentMethodMetadata,
                 embeddedSelectionHolder = selectionHolder,
                 embeddedFormHelperFactory = formHelperFactory,
@@ -171,11 +183,11 @@ internal class EmbeddedInitialScreenFactoryTest {
                 sheetActivityStateHolder = sheetActivityStateHolder,
                 tapToAddHelper = FakeTapToAddHelper.noOp(),
                 eventReporter = eventReporter,
-                paymentMethodMessagePromotionsHelper = promotionsHelper,
+                sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
                 autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
             ),
             sheetActivityStateHolder = sheetActivityStateHolder,
-            confirmationHelper = FakeSheetActivityConfirmationHelper(),
+            sheetSubmitter = FakeSheetSubmitter(),
             embeddedSelectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             linkAccountHolder = linkAccountHolder,
@@ -196,9 +208,10 @@ internal class EmbeddedInitialScreenFactoryTest {
             sheetActivityStateHolder = sheetActivityStateHolder,
             tapToAddHelper = FakeTapToAddHelper.noOp(),
             eventReporter = eventReporter,
-            paymentMethodMessagePromotionsHelper = promotionsHelper,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), eventReporter),
             customerStateHolder = customerStateHolder,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
+            walletsInteractor = walletsInteractor,
         )
         val savedPaymentMethodMutator = SavedPaymentMethodMutator(
             paymentMethodMetadataFlow = stateFlowOf(paymentMethodMetadata),
@@ -222,11 +235,12 @@ internal class EmbeddedInitialScreenFactoryTest {
             coroutineScope = viewModelScope,
             initialScreen = EmbeddedNavigator.Screen.ManageAll(FakeManageScreenInteractor()),
             eventReporter = navigatorEventReporter,
+            sheetAnalytics = EmbeddedSheetAnalytics(SavedStateHandle(), navigatorEventReporter),
+            launchMode = EmbeddedLaunchMode.PaymentOptions,
         )
         navigatorEventReporter.showManageSavedPaymentMethods.awaitItem()
         val initialPaymentOptionsScreenFactory = InitialPaymentOptionsScreenFactory(
             launchMode = launchMode,
-            savedStateHandle = savedStateHandle,
             paymentMethodMetadata = paymentMethodMetadata,
             customerStateHolder = customerStateHolder,
             selectionHolder = selectionHolder,
@@ -236,13 +250,17 @@ internal class EmbeddedInitialScreenFactoryTest {
             viewModelScope = viewModelScope,
             manageInteractorFactory = manageInteractorFactory,
             updateScreenInteractorFactory = updateInteractorFactory,
-            paymentMethodMessagePromotionsHelper = promotionsHelper,
             sheetActivityStateHolder = sheetActivityStateHolder,
             formScreenFactory = DefaultEmbeddedFormScreenFactory(formFactory),
             linkAccountHolder = linkAccountHolder,
             addPaymentMethodInteractorFactory = addPaymentMethodInteractorFactory,
-            continueCoordinator = continueCoordinator,
-            onClickOverrideDelegate = OnClickDelegateOverrideImpl(),
+            sheetSubmitter = sheetSubmitter,
+            savedRowTapHandler = SavedRowTapHandler(
+                sheetAction = SheetAction.Continue,
+                selectionHolder = selectionHolder,
+                continueCoordinator = continueCoordinator,
+                eventReporter = eventReporter,
+            ),
             savedPaymentMethodMutator = savedPaymentMethodMutator,
             walletsInteractor = walletsInteractor,
         )
@@ -265,7 +283,6 @@ internal class EmbeddedInitialScreenFactoryTest {
         continueCoordinator.validate()
         sheetActivityStateHolder.validate()
         customerStateHolder.validate()
-        promotionsHelper.validate()
         eventReporter.validate()
         navigatorEventReporter.validate()
     }

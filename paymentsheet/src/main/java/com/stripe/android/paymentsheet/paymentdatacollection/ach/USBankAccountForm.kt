@@ -80,6 +80,7 @@ internal fun USBankAccountForm(
     val viewModel = viewModel<USBankAccountFormViewModel>(
         factory = USBankAccountFormViewModel.Factory(usBankAccountFormArgs.autocompleteAddressInteractorFactory) {
             USBankAccountFormViewModel.Args(
+                onReset = usBankAccountFormArgs.onBankAccountReset,
                 instantDebits = usBankAccountFormArgs.instantDebits,
                 requiresBillingAddressForAutomaticTax = usBankAccountFormArgs.requiresBillingAddressForAutomaticTax,
                 incentive = usBankAccountFormArgs.incentive,
@@ -92,6 +93,7 @@ internal fun USBankAccountForm(
                 isPaymentFlow = usBankAccountFormArgs.isPaymentFlow,
                 stripeIntentId = usBankAccountFormArgs.stripeIntentId,
                 clientSecret = usBankAccountFormArgs.clientSecret,
+                verificationMethod = usBankAccountFormArgs.verificationMethod,
                 apiConfiguration = usBankAccountFormArgs.apiConfiguration,
                 onBehalfOf = usBankAccountFormArgs.onBehalfOf,
                 savedPaymentMethod = usBankAccountFormArgs.draftPaymentSelection as? New.USBankAccount,
@@ -110,7 +112,6 @@ internal fun USBankAccountForm(
     val state by viewModel.currentScreenState.collectAsState()
     val lastTextFieldIdentifier by viewModel.lastTextFieldIdentifier.collectAsState()
     val hiddenIdentifiers by viewModel.addressElement.hiddenIdentifiers.collectAsState()
-    val isEnabled = !state.isProcessing && enabled
 
     USBankAccountEmitters(
         viewModel = viewModel,
@@ -135,7 +136,7 @@ internal fun USBankAccountForm(
         setAsDefaultPaymentMethodElement = viewModel.setAsDefaultPaymentMethodElement,
         onRemoveAccount = viewModel::reset,
         modifier = modifier,
-        enabled = isEnabled
+        enabled = !state.isProcessing && enabled
     )
 }
 

@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.uicore.LocalTextFieldInsets
@@ -51,15 +50,6 @@ import kotlinx.coroutines.launch
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 const val PHONE_NUMBER_TEXT_FIELD_TAG = "PhoneNumberTextField"
-
-@Preview
-@Composable
-private fun PhoneNumberCollectionPreview() {
-    PhoneNumberCollectionSection(
-        enabled = true,
-        phoneNumberController = PhoneNumberController.createPhoneNumberController("6508989787")
-    )
-}
 
 @Composable
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)

@@ -11,7 +11,6 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
-import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.paymentsheet.R
@@ -637,20 +636,6 @@ class DefaultConfirmationHandlerTest {
 
             assertThat(confirmationSaverTurbine.awaitItem()).isNotNull()
         }
-    }
-
-    @Test
-    fun `On bootstrap, should call bootstrap on all mediators`() = test {
-        val paymentMethodMetadata = PaymentMethodMetadataFactory.create()
-
-        confirmationHandler.bootstrap(paymentMethodMetadata)
-
-        val someBootstrapCall = someDefinitionScenario.bootstrapCalls.awaitItem()
-        val someOtherBootstrapCall = someOtherDefinitionScenario.bootstrapCalls.awaitItem()
-
-        assertThat(someBootstrapCall.paymentMethodMetadata).isEqualTo(paymentMethodMetadata)
-        assertThat(someOtherBootstrapCall.paymentMethodMetadata).isEqualTo(paymentMethodMetadata)
-        someDefinitionScenario.bootstrapCalls.ensureAllEventsConsumed()
     }
 
     private fun launcherResultTest(

@@ -270,14 +270,14 @@ class PaymentLauncherViewModelTest {
         }
 
     @Test
-    fun `verify next action is handled correctly`() =
+    fun `verify next action retrieves expanded payment method and invokes handler`() =
         runScenario {
             val intent = repository.retrieveStripeIntentResult.getOrThrow()
             viewModel.handleNextActionForStripeIntent(CLIENT_SECRET, authHost)
 
             assertThat(savedStateHandle.get<Boolean>(PaymentLauncherViewModel.KEY_HAS_STARTED)).isTrue()
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
             assertThat(nextActionHandlerRegistry.getNextActionHandlerCalls.awaitItem()).isEqualTo(intent)
             assertThat(nextActionHandlerRegistry.handler.nextActionCalls.awaitItem()).isEqualTo(
@@ -296,7 +296,7 @@ class PaymentLauncherViewModelTest {
             val result = paymentResults.awaitItem() as InternalPaymentResult.Failed
             assertThat(result.throwable).isSameInstanceAs(error)
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
         }
 
@@ -502,7 +502,7 @@ class PaymentLauncherViewModelTest {
 
             assertThat(savedStateHandle.get<Boolean>(PaymentLauncherViewModel.KEY_HAS_STARTED)).isTrue()
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
             assertThat(nextActionHandlerRegistry.getNextActionHandlerCalls.awaitItem()).isEqualTo(unredactedIntent)
             assertThat(nextActionHandlerRegistry.handler.nextActionCalls.awaitItem()).isEqualTo(
@@ -658,7 +658,7 @@ class PaymentLauncherViewModelTest {
             )
 
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(CLIENT_SECRET, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
             assertThat(nextActionHandlerRegistry.getNextActionHandlerCalls.awaitItem()).isEqualTo(intent)
             assertThat(nextActionHandlerRegistry.handler.nextActionCalls.awaitItem()).isEqualTo(
@@ -740,7 +740,7 @@ class PaymentLauncherViewModelTest {
             val result = paymentResults.awaitItem() as InternalPaymentResult.Failed
             assertThat(result.throwable).isSameInstanceAs(error)
             assertThat(repository.retrieveStripeIntentCalls.awaitItem()).isEqualTo(
-                FakeStripeRepository.RetrieveIntentCall(clientSecret, API_REQUEST_OPTIONS, emptyList())
+                FakeStripeRepository.RetrieveIntentCall(clientSecret, API_REQUEST_OPTIONS, EXPAND_PAYMENT_METHOD)
             )
         }
 

@@ -6,13 +6,13 @@
     <ID>FunctionNaming:Receipt.kt:@Preview @Composable fun Receipt_Editable</ID>
     <ID>FunctionNaming:Receipt.kt:@Preview @Composable fun Receipt_NotEditable</ID>
     <ID>LargeClass:PaymentSheetPlaygroundActivity.kt:PaymentSheetPlaygroundActivity : AppCompatActivityConfirmCustomPaymentMethodCallbackExternalPaymentMethodConfirmHandler</ID>
-    <ID>LongMethod:AppearanceBottomSheetDialogFragment.kt:@Composable private fun AppearancePicker</ID>
-    <ID>LongMethod:AppearanceBottomSheetDialogFragment.kt:@Composable private fun Colors</ID>
-    <ID>LongMethod:AppearanceBottomSheetDialogFragment.kt:@Composable private fun EmbeddedPicker</ID>
-    <ID>LongMethod:AppearanceBottomSheetDialogFragment.kt:@Composable private fun PrimaryButton</ID>
-    <ID>LongMethod:AppearanceBottomSheetDialogFragment.kt:@OptIn(AppearanceAPIAdditionsPreview::class) @Composable private fun Typography</ID>
+    <ID>LongMethod:AppearanceBottomSheet.kt:@Composable private fun AppearancePicker</ID>
+    <ID>LongMethod:AppearanceBottomSheet.kt:@Composable private fun Colors</ID>
+    <ID>LongMethod:AppearanceBottomSheet.kt:@Composable private fun EmbeddedPicker</ID>
+    <ID>LongMethod:AppearanceBottomSheet.kt:@Composable private fun PrimaryButton</ID>
+    <ID>LongMethod:AppearanceBottomSheet.kt:@OptIn(AppearanceAPIAdditionsPreview::class) @Composable private fun Typography</ID>
     <ID>LongMethod:SharedPaymentTokenPlaygroundActivity.kt:SharedPaymentTokenPlaygroundActivity$override fun onCreate</ID>
-    <ID>MagicNumber:AppearanceBottomSheetDialogFragment.kt:16</ID>
+    <ID>MagicNumber:AppearanceBottomSheet.kt:16</ID>
     <ID>MagicNumber:AppearanceStore.kt:AppearanceStore.State.Embedded$0x33787880</ID>
     <ID>MagicNumber:AppearanceStore.kt:AppearanceStore.State.Embedded$0x40FFFFFF</ID>
     <ID>MagicNumber:AppearanceStore.kt:AppearanceStore.State.Embedded$0xFF0074D4</ID>

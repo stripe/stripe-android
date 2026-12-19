@@ -42,6 +42,48 @@ internal class DefaultEmbeddedSelectionHolderTest {
     }
 
     @Test
+    fun `clearing a draft persists removal and preserves other drafts`() = testScenario {
+        selectionHolder.setSelection(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+        selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        assertThat(selectionHolder.getPreviousNewSelection("us_bank_account"))
+            .isEqualTo(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+
+        selectionHolder.clearPreviousNewSelection("us_bank_account")
+
+        val restoredHolder = DefaultEmbeddedSelectionHolder(savedStateHandle)
+        assertThat(restoredHolder.getPreviousNewSelection("us_bank_account")).isNull()
+        assertThat(restoredHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+    }
+
+    @Test
+    fun `returned drafts replace the host drafts and retain other methods`() = testScenario {
+        selectionHolder.setSelection(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
+        selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+        val sheetHolder = DefaultEmbeddedSelectionHolder(SavedStateHandle()).apply {
+            setPreviousNewSelections(Bundle(selectionHolder.previousNewSelections))
+        }
+        sheetHolder.clearPreviousNewSelection("us_bank_account")
+
+        selectionHolder.setPreviousNewSelections(sheetHolder.previousNewSelections)
+
+        val restoredHolder = DefaultEmbeddedSelectionHolder(savedStateHandle)
+        assertThat(restoredHolder.getPreviousNewSelection("us_bank_account")).isNull()
+        assertThat(restoredHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+    }
+
+    @Test
+    fun `setting the current drafts bundle preserves its entries`() = testScenario {
+        selectionHolder.setSelection(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+
+        selectionHolder.setPreviousNewSelections(selectionHolder.previousNewSelections)
+
+        assertThat(selectionHolder.getPreviousNewSelection("card"))
+            .isEqualTo(PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
+    }
+
+    @Test
     fun `initializing with empty savedStateHandle stores previousNewSelections bundle`() = testScenario {
         val savedBundle = savedStateHandle.get<Bundle>(EMBEDDED_PREVIOUS_SELECTIONS_KEY)
 

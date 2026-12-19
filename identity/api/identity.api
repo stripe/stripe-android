@@ -75,40 +75,11 @@ public final class com/stripe/android/identity/navigation/NavControllerExtKt {
 	public static final field NAV_CONTROLLER_TAG Ljava/lang/String;
 }
 
-public final class com/stripe/android/identity/ui/ComposableSingletons$BottomSheetKt {
-	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$BottomSheetKt;
-	public fun <init> ()V
-	public final fun getLambda$-642111401$identity_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/identity/ui/ComposableSingletons$ConsentLinesKt {
-	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$ConsentLinesKt;
-	public fun <init> ()V
-	public final fun getLambda$-1182844547$identity_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/identity/ui/ComposableSingletons$ConsentScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$ConsentScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$1578963058$identity_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/identity/ui/ComposableSingletons$ConsentWelcomeHeaderKt {
-	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$ConsentWelcomeHeaderKt;
-	public fun <init> ()V
-	public final fun getLambda$1416929192$identity_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/stripe/android/identity/ui/ComposableSingletons$DocWarmupScreenKt {
-	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$DocWarmupScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-1663912014$identity_release ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/stripe/android/identity/ui/ComposableSingletons$DocumentScanScreenKt {
 	public static final field INSTANCE Lcom/stripe/android/identity/ui/ComposableSingletons$DocumentScanScreenKt;
 	public fun <init> ()V
 	public final fun getLambda$-1092792954$identity_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-388964503$identity_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1467661199$identity_release ()Lkotlin/jvm/functions/Function2;
 }
 

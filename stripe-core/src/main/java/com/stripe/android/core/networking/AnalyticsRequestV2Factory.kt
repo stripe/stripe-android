@@ -20,7 +20,8 @@ class AnalyticsRequestV2Factory(
     context: Context,
     private val clientId: String,
     private val origin: String,
-    pluginType: String = PluginDetector.pluginType ?: PLUGIN_NATIVE
+    pluginType: String = PluginDetector.pluginType ?: PLUGIN_NATIVE,
+    private val encoding: AnalyticsRequestV2.Encoding = AnalyticsRequestV2.Encoding.Json,
 ) : AnalyticsRequest.Factory {
     private val appContext = context.applicationContext
     private val standardSdkParamsFactory = StandardSdkAnalyticsParamsFactory(
@@ -42,6 +43,7 @@ class AnalyticsRequestV2Factory(
         clientId = clientId,
         origin = origin,
         params = additionalParams + sdkParams(),
+        encoding = encoding,
     )
 
     // Common SDK related parameters, need dedicated ingestion logic on server side.

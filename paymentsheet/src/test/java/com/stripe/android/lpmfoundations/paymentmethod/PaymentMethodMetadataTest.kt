@@ -898,6 +898,7 @@ internal class PaymentMethodMetadataTest {
             ),
             flags = mapOf(
                 ElementsSession.Flag.ELEMENTS_ENABLE_PASSIVE_CAPTCHA to true,
+                ElementsSession.Flag.ELEMENTS_MOBILE_ALLOW_GOOGLECARDSCAN to false,
                 ElementsSession.Flag.ELEMENTS_MOBILE_CARD_FUND_FILTERING to true
             )
         )
@@ -991,6 +992,7 @@ internal class PaymentMethodMetadataTest {
             preferNfcOverCameraScan = false,
             experimentsData = null,
             isStripeCardScanAllowed = false,
+            isGoogleCardScanAllowed = false,
             enableMlKitCardScan = false,
             elementsSessionId = "session_1234",
             disableSsdOcrCardScan = false,
@@ -1156,6 +1158,7 @@ internal class PaymentMethodMetadataTest {
             preferNfcOverCameraScan = false,
             experimentsData = null,
             isStripeCardScanAllowed = false,
+            isGoogleCardScanAllowed = true,
             enableMlKitCardScan = false,
             elementsSessionId = "session_1234",
             disableSsdOcrCardScan = false,

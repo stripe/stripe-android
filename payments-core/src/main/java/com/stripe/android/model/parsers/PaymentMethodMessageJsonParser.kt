@@ -182,7 +182,6 @@ internal class PaymentMethodMessageJsonParser : ModelJsonParser<PaymentMethodMes
         const val FIELD_FLAT_THEME_PNG = "flat_theme_png"
         const val FIELD_LIGHT_THEME_PNG = "light_theme_png"
         const val FIELD_PAYMENT_METHOD_TYPE = "payment_method_type"
-        const val FIELD_TYPE = "type"
         const val FIELD_PAYMENT_METHODS = "payment_methods"
         const val FIELD_ROLE = "role"
         const val FIELD_TEXT = "text"

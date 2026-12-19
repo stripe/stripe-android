@@ -114,7 +114,6 @@ internal class DefaultFormDefinitionFactoryTest {
             isLinkUI = false,
             automaticallyLaunchedCardScanFormDataHelper = null,
             tapToAddHelper = null,
-            paymentMethodMessagePromotionsHelper = null,
             isNfcScanningAvailable = null,
             errorReporter = null,
         )

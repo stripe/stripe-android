@@ -188,6 +188,46 @@ internal class DefaultCaptchaEventsReporterTest {
         assertThat(loggedParams["duration"]).isEqualTo(5)
     }
 
+    @Test
+    fun `attach includes cache skipped fields for an uncached mint`() =
+        runScenario { defaultChallengeEventsReporter, fakeAnalyticsRequestExecutor, _ ->
+            defaultChallengeEventsReporter.attachStart()
+            ShadowSystemClock.advanceBy(5, TimeUnit.MILLISECONDS)
+            defaultChallengeEventsReporter.attachEnd(
+                SITE_KEY,
+                isReady = false,
+                cacheSkipped = true,
+                timedOut = false,
+            )
+
+            val loggedParams = fakeAnalyticsRequestExecutor.awaitEvent("elements.captcha.passive.attach")
+            assertThat(loggedParams["site_key"]).isEqualTo(SITE_KEY)
+            assertThat(loggedParams["is_ready"]).isEqualTo(false)
+            assertThat(loggedParams["cache_skipped"]).isEqualTo(true)
+            assertThat(loggedParams["timed_out"]).isEqualTo(false)
+            assertThat(loggedParams["duration"]).isEqualTo(5f)
+        }
+
+    @Test
+    fun `attach includes timeout field for a timed out uncached mint`() =
+        runScenario { defaultChallengeEventsReporter, fakeAnalyticsRequestExecutor, _ ->
+            defaultChallengeEventsReporter.attachStart()
+            ShadowSystemClock.advanceBy(6, TimeUnit.SECONDS)
+            defaultChallengeEventsReporter.attachEnd(
+                SITE_KEY,
+                isReady = false,
+                cacheSkipped = true,
+                timedOut = true,
+            )
+
+            val loggedParams = fakeAnalyticsRequestExecutor.awaitEvent("elements.captcha.passive.attach")
+            assertThat(loggedParams["site_key"]).isEqualTo(SITE_KEY)
+            assertThat(loggedParams["is_ready"]).isEqualTo(false)
+            assertThat(loggedParams["cache_skipped"]).isEqualTo(true)
+            assertThat(loggedParams["timed_out"]).isEqualTo(true)
+            assertThat(loggedParams["duration"]).isEqualTo(6000f)
+        }
+
     private fun runScenario(
         durationProvider: DurationProvider = DefaultDurationProvider.instance,
         testBlock: suspend (DefaultCaptchaEventsReporter, FakeAnalyticsRequestExecutor, FakeErrorReporter) -> Unit

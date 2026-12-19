@@ -23,6 +23,7 @@ import com.stripe.android.link.ui.oauth.OAuthConsentViewModelComponent
 import com.stripe.android.link.ui.wallet.AddPaymentMethodOptions
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.networking.RequestSurface
+import com.stripe.android.paymentelement.bootstrap.BootstrapModule
 import com.stripe.android.paymentelement.callbacks.PaymentElementCallbackIdentifier
 import com.stripe.android.paymentelement.confirmation.injection.DefaultConfirmationModule
 import com.stripe.android.paymentelement.confirmation.intent.DefaultIntentConfirmationModule
@@ -47,6 +48,7 @@ internal annotation class NativeLinkScope
 @Component(
     modules = [
         NativeLinkModule::class,
+        BootstrapModule::class,
         ElementsSessionClientParamsModule::class,
         DefaultConfirmationModule::class,
         DefaultIntentConfirmationModule::class,

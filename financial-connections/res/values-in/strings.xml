@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Tidak melihat bank Anda?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Coba cari bank lain</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Coba cari bank lain atau</string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Coba cari bank lain atau %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">masukkan detail secara manual</string>
   <string name="stripe_institutionpicker_pane_error_title">Tidak ada hasil</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Pilih bank</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Nomor rekening</string>
   <string name="stripe_manualentry_accountconfirm">Konfirmasikan nomor rekening</string>
   <string name="stripe_manualentry_cta">Serahkan</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Jumlah deposit</string>
   <string name="stripe_manualentry_microdeposits_desc">Informasi bank akan diverifikasi lewat deposit mikro ke rekening Anda, biasanya dalam waktu 1–2 hari kerja. Hanya rekening giro yang didukung.</string>
   <string name="stripe_manualentry_routing">Nomor perutean</string>
   <string name="stripe_manualentry_test_banner">Gunakan rekening percobaan</string>

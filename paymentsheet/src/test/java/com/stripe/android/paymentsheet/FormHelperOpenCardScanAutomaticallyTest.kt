@@ -18,6 +18,7 @@ import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.PaymentMethodFixtures.CARD_PAYMENT_METHOD
 import com.stripe.android.model.PaymentMethodFixtures.CARD_PAYMENT_SELECTION
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
 import com.stripe.android.paymentsheet.PaymentSheetFixtures.ARGS_CUSTOMER_WITH_GOOGLEPAY
 import com.stripe.android.paymentsheet.PaymentSheetFixtures.EMPTY_CUSTOMER_STATE
@@ -43,7 +44,6 @@ import com.stripe.android.uicore.elements.FormElement
 import com.stripe.android.utils.FakeIsNfcScanningAvailable
 import com.stripe.android.utils.FakeLinkConfigurationCoordinator
 import com.stripe.android.utils.FakePaymentElementLoader
-import com.stripe.android.utils.FakePaymentMethodMessagePromotionsHelper
 import com.stripe.android.utils.FakeSavedPaymentMethodRepository
 import com.stripe.android.utils.NullCardAccountRangeRepositoryFactory
 import com.stripe.android.utils.shouldAutomaticallyLaunchCardScan
@@ -159,7 +159,6 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
             paymentMethodMetadata = paymentMethodMetadata,
             linkInlineHandler = LinkInlineHandler.create(),
             shouldCreateAutomaticallyLaunchedCardScanFormDataHelper = true,
-            paymentMethodMessagePromotionsHelper = null,
         )
 
         val formElements = defaultFormHelper.formElementsForCode(PaymentMethod.Type.Card.code)
@@ -194,7 +193,6 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
                 errorReporter = FakeErrorReporter(),
                 customerStateHolderFactory = DefaultCustomerStateHolder.Factory,
                 customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
-                paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
                 featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
@@ -222,6 +220,7 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
             linkConfigurationCoordinator = FakeLinkConfigurationCoordinator(),
             savedStateHandle = SavedStateHandle(),
         ) { linkHandler, thisSavedStateHandle ->
+            val confirmationHandler = FakeConfirmationHandler()
             PaymentSheetViewModel(
                 args = ARGS_CUSTOMER_WITH_GOOGLEPAY,
                 eventReporter = FakeEventReporter(),
@@ -233,7 +232,7 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
                 workContext = testDispatcher,
                 savedStateHandle = thisSavedStateHandle,
                 linkHandler = linkHandler,
-                confirmationHandlerFactory = { FakeConfirmationHandler() },
+                confirmationHandler = confirmationHandler,
                 cardAccountRangeRepositoryFactory = NullCardAccountRangeRepositoryFactory,
                 errorReporter = FakeErrorReporter(),
                 cvcRecollectionHandler = FakeCvcRecollectionHandler(),
@@ -252,11 +251,11 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
                 primaryButtonExperiment = FakePrimaryButtonExperiment(),
                 customerStateHolderFactory = DefaultCustomerStateHolder.Factory,
                 customViewModelScope = coroutineScopeCleanupRule.track(CoroutineScope(Dispatchers.Unconfined)),
-                paymentMethodMessagePromotionsHelper = FakePaymentMethodMessagePromotionsHelper(),
                 featuredInstitutionsHelper = FakeFeaturedInstitutionsHelper(),
                 linkAccountHolder = LinkAccountHolder(thisSavedStateHandle),
                 stripeAutocompleteRepository = FakeStripeAutocompleteRepository(),
                 addressLauncherEventReporter = FakeAddressLauncherEventReporter(),
+                bootstrappable = FakeBootstrappable(),
             )
         }
         return viewModelStoreRule.track(viewModel)
@@ -282,7 +281,6 @@ internal class FormHelperOpenCardScanAutomaticallyTest {
             lastUpdateReason = null
         ),
         walletButtonsRendered = false,
-        promotions = null,
         featuredInstitutions = null,
     )
 }

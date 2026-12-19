@@ -1,6 +1,5 @@
 package com.stripe.android.paymentsheet.paymentdatacollection.bacs
 
-import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -24,14 +23,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.utils.PaymentSheetContentPadding
 import com.stripe.android.ui.core.elements.H4Text
-import com.stripe.android.uicore.StripeTheme
 import com.stripe.android.uicore.getOuterFormInsets
 import com.stripe.android.uicore.shouldUseDarkDynamicColor
 import com.stripe.android.uicore.strings.resolve
@@ -229,35 +225,6 @@ private fun MandateButtons(
             onClick = {
                 viewActionHandler.invoke(BacsMandateConfirmationViewAction.OnModifyDetailsPressed)
             }
-        )
-    }
-}
-
-@Composable
-@Preview(uiMode = UI_MODE_NIGHT_YES)
-private fun BacsMandateConfirmationFormPreview() {
-    StripeTheme {
-        BacsMandateConfirmationFormView(
-            state = BacsMandateConfirmationViewState(
-                accountNumber = "00012345",
-                sortCode = "10-88-00",
-                email = "email@email.com",
-                nameOnAccount = "John Doe",
-                payer = R.string.stripe_paymentsheet_bacs_notice_default_payer.resolvableString,
-                debitGuaranteeAsHtml = resolvableString(
-                    R.string.stripe_paymentsheet_bacs_guarantee_format,
-                    R.string.stripe_paymentsheet_bacs_guarantee_url.resolvableString,
-                    R.string.stripe_paymentsheet_bacs_guarantee.resolvableString
-                ),
-                supportAddressAsHtml = resolvableString(
-                    R.string.stripe_paymentsheet_bacs_support_address_format,
-                    R.string.stripe_paymentsheet_bacs_support_default_address_line_one.resolvableString,
-                    R.string.stripe_paymentsheet_bacs_support_default_address_line_two.resolvableString,
-                    R.string.stripe_paymentsheet_bacs_support_default_email.resolvableString,
-                    R.string.stripe_paymentsheet_bacs_support_default_email.resolvableString
-                )
-            ),
-            viewActionHandler = {}
         )
     }
 }

@@ -25,6 +25,8 @@ internal class ServerPaymentMethodsResolver(
     override val unrenderableDescriptions: List<UnrenderableDescription>
         get() = unrenderableDescriptionsHelper()
 
+    override val logMessages: List<String> = metadata.mobileSession?.logMessages.orEmpty()
+
     override val supportedTypes = supportedMethods.map { it.code }
 
     override val supportedSavedTypes = buildList {
@@ -66,25 +68,53 @@ internal class ServerPaymentMethodsResolver(
         entry: MobileSession.PaymentMethodEntry,
         reason: Result.Invalid.Reason
     ): UnrenderableDescription? {
+        val usedFallback = fallbackPaymentMethod(entry) != null
         return when (reason) {
-            Result.Invalid.Reason.NoLightIcon -> {
+            Result.Invalid.Reason.NoLightIcon,
+            Result.Invalid.Reason.NoDarkIcon,
+            Result.Invalid.Reason.InvalidIconUrl,
+            Result.Invalid.Reason.InvalidIconScale,
+            Result.Invalid.Reason.UnparsableIconRendering,
+            Result.Invalid.Reason.EmptyType -> {
                 UnrenderableDescription(
                     code = entry.type,
                     reason = reason,
-                    usedFallback = fallbackPaymentMethod(entry) != null
+                    usedFallback = usedFallback,
                 )
             }
             Result.Invalid.Reason.NoDisplayObject -> {
-                null
+                if (usedFallback) {
+                    null
+                } else {
+                    UnrenderableDescription(
+                        code = entry.type,
+                        reason = reason,
+                        usedFallback = false,
+                    )
+                }
             }
         }
     }
 
     private fun fallbackPaymentMethod(entry: MobileSession.PaymentMethodEntry): ResolvedPaymentMethod? {
-        return metadata.additionalPaymentMethodForCode(entry.type) ?: when (entry.type) {
-            "instant_debits" -> InstantDebitsDefinition
-            "link_card_brand" -> LinkCardBrandDefinition
-            else -> PaymentMethodRegistry.definitionsByCode[entry.type]
-        }?.let(ResolvedPaymentMethod::Native)
+        return metadata.additionalPaymentMethodForCode(entry.type)
+            ?: nativeDefinition(entry.type)?.let(ResolvedPaymentMethod::Native)
+    }
+
+    companion object {
+        /** Returns the SDK's own payment method for a server `payment_method_availability` type, if it has one. */
+        fun nativeDefinition(type: String): PaymentMethodDefinition? {
+            return when (type) {
+                "instant_debits" -> {
+                    InstantDebitsDefinition
+                }
+                "link_card_brand" -> {
+                    LinkCardBrandDefinition
+                }
+                else -> {
+                    PaymentMethodRegistry.definitionsByCode[type]
+                }
+            }
+        }
     }
 }

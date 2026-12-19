@@ -17,6 +17,7 @@ import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.StripeException
 import com.stripe.android.core.injection.IOContext
+import com.stripe.android.core.injection.ViewModelScope
 import com.stripe.android.core.networking.AnalyticsEvent
 import com.stripe.android.core.networking.DefaultAnalyticsRequestExecutor
 import com.stripe.android.core.strings.ResolvableString
@@ -50,7 +51,9 @@ import com.stripe.android.model.PaymentMethodCode
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.model.PaymentMethodUpdateParams
 import com.stripe.android.model.StripeIntent
+import com.stripe.android.model.VerificationMethodParam
 import com.stripe.android.networking.StripeRepository
+import com.stripe.android.paymentelement.bootstrap.Bootstrappable
 import com.stripe.android.paymentelement.confirmation.ConfirmationHandler
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.payments.bankaccount.CollectBankAccountLauncher
@@ -82,7 +85,9 @@ import com.stripe.android.ui.core.elements.FORM_ELEMENT_SET_DEFAULT_MATCHES_SAVE
 import com.stripe.android.uicore.utils.combineAsStateFlow
 import com.stripe.android.uicore.utils.mapAsStateFlow
 import com.stripe.android.uicore.utils.stateFlowOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -110,7 +115,9 @@ internal class CustomerSheetViewModel(
     private val workContext: CoroutineContext = Dispatchers.IO,
     private val apiConfigurationProvider: Provider<ApiConfiguration.State>,
     private val productUsage: Set<String>,
-    confirmationHandlerFactory: ConfirmationHandler.Factory,
+    private val confirmationHandler: ConfirmationHandler,
+    private val bootstrappable: Bootstrappable,
+    private val customViewModelScope: CoroutineScope,
     private val customerSheetLoader: CustomerSheetLoader,
     private val isNfcScanningAvailable: IsNfcScanningAvailable,
     private val errorReporter: ErrorReporter,
@@ -130,7 +137,9 @@ internal class CustomerSheetViewModel(
         @IOContext workContext: CoroutineContext = Dispatchers.IO,
         apiConfigurationProvider: Provider<ApiConfiguration.State>,
         @Named(PRODUCT_USAGE) productUsage: Set<String>,
-        confirmationHandlerFactory: ConfirmationHandler.Factory,
+        confirmationHandler: ConfirmationHandler,
+        bootstrappable: Bootstrappable,
+        @ViewModelScope customViewModelScope: CoroutineScope,
         customerSheetLoader: CustomerSheetLoader,
         isNfcScanningAvailable: IsNfcScanningAvailable,
         errorReporter: ErrorReporter,
@@ -149,7 +158,9 @@ internal class CustomerSheetViewModel(
         workContext = workContext,
         productUsage = productUsage,
         apiConfigurationProvider = apiConfigurationProvider,
-        confirmationHandlerFactory = confirmationHandlerFactory,
+        confirmationHandler = confirmationHandler,
+        bootstrappable = bootstrappable,
+        customViewModelScope = customViewModelScope,
         customerSheetLoader = customerSheetLoader,
         isNfcScanningAvailable = isNfcScanningAvailable,
         errorReporter = errorReporter,
@@ -188,8 +199,6 @@ internal class CustomerSheetViewModel(
 
     private val _result = MutableStateFlow<InternalCustomerSheetResult?>(null)
     val result: StateFlow<InternalCustomerSheetResult?> = _result
-
-    private val confirmationHandler = confirmationHandlerFactory.create(viewModelScope)
 
     private val isEditing = MutableStateFlow(false)
     private val selectionConfirmationState = MutableStateFlow(
@@ -374,7 +383,7 @@ internal class CustomerSheetViewModel(
                             metadata = state.paymentMethodMetadata,
                             permissions = state.customerPermissions,
                         )
-                        confirmationHandler.bootstrap(state.paymentMethodMetadata)
+                        bootstrappable.bootstrap(state.paymentMethodMetadata)
 
                         transitionToInitialScreen()
                     }
@@ -490,7 +499,6 @@ internal class CustomerSheetViewModel(
                         },
                         autocompleteAddressInteractorFactory = null,
                         automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
-                        paymentMethodMessagingPromotionsHelper = null,
                         isNfcScanningAvailable = isNfcScanningAvailable,
                     ),
                 ) ?: listOf(),
@@ -840,7 +848,6 @@ internal class CustomerSheetViewModel(
                 },
                 autocompleteAddressInteractorFactory = null,
                 automaticallyLaunchedCardScanFormDataHelper = automaticallyLaunchedCardScanFormDataHelper,
-                paymentMethodMessagingPromotionsHelper = null,
                 isNfcScanningAvailable = isNfcScanningAvailable,
             )
         ) ?: emptyList()
@@ -886,11 +893,15 @@ internal class CustomerSheetViewModel(
             isPaymentFlow = false,
             stripeIntentId = stripeIntent?.id,
             clientSecret = stripeIntent?.clientSecret,
+            // Customer Sheet never uses a Checkout Session, so its deferred setups always use automatic.
+            // SetupIntents with a client secret ignore this value.
+            verificationMethod = VerificationMethodParam.Automatic,
             shippingDetails = null,
             draftPaymentSelection = null,
             onMandateTextChanged = { mandate, showAbove ->
                 handleViewAction(CustomerSheetViewAction.OnUpdateMandateText(mandate, showAbove))
             },
+            onBankAccountReset = {},
             onLinkedBankAccountChanged = {
                 handleViewAction(CustomerSheetViewAction.OnBankAccountSelectionChanged(it))
             },
@@ -1320,6 +1331,11 @@ internal class CustomerSheetViewModel(
         val isConfirming: Boolean,
         val error: String?,
     )
+
+    override fun onCleared() {
+        customViewModelScope.cancel()
+        super.onCleared()
+    }
 
     internal companion object {
         const val REMOVAL_TRANSITION_DELAY = 50L

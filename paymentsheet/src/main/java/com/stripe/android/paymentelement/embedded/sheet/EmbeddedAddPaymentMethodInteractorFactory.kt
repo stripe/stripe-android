@@ -15,7 +15,6 @@ import com.stripe.android.paymentsheet.analytics.EventReporter
 import com.stripe.android.paymentsheet.model.PaymentSelection
 import com.stripe.android.paymentsheet.model.paymentMethodType
 import com.stripe.android.paymentsheet.paymentdatacollection.ach.USBankAccountFormArguments
-import com.stripe.android.paymentsheet.repositories.PaymentMethodMessagePromotionsHelper
 import com.stripe.android.paymentsheet.ui.AddPaymentMethodInteractor
 import com.stripe.android.paymentsheet.ui.DefaultAddPaymentMethodInteractor
 import com.stripe.android.paymentsheet.utils.childScope
@@ -35,12 +34,13 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
     private val sheetActivityStateHolder: SheetActivityStateHolder,
     private val tapToAddHelper: TapToAddHelper,
     private val eventReporter: EventReporter,
-    private val paymentMethodMessagePromotionsHelper: PaymentMethodMessagePromotionsHelper,
+    private val sheetAnalytics: EmbeddedSheetAnalytics,
+    private val walletsInteractor: PaymentOptionsWalletsInteractor,
     private val customerStateHolder: CustomerStateHolder,
     private val autocompleteAddressInteractorFactory: AutocompleteAddressInteractor.Factory,
 ) {
     @Suppress("LongMethod")
-    fun create(): AddPaymentMethodInteractor {
+    fun create(showsWalletsHeader: Boolean): AddPaymentMethodInteractor {
         val coroutineScope = viewModelScope.childScope(Dispatchers.Main)
         val initialCode = when (val selection = embeddedSelectionHolder.selection.value) {
             is PaymentSelection.New,
@@ -63,10 +63,10 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
             tapToAddHelper = tapToAddHelper,
             // If no saved payment methods, then first saved payment method is automatically set as default
             setAsDefaultMatchesSaveForFutureUse = !hasSavedPaymentMethods,
-            paymentMethodMessagePromotionsHelper = paymentMethodMessagePromotionsHelper,
             autocompleteAddressInteractorFactory = autocompleteAddressInteractorFactory,
         )
         val bankFormInteractor = BankFormInteractor(
+            onBankAccountReset = embeddedSelectionHolder::clearPreviousNewSelection,
             updateSelection = embeddedSelectionHolder::setSelection,
             paymentMethodIncentiveInteractor = PaymentMethodIncentiveInteractor(
                 paymentMethodMetadata.paymentMethodIncentive
@@ -83,12 +83,9 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
             createFormArguments = formHelper::createFormArguments,
             formElementsForCode = formHelper::formElementsForCode,
             clearErrorMessages = { sheetActivityStateHolder.updateError(null) },
-            reportFieldInteraction = eventReporter::onPaymentMethodFormInteraction,
+            reportFieldInteraction = sheetAnalytics::reportFieldInteraction,
             onFormFieldValuesChanged = formHelper::onFormFieldValuesChanged,
             reportPaymentMethodTypeSelected = eventReporter::onSelectPaymentMethod,
-            reportPromotionDisplayed = { code ->
-                paymentMethodMessagePromotionsHelper.reportPromotionDisplayed(code, paymentMethodMetadata)
-            },
             createUSBankAccountFormArguments = { code ->
                 createUsBankAccountFormArguments(code, hasSavedPaymentMethods, bankFormInteractor)
             },
@@ -98,7 +95,7 @@ internal class EmbeddedAddPaymentMethodInteractorFactory @Inject constructor(
                 eventReporter.onInitiallyDisplayedPaymentMethodVisibilitySnapshot(
                     visiblePaymentMethods = visiblePaymentMethods,
                     hiddenPaymentMethods = hiddenPaymentMethods,
-                    walletsState = null,
+                    walletsState = if (showsWalletsHeader) walletsInteractor.walletsState.value else null,
                     isVerticalLayout = false,
                 )
             },

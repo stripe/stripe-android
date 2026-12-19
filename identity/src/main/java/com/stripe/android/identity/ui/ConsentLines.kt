@@ -1,7 +1,6 @@
 package com.stripe.android.identity.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,10 +17,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.stripe.android.identity.R
-import com.stripe.android.identity.networking.models.VerificationPageIconType
 import com.stripe.android.identity.networking.models.VerificationPageStaticConsentLineContent
 import com.stripe.android.identity.networking.models.VerificationPageStaticContentBottomSheetContent
 import com.stripe.android.identity.networking.models.getContentDescriptionId
@@ -71,38 +68,3 @@ internal fun ConsentLines(
 }
 
 internal const val CONSENT_LINE_TAG = "consentLineTag"
-
-@Preview
-@Composable
-@ExperimentalMaterialApi
-internal fun ConsentLinePreview() {
-    IdentityPreview {
-        Column {
-            ConsentLines(
-                lines = listOf(
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.PHONE,
-                        content = "This is the line content with phone icon"
-                    ),
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.CAMERA,
-                        content = "This is the line content with camera icon"
-                    ),
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.CLOUD,
-                        content = "This is the line content with cloud icon and a " +
-                            "<a href='https://stripe.com'>web link</a>"
-                    ),
-                    VerificationPageStaticConsentLineContent(
-                        icon = VerificationPageIconType.WALLET,
-                        content = "This is the line content with wallet icon and a <a " +
-                            "href='stripe_bottomsheet://open/consent_verification_data'>" +
-                            "bottomsheet link</a>"
-                    )
-                ),
-                bottomSheets = mapOf(),
-                textColor = MaterialTheme.colors.onBackground
-            )
-        }
-    }
-}

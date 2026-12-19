@@ -80,6 +80,7 @@ internal class PaymentMethodUIScreenshotTest {
                 isSelected = state.isSelected,
                 isEnabled = state.isEnabled,
                 iconRequiresTinting = true,
+                placeholderRequiresTinting = false,
                 promoBadge = state.promoBadge,
                 modifier = Modifier,
                 onItemSelectedListener = {},

@@ -10,7 +10,7 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFact
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.paymentelement.EmbeddedPaymentElement
-import com.stripe.android.paymentelement.confirmation.FakeConfirmationHandler
+import com.stripe.android.paymentelement.bootstrap.FakeBootstrappable
 import com.stripe.android.paymentelement.embedded.DefaultEmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.EmbeddedSelectionHolder
 import com.stripe.android.paymentelement.embedded.InternalRowSelectionCallback
@@ -42,7 +42,7 @@ internal class DefaultEmbeddedStateHelperTest {
             appearance(appearance)
         }
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         assertThat(contentStateHolder.dataLoadedTurbine.awaitItem().configuration.appearance)
             .isEqualTo(appearance)
     }
@@ -62,7 +62,7 @@ internal class DefaultEmbeddedStateHelperTest {
             )
         }
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         assertThat(StripeTheme.colorsLightMutable.componentBorder)
             .isEqualTo(
                 Color(
@@ -87,7 +87,7 @@ internal class DefaultEmbeddedStateHelperTest {
         )
         selectionHolder.previousNewSelections.putParcelable("card", PaymentMethodFixtures.CARD_PAYMENT_SELECTION)
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         assertThat(stateHelper.state).isNotNull()
         assertThat(confirmationStateHolder.state).isNotNull()
         assertThat(customerStateHolder.customer.value).isEqualTo(PaymentSheetFixtures.EMPTY_CUSTOMER_STATE)
@@ -115,7 +115,7 @@ internal class DefaultEmbeddedStateHelperTest {
             formSheetAction(EmbeddedPaymentElement.FormSheetAction.Confirm)
         }
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         assertThat(contentStateHolder.dataLoadedTurbine.awaitItem()).isNotNull()
     }
 
@@ -134,7 +134,7 @@ internal class DefaultEmbeddedStateHelperTest {
             formSheetAction(EmbeddedPaymentElement.FormSheetAction.Confirm)
         }
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         assertThat(contentStateHolder.dataLoadedTurbine.awaitItem()).isNotNull()
     }
 
@@ -154,7 +154,7 @@ internal class DefaultEmbeddedStateHelperTest {
             embeddedViewDisplaysMandateText(false)
         }
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         assertThat(contentStateHolder.dataLoadedTurbine.awaitItem()).isNotNull()
     }
 
@@ -196,9 +196,9 @@ internal class DefaultEmbeddedStateHelperTest {
     }
 
     @Test
-    fun `confirmation handler is bootstrapped when state is set`() = testScenario {
+    fun `bootstrappable is bootstrapped when state is set`() = testScenario {
         setState()
-        assertThat(confirmationHandler.bootstrapTurbine.awaitItem().paymentMethodMetadata).isNotNull()
+        assertThat(bootstrappable.bootstrapCalls.awaitItem()).isNotNull()
         contentStateHolder.dataLoadedTurbine.awaitItem()
     }
 
@@ -209,7 +209,7 @@ internal class DefaultEmbeddedStateHelperTest {
 
         setState(selection = null)
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         contentStateHolder.dataLoadedTurbine.awaitItem()
         assertThat(selectionHolder.selection.value).isNull()
         assertThat(selectionHolder.getPreviousNewSelection("us_bank_account")).isNull()
@@ -224,7 +224,7 @@ internal class DefaultEmbeddedStateHelperTest {
 
         setState(selection = bankSelection)
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         contentStateHolder.dataLoadedTurbine.awaitItem()
         assertThat(selectionHolder.selection.value).isEqualTo(bankSelection)
         assertThat(selectionHolder.getPreviousNewSelection("us_bank_account")).isEqualTo(bankSelection)
@@ -234,7 +234,7 @@ internal class DefaultEmbeddedStateHelperTest {
     @Test
     fun `restoring the same state retains its remembered bank draft`() = testScenario {
         setState(selection = PaymentSelection.GooglePay)
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         contentStateHolder.dataLoadedTurbine.awaitItem()
         selectionHolder.setSelection(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
         selectionHolder.setSelection(PaymentSelection.GooglePay)
@@ -243,7 +243,7 @@ internal class DefaultEmbeddedStateHelperTest {
 
         stateHelper.state = state
 
-        confirmationHandler.bootstrapTurbine.awaitItem()
+        bootstrappable.bootstrapCalls.awaitItem()
         contentStateHolder.dataLoadedTurbine.awaitItem()
         assertThat(selectionHolder.getPreviousNewSelection("us_bank_account"))
             .isEqualTo(PaymentMethodFixtures.US_BANK_PAYMENT_SELECTION)
@@ -269,14 +269,14 @@ internal class DefaultEmbeddedStateHelperTest {
             coroutineScope = backgroundScope,
         )
         val contentStateHolder = FakeEmbeddedContentHelperStateHolder()
-        val confirmationHandler = FakeConfirmationHandler()
+        val bootstrappable = FakeBootstrappable()
         val stateHelper = DefaultEmbeddedStateHelper(
             selectionHolder = selectionHolder,
             customerStateHolder = customerStateHolder,
             confirmationStateHolder = confirmationStateHolder,
             contentStateHolder = contentStateHolder,
             internalRowSelectionCallback = { rowSelectionCallback },
-            confirmationHandler = confirmationHandler,
+            bootstrappable = bootstrappable,
         )
 
         Scenario(
@@ -285,11 +285,11 @@ internal class DefaultEmbeddedStateHelperTest {
             selectionHolder = selectionHolder,
             contentStateHolder = contentStateHolder,
             stateHelper = stateHelper,
-            confirmationHandler = confirmationHandler,
+            bootstrappable = bootstrappable,
         ).block()
 
         contentStateHolder.validate()
-        confirmationHandler.validate()
+        bootstrappable.ensureAllEventsConsumed()
     }
 
     private class Scenario(
@@ -298,7 +298,7 @@ internal class DefaultEmbeddedStateHelperTest {
         val selectionHolder: EmbeddedSelectionHolder,
         val contentStateHolder: FakeEmbeddedContentHelperStateHolder,
         val stateHelper: EmbeddedStateHelper,
-        val confirmationHandler: FakeConfirmationHandler,
+        val bootstrappable: FakeBootstrappable,
     ) {
         fun setState(
             paymentMethodMetadata: PaymentMethodMetadata = PaymentMethodMetadataFactory.create(),

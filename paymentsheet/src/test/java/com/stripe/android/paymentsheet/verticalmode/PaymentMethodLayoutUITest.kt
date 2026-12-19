@@ -131,7 +131,6 @@ internal class PaymentMethodLayoutUITest(
                         metadata = metadata,
                     )
                         .asDisplayablePaymentMethod(
-                            isExpanded = false,
                             customerSavedPaymentMethods = emptyList(),
                             incentive = null,
                             onClick = { onClickCalled = true },
@@ -148,7 +147,7 @@ internal class PaymentMethodLayoutUITest(
     }
 
     @Test
-    fun displays_subtitle_if_promotion_provider_is_null() {
+    fun displays_subtitle() {
         val metadata = PaymentMethodMetadataFactory.create(
             stripeIntent = PaymentIntentFixtures.PI_REQUIRES_PAYMENT_METHOD.copy(
                 paymentMethodTypes = listOf("card", "affirm")
@@ -162,11 +161,9 @@ internal class PaymentMethodLayoutUITest(
                         metadata = metadata,
                     )
                         .asDisplayablePaymentMethod(
-                            isExpanded = false,
                             customerSavedPaymentMethods = emptyList(),
                             incentive = null,
                             onClick = { onClickCalled = true },
-                            promotionProvider = null
                         ),
                 ),
                 displayedSavedPaymentMethod = null,
@@ -204,7 +201,6 @@ internal class PaymentMethodLayoutUITest(
         initialState = createState(
             displayablePaymentMethods = supportedPaymentMethods().map {
                 it.asDisplayablePaymentMethod(
-                    isExpanded = false,
                     customerSavedPaymentMethods = emptyList(),
                     incentive = null,
                     onClick = {},
@@ -231,7 +227,6 @@ internal class PaymentMethodLayoutUITest(
         initialState = createState(
             displayablePaymentMethods = supportedPaymentMethods().map {
                 it.asDisplayablePaymentMethod(
-                    isExpanded = false,
                     customerSavedPaymentMethods = emptyList(),
                     incentive = null,
                     onClick = {},
@@ -264,7 +259,6 @@ internal class PaymentMethodLayoutUITest(
             initialState = createState(
                 displayablePaymentMethods = supportedPaymentMethods.map {
                     it.asDisplayablePaymentMethod(
-                        isExpanded = false,
                         customerSavedPaymentMethods = emptyList(),
                         incentive = null,
                         onClick = {},

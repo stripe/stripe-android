@@ -1,10 +1,7 @@
 package com.stripe.android.paymentsheet.verticalmode
 
-import android.content.res.Configuration
 import androidx.annotation.RestrictTo
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -13,12 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.stripe.android.core.strings.resolvableString
-import com.stripe.android.model.CardBrand
 import com.stripe.android.model.LinkBrand
-import com.stripe.android.model.PaymentMethod
 import com.stripe.android.paymentsheet.DisplayableSavedPaymentMethod
 import com.stripe.android.paymentsheet.PaymentSheet.Appearance.Embedded
 import com.stripe.android.paymentsheet.ui.CardArtImage
@@ -30,7 +22,6 @@ import com.stripe.android.paymentsheet.ui.readNumbersAsIndividualDigits
 import com.stripe.android.paymentsheet.utils.testMetadata
 import com.stripe.android.paymentsheet.verticalmode.UIConstants.iconHeight
 import com.stripe.android.ui.core.CircularProgressIndicator
-import com.stripe.android.uicore.DefaultStripeTheme
 import com.stripe.android.uicore.strings.resolve
 
 internal const val SAVED_PAYMENT_METHOD_PENDING_TEST_TAG = "embedded_saved_payment_method_pending"
@@ -77,8 +68,6 @@ internal fun SavedPaymentMethodRowButton(
         trailingContent = trailingContent,
         appearance = appearance,
         shouldShowDefaultBadge = displayableSavedPaymentMethod.shouldShowDefaultBadge,
-        isExpanded = false,
-        promotionProvider = null,
         featuredInstitutions = null,
     )
 }
@@ -121,85 +110,6 @@ private fun SavedPaymentMethodIcon(
                         .testMetadata(paymentMethod.card?.displayBrand)
                 )
             }
-        }
-    }
-}
-
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview
-@Composable
-internal fun PreviewCardSavedPaymentMethodRowButton() {
-    val cardSavedPaymentMethod = DisplayableSavedPaymentMethod.create(
-        displayName = "4242".resolvableString,
-        paymentMethod = PaymentMethod(
-            id = "001",
-            created = null,
-            liveMode = false,
-            code = PaymentMethod.Type.Card.code,
-            type = PaymentMethod.Type.Card,
-            card = PaymentMethod.Card(
-                brand = CardBrand.Visa,
-                last4 = "4242",
-            )
-        ),
-    )
-
-    DefaultStripeTheme {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SavedPaymentMethodRowButton(
-                displayableSavedPaymentMethod = cardSavedPaymentMethod,
-                linkBrand = LinkBrand.Link,
-                isEnabled = true,
-                isSelected = true,
-            )
-            SavedPaymentMethodRowButton(
-                displayableSavedPaymentMethod = cardSavedPaymentMethod,
-                linkBrand = LinkBrand.Link,
-                isEnabled = false,
-                isSelected = false,
-            )
-        }
-    }
-}
-
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview
-@Composable
-internal fun PreviewCardDefaultSavedPaymentMethodRowButton() {
-    val defaultSavedPaymentMethod = DisplayableSavedPaymentMethod.create(
-        displayName = "4242".resolvableString,
-        shouldShowDefaultBadge = true,
-        paymentMethod = PaymentMethod(
-            id = "002",
-            created = null,
-            liveMode = false,
-            code = PaymentMethod.Type.Card.code,
-            type = PaymentMethod.Type.Card,
-            card = PaymentMethod.Card(
-                brand = CardBrand.AmericanExpress,
-                last4 = "4444",
-            )
-        ),
-    )
-
-    DefaultStripeTheme {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SavedPaymentMethodRowButton(
-                displayableSavedPaymentMethod = defaultSavedPaymentMethod,
-                linkBrand = LinkBrand.Link,
-                isEnabled = true,
-                isSelected = true,
-            )
-            SavedPaymentMethodRowButton(
-                displayableSavedPaymentMethod = defaultSavedPaymentMethod,
-                linkBrand = LinkBrand.Link,
-                isEnabled = false,
-                isSelected = false,
-            )
         }
     }
 }

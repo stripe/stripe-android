@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.challenge.passive.PassiveChallengeActivityContract
 import com.stripe.android.challenge.passive.PassiveChallengeActivityResult
 import com.stripe.android.core.strings.resolvableString
-import com.stripe.android.core.utils.FeatureFlags
 import com.stripe.android.isInstanceOf
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures.DEFAULT_API_CONFIG
@@ -30,7 +29,6 @@ import com.stripe.android.payments.core.analytics.ErrorReporter
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.testing.DummyActivityResultCaller
 import com.stripe.android.testing.FakeErrorReporter
-import com.stripe.android.testing.FeatureFlagTestRule
 import com.stripe.android.utils.FakeActivityResultLauncher
 import com.stripe.android.utils.FakePassiveChallengeWarmer
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -44,12 +42,6 @@ import org.robolectric.RobolectricTestRunner
 internal class PassiveChallengeConfirmationDefinitionTest {
     @get:Rule
     val coroutineTestRule = CoroutineTestRule(StandardTestDispatcher())
-
-    @get:Rule
-    val disablePassiveCaptchaWarmupRule = FeatureFlagTestRule(
-        featureFlag = FeatureFlags.disablePassiveCaptchaWarmup,
-        isEnabled = false
-    )
 
     @Test
     fun `'key' should be 'ChallengePassive'`() = runScenario {
@@ -399,25 +391,6 @@ internal class PassiveChallengeConfirmationDefinitionTest {
             )
         )
         assertThat(nextStepResult.arguments).isEqualTo(CONFIRMATION_PARAMETERS)
-    }
-
-    @Test
-    fun `'bootstrap' passes captcha parameters to the warmer`() = runScenario {
-        definition.bootstrap(PaymentMethodMetadataFactory.create(passiveCaptchaParams = passiveCaptchaParams))
-
-        assertThat(passiveChallengeWarmer.startCalls.awaitItem()).isEqualTo(passiveCaptchaParams)
-    }
-
-    @Test
-    fun `'bootstrap' skips warm-up without passive captcha parameters`() = runScenario {
-        definition.bootstrap(PaymentMethodMetadataFactory.create(passiveCaptchaParams = null))
-    }
-
-    @Test
-    fun `'bootstrap' skips warm-up when disabled`() = runScenario {
-        disablePassiveCaptchaWarmupRule.setEnabled(true)
-
-        definition.bootstrap(PaymentMethodMetadataFactory.create(passiveCaptchaParams = passiveCaptchaParams))
     }
 
     @Test

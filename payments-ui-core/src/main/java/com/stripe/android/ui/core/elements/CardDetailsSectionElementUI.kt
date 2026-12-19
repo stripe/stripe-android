@@ -34,6 +34,9 @@ fun CardDetailsSectionElementUI(
             enabled = enabled,
             controller = controller
         )
+        controller.cardDetailsAction?.InlineContent(enabled)
+        if (controller.cardDetailsAction?.isInlineContentVisible == true) return@Column
+
         SectionElementUI(
             enabled = enabled,
             element = SectionElement(

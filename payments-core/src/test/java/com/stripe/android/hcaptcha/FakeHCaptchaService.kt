@@ -1,5 +1,6 @@
 package com.stripe.android.hcaptcha
 
+import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import app.cash.turbine.Turbine
 
@@ -22,6 +23,10 @@ internal class FakeHCaptchaService : HCaptchaService {
     ): HCaptchaService.Result {
         performPassiveHCaptchaCalls.add(Call(activity, siteKey, rqData))
         return result ?: HCaptchaService.Result.Success("default_token")
+    }
+
+    override suspend fun mintUncached(context: Context, siteKey: String, rqData: String?): HCaptchaService.Result {
+        error("Not expected to be called")
     }
 
     suspend fun awaitPerformPassiveHCaptchaCall(): Call {

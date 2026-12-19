@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">¿No ves tu banco?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Prueba a buscar otro banco</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Prueba a buscar otro banco o </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Prueba a buscar otro banco o %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">introducir los datos manualmente</string>
   <string name="stripe_institutionpicker_pane_error_title">No hay resultados</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Elige el banco</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Número de cuenta</string>
   <string name="stripe_manualentry_accountconfirm">Confirma el número de cuenta</string>
   <string name="stripe_manualentry_cta">Envíalo</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Importe del depósito</string>
   <string name="stripe_manualentry_microdeposits_desc">Tus datos bancarios se verificarán mediante microdepósitos abonados en tu cuenta, normalmente en un plazo de 1 a 2 días. Solo se admiten las cuentas corrientes.</string>
   <string name="stripe_manualentry_routing">Número de ruta</string>
   <string name="stripe_manualentry_test_banner">Usa la cuenta de prueba</string>
