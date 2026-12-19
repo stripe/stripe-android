@@ -1,6 +1,5 @@
 package com.stripe.android.paymentelement.confirmation.intent
 
-import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ConfirmPaymentIntentParams
 import com.stripe.android.model.RadarOptions
@@ -16,9 +15,9 @@ import dagger.assisted.AssistedInject
 internal class IntentFirstConfirmationInterceptor @AssistedInject constructor(
     @Assisted private val clientSecret: String,
     @Assisted private val clientAttributionMetadata: ClientAttributionMetadata,
-    requestOptions: ApiRequest.Options,
+    @Assisted isLiveMode: Boolean,
 ) : IntentConfirmationInterceptor {
-    private val confirmActionHelper: ConfirmActionHelper = ConfirmActionHelper(requestOptions.apiKeyIsLiveMode)
+    private val confirmActionHelper: ConfirmActionHelper = ConfirmActionHelper(isLiveMode)
 
     override suspend fun intercept(
         intent: StripeIntent,
@@ -70,6 +69,7 @@ internal class IntentFirstConfirmationInterceptor @AssistedInject constructor(
         fun create(
             clientSecret: String,
             clientAttributionMetadata: ClientAttributionMetadata,
+            isLiveMode: Boolean,
         ): IntentFirstConfirmationInterceptor
     }
 }

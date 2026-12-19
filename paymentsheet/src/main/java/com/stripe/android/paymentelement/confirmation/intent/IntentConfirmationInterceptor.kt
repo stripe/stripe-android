@@ -93,6 +93,7 @@ internal class DefaultIntentConfirmationInterceptorFactory @Inject constructor(
                 intentFirstConfirmationInterceptorFactory.create(
                     clientSecret = integrationMetadata.clientSecret,
                     clientAttributionMetadata = clientAttributionMetadata,
+                    isLiveMode = isLiveMode,
                 )
             }
             is IntegrationMetadata.CheckoutSession -> {

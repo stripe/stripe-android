@@ -23,7 +23,8 @@ internal interface CustomerSheetSetupIntentInterceptor {
 
     interface Factory {
         fun create(
-            clientAttributionMetadata: ClientAttributionMetadata
+            clientAttributionMetadata: ClientAttributionMetadata,
+            isLiveMode: Boolean,
         ): CustomerSheetSetupIntentInterceptor
     }
 }
@@ -33,6 +34,7 @@ internal class DefaultCustomerSheetSetupIntentInterceptor(
     private val intentFirstConfirmationInterceptorFactory: IntentFirstConfirmationInterceptor.Factory,
     private val logger: Logger,
     private val clientAttributionMetadata: ClientAttributionMetadata,
+    private val isLiveMode: Boolean,
 ) : CustomerSheetSetupIntentInterceptor {
     override suspend fun intercept(
         intent: SetupIntent,
@@ -43,7 +45,11 @@ internal class DefaultCustomerSheetSetupIntentInterceptor(
             .fold(
                 onSuccess = { clientSecret ->
                     intentFirstConfirmationInterceptorFactory
-                        .create(clientSecret, clientAttributionMetadata)
+                        .create(
+                            clientSecret = clientSecret,
+                            clientAttributionMetadata = clientAttributionMetadata,
+                            isLiveMode = isLiveMode,
+                        )
                         .intercept(
                             intent = intent,
                             confirmationOption = PaymentMethodConfirmationOption.Saved(
@@ -75,13 +81,15 @@ internal class DefaultCustomerSheetSetupIntentInterceptorFactory @Inject constru
     private val logger: Logger,
 ) : CustomerSheetSetupIntentInterceptor.Factory {
     override fun create(
-        clientAttributionMetadata: ClientAttributionMetadata
+        clientAttributionMetadata: ClientAttributionMetadata,
+        isLiveMode: Boolean,
     ): CustomerSheetSetupIntentInterceptor {
         return DefaultCustomerSheetSetupIntentInterceptor(
             intentDataSourceProvider = CustomerSheetHacks.intentDataSource,
             intentFirstConfirmationInterceptorFactory = intentFirstConfirmationInterceptorFactory,
             logger = logger,
             clientAttributionMetadata = clientAttributionMetadata,
+            isLiveMode = isLiveMode,
         )
     }
 }

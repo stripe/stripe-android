@@ -2,6 +2,7 @@ package com.stripe.android.paymentelement.confirmation.interceptor
 
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.SharedPaymentTokenSessionPreview
+import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.lpmfoundations.paymentmethod.IntegrationMetadata
 import com.stripe.android.model.AndroidVerificationObject
 import com.stripe.android.model.ConfirmPaymentIntentParams
@@ -10,6 +11,7 @@ import com.stripe.android.model.PaymentMethodCreateParamsFixtures
 import com.stripe.android.model.PaymentMethodFixtures
 import com.stripe.android.model.PaymentMethodOptionsParams
 import com.stripe.android.paymentelement.confirmation.ConfirmationChallengeState
+import com.stripe.android.paymentelement.confirmation.ConfirmationDefinition
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.confirmation.createIntentConfirmationInterceptor
 import com.stripe.android.testing.PaymentIntentFactory
@@ -19,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.stripe.android.R as PaymentsCoreR
 
 @RunWith(RobolectricTestRunner::class)
 class IntentFirstConfirmationInterceptorTest {
@@ -233,6 +236,57 @@ class IntentFirstConfirmationInterceptorTest {
             expectedRadarOptions = challengeState.toExpectedRadarOptions()
         )
     }
+
+    @OptIn(SharedPaymentTokenSessionPreview::class)
+    @Test
+    fun `Returns generic internal error message in live mode for invalid client secret`() =
+        runInterceptorScenario(
+            integrationMetadata = IntegrationMetadata.IntentFirst("invalid_secret"),
+            scenario = InterceptorTestScenario(
+                publishableKeyProvider = { "pk_live_123" },
+            ),
+        ) { interceptor ->
+            val nextStep = interceptor.intercept(
+                intent = PaymentIntentFactory.create(),
+                confirmationOption = PaymentMethodConfirmationOption.Saved(
+                    shippingInformation = null,
+                    paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD,
+                    optionsParams = null,
+                ),
+                shippingValues = null,
+            )
+
+            val failStep = nextStep as ConfirmationDefinition.Action.Fail
+            assertThat(failStep.message)
+                .isEqualTo(PaymentsCoreR.string.stripe_internal_error.resolvableString)
+        }
+
+    @OptIn(SharedPaymentTokenSessionPreview::class)
+    @Test
+    fun `Returns detailed invalid client secret error message in test mode`() =
+        runInterceptorScenario(
+            integrationMetadata = IntegrationMetadata.IntentFirst("invalid_secret"),
+            scenario = InterceptorTestScenario(
+                publishableKeyProvider = { "pk_test_123" },
+            ),
+        ) { interceptor ->
+            val nextStep = interceptor.intercept(
+                intent = PaymentIntentFactory.create(),
+                confirmationOption = PaymentMethodConfirmationOption.Saved(
+                    shippingInformation = null,
+                    paymentMethod = PaymentMethodFixtures.CARD_PAYMENT_METHOD,
+                    optionsParams = null,
+                ),
+                shippingValues = null,
+            )
+
+            val failStep = nextStep as ConfirmationDefinition.Action.Fail
+            assertThat(failStep.message)
+                .isEqualTo(
+                    "Encountered an invalid client secret \"invalid_secret\" for intent type \"PaymentIntent\""
+                        .resolvableString
+                )
+        }
 
     @OptIn(SharedPaymentTokenSessionPreview::class)
     private suspend fun interceptWithSavedPaymentMethod(

@@ -2,7 +2,6 @@ package com.stripe.android.paymentelement.confirmation.intent
 
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.Logger
-import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.core.version.StripeSdkVersion
 import com.stripe.android.customersheet.data.CustomerSheetDataResult
@@ -30,10 +29,6 @@ class CustomerSheetSetupIntentInterceptorTest {
         paymentIntentCreationFlow = PaymentIntentCreationFlow.Standard,
         paymentMethodSelectionFlow = PaymentMethodSelectionFlow.MerchantSpecified,
         stripeSdkVersion = StripeSdkVersion.VERSION_NAME,
-    )
-
-    private val requestOptions = ApiRequest.Options(
-        apiKey = "pk_test_123",
     )
 
     @Test
@@ -122,21 +117,22 @@ class CustomerSheetSetupIntentInterceptorTest {
     private fun createInterceptor(
         intentDataSource: CustomerSheetIntentDataSource = FakeCustomerSheetIntentDataSource(),
         logger: Logger = FakeLogger(),
+        isLiveMode: Boolean = false,
     ): CustomerSheetSetupIntentInterceptor {
         return DefaultCustomerSheetSetupIntentInterceptor(
             intentDataSourceProvider = { intentDataSource },
-            intentFirstConfirmationInterceptorFactory = FakeIntentFirstConfirmationInterceptorFactory(requestOptions),
+            intentFirstConfirmationInterceptorFactory = FakeIntentFirstConfirmationInterceptorFactory(),
             logger = logger,
             clientAttributionMetadata = clientAttributionMetadata,
+            isLiveMode = isLiveMode,
         )
     }
 
-    private class FakeIntentFirstConfirmationInterceptorFactory(
-        private val requestOptions: ApiRequest.Options,
-    ) : IntentFirstConfirmationInterceptor.Factory {
+    private class FakeIntentFirstConfirmationInterceptorFactory : IntentFirstConfirmationInterceptor.Factory {
         override fun create(
             clientSecret: String,
-            clientAttributionMetadata: ClientAttributionMetadata
-        ) = IntentFirstConfirmationInterceptor(clientSecret, clientAttributionMetadata, requestOptions)
+            clientAttributionMetadata: ClientAttributionMetadata,
+            isLiveMode: Boolean,
+        ) = IntentFirstConfirmationInterceptor(clientSecret, clientAttributionMetadata, isLiveMode)
     }
 }
