@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Bankanızı görmüyor musunuz?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Başka bir banka aramayı deneyin</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Başka bir banka aramayı deneyin veya</string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Başka bir banka aramayı deneyin veya %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">bilgileri manuel olarak girin</string>
   <string name="stripe_institutionpicker_pane_error_title">Sonuç yok</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Banka seçin</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Hesap numarası</string>
   <string name="stripe_manualentry_accountconfirm">Hesap numarasını onayla</string>
   <string name="stripe_manualentry_cta">Gönder</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Depozito tutarı</string>
   <string name="stripe_manualentry_microdeposits_desc">Banka bilgileriniz, hesabınıza yapılacak mikro ödemeler aracılığıyla doğrulanacaktır. Bu işlem genellikle 1-2 iş günü sürer. Yalnızca cari hesaplar desteklenir.</string>
   <string name="stripe_manualentry_routing">Banka/şube kodu</string>
   <string name="stripe_manualentry_test_banner">Test hesabı kullan</string>

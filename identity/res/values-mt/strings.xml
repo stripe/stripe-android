@@ -27,6 +27,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">Permess għall-kamera</string>
   <string name="stripe_camera_permission_rationale">Dil-app tuża l-kamera biex tiskennja d-dokumenti tal-identità tiegħek u tieħu r-ritratti biex tivverifika l-identità tiegħek.</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">Ħu ritratt tal-ID awtomatikament</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">Ħu ritratt tal-ID manwalment</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">Naħa ta’ quddiem lesta</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -146,6 +150,8 @@
   <string name="stripe_government_id">Dokument tal-identità bir-ritratt maħruġ mill-gvern</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">Neħtieġu l-permess biex nużaw il-kamera tiegħek. Jekk jogħġbok agħti aċċess għall-kamera mill-għażliet tal-apps.</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">Qed issib problema?</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">Tiċċaqlaqx, qed niskennjaw</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->

@@ -27,6 +27,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">카메라 권한</string>
   <string name="stripe_camera_permission_rationale">이 앱은 신원을 확인하기 위해 신분증을 스캔하고 사진을 찍는 절차에 카메라를 사용합니다.</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">자동으로 ID 캡처</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">수동으로 ID 캡처</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">앞쪽 캡처됨</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -146,6 +150,8 @@
   <string name="stripe_government_id">정부에서 발급한 사진이 있는 신분증</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">카메라 사용 권한이 필요합니다. 앱 설정에서 카메라 액세스를 허용해 주십시오.</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">문제가 있습니까?</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">움직이지 마십시오. 스캔하는 중입니다.</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->

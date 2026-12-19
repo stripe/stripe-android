@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Don’t see your bank?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Try searching another bank</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Try searching another bank or </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Try searching another bank or %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">manually enter details</string>
   <string name="stripe_institutionpicker_pane_error_title">No results</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Select bank</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Account number</string>
   <string name="stripe_manualentry_accountconfirm">Confirm account number</string>
   <string name="stripe_manualentry_cta">Submit</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Deposit amount</string>
   <string name="stripe_manualentry_microdeposits_desc">Your bank information will be verified via micro-deposits to your account, usually within 1–2 business days. Only current accounts are supported.</string>
   <string name="stripe_manualentry_routing">Routing number</string>
   <string name="stripe_manualentry_test_banner">Use test account</string>

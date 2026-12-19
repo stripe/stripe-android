@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Ddim yn gweld eich banc?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Ceisiwch chwilio am fanc arall</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Ceisiwch chwilio am fanc arall neu </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Ceisiwch chwilio am fanc neu %1$s arall.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">rhoi’r manylion eich hun</string>
   <string name="stripe_institutionpicker_pane_error_title">Dim canlyniadau</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Dewiswch gyfrif banc</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Rhif y cyfrif</string>
   <string name="stripe_manualentry_accountconfirm">Cadarnhewch rif y cyfrif</string>
   <string name="stripe_manualentry_cta">Cyflwyno</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Swm yr adnau</string>
   <string name="stripe_manualentry_microdeposits_desc">Bydd eich manylion banc yn cael eu dilysu drwy dalu micro-adneuon i mewn i\'ch cyfrif, fel arfer o fewn 1–2 ddiwrnod busnes. Dim ond cyfrifon cyfredol y mae modd delio â nhw.</string>
   <string name="stripe_manualentry_routing">Rhif llwybro</string>
   <string name="stripe_manualentry_test_banner">Defnyddio cyfrif prawf</string>

@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Vous ne trouvez pas votre banque ?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Essayez de chercher une autre banque</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Essayez de chercher une autre banque ou </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Essayez de rechercher une autre banque ou %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">saisir les informations manuellement</string>
   <string name="stripe_institutionpicker_pane_error_title">Aucun résultat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Sélectionner la banque</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Numéro de compte</string>
   <string name="stripe_manualentry_accountconfirm">Confirmer le numéro de compte</string>
   <string name="stripe_manualentry_cta">Envoyer</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Montant du versement</string>
   <string name="stripe_manualentry_microdeposits_desc">Vos coordonnées bancaires seront vérifiées à l\'aide de microversements sur votre compte. Cette opération prend généralement 1 à 2 jours ouvrables. Seuls les comptes courants sont pris en charge.</string>
   <string name="stripe_manualentry_routing">Numéro de routage</string>
   <string name="stripe_manualentry_test_banner">Utiliser le compte de test</string>

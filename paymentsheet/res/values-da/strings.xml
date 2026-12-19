@@ -66,6 +66,10 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_link_confirm_payment_title">Bekræft betalingsoplysninger</string>
   <!-- CTA text for accepting the suggested email correction -->
   <string name="stripe_link_email_suggestion_update">Ja, opdater</string>
+  <!-- Menu action to stop using the recognized Link account and use a different one. -->
+  <string name="stripe_link_inline_verification_switch_accounts">Skift konti</string>
+  <!-- Title of the Link verification shown inline when a returning Link customer is recognized. -->
+  <string name="stripe_link_inline_verification_title">Brug dine gemte oplysninger</string>
   <!-- Title for a button that indicates a user can log in or sign up. -->
   <string name="stripe_link_log_in_or_sign_up">Log på, eller tilmeld dig</string>
   <!-- Label of a button that signs the user out of their current Link account so they can log in to a different one. -->
@@ -112,6 +116,8 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_link_sign_up_message_v2_with_brand">Betal hurtigere alle steder, hvor %s accepteres.</string>
   <!-- Legal text shown when creating a Link account. -->
   <string name="stripe_link_sign_up_terms"><![CDATA[Ved at tilmelde dig Link accepterer du <terms>vilkårene</terms> og <privacy>privatlivspolitikken</privacy>.]]></string>
+  <!-- Error shown when the order total changed because tax was recalculated from the billing address of the selected payment method. -->
+  <string name="stripe_link_total_updated_for_billing_address">Dit totalbeløb blev opdateret baseret på din faktureringsadresse. Kontrollér det, og prøv igen.</string>
   <!-- Confirm CTA for the update card screen in Link native -->
   <string name="stripe_link_update_card_confirm_cta">Opdater kort</string>
   <!-- Text informing the user that the card to be updated is their default -->

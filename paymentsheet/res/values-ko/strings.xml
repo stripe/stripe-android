@@ -66,6 +66,10 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_link_confirm_payment_title">결제 세부사항 확인</string>
   <!-- CTA text for accepting the suggested email correction -->
   <string name="stripe_link_email_suggestion_update">예, 업데이트합니다</string>
+  <!-- Menu action to stop using the recognized Link account and use a different one. -->
+  <string name="stripe_link_inline_verification_switch_accounts">계정 전환</string>
+  <!-- Title of the Link verification shown inline when a returning Link customer is recognized. -->
+  <string name="stripe_link_inline_verification_title">저장된 정보를 사용하십시오</string>
   <!-- Title for a button that indicates a user can log in or sign up. -->
   <string name="stripe_link_log_in_or_sign_up">로그인 또는 등록</string>
   <!-- Label of a button that signs the user out of their current Link account so they can log in to a different one. -->
@@ -112,6 +116,8 @@ to be saved and used in future checkout sessions. -->
   <string name="stripe_link_sign_up_message_v2_with_brand">%s가 허용되는 모든 곳에서 더 빠르게 결제하십시오.</string>
   <!-- Legal text shown when creating a Link account. -->
   <string name="stripe_link_sign_up_terms"><![CDATA[계속하면 <terms>약관</terms>과 <privacy>개인정보정책</privacy>에 동의하는 것입니다.]]></string>
+  <!-- Error shown when the order total changed because tax was recalculated from the billing address of the selected payment method. -->
+  <string name="stripe_link_total_updated_for_billing_address">청구지 주소에 따라 총액이 업데이트되었습니다. 검토한 뒤 다시 시도하십시오.</string>
   <!-- Confirm CTA for the update card screen in Link native -->
   <string name="stripe_link_update_card_confirm_cta">카드 업데이트</string>
   <!-- Text informing the user that the card to be updated is their default -->

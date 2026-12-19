@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Non trovi la tua banca?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Prova a cercare un\'altra banca</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Prova a cercare un\'altra banca o </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Prova a cercare un\'altra banca oppure %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">inserisci i dettagli manualmente</string>
   <string name="stripe_institutionpicker_pane_error_title">Nessun risultato</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Seleziona banca</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Numero del conto</string>
   <string name="stripe_manualentry_accountconfirm">Conferma numero di conto</string>
   <string name="stripe_manualentry_cta">Invia</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Importo del deposito</string>
   <string name="stripe_manualentry_microdeposits_desc">Le informazioni del tuo conto bancario verranno verificate con microdepositi sul tuo conto, in genere entro 1-2 giorni lavorativi. Sono supportati solo i conti correnti.</string>
   <string name="stripe_manualentry_routing">Numero di routing</string>
   <string name="stripe_manualentry_test_banner">Usa account di test</string>

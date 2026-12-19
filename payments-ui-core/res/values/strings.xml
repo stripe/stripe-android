@@ -117,6 +117,7 @@
   <string name="stripe_paypal_mandate">By confirming your payment with PayPal, you allow %s to charge your PayPal account for future payments in accordance with their terms.</string>
   <!-- Disclosure for an international Pix payment. The terms tags enclose a link to Ebanx's terms. -->
   <string name="stripe_pix_international_disclosure"><![CDATA[This is an international purchase and excludes a 3.5% IOF fee. By proceeding, you acknowledge and accept <terms>Ebanx’s terms and conditions</terms>.]]></string>
+  <string name="stripe_rescan_card">Rescan card</string>
   <!-- Revolut mandate text -->
   <string name="stripe_revolut_mandate">By confirming your payment with RevolutPay, you allow %s to charge your RevolutPay account for future payments in accordance with their terms.</string>
   <!-- Satispay mandate text -->
@@ -127,7 +128,6 @@
   <string name="stripe_save_payment_details_to_merchant_name">Save payment details to %s for future purchases</string>
   <!-- Button title to open camera to scan credit/debit card -->
   <string name="stripe_scan_card">Scan card</string>
-  <string name="stripe_rescan_card">Rescan card</string>
   <string name="stripe_scan_enter_manually">Enter card details manually</string>
   <!-- Accessibility label for the control that clears a scanned card shown in the card pill -->
   <string name="stripe_scanned_card_pill_clear_content_description">Clear scanned card</string>

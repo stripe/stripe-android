@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">看不到您的银行？</string>
   <string name="stripe_institutionpicker_pane_error_desc">尝试搜索另一银行</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">尝试搜索另一银行或 </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">尝试搜索其他银行或%1$s。</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">手动输入详细信息</string>
   <string name="stripe_institutionpicker_pane_error_title">没有结果</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">选择银行</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">账号</string>
   <string name="stripe_manualentry_accountconfirm">确认账号</string>
   <string name="stripe_manualentry_cta">提交</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">存款金额</string>
   <string name="stripe_manualentry_microdeposits_desc">将通过向您的账户发送微存款来验证您的银行信息，通常需要 1-2 个工作日。仅支持支票账户。</string>
   <string name="stripe_manualentry_routing">路径号码</string>
   <string name="stripe_manualentry_test_banner">使用测试账户</string>

@@ -27,6 +27,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">Kameratilladelse</string>
   <string name="stripe_camera_permission_rationale">Denne app bruger kameraet til at scanne dine identifikationsdokument og tage billeder for at bekræfte din identitet.</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">Registrer id automatisk</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">Registrer id manuelt</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">Taget forside</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -146,6 +150,8 @@
   <string name="stripe_government_id">Myndighedsudstedt foto-id</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">Vi skal bruge en tilladelse til at bruge dit kamera. Tillad kameraadgang i appindstillingerne.</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">Har du problemer?</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">Hold stille, scanner</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->

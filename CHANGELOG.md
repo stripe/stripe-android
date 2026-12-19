@@ -1,7 +1,9 @@
 # CHANGELOG
 
-NEXT_VERSION_BUMP: MINOR
+NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
+
+## 24.3.0 - 2026-12-19
 
 ### Mobile Checkout Elements (private preview)
 * [ADDED] `discount` to `CheckoutElementsController.Session.OrderSummaryItem.OneTimePrice.Item.AmountDetails`, the discount amount applied to each order summary item.

@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Kan du ikke se din bank?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Prøv at søge efter en anden bank</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Prøv at søge efter en anden bank, eller </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Prøv at søge efter en anden bank eller %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">indtast oplysninger manuelt</string>
   <string name="stripe_institutionpicker_pane_error_title">Ingen resultater</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Vælg bank</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Kontonummer</string>
   <string name="stripe_manualentry_accountconfirm">Bekræft kontonummer</string>
   <string name="stripe_manualentry_cta">Indsend</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Indskudsbeløb</string>
   <string name="stripe_manualentry_microdeposits_desc">Dine bankoplysninger vil blive verificeret via mikroindskud til din konto, typisk inden for 1-2 hverdage. Kun lønkonti understøttes.</string>
   <string name="stripe_manualentry_routing">Dirigeringsnummer</string>
   <string name="stripe_manualentry_test_banner">Brug testkonto</string>

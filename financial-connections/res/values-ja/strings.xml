@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">お客様の銀行が見つからない場合</string>
   <string name="stripe_institutionpicker_pane_error_desc">別の銀行を検索してみてください</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">別の銀行を検索してみてください。あるいは、</string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">別の銀行を検索するか、%1$s してください。</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">詳細を手動で入力</string>
   <string name="stripe_institutionpicker_pane_error_title">結果が見つかりません</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">銀行を選択する</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">口座番号</string>
   <string name="stripe_manualentry_accountconfirm">口座番号を再入力 (確認)</string>
   <string name="stripe_manualentry_cta">送信</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">入金額</string>
   <string name="stripe_manualentry_microdeposits_desc">通常 1 ～ 2 営業日以内に、お取引口座に少額入金を行うことで銀行情報を確認します。当座預金口座のみをご使用いただけます。</string>
   <string name="stripe_manualentry_routing">金融番号</string>
   <string name="stripe_manualentry_test_banner">テストアカウントを使用する</string>

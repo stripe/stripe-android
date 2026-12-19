@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">No veieu el vostre banc?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Proveu de cercar un altre banc</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Proveu de cercar un altre banc o </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Proveu de cercar un altre banc o %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">d\'introduir les dades manualment</string>
   <string name="stripe_institutionpicker_pane_error_title">Cap resultat</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Seleccioneu el banc</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Número de compte</string>
   <string name="stripe_manualentry_accountconfirm">Confirmeu el número de compte</string>
   <string name="stripe_manualentry_cta">Envia</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Import del dipòsit</string>
   <string name="stripe_manualentry_microdeposits_desc">Les dades bancàries es verificaran amb microdipòsits al vostre compte, normalment en un termini d\'1 a 2 dies feiners. Només s\'admeten els comptes corrents.</string>
   <string name="stripe_manualentry_routing">Número d\'encaminament</string>
   <string name="stripe_manualentry_test_banner">Utilitzeu el compte de prova</string>

@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">ألا يمكنك رؤية البنك الذي تتعامل معه؟</string>
   <string name="stripe_institutionpicker_pane_error_desc">حاول البحث في بنك آخر</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">حاول البحث عن بنك آخر أو </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">جرب البحث عن بنك آخر أو %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">إدخال التفاصيل يدويًا</string>
   <string name="stripe_institutionpicker_pane_error_title">لا توجد نتائج</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">حدد البنك</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">رقم الحساب</string>
   <string name="stripe_manualentry_accountconfirm">تأكيد رقم الحساب</string>
   <string name="stripe_manualentry_cta">إرسال</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">مبلغ الإيداع</string>
   <string name="stripe_manualentry_microdeposits_desc">سيتم التحقق من معلومات البنك الذي تتعامل معه من خلال عمليات إيداع صغيرة في حسابك، في غضون يوم إلى يومي عمل عادةً. ويتم دعم الحسابات الجارية فقط.</string>
   <string name="stripe_manualentry_routing">رقم التوجيه</string>
   <string name="stripe_manualentry_test_banner">استخدام حساب تجريبي</string>

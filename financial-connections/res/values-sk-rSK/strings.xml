@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Nevidíte vašu banku?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Skúste vyhľadať inú banku</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Skúste vyhľadať inú banku alebo </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Skúste vyhľadať inú banku alebo %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">zadať údaje manuálne</string>
   <string name="stripe_institutionpicker_pane_error_title">Žiadne výsledky</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Vybrať banku</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Číslo účtu</string>
   <string name="stripe_manualentry_accountconfirm">Potvrďte číslo účtu</string>
   <string name="stripe_manualentry_cta">Odoslať</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Suma vkladu</string>
   <string name="stripe_manualentry_microdeposits_desc">Vaše bankové údaje sa overia mikro vkladmi na váš účet, zvyčajne to trvá 1 – 2 pracovné dni. Podporované sú len bežné účty.</string>
   <string name="stripe_manualentry_routing">Smerové číslo</string>
   <string name="stripe_manualentry_test_banner">Použiť testovací účet</string>

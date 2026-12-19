@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Não vê o seu banco?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Tente pesquisar outro banco.</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Tente pesquisar outro banco ou</string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Tente pesquisar outro banco ou %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">introduzir os detalhes manualmente</string>
   <string name="stripe_institutionpicker_pane_error_title">Sem resultados</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Selecionar banco</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Número de conta</string>
   <string name="stripe_manualentry_accountconfirm">Confirmar número da conta</string>
   <string name="stripe_manualentry_cta">Enviar</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Montante do depósito</string>
   <string name="stripe_manualentry_microdeposits_desc">As suas informações bancárias serão verificadas através de microdepósitos na sua conta, normalmente, dentro de 1 – 2 dias úteis. Apenas contas corrente são suportadas.</string>
   <string name="stripe_manualentry_routing">Número de envio</string>
   <string name="stripe_manualentry_test_banner">Utilizar conta de teste</string>

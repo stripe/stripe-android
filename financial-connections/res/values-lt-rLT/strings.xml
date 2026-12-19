@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Nematote savo banko?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Pabandykite ieškoti kito banko</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Pabandykite ieškoti kito banko arba </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Pabandykite ieškoti kito banko arba %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">įvesti duomenis rankiniu būdu</string>
   <string name="stripe_institutionpicker_pane_error_title">Nėra rezultatų</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Pasirinkti banką</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Sąskaitos numeris</string>
   <string name="stripe_manualentry_accountconfirm">Patvirtinti sąskaitos numerį</string>
   <string name="stripe_manualentry_cta">Pateikti</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Indėlio suma</string>
   <string name="stripe_manualentry_microdeposits_desc">Jūsų banko informacija bus patikrinta naudojant jūsų sąskaitoje esančius mikroindėlius (paprastai per 1–2 darbo dienas). Palaikomos tik einamosios sąskaitos.</string>
   <string name="stripe_manualentry_routing">Banko skyriaus kodas</string>
   <string name="stripe_manualentry_test_banner">Naudoti bandomąją sąskaitą</string>

@@ -23,6 +23,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">攝像機許可</string>
   <string name="stripe_camera_permission_rationale">該應用將使用相機來掃描您的身分證件並拍照來驗證您的身分。</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">自動捕捉 ID</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">手動捕捉 ID</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">已捕捉正面</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -126,6 +130,8 @@
   <string name="stripe_government_id">政府簽發的帶照片身分證件</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">我們需要使用您的相機的許可。請在應用設定中允許使用相機。</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">遇到問題？</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">保持不動，正在掃描</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->

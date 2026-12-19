@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Ihre Bank wird nicht angezeigt?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Suchen Sie nach einer anderen Bank</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Suchen Sie nach einer anderen Bank oder </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Suchen Sie nach einer anderen Bank oder %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">Details manuell eingeben</string>
   <string name="stripe_institutionpicker_pane_error_title">Keine Treffer</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Bank auswählen</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Kontonummer</string>
   <string name="stripe_manualentry_accountconfirm">Kontonummer bestätigen</string>
   <string name="stripe_manualentry_cta">Absenden</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Einzahlungsbetrag</string>
   <string name="stripe_manualentry_microdeposits_desc">Ihre Kontoinformationen werden mithilfe von Testeinzahlungen auf Ihr Konto bestätigt. Dieser Vorgang nimmt in der Regel 1–2 Werktage in Anspruch. Dieses Verfahren wird nur bei Girokonten angewendet.</string>
   <string name="stripe_manualentry_routing">Routingnummer</string>
   <string name="stripe_manualentry_test_banner">Testkonto verwenden</string>

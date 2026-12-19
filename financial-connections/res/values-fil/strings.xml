@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Hindi nakikita ang iyong bangko?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Subukang maghanap ng ibang bangko</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Subukang maghanap ng ibang bangko o</string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Subukang maghanap ng ibang bangko o %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">manu-manong ilagay ang mga detalye</string>
   <string name="stripe_institutionpicker_pane_error_title">Walang mga resulta</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Piliin ang bangko</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Numero ng account</string>
   <string name="stripe_manualentry_accountconfirm">Kumpirmahin ang numero ng account</string>
   <string name="stripe_manualentry_cta">Isumite</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Halaga ng deposito</string>
   <string name="stripe_manualentry_microdeposits_desc">Ibe-verify ang impormasyon ng iyong bangko sa pamamagitan ng mga micro-deposit sa iyong account, karaniwan sa loob ng 1–2 araw ng trabaho. Mga checking account lang ang suportado.</string>
   <string name="stripe_manualentry_routing">Numero ng pagruruta</string>
   <string name="stripe_manualentry_test_banner">Gumamit ng test account</string>

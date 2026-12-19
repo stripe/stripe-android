@@ -42,6 +42,10 @@
   <string name="stripe_institutionpicker_manual_entry_title">Ali vaša banka ni prikazana?</string>
   <string name="stripe_institutionpicker_pane_error_desc">Poskusite poiskati drugo banko</string>
   <string name="stripe_institutionpicker_pane_error_desc_manual_entry">Poskusite poiskati drugo banko ali pa </string>
+  <!-- Shown below "No results" when a bank search finds nothing. %1$s is replaced with the tappable text from stripe_institutionpicker_pane_error_manual_entry_link, which lets the user enter their bank details by hand instead. -->
+  <string name="stripe_institutionpicker_pane_error_desc_with_manual_entry">Poskusite poiskati drugo banko ali %1$s.</string>
+  <!-- Tappable text inserted into "Try searching another bank or %1$s." when a bank search finds nothing. Tapping it lets the user enter their bank account and routing numbers by hand. -->
+  <string name="stripe_institutionpicker_pane_error_manual_entry_link">ročno vnesite podatke</string>
   <string name="stripe_institutionpicker_pane_error_title">Ni rezultatov</string>
   <!-- Institution picker -->
   <string name="stripe_institutionpicker_pane_select_bank">Izberite banko</string>
@@ -55,6 +59,8 @@
   <string name="stripe_manualentry_account">Številka računa</string>
   <string name="stripe_manualentry_accountconfirm">Potrdi številko računa</string>
   <string name="stripe_manualentry_cta">Pošlji</string>
+  <!-- Label of the text fields where the user enters the amount of each micro-deposit they received in their bank account, to verify the bank account. -->
+  <string name="stripe_manualentry_microdeposit_amount_label">Znesek pologa</string>
   <string name="stripe_manualentry_microdeposits_desc">Podatki o vaši banki bodo preverjeni z mikro pologi na vaš račun, kar običajno traja 1–2 delovnega dneva. Podprti so samo transakcijski računi.</string>
   <string name="stripe_manualentry_routing">Klirinška koda</string>
   <string name="stripe_manualentry_test_banner">Uporabi preskusni račun</string>

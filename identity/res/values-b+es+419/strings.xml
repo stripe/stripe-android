@@ -27,6 +27,10 @@
   <!-- Title displayed when requesting camera permissions -->
   <string name="stripe_camera_permission">Permiso de acceso a la cámara</string>
   <string name="stripe_camera_permission_rationale">Esta aplicación utiliza la cámara para escanear los documentos de identificación y tomar fotos para comprobar la identidad.</string>
+  <!-- Bottom sheet option that switches the identity document scanner to automatic capture -->
+  <string name="stripe_capture_id_automatically">Capturar ID automáticamente</string>
+  <!-- Bottom sheet option that switches the identity document scanner to manual capture -->
+  <string name="stripe_capture_id_manually">Capturar ID manualmente</string>
   <!-- Status text displayed when the front selfie has been captured -->
   <string name="stripe_captured_front_selfie">Se capturó el frente</string>
   <!-- Status text displayed when the left side selfie has been captured -->
@@ -146,6 +150,8 @@
   <string name="stripe_government_id">Documento de identidad con foto, emitido por un organismo público</string>
   <!-- Text displayed when requesting camera permissions -->
   <string name="stripe_grant_camera_permission_text">Necesitamos tu autorización para usar la cámara. Permite el acceso a la cámara en la configuración de la aplicación.</string>
+  <!-- Link below the identity document scanner that opens other ways to provide the document -->
+  <string name="stripe_having_trouble">¿Tienes algún problema?</string>
   <!-- Instructional text when camera is focusing on a document while scanning it -->
   <string name="stripe_hold_still">No te muevas. Escaneando...</string>
   <!-- Status text displayed over the selfie viewfinder while capturing selfies -->
