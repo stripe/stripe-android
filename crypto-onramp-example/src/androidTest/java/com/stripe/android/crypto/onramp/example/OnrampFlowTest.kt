@@ -39,7 +39,6 @@ internal class OnrampFlowTest {
         page.waitForCheckoutCompleted()
     }
 
-    @Ignore("#ir-headed-loyal")
     @Test
     fun checkoutSurvivesActivityRecreation() {
         page.loginAndAuthenticateWithOtp()
