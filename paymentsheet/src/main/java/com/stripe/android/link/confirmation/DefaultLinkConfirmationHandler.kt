@@ -10,6 +10,7 @@ import com.stripe.android.link.LinkTotalUpdater
 import com.stripe.android.link.account.LinkAccountManager
 import com.stripe.android.link.model.LinkAccount
 import com.stripe.android.link.toAddress
+import com.stripe.android.link.utils.LinkAttachedBillingDetails
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadata
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodSaveConsentBehavior
 import com.stripe.android.model.Address
@@ -30,6 +31,7 @@ import com.stripe.android.paymentelement.confirmation.intent.CheckoutSessionResp
 import com.stripe.android.paymentelement.confirmation.link.LinkPassthroughConfirmationOption
 import com.stripe.android.payments.core.injection.STATUS_BAR_COLOR
 import com.stripe.android.paymentsheet.R
+import com.stripe.android.paymentsheet.paymentdatacollection.ach.asAddressModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -205,13 +207,16 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
         }
 
         val allowRedisplay = allowRedisplay(paymentMethodType = paymentMethodType)
+        val attachedBillingDetails = LinkAttachedBillingDetails.create(paymentDetails, configuration)
 
         val confirmationOption = if (configuration.passthroughModeEnabled) {
             LinkPassthroughConfirmationOption(
                 paymentDetailsId = paymentDetails.id,
                 expectedPaymentMethodType = paymentMethodType,
                 cvc = cvc,
-                billingPhone = billingPhone,
+                billingPhone = billingPhone ?: attachedBillingDetails?.phone,
+                billingName = attachedBillingDetails?.name,
+                billingAddress = attachedBillingDetails?.address?.asAddressModel(),
                 allowRedisplay = allowRedisplay,
             )
         } else {
@@ -221,6 +226,7 @@ internal class DefaultLinkConfirmationHandler @Inject constructor(
                     consumerSessionClientSecret = linkAccount.clientSecret,
                     cvc = cvc,
                     billingPhone = billingPhone,
+                    attachedBillingDetails = attachedBillingDetails,
                     allowRedisplay = allowRedisplay,
                     clientAttributionMetadata = configuration.clientAttributionMetadata,
                 ),
@@ -304,14 +310,16 @@ internal fun createPaymentMethodCreateParams(
     consumerSessionClientSecret: String,
     cvc: String?,
     billingPhone: String?,
+    attachedBillingDetails: LinkAttachedBillingDetails?,
     clientAttributionMetadata: ClientAttributionMetadata,
     allowRedisplay: PaymentMethod.AllowRedisplay? = null,
 ): PaymentMethodCreateParams {
     val billingDetails = PaymentMethod.BillingDetails(
-        address = selectedPaymentDetails.billingAddress?.toAddress(),
+        address = attachedBillingDetails?.address?.asAddressModel()
+            ?: selectedPaymentDetails.billingAddress?.toAddress(),
         email = selectedPaymentDetails.billingEmailAddress,
-        name = selectedPaymentDetails.billingAddress?.name,
-        phone = billingPhone,
+        name = attachedBillingDetails?.name ?: selectedPaymentDetails.billingAddress?.name,
+        phone = billingPhone ?: attachedBillingDetails?.phone,
     )
 
     return PaymentMethodCreateParams.createLink(

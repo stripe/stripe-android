@@ -39,6 +39,7 @@ import com.stripe.android.paymentelement.confirmation.MutableConfirmationMetadat
 import com.stripe.android.paymentelement.confirmation.PaymentMethodConfirmationOption
 import com.stripe.android.paymentelement.confirmation.intent.CheckoutSessionResponseKey
 import com.stripe.android.paymentelement.confirmation.link.LinkPassthroughConfirmationOption
+import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.R
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponse
 import com.stripe.android.paymentsheet.repositories.CheckoutSessionResponseFactory
@@ -1052,6 +1053,182 @@ internal class DefaultLinkConfirmationHandlerTest {
         confirmationHandler.validate()
     }
 
+    @Test
+    fun `confirm in passthrough mode shares default billing details missing from Link`() = runTest(dispatcher) {
+        val configuration = configurationAttachingDefaults().copy(passthroughModeEnabled = true)
+        val confirmationHandler = FakeConfirmationHandler()
+        val handler = createHandler(
+            confirmationHandler = confirmationHandler,
+            configuration = configuration
+        )
+        confirmationHandler.awaitResultTurbine.add(
+            item = ConfirmationHandler.Result.Succeeded(
+                intent = configuration.stripeIntent,
+            )
+        )
+
+        handler.confirm(
+            paymentDetails = CARD_WITH_COUNTRY_ONLY,
+            linkAccount = TestFactory.LINK_ACCOUNT,
+            cvc = null,
+            billingPhone = null,
+        )
+
+        val option = confirmationHandler.startTurbine.awaitItem().confirmationOption
+            as LinkPassthroughConfirmationOption
+        assertThat(option.billingName).isEqualTo("Jane Doe")
+        assertThat(option.billingPhone).isEqualTo("+15555555555")
+        assertThat(option.billingAddress).isEqualTo(DEFAULT_ADDRESS)
+    }
+
+    @Test
+    fun `confirm in passthrough mode keeps Link billing phone over default`() = runTest(dispatcher) {
+        val configuration = configurationAttachingDefaults().copy(passthroughModeEnabled = true)
+        val confirmationHandler = FakeConfirmationHandler()
+        val handler = createHandler(
+            confirmationHandler = confirmationHandler,
+            configuration = configuration
+        )
+        confirmationHandler.awaitResultTurbine.add(
+            item = ConfirmationHandler.Result.Succeeded(
+                intent = configuration.stripeIntent,
+            )
+        )
+
+        handler.confirm(
+            paymentDetails = CARD_WITH_COUNTRY_ONLY,
+            linkAccount = TestFactory.LINK_ACCOUNT,
+            cvc = null,
+            billingPhone = "+14155550000",
+        )
+
+        val option = confirmationHandler.startTurbine.awaitItem().confirmationOption
+            as LinkPassthroughConfirmationOption
+        assertThat(option.billingPhone).isEqualTo("+14155550000")
+    }
+
+    @Test
+    fun `confirm in passthrough mode shares no billing details when attaching defaults is disabled`() =
+        runTest(dispatcher) {
+            val configuration = configurationAttachingDefaults(attachDefaults = false).copy(
+                passthroughModeEnabled = true,
+            )
+            val confirmationHandler = FakeConfirmationHandler()
+            val handler = createHandler(
+                confirmationHandler = confirmationHandler,
+                configuration = configuration
+            )
+            confirmationHandler.awaitResultTurbine.add(
+                item = ConfirmationHandler.Result.Succeeded(
+                    intent = configuration.stripeIntent,
+                )
+            )
+
+            handler.confirm(
+                paymentDetails = CARD_WITH_COUNTRY_ONLY,
+                linkAccount = TestFactory.LINK_ACCOUNT,
+                cvc = null,
+                billingPhone = null,
+            )
+
+            val option = confirmationHandler.startTurbine.awaitItem().confirmationOption
+                as LinkPassthroughConfirmationOption
+            assertThat(option.billingName).isNull()
+            assertThat(option.billingPhone).isNull()
+            assertThat(option.billingAddress).isNull()
+        }
+
+    @Test
+    fun `confirm in payment method mode attaches default billing details missing from Link`() = runTest(dispatcher) {
+        val configuration = configurationAttachingDefaults()
+        val confirmationHandler = FakeConfirmationHandler()
+        val handler = createHandler(
+            confirmationHandler = confirmationHandler,
+            configuration = configuration
+        )
+        confirmationHandler.awaitResultTurbine.add(
+            item = ConfirmationHandler.Result.Succeeded(
+                intent = configuration.stripeIntent,
+            )
+        )
+
+        handler.confirm(
+            paymentDetails = CARD_WITH_COUNTRY_ONLY.copy(billingEmailAddress = "link@example.com"),
+            linkAccount = TestFactory.LINK_ACCOUNT,
+            cvc = null,
+            billingPhone = null,
+        )
+
+        val option = confirmationHandler.startTurbine.awaitItem().confirmationOption
+            as PaymentMethodConfirmationOption.New
+        assertThat(option.createParams.billingDetails).isEqualTo(
+            PaymentMethod.BillingDetails(
+                address = DEFAULT_ADDRESS,
+                email = "link@example.com",
+                name = "Jane Doe",
+                phone = "+15555555555",
+            )
+        )
+    }
+
+    @Test
+    fun `confirm in payment method mode keeps Link's conflicting ZIP`() = runTest(dispatcher) {
+        val configuration = configurationAttachingDefaults()
+        val confirmationHandler = FakeConfirmationHandler()
+        val handler = createHandler(
+            confirmationHandler = confirmationHandler,
+            configuration = configuration
+        )
+        confirmationHandler.awaitResultTurbine.add(
+            item = ConfirmationHandler.Result.Succeeded(
+                intent = configuration.stripeIntent,
+            )
+        )
+
+        handler.confirm(
+            paymentDetails = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.copy(
+                billingAddress = ConsumerPaymentDetails.BillingAddress(
+                    name = null,
+                    line1 = null,
+                    line2 = null,
+                    locality = null,
+                    administrativeArea = null,
+                    postalCode = LINK_POSTAL_CODE,
+                    countryCode = CountryCode.US,
+                ),
+            ),
+            linkAccount = TestFactory.LINK_ACCOUNT,
+            cvc = null,
+            billingPhone = null,
+        )
+
+        val option = confirmationHandler.startTurbine.awaitItem().confirmationOption
+            as PaymentMethodConfirmationOption.New
+        assertThat(option.createParams.billingDetails?.address).isEqualTo(
+            Address(postalCode = LINK_POSTAL_CODE, country = "US")
+        )
+    }
+
+    private fun configurationAttachingDefaults(attachDefaults: Boolean = true): LinkConfiguration {
+        return TestFactory.LINK_CONFIGURATION.copy(
+            billingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration(
+                address = PaymentSheet.BillingDetailsCollectionConfiguration.AddressCollectionMode.Never,
+                attachDefaultsToPaymentMethod = attachDefaults,
+            ),
+            defaultBillingDetails = PaymentSheet.BillingDetails(
+                address = PaymentSheet.Address(
+                    city = "South San Francisco",
+                    country = "US",
+                    line1 = "354 Oyster Point Blvd",
+                    postalCode = DEFAULT_POSTAL_CODE,
+                    state = "CA",
+                ),
+                name = "Jane Doe",
+                phone = "+15555555555",
+            ),
+        )
+    }
+
     private fun ConfirmationHandler.Args.assertConfirmationArgs(
         configuration: LinkConfiguration,
         paymentDetails: ConsumerPaymentDetails.PaymentDetails,
@@ -1139,5 +1316,28 @@ internal class DefaultLinkConfirmationHandlerTest {
         }
 
         private val PASSIVE_CAPTCHA_PARAMS = PassiveCaptchaParamsFactory.passiveCaptchaParams()
+
+        private const val DEFAULT_POSTAL_CODE = "94080"
+        private const val LINK_POSTAL_CODE = "10001"
+
+        private val DEFAULT_ADDRESS = Address(
+            city = "South San Francisco",
+            country = "US",
+            line1 = "354 Oyster Point Blvd",
+            postalCode = DEFAULT_POSTAL_CODE,
+            state = "CA",
+        )
+
+        private val CARD_WITH_COUNTRY_ONLY = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD.copy(
+            billingAddress = ConsumerPaymentDetails.BillingAddress(
+                name = null,
+                line1 = null,
+                line2 = null,
+                locality = null,
+                administrativeArea = null,
+                postalCode = null,
+                countryCode = CountryCode.US,
+            ),
+        )
     }
 }

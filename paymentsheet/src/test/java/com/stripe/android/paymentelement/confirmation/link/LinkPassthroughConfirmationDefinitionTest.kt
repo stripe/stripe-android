@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.isInstanceOf
 import com.stripe.android.link.account.FakeLinkAccountManager
+import com.stripe.android.model.Address
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.SharePaymentDetails
 import com.stripe.android.paymentelement.confirmation.CONFIRMATION_PARAMETERS
@@ -49,6 +50,8 @@ internal class LinkPassthroughConfirmationDefinitionTest {
                 paymentDetailsId = "pd_123",
                 expectedPaymentMethodType = "card",
                 billingPhone = "+15555555555",
+                billingName = "Jane Doe",
+                billingAddress = Address(country = "US", postalCode = "94080"),
                 cvc = "123",
                 allowRedisplay = "always",
                 apiKey = null,
@@ -187,6 +190,8 @@ internal class LinkPassthroughConfirmationDefinitionTest {
             paymentDetailsId: String,
             expectedPaymentMethodType: String?,
             billingPhone: String?,
+            billingName: String?,
+            billingAddress: Address?,
             cvc: String?,
             allowRedisplay: String?,
             apiKey: String?,
@@ -196,6 +201,8 @@ internal class LinkPassthroughConfirmationDefinitionTest {
                     paymentDetailsId = paymentDetailsId,
                     expectedPaymentMethodType = expectedPaymentMethodType,
                     billingPhone = billingPhone,
+                    billingName = billingName,
+                    billingAddress = billingAddress,
                     cvc = cvc,
                     allowRedisplay = allowRedisplay,
                     apiKey = apiKey,
@@ -209,6 +216,8 @@ internal class LinkPassthroughConfirmationDefinitionTest {
         val paymentDetailsId: String,
         val expectedPaymentMethodType: String?,
         val billingPhone: String?,
+        val billingName: String?,
+        val billingAddress: Address?,
         val cvc: String?,
         val allowRedisplay: String?,
         val apiKey: String?,
@@ -219,6 +228,8 @@ internal class LinkPassthroughConfirmationDefinitionTest {
             assertThat(allowRedisplay).isEqualTo(option.allowRedisplay?.value)
             assertThat(expectedPaymentMethodType).isEqualTo(option.expectedPaymentMethodType)
             assertThat(billingPhone).isEqualTo(option.billingPhone)
+            assertThat(billingName).isEqualTo(option.billingName)
+            assertThat(billingAddress).isEqualTo(option.billingAddress)
             assertThat(apiKey).isNull()
         }
     }
@@ -231,6 +242,8 @@ internal class LinkPassthroughConfirmationDefinitionTest {
             expectedPaymentMethodType = "card",
             cvc = "123",
             billingPhone = "+15555555555",
+            billingName = "Jane Doe",
+            billingAddress = Address(country = "US", postalCode = "94080"),
             allowRedisplay = PaymentMethod.AllowRedisplay.ALWAYS,
         )
 

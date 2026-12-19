@@ -9,6 +9,7 @@ import com.stripe.android.link.FakeConsumersApiService
 import com.stripe.android.link.TestFactory
 import com.stripe.android.link.model.PaymentDetailsFixtures
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFixtures
+import com.stripe.android.model.Address
 import com.stripe.android.model.ConsumerPaymentDetails
 import com.stripe.android.model.ConsumerPaymentDetailsCreateParams
 import com.stripe.android.model.ConsumerPaymentDetailsUpdateParams
@@ -942,6 +943,8 @@ class LinkApiRepositoryTest {
             paymentDetailsId = paymentDetailsId,
             expectedPaymentMethodType = "card",
             billingPhone = null,
+            billingName = null,
+            billingAddress = null,
             cvc = null,
             allowRedisplay = null,
             apiKey = "pk_123",
@@ -972,6 +975,8 @@ class LinkApiRepositoryTest {
             paymentDetailsId = paymentDetailsId,
             expectedPaymentMethodType = "card",
             billingPhone = null,
+            billingName = null,
+            billingAddress = null,
             cvc = null,
             allowRedisplay = null,
             apiKey = null,
@@ -985,6 +990,69 @@ class LinkApiRepositoryTest {
             .isEqualTo(DEFAULT_API_CONFIGURATION.stripeAccountId)
         assertThat(sharePaymentDetailsCall.requestOptions.apiKey)
             .isEqualTo(DEFAULT_API_CONFIGURATION.publishableKey)
+    }
+
+    @Test
+    fun `sharePaymentDetails sends billing name and address`() = runTest {
+        val consumersApiService = FakeConsumersApiService()
+        val linkRepository = linkRepository(consumersApiService)
+
+        linkRepository.sharePaymentDetails(
+            consumerSessionClientSecret = "consumer_session_secret",
+            paymentDetailsId = "csmrpd*AYq4D_sXdAAAAOQ0",
+            expectedPaymentMethodType = "card",
+            billingPhone = null,
+            billingName = "Jane Doe",
+            billingAddress = Address(
+                city = "South San Francisco",
+                country = "US",
+                line1 = "354 Oyster Point Blvd",
+                postalCode = "94080",
+                state = "CA",
+            ),
+            cvc = null,
+            allowRedisplay = null,
+            apiKey = null,
+            clientAttributionMetadata = PaymentMethodMetadataFixtures.CLIENT_ATTRIBUTION_METADATA,
+            apiConfiguration = DEFAULT_API_CONFIGURATION,
+        )
+
+        val extraParams = consumersApiService.sharePaymentDetailsCalls.single().extraParams
+        assertThat(extraParams).containsEntry("billing_name", "Jane Doe")
+        assertThat(extraParams).containsEntry(
+            "billing_address",
+            mapOf(
+                "line_1" to "354 Oyster Point Blvd",
+                "locality" to "South San Francisco",
+                "administrative_area" to "CA",
+                "postal_code" to "94080",
+                "country_code" to "US",
+            ),
+        )
+    }
+
+    @Test
+    fun `sharePaymentDetails omits billing name and address when not provided`() = runTest {
+        val consumersApiService = FakeConsumersApiService()
+        val linkRepository = linkRepository(consumersApiService)
+
+        linkRepository.sharePaymentDetails(
+            consumerSessionClientSecret = "consumer_session_secret",
+            paymentDetailsId = "csmrpd*AYq4D_sXdAAAAOQ0",
+            expectedPaymentMethodType = "card",
+            billingPhone = null,
+            billingName = null,
+            billingAddress = null,
+            cvc = null,
+            allowRedisplay = null,
+            apiKey = null,
+            clientAttributionMetadata = PaymentMethodMetadataFixtures.CLIENT_ATTRIBUTION_METADATA,
+            apiConfiguration = DEFAULT_API_CONFIGURATION,
+        )
+
+        val extraParams = consumersApiService.sharePaymentDetailsCalls.single().extraParams
+        assertThat(extraParams).doesNotContainKey("billing_name")
+        assertThat(extraParams).doesNotContainKey("billing_address")
     }
 
     @Test

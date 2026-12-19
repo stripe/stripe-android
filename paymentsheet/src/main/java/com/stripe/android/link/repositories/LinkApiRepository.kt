@@ -12,6 +12,7 @@ import com.stripe.android.link.LinkPaymentDetails
 import com.stripe.android.link.LinkPaymentMethod
 import com.stripe.android.link.confirmation.createPaymentMethodCreateParams
 import com.stripe.android.link.utils.toConsumerBillingAddress
+import com.stripe.android.model.Address
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ConsumerPaymentDetails
 import com.stripe.android.model.ConsumerPaymentDetailsCreateParams
@@ -358,6 +359,8 @@ internal class LinkApiRepository @Inject constructor(
         paymentDetailsId: String,
         expectedPaymentMethodType: String?,
         billingPhone: String?,
+        billingName: String?,
+        billingAddress: Address?,
         cvc: String?,
         allowRedisplay: String?,
         apiKey: String?,
@@ -373,10 +376,17 @@ internal class LinkApiRepository @Inject constructor(
             mapOf("allow_redisplay" to allowRedisplay)
         } ?: emptyMap()
         val clientAttributionMetadataParams = clientAttributionMetadata.toParams()
+        // The backend uses these instead of the values stored on the payment details, for this PaymentMethod only.
+        val billingNameParams = billingName?.let { mapOf("billing_name" to it) } ?: emptyMap()
+        val billingAddressParams = billingAddress?.toConsumersApiParams()?.takeIf { it.isNotEmpty() }?.let {
+            mapOf("billing_address" to it)
+        } ?: emptyMap()
         val extraParams = paymentMethodParams +
             fraudParams +
             optionsParams +
             allowRedisplayParams +
+            billingNameParams +
+            billingAddressParams +
             clientAttributionMetadataParams
 
         // Allow using a custom API key so that payment methods can be created under the
@@ -405,6 +415,7 @@ internal class LinkApiRepository @Inject constructor(
             consumerSessionClientSecret = consumerSessionClientSecret,
             cvc = paymentMethod.collectedCvc,
             billingPhone = paymentMethod.billingPhone,
+            attachedBillingDetails = null,
             clientAttributionMetadata = clientAttributionMetadata,
         )
         stripeRepository.createPaymentMethod(
@@ -581,4 +592,17 @@ internal class LinkApiRepository @Inject constructor(
         const val ALLOW_REDISPLAY_PARAM = "allow_redisplay"
         const val CLIENT_ATTRIBUTION_METADATA_PARAM = "client_attribution_metadata"
     }
+}
+
+private fun Address.toConsumersApiParams(): Map<String, String> {
+    return mapOf(
+        "line_1" to line1,
+        "line_2" to line2,
+        "locality" to city,
+        "administrative_area" to state,
+        "postal_code" to postalCode,
+        "country_code" to country,
+    ).mapNotNull { (key, value) ->
+        value?.takeIf { it.isNotBlank() }?.let { key to it }
+    }.toMap()
 }

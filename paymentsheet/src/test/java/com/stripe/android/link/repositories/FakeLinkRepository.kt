@@ -5,6 +5,7 @@ import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.link.LinkPaymentDetails
 import com.stripe.android.link.LinkPaymentMethod
 import com.stripe.android.link.TestFactory
+import com.stripe.android.model.Address
 import com.stripe.android.model.ClientAttributionMetadata
 import com.stripe.android.model.ConsumerPaymentDetails
 import com.stripe.android.model.ConsumerPaymentDetailsUpdateParams
@@ -208,6 +209,8 @@ internal open class FakeLinkRepository : LinkRepository {
         paymentDetailsId: String,
         expectedPaymentMethodType: String?,
         billingPhone: String?,
+        billingName: String?,
+        billingAddress: Address?,
         cvc: String?,
         allowRedisplay: String?,
         apiKey: String?,
