@@ -96,7 +96,7 @@ internal class VerificationPageTest {
 
     @Test
     fun `offersDigitalIdUpload is false when not enabled`() {
-        assertThat(digitalIdPageWith(digitalIdUploadEnabled = false).offersDigitalIdUpload()).isFalse()
+        assertThat(digitalIdPageWith(digitalIdUploadEnabled = null).offersDigitalIdUpload()).isFalse()
     }
 
     @Test
@@ -110,7 +110,7 @@ internal class VerificationPageTest {
     }
 
     private fun digitalIdPageWith(
-        digitalIdUploadEnabled: Boolean = true,
+        digitalIdUploadEnabled: Boolean? = true,
         requireLiveCapture: Boolean = false,
         allowedTypes: List<String> = listOf("passport", "driving_license", "id_card")
     ): VerificationPage {

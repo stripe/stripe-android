@@ -40,6 +40,7 @@ import com.stripe.android.identity.VerificationFlowFinishable
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
 import com.stripe.android.identity.networking.models.VerificationPage.Companion.requireSelfie
 import com.stripe.android.identity.ui.BottomSheetWithInsets
+import com.stripe.android.identity.ui.CameraPermissionDeniedScreen
 import com.stripe.android.identity.ui.ConfirmationScreen
 import com.stripe.android.identity.ui.ConsentScreen
 import com.stripe.android.identity.ui.CountryNotListedScreen
@@ -122,22 +123,33 @@ internal fun IdentityNavGraph(
             screen(DocWarmupDestination.ROUTE) {
                 DocWarmupScreen(
                     navController = navController,
-                    identityViewModel = identityViewModel,
-                    cameraPermissionEnsureable = cameraPermissionEnsureable
+                    identityViewModel = identityViewModel
                 )
             }
             screen(DocumentScanDestination.ROUTE) {
                 val documentScanViewModel: DocumentScanViewModel =
                     viewModel(factory = documentScanViewModelFactory)
-                ScanDestinationEffect(
-                    lifecycleOwner = it,
-                    identityScanViewModel = documentScanViewModel
-                )
-                DocumentScanScreen(
+                CameraPermissionGate(
                     navController = navController,
                     identityViewModel = identityViewModel,
-                    documentScanViewModel = documentScanViewModel,
-                )
+                    cameraPermissionEnsureable = cameraPermissionEnsureable,
+                    cameraRoute = DocumentScanDestination.ROUTE.route,
+                    // Read when denied: after process death the page may still be loading, and an unknown
+                    // page offers no upload.
+                    offersFileUploadIfDenied = {
+                        identityViewModel.verificationPage.value?.data?.documentCapture?.requireLiveCapture == false
+                    }
+                ) {
+                    ScanDestinationEffect(
+                        lifecycleOwner = it,
+                        identityScanViewModel = documentScanViewModel
+                    )
+                    DocumentScanScreen(
+                        navController = navController,
+                        identityViewModel = identityViewModel,
+                        documentScanViewModel = documentScanViewModel,
+                    )
+                }
             }
             screen(SelfieWarmupDestination.ROUTE) {
                 SelfieWarmupScreen(
@@ -149,15 +161,24 @@ internal fun IdentityNavGraph(
                 val selfieScanViewModel: SelfieScanViewModel =
                     viewModel(factory = selfieScanViewModelFactory)
 
-                ScanDestinationEffect(
-                    lifecycleOwner = it,
-                    identityScanViewModel = selfieScanViewModel
-                )
-                SelfieScanScreen(
+                CameraPermissionGate(
                     navController = navController,
                     identityViewModel = identityViewModel,
-                    selfieScanViewModel = selfieScanViewModel
-                )
+                    cameraPermissionEnsureable = cameraPermissionEnsureable,
+                    cameraRoute = SelfieDestination.ROUTE.route,
+                    // A selfie can't be uploaded.
+                    offersFileUploadIfDenied = { false }
+                ) {
+                    ScanDestinationEffect(
+                        lifecycleOwner = it,
+                        identityScanViewModel = selfieScanViewModel
+                    )
+                    SelfieScanScreen(
+                        navController = navController,
+                        identityViewModel = identityViewModel,
+                        selfieScanViewModel = selfieScanViewModel
+                    )
+                }
             }
             screen(DocumentUploadDestination.ROUTE) {
                 UploadScreen(
@@ -190,50 +211,11 @@ internal fun IdentityNavGraph(
                 OTPScreen(navController = navController, identityViewModel = identityViewModel)
             }
             screen(CameraPermissionDeniedDestination.ROUTE) {
-                val requireLiveCapture =
-                    identityViewModel.verificationPage.value?.data?.documentCapture?.requireLiveCapture ?: false
-
-                ErrorScreen(
+                CameraPermissionDeniedScreen(
+                    navController = navController,
                     identityViewModel = identityViewModel,
-                    title = stringResource(id = R.string.stripe_camera_permission),
-                    message1 = stringResource(id = R.string.stripe_grant_camera_permission_text),
-                    message2 =
-                    if (!requireLiveCapture) {
-                        stringResource(
-                            R.string.stripe_upload_file_generic_text
-                        )
-                    } else {
-                        null
-                    },
-                    topButton =
-                    if (!requireLiveCapture) {
-                        ErrorScreenButton(
-                            buttonText = stringResource(id = R.string.stripe_file_upload)
-                        ) {
-                            identityViewModel.screenTracker.screenTransitionStart(
-                                IdentityAnalyticsRequestFactory.SCREEN_NAME_ERROR
-                            )
-                            navController.navigateTo(
-                                DocumentUploadDestination
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    bottomButton = ErrorScreenButton(
-                        buttonText = stringResource(id = R.string.stripe_app_settings)
-                    ) {
-                        identityViewModel.identityAnalyticsRequestFactory
-                            .cameraPermissionAppSettingsClicked()
-                        appSettingsOpenable.openAppSettings()
-                        // navigate back to DocWarmup, so that when user is back to the app
-                        // from settings
-                        // the camera permission check can be triggered again from there.
-                        identityViewModel.screenTracker.screenTransitionStart(
-                            IdentityAnalyticsRequestFactory.SCREEN_NAME_ERROR
-                        )
-                        navController.navigateTo(DocWarmupDestination)
-                    }
+                    appSettingsOpenable = appSettingsOpenable,
+                    offersFileUpload = CameraPermissionDeniedDestination.offersFileUpload(it)
                 )
             }
             screen(CouldNotCaptureDestination.ROUTE) {

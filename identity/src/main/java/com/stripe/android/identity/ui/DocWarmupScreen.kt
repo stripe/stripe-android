@@ -28,10 +28,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.stripe.android.camera.CameraPermissionEnsureable
 import com.stripe.android.identity.R
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
-import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.CameraSource
+import com.stripe.android.identity.navigation.DocumentScanDestination
 import com.stripe.android.identity.navigation.DocumentUploadDestination
 import com.stripe.android.identity.navigation.navigateTo
 import com.stripe.android.identity.networking.models.VerificationPage.Companion.offersDigitalIdUpload
@@ -49,8 +48,7 @@ internal const val DOC_FRONT_SCAN_PHYSICAL_ID_BUTTON_TAG = "DocFrontScanPhysical
 @Composable
 internal fun DocWarmupScreen(
     navController: NavController,
-    identityViewModel: IdentityViewModel,
-    cameraPermissionEnsureable: CameraPermissionEnsureable
+    identityViewModel: IdentityViewModel
 ) {
     CheckVerificationPageAndCompose(
         identityViewModel = identityViewModel,
@@ -80,12 +78,8 @@ internal fun DocWarmupScreen(
                 identityViewModel.identityAnalyticsRequestFactory.havePhysicalIdClicked()
                 identityViewModel.setDigitalIdChosen(false)
             }
-            identityViewModel.checkPermissionAndNavigate(
-                navController = navController,
-                cameraPermissionEnsureable = cameraPermissionEnsureable,
-                screenName = screenName,
-                cameraSource = CameraSource.CAMERA_SESSION
-            )
+            identityViewModel.screenTracker.screenTransitionStart(screenName)
+            navController.navigateTo(DocumentScanDestination)
         }
     }
 }
@@ -203,8 +197,8 @@ internal fun DocWarmupView(
                 uppercase = true,
                 state = continueButtonState
             ) {
-                // Keep upload available: a camera permission dialog can close without navigating.
                 continueButtonState = LoadingButtonState.Loading
+                uploadDigitalIdButtonState = LoadingButtonState.Disabled
                 onContinueClick()
             }
         } else {

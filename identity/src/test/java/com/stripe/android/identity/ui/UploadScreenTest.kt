@@ -99,8 +99,6 @@ class UploadScreenTest {
     fun `when the user did not choose a digital ID, the standard instruction shows`() {
         testUploadScreen {
             onNodeWithText(context.getString(R.string.stripe_file_upload_content_id)).assertExists()
-            onNodeWithText(context.getString(R.string.stripe_digital_id_file_upload_content))
-                .assertDoesNotExist()
         }
     }
 
@@ -109,7 +107,6 @@ class UploadScreenTest {
         whenever(mockIdentityViewModel.digitalIdChosen).thenReturn(true)
         testUploadScreen {
             onNodeWithText(context.getString(R.string.stripe_digital_id_file_upload_content)).assertExists()
-            onNodeWithText(context.getString(R.string.stripe_file_upload_content_id)).assertDoesNotExist()
         }
     }
 

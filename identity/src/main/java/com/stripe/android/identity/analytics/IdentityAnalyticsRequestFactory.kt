@@ -65,7 +65,7 @@ internal class IdentityAnalyticsRequestFactory @Inject constructor(
         val metadataMap = eventMetadata.toMutableMap()
         verificationPage?.let { page ->
             metadataMap[PARAM_LIVE_MODE] = page.livemode
-            metadataMap[PARAM_DIGITAL_ID_UPLOAD_ENABLED] = page.documentCapture.digitalIdUploadEnabled
+            metadataMap[PARAM_DIGITAL_ID_UPLOAD_ENABLED] = page.documentCapture.digitalIdUploadEnabled ?: false
         }
 
         return mapOf(

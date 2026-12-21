@@ -41,7 +41,6 @@ import com.stripe.android.identity.ml.FaceDetectorOutput
 import com.stripe.android.identity.ml.IDDetectorOutput
 import com.stripe.android.identity.ml.MediaPipeFaceDetectorAnalyzer
 import com.stripe.android.identity.ml.MediaPipeFaceDetectorUnavailableException
-import com.stripe.android.identity.navigation.CameraPermissionDeniedDestination
 import com.stripe.android.identity.navigation.ConfirmationDestination
 import com.stripe.android.identity.navigation.DocumentScanDestination
 import com.stripe.android.identity.navigation.DocumentUploadDestination
@@ -1818,17 +1817,15 @@ internal class IdentityViewModel(
     }
 
     /**
-     * Check Camera permission, if has permission navigate to [DocumentScanDestination],
-     * otherwise [CameraPermissionDeniedDestination]
+     * Ask for camera access, log the result, and keep it for the "Take photo" option on [DocumentUploadDestination].
      */
-    fun checkPermissionAndNavigate(
-        navController: NavController,
+    fun ensureCameraPermission(
         cameraPermissionEnsureable: CameraPermissionEnsureable,
-        screenName: String = IdentityAnalyticsRequestFactory.SCREEN_NAME_UNKNOWN,
-        cameraSource: IdentityAnalyticsRequestFactory.CameraSource =
-            IdentityAnalyticsRequestFactory.CameraSource.CAMERA_SESSION
+        screenName: String,
+        onCameraReady: () -> Unit,
+        onUserDeniedCameraPermission: () -> Unit
     ) {
-        screenTracker.screenTransitionStart(screenName)
+        val cameraSource = IdentityAnalyticsRequestFactory.CameraSource.CAMERA_SESSION
         cameraPermissionEnsureable.ensureCameraPermission(
             onCameraReady = {
                 identityAnalyticsRequestFactory.cameraPermissionGranted(
@@ -1836,7 +1833,7 @@ internal class IdentityViewModel(
                     cameraSource = cameraSource
                 )
                 _cameraPermissionGranted.update { true }
-                navController.navigateTo(DocumentScanDestination)
+                onCameraReady()
             },
             onUserDeniedCameraPermission = {
                 identityAnalyticsRequestFactory.cameraPermissionDenied(
@@ -1845,7 +1842,7 @@ internal class IdentityViewModel(
                     isGranted = false
                 )
                 _cameraPermissionGranted.update { false }
-                navController.navigateTo(CameraPermissionDeniedDestination)
+                onUserDeniedCameraPermission()
             }
         )
     }

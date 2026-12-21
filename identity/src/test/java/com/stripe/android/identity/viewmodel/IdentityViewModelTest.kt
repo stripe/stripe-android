@@ -33,6 +33,7 @@ import com.stripe.android.identity.VERIFICATION_PAGE_DATA_MISSING_SELFIE
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.SCREEN_NAME_CONSENT
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.SCREEN_NAME_DOC_WARMUP
+import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.SCREEN_NAME_LIVE_CAPTURE
 import com.stripe.android.identity.analytics.ScreenTracker
 import com.stripe.android.identity.camera.IdentityAggregator
 import com.stripe.android.identity.ml.AnalyzerInput
@@ -909,52 +910,49 @@ internal class IdentityViewModelTest {
     }
 
     @Test
-    fun `checkPermissionAndNavigate - camera ready starts transition and navigates to document scan`() {
+    fun `ensureCameraPermission - camera ready logs it, keeps it and calls onCameraReady`() {
         val mockCameraPermissionEnsureable = mock<CameraPermissionEnsureable>()
         val onCameraReadyCaptor = argumentCaptor<() -> Unit>()
+        val onCameraReady = mock<() -> Unit>()
 
-        viewModel.checkPermissionAndNavigate(
-            navController = mockController,
+        viewModel.ensureCameraPermission(
             cameraPermissionEnsureable = mockCameraPermissionEnsureable,
-            screenName = SCREEN_NAME_DOC_WARMUP
+            screenName = SCREEN_NAME_LIVE_CAPTURE,
+            onCameraReady = onCameraReady,
+            onUserDeniedCameraPermission = {}
         )
-
-        verify(mockScreenTracker).screenTransitionStart(eq(SCREEN_NAME_DOC_WARMUP), any())
-        verify(mockCameraPermissionEnsureable).ensureCameraPermission(
-            onCameraReadyCaptor.capture(),
-            any()
-        )
-
+        verify(mockCameraPermissionEnsureable).ensureCameraPermission(onCameraReadyCaptor.capture(), any())
         onCameraReadyCaptor.firstValue.invoke()
 
-        verify(mockController).navigate(
-            eq(DocumentScanDestination.routeWithArgs),
-            any<NavOptionsBuilder.() -> Unit>()
+        verify(onCameraReady).invoke()
+        assertThat(viewModel.cameraPermissionGranted.value).isTrue()
+        verify(mockIdentityAnalyticsRequestFactory).cameraPermissionGranted(
+            eq(SCREEN_NAME_LIVE_CAPTURE),
+            eq(IdentityAnalyticsRequestFactory.CameraSource.CAMERA_SESSION)
         )
     }
 
     @Test
-    fun `checkPermissionAndNavigate - user denied starts transition and navigates to permission denied`() {
+    fun `ensureCameraPermission - user denied logs it, keeps it and calls onUserDeniedCameraPermission`() {
         val mockCameraPermissionEnsureable = mock<CameraPermissionEnsureable>()
         val onUserDeniedCaptor = argumentCaptor<() -> Unit>()
+        val onUserDenied = mock<() -> Unit>()
 
-        viewModel.checkPermissionAndNavigate(
-            navController = mockController,
+        viewModel.ensureCameraPermission(
             cameraPermissionEnsureable = mockCameraPermissionEnsureable,
-            screenName = SCREEN_NAME_DOC_WARMUP
+            screenName = SCREEN_NAME_LIVE_CAPTURE,
+            onCameraReady = {},
+            onUserDeniedCameraPermission = onUserDenied
         )
-
-        verify(mockScreenTracker).screenTransitionStart(eq(SCREEN_NAME_DOC_WARMUP), any())
-        verify(mockCameraPermissionEnsureable).ensureCameraPermission(
-            any(),
-            onUserDeniedCaptor.capture()
-        )
-
+        verify(mockCameraPermissionEnsureable).ensureCameraPermission(any(), onUserDeniedCaptor.capture())
         onUserDeniedCaptor.firstValue.invoke()
 
-        verify(mockController).navigate(
-            eq(com.stripe.android.identity.navigation.CameraPermissionDeniedDestination.routeWithArgs),
-            any<NavOptionsBuilder.() -> Unit>()
+        verify(onUserDenied).invoke()
+        assertThat(viewModel.cameraPermissionGranted.value).isFalse()
+        verify(mockIdentityAnalyticsRequestFactory).cameraPermissionDenied(
+            eq(SCREEN_NAME_LIVE_CAPTURE),
+            eq(IdentityAnalyticsRequestFactory.CameraSource.CAMERA_SESSION),
+            eq(false)
         )
     }
 

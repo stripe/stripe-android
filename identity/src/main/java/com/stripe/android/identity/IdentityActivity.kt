@@ -267,13 +267,15 @@ internal class IdentityActivity :
             .setPositiveButton(R.string.stripe_ok) { _, _ ->
                 requestCameraPermission()
             }
+            // Dismissing it would run neither permission callback and leave the camera screen loading.
+            .setCancelable(false)
         builder.show()
     }
 
-    // This should have neve been invoked as PERMISSION_RATIONALE_SHOWN is never written.
-    // Identity has its own CameraPermissionDeniedFragment to handle this case.
+    // Identity never writes PERMISSION_RATIONALE_SHOWN, but CardScan shares that storage and can. Android denies a
+    // permanently denied request at once, so this reaches Identity's own camera permission screen.
     override fun showPermissionDeniedDialog() {
-        // no-op
+        requestCameraPermission()
     }
 
     private fun updateTopBarState(destination: NavDestination, args: Bundle?) =

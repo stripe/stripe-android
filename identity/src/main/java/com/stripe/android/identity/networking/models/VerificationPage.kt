@@ -102,7 +102,7 @@ internal data class VerificationPage(
             enable3DFaceCapture()
 
         fun VerificationPage.offersDigitalIdUpload(): Boolean =
-            documentCapture.digitalIdUploadEnabled &&
+            documentCapture.digitalIdUploadEnabled == true &&
                 !documentCapture.requireLiveCapture &&
                 // Digital passports don't exist.
                 documentSelect.idDocumentTypeAllowlist.keys != setOf("passport")

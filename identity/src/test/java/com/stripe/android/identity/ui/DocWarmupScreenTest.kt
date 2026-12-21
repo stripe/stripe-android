@@ -2,7 +2,6 @@ package com.stripe.android.identity.ui
 
 import android.content.Context
 import android.os.Build
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,12 +13,13 @@ import androidx.lifecycle.MediatorLiveData
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
 import androidx.test.core.app.ApplicationProvider
-import com.stripe.android.camera.CameraPermissionEnsureable
 import com.stripe.android.identity.R
 import com.stripe.android.identity.TestApplication
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory
 import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.SCREEN_NAME_DOC_CHOOSE_ID
+import com.stripe.android.identity.analytics.IdentityAnalyticsRequestFactory.Companion.SCREEN_NAME_DOC_WARMUP
 import com.stripe.android.identity.analytics.ScreenTracker
+import com.stripe.android.identity.navigation.DocumentScanDestination
 import com.stripe.android.identity.navigation.DocumentUploadDestination
 import com.stripe.android.identity.networking.Resource
 import com.stripe.android.identity.networking.models.VerificationPage
@@ -35,7 +35,9 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -54,10 +56,8 @@ class DocWarmupScreenTest {
     private val mockNavController = mock<NavController>()
     private val mockScreenTracker = mock<ScreenTracker>()
     private val mockAnalyticsRequestFactory = mock<IdentityAnalyticsRequestFactory>()
-    private val mockCameraPermissionEnsureable = mock<CameraPermissionEnsureable>()
     private val mockDocumentCapture = mock<VerificationPageStaticContentDocumentCapturePage> {
         on { digitalIdUploadEnabled } doReturn true
-        on { requireLiveCapture } doReturn false
     }
     private val mockVerificationPage = mock<VerificationPage> {
         on { documentCapture } doReturn mockDocumentCapture
@@ -83,6 +83,22 @@ class DocWarmupScreenTest {
             onNodeWithTag(DOC_FRONT_UPLOAD_DIGITAL_ID_BUTTON_TAG).assertDoesNotExist()
             onNodeWithTag(DOC_FRONT_CONTINUE_BUTTON_TAG).onChildAt(0).performClick()
             verify(onContinueClickMock).invoke()
+        }
+    }
+
+    @Test
+    fun verifyImReadyScansPhysicalId() {
+        whenever(mockDocumentCapture.digitalIdUploadEnabled).thenReturn(false)
+        setDocWarmupScreen()
+        with(composeTestRule) {
+            onNodeWithTag(DOC_FRONT_CONTINUE_BUTTON_TAG).onChildAt(0).performClick()
+
+            verify(mockAnalyticsRequestFactory, never()).havePhysicalIdClicked()
+            verify(mockScreenTracker).screenTransitionStart(eq(SCREEN_NAME_DOC_WARMUP), any())
+            verify(mockNavController).navigate(
+                eq(DocumentScanDestination.routeWithArgs),
+                any<NavOptionsBuilder.() -> Unit>()
+            )
         }
     }
 
@@ -123,14 +139,13 @@ class DocWarmupScreenTest {
 
             verify(mockAnalyticsRequestFactory).havePhysicalIdClicked()
             verify(mockIdentityViewModel).setDigitalIdChosen(eq(false))
-            verify(mockIdentityViewModel).checkPermissionAndNavigate(
-                eq(mockNavController),
-                eq(mockCameraPermissionEnsureable),
-                eq(SCREEN_NAME_DOC_CHOOSE_ID),
-                eq(IdentityAnalyticsRequestFactory.CameraSource.CAMERA_SESSION)
+            verify(mockScreenTracker).screenTransitionStart(eq(SCREEN_NAME_DOC_CHOOSE_ID), any())
+            verify(mockNavController).navigate(
+                eq(DocumentScanDestination.routeWithArgs),
+                any<NavOptionsBuilder.() -> Unit>()
             )
             onNodeWithTag(DOC_FRONT_SCAN_PHYSICAL_ID_BUTTON_TAG).onChildAt(0).assertIsNotEnabled()
-            onNodeWithTag(DOC_FRONT_UPLOAD_DIGITAL_ID_BUTTON_TAG).onChildAt(0).assertIsEnabled()
+            onNodeWithTag(DOC_FRONT_UPLOAD_DIGITAL_ID_BUTTON_TAG).onChildAt(0).assertIsNotEnabled()
         }
     }
 
@@ -149,8 +164,7 @@ class DocWarmupScreenTest {
         composeTestRule.setContent {
             DocWarmupScreen(
                 navController = mockNavController,
-                identityViewModel = mockIdentityViewModel,
-                cameraPermissionEnsureable = mockCameraPermissionEnsureable
+                identityViewModel = mockIdentityViewModel
             )
         }
     }
