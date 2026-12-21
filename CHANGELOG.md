@@ -5,6 +5,8 @@ NEXT_VERSION_BUMP: MINOR
 
 ### Identity
 * [ADDED] For eligible verification sessions, Identity now asks users before document capture whether to upload a digital ID or scan a physical ID.
+* [FIXED] Fixed an issue where the selfie camera could open without asking for camera permission after the user uploaded their ID instead of scanning it.
+* [FIXED] Fixed an issue where the verification flow could keep loading when the user dismissed the camera permission explanation, or when camera permission was permanently denied in an app that also uses CardScan.
 
 ## 24.2.0 - 2026-12-14
 
