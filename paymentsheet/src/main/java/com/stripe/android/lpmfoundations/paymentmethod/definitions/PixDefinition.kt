@@ -51,7 +51,9 @@ private object PixUiDefinitionFactory : UiDefinitionFactory.Simple() {
         arguments: UiDefinitionFactory.Arguments,
         builder: FormElementsBuilder,
     ) {
-        if (metadata.stripeIntent.countryCode.equals("BR", ignoreCase = true)) {
+        // Pix is cross-border when the merchant is outside Brazil, wherever the buyer is.
+        val merchantCountry = metadata.merchantCountry ?: metadata.stripeIntent.countryCode
+        if (merchantCountry.equals("BR", ignoreCase = true)) {
             return
         }
 

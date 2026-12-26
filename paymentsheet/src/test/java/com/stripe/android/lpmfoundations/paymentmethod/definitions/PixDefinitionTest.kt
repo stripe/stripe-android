@@ -31,26 +31,29 @@ internal class PixDefinitionTest {
 
     @Test
     fun `domestic form has no Pix specific fields`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFactory.create(
-                paymentMethodTypes = listOf("pix"),
-                countryCode = "BR",
-                currency = "brl",
-            ),
-        )
+        val metadata = pixMetadata(buyerCountry = "BR", merchantCountry = "BR")
 
         assertThat(PixDefinition.formElements(metadata)).isEmpty()
     }
 
     @Test
+    fun `missing merchant country falls back to Brazilian buyer country`() {
+        val metadata = pixMetadata(buyerCountry = "BR", merchantCountry = null)
+
+        assertThat(PixDefinition.formElements(metadata)).isEmpty()
+    }
+
+    @Test
+    fun `missing merchant country preserves international form for US buyer`() {
+        val metadata = pixMetadata(buyerCountry = "US", merchantCountry = null)
+
+        assertThat(PixDefinition.formElements(metadata).map { it.identifier.v1 })
+            .contains("billing_details[tax_id]_section")
+    }
+
+    @Test
     fun `international form collects required details and shows linked disclosure`() {
-        val metadata = PaymentMethodMetadataFactory.create(
-            stripeIntent = PaymentIntentFactory.create(
-                paymentMethodTypes = listOf("pix"),
-                countryCode = "US",
-                currency = "brl",
-            ),
-        )
+        val metadata = pixMetadata(buyerCountry = "BR", merchantCountry = "US")
 
         val formElements = PixDefinition.formElements(metadata)
 
@@ -68,9 +71,25 @@ internal class PixDefinitionTest {
     }
 
     @Test
+    fun `Brazilian merchant uses domestic form even when buyer is abroad`() {
+        val metadata = pixMetadata(buyerCountry = "US", merchantCountry = "BR")
+
+        assertThat(PixDefinition.formElements(metadata)).isEmpty()
+    }
+
+    @Test
     fun `does not redisplay saved payment methods`() {
         assertThat(PixDefinition.supportedAsSavedPaymentMethod).isFalse()
     }
+
+    private fun pixMetadata(buyerCountry: String, merchantCountry: String?) =
+        PaymentMethodMetadataFactory.create(
+            stripeIntent = PaymentIntentFactory.create(
+                paymentMethodTypes = listOf("pix"),
+                countryCode = buyerCountry,
+                currency = "brl",
+            ),
+        ).copy(merchantCountry = merchantCountry)
 
     private companion object {
         const val EBANX_TERMS_URL =

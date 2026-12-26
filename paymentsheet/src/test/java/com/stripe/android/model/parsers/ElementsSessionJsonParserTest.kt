@@ -76,6 +76,26 @@ class ElementsSessionJsonParserTest {
     }
 
     @Test
+    fun `parses merchant country`() {
+        assertThat(parseMerchantCountry { put("merchant_country", "BR") }).isEqualTo("BR")
+    }
+
+    @Test
+    fun `missing merchant country is null`() {
+        assertThat(parseMerchantCountry { remove("merchant_country") }).isNull()
+    }
+
+    @Test
+    fun `JSON null merchant country is null`() {
+        assertThat(parseMerchantCountry { put("merchant_country", JSONObject.NULL) }).isNull()
+    }
+
+    @Test
+    fun `blank merchant country is null`() {
+        assertThat(parseMerchantCountry { put("merchant_country", "") }).isNull()
+    }
+
+    @Test
     fun parseSetupIntent_shouldCreateObjectWithOrderedPaymentMethods() {
         val elementsSession = ElementsSessionJsonParser(
             ElementsSessionParams.SetupIntentType(
@@ -2592,6 +2612,24 @@ class ElementsSessionJsonParserTest {
     }
 
     // endregion
+
+    private fun parseMerchantCountry(edit: JSONObject.() -> Unit): String? {
+        val json = JSONObject(ElementsSessionFixtures.EXPANDED_PAYMENT_INTENT_JSON.toString()).apply(edit)
+        val session = ElementsSessionJsonParser(
+            ElementsSessionParams.PaymentIntentType(
+                mobileSessionConfig = null,
+                clientSecret = "secret",
+                externalPaymentMethods = emptyList(),
+                customPaymentMethods = emptyList(),
+                appId = APP_ID,
+            ),
+            isLiveMode = false,
+            errorReporter = errorReporter,
+            useRemoteMobileSession = false,
+        ).parse(json)
+
+        return requireNotNull(session).merchantCountry
+    }
 
     companion object {
         private const val APP_ID = "com.app.id"
