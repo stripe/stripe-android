@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### PaymentSheet
+* [FIXED] Fixed an issue where Pix showed or hid international purchase fields based on the buyer's country instead of the merchant's country.
+
 ## 24.3.0 - 2026-12-19
 
 ### Mobile Checkout Elements (private preview)

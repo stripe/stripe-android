@@ -51,7 +51,10 @@ private object PixUiDefinitionFactory : UiDefinitionFactory.Simple() {
         arguments: UiDefinitionFactory.Arguments,
         builder: FormElementsBuilder,
     ) {
-        if (metadata.stripeIntent.countryCode.equals("BR", ignoreCase = true)) {
+        // The session parser can return an empty string or "null" when merchant_country is absent.
+        val merchantCountry = metadata.merchantCountry?.takeIf { it.length == 2 && it.isNotBlank() }
+            ?: metadata.stripeIntent.countryCode
+        if (merchantCountry.equals("BR", ignoreCase = true)) {
             return
         }
 
