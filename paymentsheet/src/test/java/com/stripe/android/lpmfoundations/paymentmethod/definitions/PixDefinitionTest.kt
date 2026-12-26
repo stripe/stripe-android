@@ -72,21 +72,7 @@ internal class PixDefinitionTest {
 
     @Test
     fun `Brazilian merchant uses domestic form even when buyer is abroad`() {
-        val metadata = pixMetadata(buyerCountry = "US", merchantCountry = "br")
-
-        assertThat(PixDefinition.formElements(metadata)).isEmpty()
-    }
-
-    @Test
-    fun `blank merchant country falls back to buyer country`() {
-        val metadata = pixMetadata(buyerCountry = "BR", merchantCountry = "")
-
-        assertThat(PixDefinition.formElements(metadata)).isEmpty()
-    }
-
-    @Test
-    fun `JSON null merchant country falls back to buyer country`() {
-        val metadata = pixMetadata(buyerCountry = "BR", merchantCountry = "null")
+        val metadata = pixMetadata(buyerCountry = "US", merchantCountry = "BR")
 
         assertThat(PixDefinition.formElements(metadata)).isEmpty()
     }

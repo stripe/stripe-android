@@ -51,9 +51,8 @@ private object PixUiDefinitionFactory : UiDefinitionFactory.Simple() {
         arguments: UiDefinitionFactory.Arguments,
         builder: FormElementsBuilder,
     ) {
-        // The session parser can return an empty string or "null" when merchant_country is absent.
-        val merchantCountry = metadata.merchantCountry?.takeIf { it.length == 2 && it.isNotBlank() }
-            ?: metadata.stripeIntent.countryCode
+        // Pix is cross-border when the merchant is outside Brazil, wherever the buyer is.
+        val merchantCountry = metadata.merchantCountry ?: metadata.stripeIntent.countryCode
         if (merchantCountry.equals("BR", ignoreCase = true)) {
             return
         }
