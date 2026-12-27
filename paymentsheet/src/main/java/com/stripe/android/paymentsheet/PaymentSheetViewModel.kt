@@ -339,7 +339,18 @@ internal class PaymentSheetViewModel @Inject internal constructor(
                 intentId = pendingResult.intent.id,
             )
         } else if (state.validationError != null) {
-            handlePaymentSheetStateLoadFailure(state.validationError)
+            if (confirmationHandler.hasReloadedFromProcessDeath && state.stripeIntent.isConfirmed) {
+                // The payment that was in progress before process death went through, but we either didn't receive its
+                // result in time or its status couldn't be checked. The loaded intent has the final status, so return
+                // `Completed` here as well.
+                handlePaymentCompleted(
+                    deferredIntentConfirmationType = null,
+                    finishImmediately = true,
+                    intentId = state.stripeIntent.id,
+                )
+            } else {
+                handlePaymentSheetStateLoadFailure(state.validationError)
+            }
         } else {
             initializeWithState(state)
             bootstrappable.bootstrap(state.paymentMethodMetadata)
