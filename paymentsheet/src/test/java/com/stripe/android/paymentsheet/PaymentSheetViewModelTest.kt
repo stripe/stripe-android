@@ -16,12 +16,14 @@ import app.cash.turbine.turbineScope
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.DefaultCardFundingFilter
 import com.stripe.android.common.analytics.experiment.FakePrimaryButtonExperiment
+import com.stripe.android.common.exception.stripeErrorMessage
 import com.stripe.android.common.taptoadd.FakeTapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddHelper
 import com.stripe.android.common.taptoadd.TapToAddMode
 import com.stripe.android.common.taptoadd.TapToAddNextStep
 import com.stripe.android.core.Logger
 import com.stripe.android.core.StripeError
+import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.networking.LegacyAnalyticsRequestFactory
 import com.stripe.android.core.strings.resolvableString
@@ -112,6 +114,7 @@ import com.stripe.android.paymentsheet.state.PaymentElementLoader
 import com.stripe.android.paymentsheet.state.PaymentElementLoader.InitializationMode
 import com.stripe.android.paymentsheet.state.PaymentSheetLoadingException
 import com.stripe.android.paymentsheet.state.PaymentSheetLoadingException.PaymentIntentInTerminalState
+import com.stripe.android.paymentsheet.state.PaymentSheetLoadingException.SetupIntentInTerminalState
 import com.stripe.android.paymentsheet.state.WalletLocation
 import com.stripe.android.paymentsheet.state.WalletsProcessingState
 import com.stripe.android.paymentsheet.ui.CardBrandChoice
@@ -3004,6 +3007,69 @@ internal class PaymentSheetViewModelTest {
         testConfirmationStateRestorationAfterPaymentSuccess(loadStateBeforePaymentResult = true)
 
     @Test
+    fun `Returns payment success after process death if result is lost but payment succeeded`() =
+        testLoadingFinishedIntentAfterLostResult(
+            stripeIntent = PaymentIntentFactory.create(status = StripeIntent.Status.Succeeded),
+            validationError = PaymentIntentInTerminalState(StripeIntent.Status.Succeeded),
+            expectedResult = PaymentSheetResult.Completed(),
+        )
+
+    @Test
+    fun `Returns payment success after process death if result is lost but payment requires capture`() =
+        testLoadingFinishedIntentAfterLostResult(
+            stripeIntent = PaymentIntentFactory.create(status = StripeIntent.Status.RequiresCapture),
+            validationError = PaymentIntentInTerminalState(StripeIntent.Status.RequiresCapture),
+            expectedResult = PaymentSheetResult.Completed(),
+        )
+
+    @Test
+    fun `Returns success after process death if result is lost but setup succeeded`() =
+        testLoadingFinishedIntentAfterLostResult(
+            stripeIntent = SetupIntentFixtures.SI_SUCCEEDED,
+            validationError = SetupIntentInTerminalState(StripeIntent.Status.Succeeded),
+            expectedResult = PaymentSheetResult.Completed(),
+        )
+
+    @Test
+    fun `Returns payment success after process death if status check failed but payment succeeded`() {
+        val connectionError = APIConnectionException()
+
+        testLoadingFinishedIntentAfterLostResult(
+            confirmationResult = ConfirmationHandler.Result.Failed(
+                cause = connectionError,
+                message = connectionError.stripeErrorMessage(),
+                type = ConfirmationHandler.Result.Failed.ErrorType.Transaction(),
+            ),
+            stripeIntent = PaymentIntentFactory.create(status = StripeIntent.Status.Succeeded),
+            validationError = PaymentIntentInTerminalState(StripeIntent.Status.Succeeded),
+            expectedResult = PaymentSheetResult.Completed(),
+        )
+    }
+
+    @Test
+    fun `Returns failure after process death if result is lost and payment was canceled`() {
+        val validationError = PaymentIntentInTerminalState(StripeIntent.Status.Canceled)
+
+        testLoadingFinishedIntentAfterLostResult(
+            stripeIntent = PaymentIntentFactory.create(status = StripeIntent.Status.Canceled),
+            validationError = validationError,
+            expectedResult = PaymentSheetResult.Failed(validationError),
+        )
+    }
+
+    @Test
+    fun `Returns failure if payment already succeeded and there was no process death`() {
+        val validationError = PaymentIntentInTerminalState(StripeIntent.Status.Succeeded)
+
+        testLoadingFinishedIntentAfterLostResult(
+            hasReloadedFromProcessDeath = false,
+            stripeIntent = PaymentIntentFactory.create(status = StripeIntent.Status.Succeeded),
+            validationError = validationError,
+            expectedResult = PaymentSheetResult.Failed(validationError),
+        )
+    }
+
+    @Test
     fun `on initial navigation to AddPaymentMethod screen, should report form shown event`() = runTest {
         createViewModel(
             isGooglePayReady = true,
@@ -3588,6 +3654,36 @@ internal class PaymentSheetViewModelTest {
             }
 
             assertThat(awaitItem()).isEqualTo(PaymentSheetResult.Completed())
+        }
+    }
+
+    private fun testLoadingFinishedIntentAfterLostResult(
+        stripeIntent: StripeIntent,
+        validationError: PaymentSheetLoadingException,
+        expectedResult: PaymentSheetResult,
+        hasReloadedFromProcessDeath: Boolean = true,
+        confirmationResult: ConfirmationHandler.Result = ConfirmationHandler.Result.Canceled(
+            action = ConfirmationHandler.Result.Canceled.Action.None,
+        ),
+    ) = confirmationTest(
+        hasReloadedFromProcessDeath = hasReloadedFromProcessDeath,
+        emitNullResults = false,
+    ) {
+        val paymentSheetLoader = RelayingPaymentElementLoader()
+
+        val viewModel = createViewModel(
+            stripeIntent = stripeIntent,
+            paymentElementLoader = paymentSheetLoader,
+        )
+
+        viewModel.paymentSheetResult.test {
+            awaitResultTurbine.add(confirmationResult)
+            paymentSheetLoader.enqueueSuccess(
+                stripeIntent = stripeIntent,
+                validationError = validationError,
+            )
+
+            assertThat(awaitItem()).isEqualTo(expectedResult)
         }
     }
 
