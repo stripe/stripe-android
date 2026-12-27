@@ -9,6 +9,7 @@ import com.stripe.android.StripeIntentResult.Outcome.Companion.CANCELED
 import com.stripe.android.StripeIntentResult.Outcome.Companion.SUCCEEDED
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
+import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.injection.IOContext
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.core.networking.withRequestCredentials
@@ -19,7 +20,9 @@ import com.stripe.android.model.StripeIntent
 import com.stripe.android.model.shouldRefresh
 import com.stripe.android.networking.StripeRepository
 import com.stripe.android.polling.PollingAnalyticsEventReporter
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -55,15 +58,14 @@ internal sealed class PaymentFlowResultProcessor<T : StripeIntent, out S : Strip
             idempotencyKey = null,
         )
 
-        val initialRetrieveIntentStartTime = clock.currentTimeMillis()
-
         val requestId = unvalidatedResult.exception?.requestId
 
-        retrieveStripeIntent(
+        val (initialRetrieveIntentStartTime, initialResult) = retrieveInitialStripeIntent(
             clientSecret = result.clientSecret,
             requestOptions = requestOptions,
-            expandFields = EXPAND_PAYMENT_METHOD
-        ).mapCatching { stripeIntent ->
+        )
+
+        initialResult.mapCatching { stripeIntent ->
             when {
                 stripeIntent.status == StripeIntent.Status.Succeeded ||
                     stripeIntent.status == StripeIntent.Status.RequiresCapture ||
@@ -228,6 +230,33 @@ internal sealed class PaymentFlowResultProcessor<T : StripeIntent, out S : Strip
         return stripeIntent.paymentMethod?.type?.afterRedirectAction is PaymentMethod.AfterRedirectAction.Refresh
     }
 
+    /**
+     * The connection can take a few seconds to come back when the customer returns from a browser or a bank app. The
+     * payment may have succeeded by then, so retry connection errors for a short time before reporting a failure.
+     *
+     * The retry period doesn't use [clock], because the device can correct its time when it reconnects.
+     *
+     * @return the time in milliseconds that the last request was made, and its result.
+     */
+    private suspend fun retrieveInitialStripeIntent(
+        clientSecret: String,
+        requestOptions: ApiRequest.Options,
+    ): Pair<Long, Result<T>> = coroutineScope {
+        val retryPeriod = launch { delay(CONNECTION_ERROR_RETRY_DURATION) }
+
+        var startTime = clock.currentTimeMillis()
+        var result = retrieveStripeIntent(clientSecret, requestOptions, EXPAND_PAYMENT_METHOD)
+
+        while (result.exceptionOrNull() is APIConnectionException && retryPeriod.isActive) {
+            delay(POLLING_DELAY)
+            startTime = clock.currentTimeMillis()
+            result = retrieveStripeIntent(clientSecret, requestOptions, EXPAND_PAYMENT_METHOD)
+        }
+
+        retryPeriod.cancel()
+        startTime to result
+    }
+
     protected abstract suspend fun retrieveStripeIntent(
         clientSecret: String,
         requestOptions: ApiRequest.Options,
@@ -331,6 +360,7 @@ internal sealed class PaymentFlowResultProcessor<T : StripeIntent, out S : Strip
         const val MAX_POLLING_DURATION = 15000L
         const val REDUCED_POLLING_DURATION = 5000L
         const val POLLING_DELAY = 1000L
+        const val CONNECTION_ERROR_RETRY_DURATION = 10000L
     }
 }
 

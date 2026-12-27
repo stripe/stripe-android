@@ -1,6 +1,7 @@
 package com.stripe.android.payments
 
 import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.ApiKeyFixtures
 import com.stripe.android.PaymentIntentResult
@@ -8,12 +9,14 @@ import com.stripe.android.StripeIntentResult
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
 import com.stripe.android.core.exception.APIConnectionException
+import com.stripe.android.core.exception.APIException
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.model.PaymentIntent
 import com.stripe.android.model.PaymentIntentFixtures
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.StripeIntent
 import com.stripe.android.networking.StripeRepository
+import com.stripe.android.payments.PaymentFlowResultProcessor.Companion.CONNECTION_ERROR_RETRY_DURATION
 import com.stripe.android.payments.PaymentFlowResultProcessor.Companion.MAX_POLLING_DURATION
 import com.stripe.android.payments.PaymentFlowResultProcessor.Companion.POLLING_DELAY
 import com.stripe.android.payments.PaymentFlowResultProcessor.Companion.REDUCED_POLLING_DURATION
@@ -24,6 +27,9 @@ import com.stripe.android.testing.FakePollingAnalyticsEventReporter
 import com.stripe.android.testing.PaymentMethodFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -1225,9 +1231,173 @@ internal class PaymentIntentFlowResultProcessorTest {
             )
     }
 
+    @Test
+    fun `Succeeds when connection comes back shortly after returning from next action`() = runTest(testDispatcher) {
+        val stripeRepository = FakeStripeRepository(
+            retrievePaymentIntent = {
+                if (testDispatcher.scheduler.currentTime < 3000) {
+                    Result.failure(APIConnectionException())
+                } else {
+                    Result.success(PaymentIntentFixtures.PI_SUCCEEDED)
+                }
+            },
+            refreshPaymentIntent = { throw AssertionError("Not expected to call refresh in this test") },
+        )
+
+        val result = createProcessor(stripeRepository).processResult(
+            PaymentFlowResult.Unvalidated(clientSecret = "client_secret")
+        ).getOrThrow()
+
+        assertThat(result.intent).isEqualTo(PaymentIntentFixtures.PI_SUCCEEDED)
+        assertThat(result.outcome).isEqualTo(StripeIntentResult.Outcome.SUCCEEDED)
+        assertThat(testDispatcher.scheduler.currentTime).isEqualTo(3000)
+    }
+
+    @Test
+    fun `Fails with connection error when connection does not come back in time`() = runTest(testDispatcher) {
+        val connectionError = APIConnectionException()
+        val stripeRepository = FakeStripeRepository(
+            retrievePaymentIntent = { Result.failure(connectionError) },
+            refreshPaymentIntent = { throw AssertionError("Not expected to call refresh in this test") },
+        )
+
+        val result = createProcessor(stripeRepository).processResult(
+            PaymentFlowResult.Unvalidated(clientSecret = "client_secret")
+        )
+
+        assertThat(result.exceptionOrNull()).isEqualTo(connectionError)
+        assertThat(testDispatcher.scheduler.currentTime).isEqualTo(CONNECTION_ERROR_RETRY_DURATION)
+    }
+
+    @Test
+    fun `Does not retry initial request when it takes longer than the retry duration`() = runTest(testDispatcher) {
+        val connectionError = APIConnectionException()
+        val stripeRepository = FakeStripeRepository(
+            retrievePaymentIntent = {
+                delay(CONNECTION_ERROR_RETRY_DURATION + 1)
+                Result.failure(connectionError)
+            },
+            refreshPaymentIntent = { throw AssertionError("Not expected to call refresh in this test") },
+        )
+
+        val result = createProcessor(stripeRepository).processResult(
+            PaymentFlowResult.Unvalidated(clientSecret = "client_secret")
+        )
+
+        assertThat(result.exceptionOrNull()).isEqualTo(connectionError)
+        assertThat(testDispatcher.scheduler.currentTime).isEqualTo(CONNECTION_ERROR_RETRY_DURATION + 1)
+    }
+
+    @Test
+    fun `Does not retry initial request on other errors`() = runTest(testDispatcher) {
+        val apiError = APIException(statusCode = 500)
+        val stripeRepository = FakeStripeRepository(
+            retrievePaymentIntent = { Result.failure(apiError) },
+            refreshPaymentIntent = { throw AssertionError("Not expected to call refresh in this test") },
+        )
+
+        val result = createProcessor(stripeRepository).processResult(
+            PaymentFlowResult.Unvalidated(clientSecret = "client_secret")
+        )
+
+        assertThat(result.exceptionOrNull()).isEqualTo(apiError)
+        assertThat(testDispatcher.scheduler.currentTime).isEqualTo(0)
+    }
+
+    @Test
+    fun `Polls for full duration after connection comes back`() = runTest(testDispatcher) {
+        val connectedAt = 9000L
+        val requiresActionIntent = PaymentIntentFixtures.PI_VISA_3DS2.copy(
+            status = StripeIntent.Status.RequiresAction,
+        )
+        val succeededIntent = requiresActionIntent.copy(status = StripeIntent.Status.Succeeded)
+        val stripeRepository = FakeStripeRepository(
+            retrievePaymentIntent = {
+                val currentTime = testDispatcher.scheduler.currentTime
+                when {
+                    currentTime < connectedAt -> Result.failure(APIConnectionException())
+                    currentTime < connectedAt + MAX_POLLING_DURATION - POLLING_DELAY ->
+                        Result.success(requiresActionIntent)
+                    else -> Result.success(succeededIntent)
+                }
+            },
+            refreshPaymentIntent = { throw AssertionError("Not expected to call refresh in this test") },
+        )
+
+        val result = createProcessor(stripeRepository).processResult(
+            PaymentFlowResult.Unvalidated(
+                clientSecret = "client_secret",
+                flowOutcome = StripeIntentResult.Outcome.CANCELED,
+            )
+        ).getOrThrow()
+
+        assertThat(result.intent).isEqualTo(succeededIntent)
+        assertThat(result.outcome).isEqualTo(StripeIntentResult.Outcome.SUCCEEDED)
+    }
+
+    @Test
+    fun `Succeeds when device time moves back while waiting for connection`() =
+        testDeviceTimeChangeWhileOffline(timeChange = -60_000)
+
+    @Test
+    fun `Succeeds when device time moves forward while waiting for connection`() =
+        testDeviceTimeChangeWhileOffline(timeChange = 60_000)
+
+    @Test
+    fun `Stops retrying initial request when canceled`() = runTest(testDispatcher) {
+        val retrieveCalls = Turbine<Unit>()
+        val stripeRepository = FakeStripeRepository(
+            retrievePaymentIntent = {
+                retrieveCalls.add(Unit)
+                Result.failure(APIConnectionException())
+            },
+            refreshPaymentIntent = { throw AssertionError("Not expected to call refresh in this test") },
+        )
+
+        val job = launch {
+            createProcessor(stripeRepository).processResult(
+                PaymentFlowResult.Unvalidated(clientSecret = "client_secret")
+            )
+        }
+        testScheduler.advanceTimeBy(POLLING_DELAY + 1)
+        repeat(2) { retrieveCalls.awaitItem() }
+
+        job.cancelAndJoin()
+        testScheduler.advanceTimeBy(CONNECTION_ERROR_RETRY_DURATION)
+
+        retrieveCalls.ensureAllEventsConsumed()
+    }
+
+    private fun testDeviceTimeChangeWhileOffline(timeChange: Long) = runTest(testDispatcher) {
+        val scheduler = testDispatcher.scheduler
+        var timeOffset = 0L
+        val stripeRepository = FakeStripeRepository(
+            retrievePaymentIntent = {
+                if (scheduler.currentTime < 3000) {
+                    timeOffset = timeChange
+                    Result.failure(APIConnectionException())
+                } else {
+                    Result.success(PaymentIntentFixtures.PI_SUCCEEDED)
+                }
+            },
+            refreshPaymentIntent = { throw AssertionError("Not expected to call refresh in this test") },
+        )
+
+        val result = createProcessor(
+            stripeRepository = stripeRepository,
+            clock = { scheduler.currentTime + timeOffset },
+        ).processResult(
+            PaymentFlowResult.Unvalidated(clientSecret = "client_secret")
+        ).getOrThrow()
+
+        assertThat(result.outcome).isEqualTo(StripeIntentResult.Outcome.SUCCEEDED)
+        assertThat(scheduler.currentTime).isEqualTo(3000)
+    }
+
     private fun createProcessor(
         stripeRepository: StripeRepository = mockStripeRepository,
         pollingAnalyticsEventReporter: FakePollingAnalyticsEventReporter = FakePollingAnalyticsEventReporter(),
+        clock: Clock = Clock { testDispatcher.scheduler.currentTime },
     ): PaymentIntentFlowResultProcessor = PaymentIntentFlowResultProcessor(
         ApplicationProvider.getApplicationContext(),
         {
@@ -1237,7 +1407,7 @@ internal class PaymentIntentFlowResultProcessorTest {
         Logger.noop(),
         testDispatcher,
         pollingAnalyticsEventReporter,
-        Clock { testDispatcher.scheduler.currentTime },
+        clock,
     )
 
     private class FakeStripeRepository(
