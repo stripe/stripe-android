@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### Payments
+* [FIXED] Fixed an issue where a successful payment or setup could be reported as failed if the device was briefly offline when the customer returned from 3D Secure or a redirect.
+
 ## 24.3.0 - 2026-12-19
 
 ### Mobile Checkout Elements (private preview)

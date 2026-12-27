@@ -7,6 +7,7 @@ import com.stripe.android.SetupIntentResult
 import com.stripe.android.StripeIntentResult
 import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.core.Logger
+import com.stripe.android.core.exception.APIConnectionException
 import com.stripe.android.core.networking.ApiRequest
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.model.SetupIntentFixtures
@@ -571,5 +572,22 @@ internal class SetupIntentFlowResultProcessorTest {
             ).getOrThrow()
 
             pollingAnalyticsEventReporter.ensureAllEventsConsumed()
+        }
+
+    @Test
+    fun `Succeeds when connection comes back shortly after returning from next action`() =
+        runTest(testDispatcher) {
+            whenever(mockStripeRepository.retrieveSetupIntent(any(), any(), any())).thenReturn(
+                Result.failure(APIConnectionException()),
+                Result.failure(APIConnectionException()),
+                Result.success(SetupIntentFixtures.SI_SUCCEEDED),
+            )
+
+            val result = processor.processResult(
+                PaymentFlowResult.Unvalidated(clientSecret = "client_secret")
+            ).getOrThrow()
+
+            assertThat(result.intent).isEqualTo(SetupIntentFixtures.SI_SUCCEEDED)
+            assertThat(result.outcome).isEqualTo(StripeIntentResult.Outcome.SUCCEEDED)
         }
 }
