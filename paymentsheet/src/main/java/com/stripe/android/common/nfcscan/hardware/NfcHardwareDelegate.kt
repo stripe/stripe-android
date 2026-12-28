@@ -40,7 +40,8 @@ internal class DefaultNfcHardwareDelegate(
     private val nfcAdapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(application)
 
     override fun isAvailable(): Boolean {
-        return nfcAdapter?.isEnabled == true
+        // `isEnabled` throws on Android 16+ if the NFC service has stopped.
+        return runCatching { nfcAdapter?.isEnabled == true }.getOrDefault(false)
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

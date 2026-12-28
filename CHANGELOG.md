@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### PaymentSheet
+* [FIXED] Fixed a crash when opening the card form while the device's NFC service was unavailable.
+
 ## 24.3.0 - 2026-12-19
 
 ### Mobile Checkout Elements (private preview)
