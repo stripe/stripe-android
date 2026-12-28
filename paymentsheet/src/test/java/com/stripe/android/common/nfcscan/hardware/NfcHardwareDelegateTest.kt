@@ -6,6 +6,7 @@ import android.nfc.AvailableNfcAntenna
 import android.nfc.NfcAdapter
 import android.nfc.NfcAntennaInfo
 import android.os.Build
+import android.os.DeadObjectException
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
@@ -17,6 +18,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowNfcAdapter
 
 @RunWith(RobolectricTestRunner::class)
 internal class NfcHardwareDelegateTest {
@@ -43,6 +47,15 @@ internal class NfcHardwareDelegateTest {
         isNfcEnabled = true,
     ) {
         assertThat(delegate.isAvailable()).isTrue()
+    }
+
+    @Config(shadows = [StoppedServiceShadowNfcAdapter::class])
+    @Test
+    fun `isAvailable returns false when NFC service has stopped`() = test(
+        hasNfcFeature = true,
+        isNfcEnabled = true,
+    ) {
+        assertThat(delegate.isAvailable()).isFalse()
     }
 
     @Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
@@ -166,6 +179,14 @@ internal class NfcHardwareDelegateTest {
         val delegate: NfcHardwareDelegate,
         val nfcAntennaInfo: NfcAntennaInfo?,
     )
+
+    @Implements(NfcAdapter::class)
+    class StoppedServiceShadowNfcAdapter : ShadowNfcAdapter() {
+        @Implementation
+        override fun isEnabled(): Boolean {
+            throw RuntimeException(DeadObjectException())
+        }
+    }
 
     private class TestAppCompatActivity : AppCompatActivity() {
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
