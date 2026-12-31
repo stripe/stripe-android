@@ -940,6 +940,7 @@ internal class PaymentMethodMetadataTest {
                 )
             ),
             merchantName = "Merchant Inc.",
+            merchantCountry = "GB",
             sellerBusinessName = null,
             defaultBillingDetails = defaultBillingDetails,
             shippingDetails = shippingDetails,
@@ -1118,6 +1119,7 @@ internal class PaymentMethodMetadataTest {
                 preferredNetworks = listOf(CardBrand.CartesBancaires, CardBrand.Visa)
             ),
             merchantName = "Merchant Inc.",
+            merchantCountry = "GB",
             sellerBusinessName = null,
             defaultBillingDetails = defaultBillingDetails,
             shippingDetails = null,
@@ -1193,7 +1195,7 @@ internal class PaymentMethodMetadataTest {
             mobileSession = mobileSession,
             stripeIntent = intent,
             cardBrandChoice = cardBrandChoice,
-            merchantCountry = null,
+            merchantCountry = "GB",
             isGooglePayEnabled = false,
             customer = mobilePaymentElementComponent?.let { component ->
                 ElementsSession.Customer(

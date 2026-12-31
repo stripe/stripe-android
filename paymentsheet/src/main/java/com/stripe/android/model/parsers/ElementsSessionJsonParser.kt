@@ -88,7 +88,7 @@ internal class ElementsSessionJsonParser(
         val cardBrandChoice = parseCardBrandChoice(json)
         val googlePayPreference = json.optString(FIELD_GOOGLE_PAY_PREFERENCE)
 
-        val merchantCountry = json.optString(FIELD_MERCHANT_COUNTRY)
+        val merchantCountry = StripeJsonUtils.optCountryCode(json, FIELD_MERCHANT_COUNTRY)
         val merchantLogoUrl = StripeJsonUtils.optString(json, FIELD_MERCHANT_LOGO_URL)
 
         val passiveCaptcha = json.optJSONObject(FIELD_PASSIVE_CAPTCHA)?.let {

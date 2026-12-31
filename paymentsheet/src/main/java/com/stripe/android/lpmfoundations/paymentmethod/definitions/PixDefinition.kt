@@ -51,7 +51,13 @@ private object PixUiDefinitionFactory : UiDefinitionFactory.Simple() {
         arguments: UiDefinitionFactory.Arguments,
         builder: FormElementsBuilder,
     ) {
-        if (metadata.stripeIntent.countryCode.equals("BR", ignoreCase = true)) {
+        // Pix is cross-border when the merchant is outside Brazil, wherever the buyer is.
+        val buyerCountry = metadata.stripeIntent.countryCode
+        val isDomestic = (metadata.merchantCountry ?: buyerCountry).equals("BR", ignoreCase = true)
+        // Buyers abroad still enter their tax ID if Pix is saved for later.
+        val needsTaxId = !buyerCountry.equals("BR", ignoreCase = true) &&
+            metadata.hasIntentToSetup(PaymentMethod.Type.Pix.code)
+        if (isDomestic && !needsTaxId) {
             return
         }
 
@@ -68,7 +74,9 @@ private object PixUiDefinitionFactory : UiDefinitionFactory.Simple() {
             .requireContactInformationIfAllowed(ContactInformationCollectionMode.Name)
             .requireContactInformationIfAllowed(ContactInformationCollectionMode.Email)
             .element(SectionElement.wrap(taxIdElement))
-            .footer(PixInternationalDisclosureElement())
+        if (!isDomestic) {
+            builder.footer(PixInternationalDisclosureElement())
+        }
     }
 }
 
