@@ -8,7 +8,9 @@ import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFact
 import com.stripe.android.lpmfoundations.paymentmethod.formElements
 import com.stripe.android.lpmfoundations.paymentmethod.isSupported
 import com.stripe.android.model.PaymentMethod
+import com.stripe.android.model.StripeIntent
 import com.stripe.android.testing.PaymentIntentFactory
+import com.stripe.android.testing.SetupIntentFactory
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestParameterInjector
@@ -75,6 +77,37 @@ internal class PixDefinitionTest {
         val metadata = pixMetadata(buyerCountry = "US", merchantCountry = "BR")
 
         assertThat(PixDefinition.formElements(metadata)).isEmpty()
+    }
+
+    @Test
+    fun `Brazilian merchant saving Pix asks only buyers abroad for a tax ID`() {
+        val pix = listOf("pix")
+        val savingIntents = { buyerCountry: String ->
+            listOf(
+                PaymentIntentFactory.create(
+                    paymentMethodTypes = pix,
+                    setupFutureUsage = StripeIntent.Usage.OffSession,
+                    countryCode = buyerCountry,
+                    currency = "brl",
+                ),
+                SetupIntentFactory.create(paymentMethodTypes = pix, countryCode = buyerCountry),
+            )
+        }
+        val formFields = { intent: StripeIntent ->
+            val metadata = PaymentMethodMetadataFactory.create(stripeIntent = intent).copy(merchantCountry = "BR")
+            PixDefinition.formElements(metadata).map { it.identifier.v1 }
+        }
+
+        savingIntents("US").forEach { intent ->
+            assertThat(formFields(intent)).containsExactly(
+                "billing_details[name]_section",
+                "billing_details[email]_section",
+                "billing_details[tax_id]_section",
+            ).inOrder()
+        }
+        savingIntents("BR").forEach { intent ->
+            assertThat(formFields(intent)).isEmpty()
+        }
     }
 
     @Test
