@@ -96,7 +96,7 @@ internal class BacsConfirmationDefinition @Inject constructor(
                 action = ConfirmationHandler.Result.Canceled.Action.ModifyPaymentDetails,
             )
             is BacsMandateConfirmationResult.Cancelled -> ConfirmationDefinition.Result.Canceled(
-                action = ConfirmationHandler.Result.Canceled.Action.None,
+                action = ConfirmationHandler.Result.Canceled.Action.InformCancellation,
             )
         }
     }
