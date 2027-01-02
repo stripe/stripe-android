@@ -1,18 +1,27 @@
 package com.stripe.android.link
 
+import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.Turbine
 import com.google.common.truth.Truth.assertThat
+import com.stripe.android.PaymentConfiguration
+import com.stripe.android.core.ApiConfiguration
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentMethodMetadataFactory
 import com.stripe.android.model.PaymentMethod
+import com.stripe.android.model.PaymentMethodFixtures
+import com.stripe.android.payments.paymentlauncher.PaymentLauncherContract
 import com.stripe.android.testing.CoroutineTestRule
 import com.stripe.android.utils.FakeActivityResultRegistry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,6 +29,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertFailsWith
 
@@ -55,16 +65,20 @@ internal class LinkControllerCoordinatorTest {
 
     private val lifecycleOwner = TestLifecycleOwner(initialState = Lifecycle.State.INITIALIZED)
 
+    @After
+    fun tearDown() {
+        PaymentConfiguration.clearInstance()
+    }
+
     private fun createCoordinator(
-        activityResult: LinkActivityResult? = null
+        activityResult: LinkActivityResult? = null,
+        registry: ActivityResultRegistry = FakeActivityResultRegistry(activityResult),
     ): LinkControllerCoordinator {
-        val registry = FakeActivityResultRegistry(activityResult)
         val activityResultRegistryOwner = object : ActivityResultRegistryOwner {
             override val activityResultRegistry = registry
         }
 
         return LinkControllerCoordinator(
-            application = ApplicationProvider.getApplicationContext(),
             activity = mock(),
             interactor = viewModel,
             lifecycleOwner = lifecycleOwner,
@@ -218,5 +232,54 @@ internal class LinkControllerCoordinatorTest {
         val captor = argumentCaptor<LinkController.ConfirmSetupIntentResult>()
         verify(viewModel).emitConfirmSetupIntentResult(captor.capture())
         assertThat(captor.firstValue).isInstanceOf(LinkController.ConfirmSetupIntentResult.Failed::class.java)
+    }
+
+    @Test
+    fun `confirmSetupIntent() uses the controller API configuration instead of PaymentConfiguration`() = runTest {
+        PaymentConfiguration.init(
+            context = ApplicationProvider.getApplicationContext(),
+            publishableKey = "pk_test_installed",
+            stripeAccountId = "acct_installed",
+        )
+
+        testConfirmSetupIntentUsesControllerApiConfiguration()
+    }
+
+    @Test
+    fun `confirmSetupIntent() works when PaymentConfiguration was never initialized`() = runTest {
+        testConfirmSetupIntentUsesControllerApiConfiguration()
+    }
+
+    private suspend fun testConfirmSetupIntentUsesControllerApiConfiguration() {
+        val apiConfiguration = ApiConfiguration.State(
+            publishableKey = "pk_test_controller",
+            stripeAccountId = "acct_controller",
+        )
+        whenever(viewModel.lastCreatedPaymentMethod).thenReturn(PaymentMethodFixtures.CARD_PAYMENT_METHOD)
+        whenever(viewModel.paymentMethodMetadata).thenReturn(
+            PaymentMethodMetadataFactory.create(apiConfiguration = apiConfiguration)
+        )
+        lifecycleOwner.setCurrentState(Lifecycle.State.STARTED)
+        val registry = RecordingActivityResultRegistry()
+        val coordinator = createCoordinator(registry = registry)
+
+        coordinator.confirmSetupIntent("seti_123_secret_123")
+
+        val args = registry.launchCalls.awaitItem() as PaymentLauncherContract.Args.IntentConfirmationArgs
+        assertThat(args.apiConfiguration).isEqualTo(apiConfiguration)
+        registry.launchCalls.ensureAllEventsConsumed()
+    }
+
+    private class RecordingActivityResultRegistry : ActivityResultRegistry() {
+        val launchCalls = Turbine<Any?>()
+
+        override fun <I, O> onLaunch(
+            requestCode: Int,
+            contract: ActivityResultContract<I, O>,
+            input: I,
+            options: ActivityOptionsCompat?,
+        ) {
+            launchCalls.add(input)
+        }
     }
 }
