@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### PaymentSheet
+* [FIXED] Fixed an issue where `LinkController` (private preview) confirmed SetupIntents with the key and account from `PaymentConfiguration` instead of the ones from its own configuration, and crashed if `PaymentConfiguration` was never initialized.
+
 ## 24.3.0 - 2026-12-19
 
 ### Mobile Checkout Elements (private preview)

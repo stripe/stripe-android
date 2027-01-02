@@ -1,7 +1,6 @@
 package com.stripe.android.link
 
 import android.app.Activity
-import android.app.Application
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -20,7 +19,6 @@ import javax.inject.Inject
 
 @LinkControllerPresenterScope
 internal class LinkControllerCoordinator @Inject constructor(
-    private val application: Application,
     activity: Activity,
     private val interactor: LinkControllerInteractor,
     private val lifecycleOwner: LifecycleOwner,
@@ -33,7 +31,7 @@ internal class LinkControllerCoordinator @Inject constructor(
     private val confirmSetupIntentCallback: LinkController.ConfirmSetupIntentCallback,
 ) {
     val linkActivityResultLauncher: ActivityResultLauncher<LinkActivityContract.Args>
-    private val paymentLauncher: PaymentLauncher
+    private val paymentLauncherFactory: PaymentLauncherFactory
 
     init {
         check(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.INITIALIZED))
@@ -45,14 +43,14 @@ internal class LinkControllerCoordinator @Inject constructor(
             interactor.onLinkActivityResult(result)
         }
 
-        paymentLauncher = PaymentLauncherFactory(
+        paymentLauncherFactory = PaymentLauncherFactory(
             activityResultRegistryOwner = activityResultRegistryOwner,
             lifecycleOwner = lifecycleOwner,
             statusBarColor = StatusBarCompat.color(activity),
             callback = PaymentLauncher.InternalPaymentResultCallback { result ->
                 interactor.onSetupIntentConfirmationResult(result)
             }
-        ).create(application)
+        )
 
         lifecycleOwner.lifecycleScope.launch {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -91,7 +89,8 @@ internal class LinkControllerCoordinator @Inject constructor(
     fun confirmSetupIntent(clientSecret: String) {
         lifecycleOwner.lifecycleScope.launch {
             val paymentMethod = interactor.lastCreatedPaymentMethod
-            if (paymentMethod?.id == null) {
+            val apiConfiguration = interactor.paymentMethodMetadata?.apiConfiguration
+            if (paymentMethod?.id == null || apiConfiguration == null) {
                 interactor.emitConfirmSetupIntentResult(
                     LinkController.ConfirmSetupIntentResult.Failed(
                         IllegalStateException("No payment method available. Call present() first.")
@@ -100,7 +99,10 @@ internal class LinkControllerCoordinator @Inject constructor(
                 return@launch
             }
 
-            paymentLauncher.confirm(
+            paymentLauncherFactory.create(
+                publishableKey = apiConfiguration.publishableKey,
+                stripeAccountId = apiConfiguration.stripeAccountId,
+            ).confirm(
                 ConfirmSetupIntentParams.create(
                     paymentMethodId = paymentMethod.id,
                     clientSecret = clientSecret,
