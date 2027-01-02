@@ -817,6 +817,40 @@ internal class PaymentSheetActivityTest {
     }
 
     @Test
+    fun `closing the sheet during the success animation should return Completed result`() = runTest {
+        val confirmationHandler = FakeConfirmationHandler()
+
+        confirmationHandler.awaitResultTurbine.add(null)
+        confirmationHandler.awaitResultTurbine.add(null)
+
+        val viewModel = createViewModel(
+            confirmationHandlerFactory = {
+                confirmationHandler
+            }
+        )
+        val scenario = activityScenario(viewModel)
+
+        scenario.launchForResult(intent).onActivity { activity ->
+            viewModel.checkoutIdentifier = CheckoutIdentifier.SheetBottomBuy
+            confirmationHandler.state.value = ConfirmationHandler.State.Complete(
+                result = ConfirmationHandler.Result.Succeeded(
+                    intent = PAYMENT_INTENT,
+                )
+            )
+            assertThat(viewModel.viewState.value).isInstanceOf<PaymentSheetViewState.FinishProcessing>()
+
+            activity.finish()
+        }
+
+        val result = contract.parseResult(
+            scenario.getResult().resultCode,
+            scenario.getResult().resultData
+        )
+
+        assertThat(result).isEqualTo(PaymentSheetResult.Completed())
+    }
+
+    @Test
     fun `if fetched PaymentIntent is confirmed then should return Completed result`() {
         val scenario = activityScenario(
             createViewModel(

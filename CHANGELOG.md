@@ -3,6 +3,9 @@
 NEXT_VERSION_BUMP: PATCH
 ## XX.XX.XX - 20XX-XX-XX
 
+### PaymentSheet
+* [FIXED] Fixed an issue where PaymentSheet returned `Failed` for a successful payment or setup if its activity was finished during the success animation.
+
 ## 24.3.0 - 2026-12-19
 
 ### Mobile Checkout Elements (private preview)
