@@ -1226,6 +1226,33 @@ internal class DefaultFlowControllerTest {
     }
 
     @Test
+    fun `onLinkResultFromFlowController with back press should return the unchanged Link selection`() = runTest {
+        val flowController = createFlowController(
+            paymentSelection = PaymentSelection.Link(
+                brand = LinkBrand.Link,
+                selectedPayment = LinkPaymentMethod.ConsumerPaymentDetails(
+                    details = TestFactory.CONSUMER_PAYMENT_DETAILS_CARD,
+                    collectedCvc = null,
+                    billingPhone = null
+                )
+            )
+        )
+        flowController.configureExpectingSuccess()
+
+        flowController.onLinkResultFromFlowController(
+            LinkActivityResult.Canceled(
+                reason = Reason.BackPressed,
+                linkAccountUpdate = LinkAccountUpdate.Value(TestFactory.LINK_ACCOUNT)
+            )
+        )
+
+        verify(paymentOptionResultCallback).onPaymentOptionResult(
+            argWhere { it.didCancel && it.paymentOption?.paymentMethodType == "link" }
+        )
+        verify(paymentOptionActivityLauncher, never()).launch(any(), anyOrNull())
+    }
+
+    @Test
     fun `onLinkResultFromFlowController with logout should fallback to default saved payment method`() = runTest {
         val savedPaymentMethods = PaymentMethodFixtures.createCards(3)
         val defaultPaymentMethodId = savedPaymentMethods.first().id

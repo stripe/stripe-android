@@ -398,7 +398,7 @@ internal class DefaultFlowController @Inject internal constructor(
 
     private fun applyLinkPaymentMethodSelectionOutcome(outcome: LinkPaymentMethodSelectionOutcome) {
         when (outcome) {
-            LinkPaymentMethodSelectionOutcome.Dismiss -> Unit
+            LinkPaymentMethodSelectionOutcome.Dismiss -> onPaymentSelection(canceled = true)
             LinkPaymentMethodSelectionOutcome.ShowPaymentOptions -> withCurrentState {
                 showPaymentOptionList(it, viewModel.paymentSelection)
             }
