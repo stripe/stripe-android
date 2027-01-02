@@ -119,7 +119,7 @@ class BacsConfirmationDefinitionTest {
     }
 
     @Test
-    fun `'toResult' should return 'Canceled' with no action when 'BacsMandateConfirmationResult' is 'Canceled'`() =
+    fun `'toResult' should return 'Canceled' with inform action when 'BacsMandateConfirmationResult' is 'Canceled'`() =
         runTest {
             val definition = createBacsConfirmationDefinition()
 
@@ -134,7 +134,7 @@ class BacsConfirmationDefinitionTest {
 
             val canceledResult = result.asCanceled()
 
-            assertThat(canceledResult.action).isEqualTo(ConfirmationHandler.Result.Canceled.Action.None)
+            assertThat(canceledResult.action).isEqualTo(ConfirmationHandler.Result.Canceled.Action.InformCancellation)
         }
 
     @Test

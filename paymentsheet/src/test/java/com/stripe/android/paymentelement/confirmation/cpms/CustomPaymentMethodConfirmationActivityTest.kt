@@ -129,7 +129,7 @@ internal class CustomPaymentMethodConfirmationActivityTest {
 
             val cancelResult = awaitItem().assertComplete().result.assertCanceled()
 
-            assertThat(cancelResult.action).isEqualTo(ConfirmationHandler.Result.Canceled.Action.None)
+            assertThat(cancelResult.action).isEqualTo(ConfirmationHandler.Result.Canceled.Action.InformCancellation)
         }
     }
 

@@ -111,7 +111,7 @@ internal class CustomPaymentMethodConfirmationDefinition @Inject constructor(
                 type = ConfirmationHandler.Result.Failed.ErrorType.Transaction(),
             )
             is InternalCustomPaymentMethodResult.Canceled -> ConfirmationDefinition.Result.Canceled(
-                action = ConfirmationHandler.Result.Canceled.Action.None,
+                action = ConfirmationHandler.Result.Canceled.Action.InformCancellation,
             )
         }
     }
